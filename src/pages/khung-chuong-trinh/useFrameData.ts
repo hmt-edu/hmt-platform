@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { rpc, useDb } from '../../lib/db';
+import type { GroupCounts } from '../lead/leadTypes';
 import type { FrameFilters, FramePage } from './frameLogic';
 import type { FrameDetail } from './lessonLogic';
 
@@ -20,6 +21,22 @@ export function useFrames(filters: FrameFilters, page: number, enabled = true) {
         p_filters: filters,
         p_limit: FRAME_PAGE_SIZE,
         p_offset: page * FRAME_PAGE_SIZE,
+      }),
+  });
+}
+
+/** Số khung theo trường nhóm (Group By ở máy chủ, tối đa hai cấp): app.curriculum_frame_group_counts, bộ lọc như list_curriculum_frames. */
+export function useFrameGroupCounts(filters: FrameFilters, fields: string[], enabled = true) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['curriculum-frames', 'groups', filters, fields],
+    retry: false,
+    enabled: enabled && fields.length > 0,
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      rpc<GroupCounts>(supabase, 'curriculum_frame_group_counts', {
+        p_filters: filters,
+        p_fields: fields,
       }),
   });
 }

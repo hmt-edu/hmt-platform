@@ -397,7 +397,8 @@ function CatalogPanel({
           ↳
         </span>
       )}
-      <span className={r.node.is_active ? undefined : 'text-fg-label'}>{r.node.code}</span>
+      {/* QT-L2 (soi UX 22/12): mã kỹ thuật thu nhỏ, màu xám; tên hiển thị là chữ chính. */}
+      <span className="text-caption text-fg-muted">{r.node.code}</span>
     </span>
   );
   const status = (r: TreeRow) =>

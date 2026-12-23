@@ -1,5 +1,6 @@
 // Logic thuần của «Nạp cả bộ» (QT-18, KHO 3.6c): nhận tab của file xlsx, cắt lô, gộp kết quả xem trước, chữ tiến độ, đối soát.
 // Thứ tự tab và mọi luật nạp ở máy chủ (app.import_run_order, mig 816); ở đây chỉ dựng dữ liệu gửi đi và chữ hiển thị.
+import { TIMEOUT_CODE } from '../../lib/db';
 import { toCsv } from '../lead/csv';
 import type { CsvTable } from '../lead/importCsv';
 import { buildRows, explainLine, type ImportLine, type ImportResult } from './importFile';
@@ -108,6 +109,28 @@ export function batchOffsets(total: number, done: number, maxRows: number): numb
   const out: number[] = [];
   for (let offset = done; offset < total; offset += Math.max(maxRows, 1)) out.push(offset);
   return out;
+}
+
+/**
+ * Gửi một lô; máy chủ báo hết giờ (HMT_HET_GIO, 57014: cả lô đã hoàn tác, chưa ghi gì) thì chia đôi lô, gửi lần lượt
+ * từng nửa (đúng thứ tự, vị trí nối tiếp), chia tiếp tới lô một dòng. Lỗi khác, hoặc lô một dòng vẫn hết giờ: ném ra.
+ * Chat chọn 07:25 23/12 (đo staging: lúc nghẽn, lô 25 dòng vượt hạn 8 giây).
+ */
+export async function sendSplitting<R, T>(
+  offset: number,
+  rows: R[],
+  send: (offset: number, rows: R[]) => Promise<T>,
+): Promise<T[]> {
+  try {
+    return [await send(offset, rows)];
+  } catch (e) {
+    const code = typeof e === 'object' && e !== null ? (e as { code?: unknown }).code : null;
+    if (code !== TIMEOUT_CODE || rows.length <= 1) throw e;
+    const half = Math.ceil(rows.length / 2); // allow-number: chia đôi lô
+    const first = await sendSplitting(offset, rows.slice(0, half), send);
+    const second = await sendSplitting(offset + half, rows.slice(half), send);
+    return [...first, ...second];
+  }
 }
 
 export function batchCount(total: number, maxRows: number): number {

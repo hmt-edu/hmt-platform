@@ -53,3 +53,9 @@ Mọi PR dưới đây là PR của Code D; cột «PR» ghi số PR. Cờ mặc
 | (không migration) | #122 | Đề xuất lịch kết thúc bảo lưu đã tới hạn (chờ anh duyệt) | chưa | không | `de-xuat/lich-ket-thuc-bao-luu.md` |
 
 **Đã gộp vào `main` (18/11):** #86 (235), #89 (450), #91 (451), #101 (452, 453), #113 (455), #117 (456), #130 (458), #135 (459), #123 (457), #127, #122, #158, #179. **Còn mở:** #110 (454), #137, #146, #159, #163–#166, #168, #171. Lưu ý đã xảy ra: #135 (bắt buộc ticket) làm bài pgTAP gọi `create_refund_request`, `create_enrollment_stop` phải có ticket giả (đã sửa ở 450, 452, 456, 458, 461); #113 (hai người duyệt khác nhau) buộc hàm áp dụng của #86 không ghi `manager_by`.
+
+## GD-07 Sắp hết giờ: nhóm, lọc Cơ sở, Lớp (migration 1027, Code D 23/12/2026)
+
+- Chat 10:22 (Code B kiểm staging, Soi UX Đào tạo dòng 68). `app.expiring_group_counts` nhận thêm trường nhóm `branch` (cơ sở của lớp), `class` (lớp); vá trên thân đang chạy. `app.expiring_group_label` (chép bản 614) trả tên cơ sở, mã lớp.
+- Giao diện: Group By Tình trạng, Cơ sở, Lớp; lọc nâng cao Cơ sở (người xem nhiều cơ sở) gửi `branch_id` (mig 940 đã nhận). Lớp: tìm theo mã lớp và nhóm theo Lớp (chưa có ô chọn lớp riêng).
+- Kiểm thử: `1027_sap_het_gio_nhom_co_so_lop`, `expiringLogic.test.ts`.

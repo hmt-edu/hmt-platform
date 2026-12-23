@@ -19,6 +19,7 @@ export function FavoritesList({
   screenCode,
   onApply,
   onSaveCurrent,
+  canSaveCurrent = true,
   builtIn = [],
 }: {
   screenCode: string;
@@ -26,6 +27,8 @@ export function FavoritesList({
   builtIn?: { name: string; filters: Partial<ListState> }[];
   onApply: (filters: Partial<ListState>) => void;
   onSaveCurrent: () => void;
+  /** Chưa có điều kiện nào thì không có gì để lưu: nút mờ kèm lý do (Soi UX TS dòng 8). */
+  canSaveCurrent?: boolean;
 }) {
   const supabase = useDb();
   const { claims } = useAuth();
@@ -100,9 +103,24 @@ export function FavoritesList({
         ))}
       </ul>
       <div className={cn('border-t border-border px-4 py-3', rows.length === 0 && 'mt-2')}>
-        <Button icon="plus" onClick={onSaveCurrent}>
+        {/* Một nhãn cho cùng việc: hàng chip và menu Favorites đều ghi «Save to Favorites» (Soi UX TS dòng 8). */}
+        <Button
+          icon="plus"
+          onClick={onSaveCurrent}
+          disabled={!canSaveCurrent}
+          title={
+            canSaveCurrent
+              ? undefined
+              : 'Chưa có điều kiện nào để lưu. Chọn Filters hoặc Group By trước.'
+          }
+        >
           Save to Favorites
         </Button>
+        {!canSaveCurrent && (
+          <p className="mt-1 text-caption text-fg-muted">
+            Chưa có điều kiện nào để lưu. Chọn Filters hoặc Group By trước.
+          </p>
+        )}
       </div>
     </div>
   );
@@ -173,6 +191,13 @@ export function SaveFilterForm({
         value={name}
         error={missing ? 'Hãy đặt tên cho bộ lọc.' : null}
         onChange={(e) => setName(e.target.value)}
+        // Soi UX TS dòng 8: gõ tên xong nhấn Enter là lưu.
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !busy) {
+            e.preventDefault();
+            void save();
+          }
+        }}
       />
       <Checkbox
         label="Dùng làm mặc định"

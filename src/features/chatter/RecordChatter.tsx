@@ -7,6 +7,7 @@ import { Button } from '../../ui/Button';
 import { Chatter, type ChatterEntry, type ChatterFocus, type Person } from '../../ui/Chatter';
 import { useToast } from '../../ui/toastContext';
 import { LogContactDialog } from '../contacts/LogContactDialog';
+import { useAfterContactSaved } from './useAfterContactSaved';
 import {
   buildEntries,
   type CandidateRow,
@@ -51,8 +52,17 @@ export function RecordChatter({
   const queryClient = useQueryClient();
   const queryKey = ['chatter', entityType, entityId];
   const toast = useToast();
+  const afterContactSaved = useAfterContactSaved(queryKey);
   const contacts = CONTACT_ENTITIES.includes(entityType);
   const [logging, setLogging] = useState(false);
+  // Lưu liên hệ xong chuyển sang bộ lọc «Liên hệ» để thấy ngay dòng vừa lưu (kiểm staging 22/12).
+  // Số âm để không trùng số `seq` của nút ngoài; bấm nút ngoài sau đó thì nút ngoài thắng.
+  const [savedFocus, setSavedFocus] = useState<ChatterFocus | undefined>(undefined);
+  const [extSeq, setExtSeq] = useState(focus?.seq ?? 0);
+  if ((focus?.seq ?? 0) !== extSeq) {
+    setExtSeq(focus?.seq ?? 0);
+    setSavedFocus(undefined);
+  }
   const query = useQuery({
     queryKey,
     queryFn: async () => {
@@ -84,7 +94,7 @@ export function RecordChatter({
     <>
       <Chatter
         contacts={contacts}
-        focus={focus}
+        focus={savedFocus ?? focus}
         entries={entries}
         status={
           query.isPending ? 'loading' : forbidden ? 'forbidden' : query.isError ? 'error' : 'ready'
@@ -127,8 +137,11 @@ export function RecordChatter({
           entityId={entityId}
           onClose={() => setLogging(false)}
           onSaved={async () => {
-            await queryClient.invalidateQueries({ queryKey });
+            // Soi UX 22/12 (KH-L1 dòng 5): ô «Lần liên hệ cuối» ở đầu hồ sơ đổi ngay sau khi lưu liên hệ.
+            // Tester 23/12 L4: hẹn lần sau tạo lịch hẹn, nên khối «Hoạt động sắp tới» cũng làm mới.
+            await afterContactSaved();
             toast({ title: 'Đã lưu liên hệ.' });
+            setSavedFocus((f) => ({ target: 'contacts', seq: (f?.seq ?? 0) - 1 }));
           }}
         />
       )}

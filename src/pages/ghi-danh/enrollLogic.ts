@@ -2,6 +2,7 @@
 // do máy chủ quyết (app.assert_enrol_start_date, app.assert_no_time_clash); giao diện chỉ gợi ý và hiện lý do báo trước.
 import { formatDate, formatNumber } from '../../lib/format';
 import type { MatchingClass } from './enrollTypes';
+import { legacyHoldLabel } from './useLegacyHoldFrom';
 
 export function weekdayLabel(isodow: number): string {
   return isodow === 7 ? 'Chủ nhật' : `Thứ ${isodow + 1}`;
@@ -98,6 +99,8 @@ export function enrollmentNotice(
   extra: {
     holdStart?: string | null | undefined;
     holdEnd?: string | null | undefined;
+    /** Mig 990: ghi danh Bảo lưu theo dữ liệu cũ: ngày bắt đầu cũ, null khi không có ngày; undefined khi không phải trường hợp này. */
+    legacyHoldFrom?: string | null | undefined;
     refundVoucher?: string | null | undefined;
   } = {},
 ): EnrollmentNotice | null {
@@ -115,6 +118,14 @@ export function enrollmentNotice(
       extra.holdStart && extra.holdEnd
         ? ` ${formatDate(extra.holdStart)} đến ${formatDate(extra.holdEnd)}`
         : '';
+    if (!range && extra.legacyHoldFrom !== undefined) {
+      return {
+        tone: 'info',
+        title: `${legacyHoldLabel(extra.legacyHoldFrom, formatDate)}. Lập phiếu bảo lưu để bổ sung.`,
+        // Mig 990 (Chat 00:23): chữ đúng thao tác làm được (phiếu Bảo lưu mới chọn được ghi danh này).
+        text: 'Tạo phiếu Bảo lưu, hình thức Bảo lưu mới, chọn ghi danh này, nhập ngày bắt đầu (có ngày cũ thì đã điền sẵn) và ngày học lại. Sau đó Gia hạn, Tiếp tục học như thường.',
+      };
+    }
     return {
       tone: 'info',
       title: range ? `Đang bảo lưu${range}.` : 'Đang bảo lưu.',
@@ -238,4 +249,9 @@ export function adjustHoursError(
   if (subtract && remaining - amount < 0)
     return `Chỉ trừ được tối đa ${formatNumber(Math.max(remaining, 0))} giờ: quỹ giờ không được âm.`;
   return null;
+}
+
+/** Mig 1029 (Chat 11:27 23/12): chữ tra cứu ở cột Lớp khi ghi danh Hoàn thành, Dừng không còn ở lớp nào. Chỉ để tra, không phải lớp đang xếp. */
+export function pastClassLabel(classCode: string): string {
+  return `Lớp đã học: ${classCode}`;
 }

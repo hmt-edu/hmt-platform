@@ -66,7 +66,13 @@ export function buildLeadConfig(
     title: 'Lead',
     searchPlaceholder: 'Tìm tên, SĐT, mã (cả mã cũ)…',
     columns: [
-      { key: 'code', label: 'Mã', locked: true, render: (r) => <Code>{r.code}</Code> },
+      {
+        key: 'code',
+        label: 'Mã',
+        locked: true,
+        sortable: true,
+        render: (r) => <Code>{r.code}</Code>,
+      },
       {
         key: 'parent',
         label: 'Phụ huynh',
@@ -79,7 +85,14 @@ export function buildLeadConfig(
           </FromLink>
         ),
       },
-      { key: 'phone', label: 'SĐT', render: (r) => formatPhone(r.parent_phone) },
+      // Rà dữ liệu thật 23/12: SĐT không gãy dòng.
+      {
+        key: 'phone',
+        label: 'SĐT',
+        render: (r) => (
+          <span className="whitespace-nowrap tabular">{formatPhone(r.parent_phone)}</span>
+        ),
+      },
       {
         key: 'student',
         label: 'Học sinh',
@@ -121,6 +134,7 @@ export function buildLeadConfig(
       {
         key: 'stage',
         label: 'Stage',
+        sortable: true,
         render: (r) =>
           r.record_status === 'DA_GOP' ? (
             <Tag>Đã gộp</Tag>
@@ -217,6 +231,8 @@ export function buildLeadConfig(
     ],
     quickGroups: [
       { key: 'mine', label: 'Của tôi', options: [{ value: 'owner', label: 'Tôi phụ trách' }] },
+      // Soi UX 22/12 (TS-L5 dòng 7): «lead C1 của tôi» từ 8 bấm qua Lọc nâng cao còn 2 bấm.
+      { key: 'stage', label: 'Stage', options: withCode('LEAD_STAGE') },
       {
         key: 'appt',
         label: 'Lịch hẹn',
@@ -230,9 +246,16 @@ export function buildLeadConfig(
       {
         key: 'status',
         label: 'Trạng thái bản ghi',
+        // Soi UX TS dòng 10: tick cả hai thì không rõ kết quả (Thùng rác đã gồm Đã gộp). Chỉ chọn một: không chọn là lead Đang dùng.
+        single: true,
         options: [
-          { value: 'merged', label: 'Hiện cả lead đã gộp (chỉ xem, không sửa được)' },
-          { value: 'trash', label: 'Thùng rác', hint: 'chỉ lead Đã gộp và Đã huỷ' },
+          { value: 'active', label: 'Chỉ lead đang dùng', hint: 'như khi không chọn gì' },
+          {
+            value: 'merged',
+            label: 'Gồm cả lead đã gộp',
+            hint: 'lead đã gộp chỉ xem, không sửa được',
+          },
+          { value: 'trash', label: 'Chỉ Thùng rác', hint: 'chỉ lead Đã gộp và Đã huỷ' },
         ],
       },
     ],

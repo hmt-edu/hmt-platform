@@ -602,7 +602,7 @@ var QUY_DOI_MAU = [
     'Kết thúc',
     'Kết thúc',
     '',
-    'lớp đã kết thúc: hệ thống không nạp, ghi danh còn giờ vào Chờ xếp lớp',
+    'lớp đã kết thúc: lớp riêng nạp ở Đã đóng (mig 966), lớp chung không nạp',
   ],
   ['MON', 'TOÁN', 'Toán', '', 'khối từ 7 nên ghi Đại số / Hình học'],
   ['MON', 'VĂN', 'Ngữ văn', '', ''],

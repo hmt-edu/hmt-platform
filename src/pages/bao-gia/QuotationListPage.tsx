@@ -28,6 +28,7 @@ import {
   QUOTE_GROUP_FIELD_OF,
   buildQuoteFilters,
   nextQuoteSort,
+  QUOTE_DEFAULT_SORT,
   quoteGroupFilter,
   quoteSortParam,
 } from './quoteFilters';
@@ -68,7 +69,9 @@ export function QuotationListPage() {
 
   const [state, setState] = useRememberedListState(EMPTY_QUOTE_STATE);
   const [view, setView] = useRememberedView('list');
-  const [sort, setSort] = useRememberedSort();
+  const [sort, setSort] = useRememberedSort(QUOTE_DEFAULT_SORT);
+  // Bản đã lưu từ trước (bỏ sắp = null) vẫn hiện mũi tên mặc định.
+  const shownSort = sort ?? QUOTE_DEFAULT_SORT;
   const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const [exporting, setExporting] = useState(false);
 
@@ -92,7 +95,7 @@ export function QuotationListPage() {
       ),
     [state, debouncedSearch, parentOpp, parentTicket, viewBranch],
   );
-  const sortValue = quoteSortParam(sort);
+  const sortValue = quoteSortParam(shownSort);
   const pagingKey = `${JSON.stringify(filters)}|${sortValue}`;
   const page = paging.key === pagingKey ? paging.page : 0;
   const setPage = (next: number) => setPaging({ key: pagingKey, page: next });
@@ -228,8 +231,8 @@ export function QuotationListPage() {
           ? { onNext: () => setPage(page + 1) }
           : {}),
       }}
-      sort={sort}
-      onSortChange={(next) => setSort(nextQuoteSort(next))}
+      sort={shownSort}
+      onSortChange={(next) => setSort(nextQuoteSort(next, shownSort))}
       onRowClick={(r) => openFrom(`/crm/bao-gia/${r.id}`)}
       emptyMessage={{
         title: 'Chưa có báo giá nào',

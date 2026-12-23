@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
 import { PASSWORD, enterAs, expectAccessible } from './helpers';
 import { clearMark } from './co-hoi-seed';
+import { fakeXlsx } from './xlsx-gia';
 
 const DB_URL = process.env.DB_URL ?? '';
 test.skip(!PASSWORD || !DB_URL, 'Cần SEED_PASSWORD và DB_URL (dọn lead giả).');
@@ -104,6 +105,10 @@ test('Nhập CSV: tải file, ghép cột (báo cột thừa), xem trước đ�
   await expect(table.getByText('Nhập họ tên phụ huynh.')).toBeVisible();
   await dialog.getByRole('button', { name: /dòng lỗi/ }).click();
   await expect(table.getByRole('row')).toHaveCount(6);
+  // Soi UX 22/12 (TS-L10 dòng 55): tải được file các dòng trùng, lỗi kèm lý do để sửa rồi nhập lại.
+  const failedFile = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Tải các dòng trùng, lỗi (3)' }).click();
+  expect((await failedFile).suggestedFilename()).toBe('dong-loi-nhap-lead.csv');
   // Nhập: chỉ hai dòng hợp lệ được tạo.
   await dialog.getByRole('button', { name: 'Nhập', exact: true }).click();
   await expect(
@@ -175,4 +180,28 @@ test('File hỏng (ngoặc kép không đóng) và file trống: báo lỗi ti�
     buffer: Buffer.from('', 'utf8'),
   });
   await expect(dialog.getByText(/File trống/)).toBeVisible();
+});
+
+// Soi UX 22/12 (TS-L10 dòng 29): chỉ nhận .csv, file .xlsx từ Facebook/Google Sheet phải tự đổi định dạng.
+test('Nhận thẳng file Excel .xlsx: đọc tab đầu, đủ dòng và cột', async ({ page }, testInfo) => {
+  const setup = setupOf(testInfo.project.name);
+  const dialog = await openImport(page, setup.account);
+  const name = `lead-${setup.mark}.xlsx`;
+  await dialog.getByLabel('Chọn file CSV hoặc Excel').setInputFiles({
+    name,
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    buffer: fakeXlsx([
+      {
+        name: 'Lead',
+        rows: [
+          ['Họ tên phụ huynh', 'SĐT phụ huynh', 'Tên học sinh'],
+          [`Chị ${setup.mark} Excel`, '0900975101', 'Em Toán 1'],
+          [`Chị ${setup.mark} Excel 2`, '0900975102', 'Em Toán 2'],
+        ],
+      },
+      { name: 'Ghi chú', rows: [['Không đọc tab này']] },
+    ]),
+  });
+  await expect(dialog.getByText(`${name} · 2 dòng · 3 cột`)).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Tiếp' })).toBeEnabled();
 });

@@ -321,6 +321,10 @@ export function ReceivableListPage() {
       {list.data && (
         <p className="px-4 pb-3 text-caption text-fg-muted">
           Tổng còn nợ (theo bộ lọc): {formatNumber(list.data.owed_sum)} đ
+          <br />
+          {/* Soi UX KT vòng hai dòng 1: nói rõ màn này đếm gì, trỏ sang màn kia. */}
+          Chỉ gồm các đợt đóng của đơn đã duyệt. Nợ đầu kỳ, dừng học, chuyển phí xem ở Số dư khách
+          hàng.
         </p>
       )}
     </>

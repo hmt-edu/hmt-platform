@@ -142,9 +142,6 @@ export function QuickFilterPanel<Row>({
           ))}
         </div>
       ))}
-      <p className="px-4 pt-1 pb-2 text-caption text-fg-muted">
-        Cùng nhóm là HOẶC, khác nhóm là VÀ.
-      </p>
       {config.filterFields.length > 0 && (
         <button
           type="button"
