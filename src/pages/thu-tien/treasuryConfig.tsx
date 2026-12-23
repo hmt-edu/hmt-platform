@@ -128,7 +128,7 @@ export function buildMoneyInConfig(
       {
         key: 'note',
         label: 'Ghi chú',
-        // Khung SOI2_KT01_chon_cot ẩn Ghi chú mặc định, nhưng cột này là chỗ duy nhất ghi «Hoàn tác của …» cho khoản âm: giữ hiện, đã hỏi Chat.
+        // Khung SOI2_KT01_chon_cot ẩn Ghi chú mặc định, nhưng cột này là chỗ duy nhất ghi «Hoàn tác của …» cho khoản âm: giữ hiện (Chat 15:37 23/12 chọn giữ).
         render: (r) =>
           r.amount < 0 ? (
             <Tag tone="warning">{`Hoàn tác của ${r.reversal_of_code ?? ''}`.trim()}</Tag>
