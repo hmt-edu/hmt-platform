@@ -44,7 +44,7 @@ const sheet = (form: 'TIEU_CHI' | 'DIEM'): ReviewSheet => ({
 describe('BUOI-02 nút «Nhận xét buổi»', () => {
   it('đếm số em đủ tiêu chí trên số em có mặt, em vắng không tính', () => {
     expect(reviewSmartItem(sheet('TIEU_CHI'), vi.fn())).toMatchObject([
-      { label: 'Nhận xét buổi (1/2)', count: 1 },
+      { label: 'Nhận xét buổi (1/2)', count: 1, note: 'Mở màn Buổi dạy chỉ đọc' },
     ]);
   });
   it('buổi kiểm tra chấm bằng điểm hoặc chưa có dữ liệu thì không có nút', () => {
