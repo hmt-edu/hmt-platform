@@ -54,9 +54,18 @@ describe('approvalRows (bảng Duyệt CSN-06)', () => {
     );
     expect(rows.map((r) => r.result)).toEqual(['Đang chờ', 'Chưa tới']);
   });
-  it('phiếu huỷ: cấp chưa duyệt là Không áp dụng', () => {
-    const rows = approvalRows(levels, 'HUY', [ev('TRINH', 'Lan', '1')], role);
-    expect(rows.map((r) => r.result)).toEqual(['Không áp dụng', 'Không áp dụng']);
+  it('phiếu huỷ (DA_HUY): cấp chưa duyệt là «—», không phải «Chưa tới» (#990)', () => {
+    const rows = approvalRows(levels, 'DA_HUY', [ev('TRINH', 'Lan', '1')], role);
+    expect(rows.map((r) => r.result)).toEqual(['—', '—']);
+  });
+  it('phiếu huỷ sau khi cấp 1 đã duyệt: cấp 1 giữ Đã duyệt, cấp 2 là «—»', () => {
+    const rows = approvalRows(
+      levels,
+      'DA_HUY',
+      [ev('TRINH', 'Lan', '1'), ev('DUYET', 'Phúc', '2')],
+      role,
+    );
+    expect(rows.map((r) => r.result)).toEqual(['Đã duyệt', '—']);
   });
   it('cấp đang chờ hiện tên người duyệt dự kiến khi có', () => {
     const rows = approvalRows(
