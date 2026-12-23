@@ -84,7 +84,8 @@ select is((select (j ->> 'imported') from gd), '3', 'Nền: ghi danh nạp (GD10
 reset role;
 insert into app.ticket (code, ticket_type, branch_id, title, description, channel_code, category_code, priority_code, status_code,
                         parent_id, student_id, response_due_at, resolve_due_at)
-select 'TK1043', 'DN', b.id, 'Đề nghị giả hoàn phí', 'Giả', 'X', 'X', 'THUONG', 'DANG_XU_LY',
+select 'TK1043', 'DN', b.id, 'Đề nghị giả hoàn phí', 'Giả', 'X',
+       (select c.code from app.ticket_category c where c.business_type = 'HOAN_PHI' order by c.code limit 1), 'THUONG', 'DANG_XU_LY',
        (select s.parent_id from app.student s where s.legacy_ref = 'HS1043-1'), (select s.id from app.student s where s.legacy_ref = 'HS1043-1'),
        now() + interval '2 days', now() + interval '2 days'
   from app.branch b where b.code = 'CS5';
