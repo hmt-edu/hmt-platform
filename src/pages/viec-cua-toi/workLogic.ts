@@ -40,6 +40,13 @@ export function appointmentWindow(dueAt: string): { from: string; to: string } |
   return { from: new Date(at).toISOString(), to: new Date(at + SECOND).toISOString() };
 }
 
+/** Soi UX TS dòng 47 (khung VC01: dòng lịch hẹn có «Hoàn thành»): mở hộp Hoàn thành ngay, không qua khung chi tiết. */
+export function completeLink(
+  item: Pick<WorkItem, 'entity_id'> & { due_at?: string | null },
+): string {
+  return `/crm/viec-cua-toi?lich=${item.entity_id}&gio=${encodeURIComponent(item.due_at ?? '')}&lam=hoan-thanh`;
+}
+
 /** Nút mở của một việc: màn nơi làm việc đó. Việc chờ duyệt đi qua màn «Việc chờ tôi duyệt» (màn chuyên). */
 export function itemLink(
   item: Pick<WorkItem, 'signal' | 'entity_id'> & { due_at?: string | null },
