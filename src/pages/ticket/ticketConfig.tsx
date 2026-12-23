@@ -46,13 +46,11 @@ function slaCell(status: string, sla: string) {
 }
 
 /** Chữ một dòng, dài thì «…», rê chuột thấy đủ (cột tên trong bảng ticket). */
-function OneLine({ text }: { text: string }) {
-  return (
-    <span className="block max-w-40 truncate" title={text}>
-      {text}
-    </span>
-  );
-}
+const oneLine = (text: string) => (
+  <span className="block max-w-40 truncate" title={text}>
+    {text}
+  </span>
+);
 
 export function groupCell(group: string | null | undefined, category: string | null | undefined) {
   const parts = [group, category].filter((x): x is string => Boolean(x));
@@ -125,7 +123,7 @@ export function buildTicketConfig(
       {
         key: 'student',
         label: 'Học sinh',
-        render: (r) => (r.student_name ? <OneLine text={r.student_name} /> : MUTED),
+        render: (r) => (r.student_name ? oneLine(r.student_name) : MUTED),
       },
       {
         key: 'priority',
@@ -148,7 +146,7 @@ export function buildTicketConfig(
       {
         key: 'assignee',
         label: 'Người xử lý',
-        render: (r) => <OneLine text={r.assignee_name ?? 'Chưa giao'} />,
+        render: (r) => oneLine(r.assignee_name ?? 'Chưa giao'),
       },
       // Canvas CSN-01: cột «Hạn» chỉ hiện tình trạng hạn (không gộp ngày); ngày hạn ở cột riêng «Hạn xử lý» (ẩn mặc định).
       {
