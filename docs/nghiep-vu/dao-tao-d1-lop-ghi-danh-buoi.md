@@ -45,6 +45,8 @@ Mig 771 (anh Trường 01/12): lớp riêng cũng chia Cơ bản/Nâng cao. `cre
 
 Mig 787 (D1(b), 02/12): `create_order_from_quotation` thêm bản 4 tham số `(báo giá, số dòng, điều khoản, p_line_classes jsonb)`: chọn lớp và ngày vào lớp ngay khi tạo đơn từ báo giá, `p_line_classes = [{line_no (dòng báo giá), class_id, enrol_start_date}]`, kiểm bằng `check_order_line_class` và `assert_enrol_start_date` như đường cơ hội (mig 778); đơn tái tục xếp lớp theo phiếu nên không nhận. Chữ ký 3 tham số cũ giữ làm lớp mỏng gọi bản mới, không truyền lớp.
 
+Mig 1057 (23/12, Soi UX LOP-01 dòng 16): mỗi dòng của `enrollment_list` trả thêm `class_info` của lớp đang xếp (mã, tên môn, khối, phân loại, Cơ bản/Nâng cao của lớp riêng, trình độ; chưa có lớp thì null). Dữ liệu chỉ để tab Học tập ở hồ sơ học sinh ghép tên hiển thị lớp như danh sách Lớp. Lọc, sắp, nhóm, quyền như cũ.
+
 Mig 957 (22/12, Soi UX LOP-03): `enrollment_list` và `enrollment_group_counts` thêm bộ lọc `fits_class_id`, dùng hàm con nội bộ `enrollment_fits_class(gói, môn, lớp)` (cùng luật môn, khối với `enrollment_matching_classes`, mig 931; không gọi thẳng được). Màn «Xếp thêm» của lớp truyền lớp đích.
 
 Mig 784 (D2 phần đọc, 02/12): cờ «Lệch lịch» (mig 781) ra màn đọc. `enrollment_list` và `enrollment_group_counts` thêm bộ lọc `schedule_off` (true: đang lệch, false: không) và mỗi dòng trả `schedule_off`, `schedule_off_reason`; `list_classes` và `class_group_counts` thêm bộ lọc `schedule_off` (lớp có em đang lệch) và `list_classes` trả `schedule_off_count`. Quyền và phạm vi như cũ.
