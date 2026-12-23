@@ -2,7 +2,7 @@
 // Tái tục, Lớp: mig 918), cộng một lần report_cohort và một lần report_class_table.
 import { useEffect } from 'react';
 import { ReportSection } from '../ReportPages';
-import { ErrorCard } from '../ReportState';
+import { ErrorCard, LoadingCard } from '../ReportState';
 import { useReport } from '../reportContext';
 import { KetQuaCards } from './KetQuaSection';
 import { LopCards } from './LopSection';
@@ -11,12 +11,14 @@ import { TuyenSinhCards } from './TuyenSinhSection';
 import { useT2Section, type KetQua, type Lop, type TaiTuc, type TuyenSinh } from './useT2Data';
 
 export function BranchSections() {
-  const { setBusy } = useReport();
+  const { setBusy, branch } = useReport();
   const kq = useT2Section<KetQua>('KET_QUA');
   const ts = useT2Section<TuyenSinh>('TUYEN_SINH');
   const tt = useT2Section<TaiTuc>('TAI_TUC');
   const lop = useT2Section<Lop>('LOP');
   const busy = kq.isFetching || ts.isFetching || tt.isFetching || lop.isFetching;
+  // Tester 19:18: chưa có cơ sở thì các phần không tải (truy vấn tắt), để trống, không hiện khung xương mãi.
+  const loading = branch == null ? null : <LoadingCard />;
   useEffect(() => setBusy(busy), [busy, setBusy]);
   return (
     <>
@@ -25,14 +27,18 @@ export function BranchSections() {
           <ErrorCard onRetry={() => void kq.refetch()} />
         ) : kq.data ? (
           <KetQuaCards kq={kq.data} />
-        ) : null}
+        ) : (
+          loading
+        )}
       </ReportSection>
       <ReportSection tier="t2" k="tuyensinh">
         {ts.isError ? (
           <ErrorCard onRetry={() => void ts.refetch()} />
         ) : ts.data ? (
           <TuyenSinhCards ts={ts.data} />
-        ) : null}
+        ) : (
+          loading
+        )}
       </ReportSection>
       <ReportSection tier="t2" k="taituc">
         {tt.isError ? (
@@ -48,14 +54,18 @@ export function BranchSections() {
                 : undefined
             }
           />
-        ) : null}
+        ) : (
+          loading
+        )}
       </ReportSection>
       <ReportSection tier="t2" k="lop">
         {lop.isError ? (
           <ErrorCard onRetry={() => void lop.refetch()} />
         ) : lop.data ? (
           <LopCards lop={lop.data} />
-        ) : null}
+        ) : (
+          loading
+        )}
       </ReportSection>
     </>
   );
