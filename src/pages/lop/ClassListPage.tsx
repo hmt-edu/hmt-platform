@@ -23,6 +23,7 @@ import { buildLeadGroupTree } from '../lead/leadGroups';
 import { useLeafRows } from '../lead/useLeadData';
 import {
   buildClassFilters,
+  acceptClassSort,
   CLASS_GROUP_FIELD_OF,
   classOptionBranch,
   classGroupFilter,
@@ -203,7 +204,7 @@ export function ClassListPage() {
             }
       }
       sort={sort}
-      onSortChange={(next) => setSort(next?.key === 'code' || next?.key === 'start' ? next : null)}
+      onSortChange={(next) => setSort(acceptClassSort(next))}
       onRowClick={(r) => void navigate(classPath(r.id))}
       emptyMessage={{
         title: 'Chưa có lớp',

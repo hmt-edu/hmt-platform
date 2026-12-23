@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ListState } from '../../list/types';
 import {
+  acceptClassSort,
   buildClassFilters,
   classGroupFilter,
   classOptionBranch,
@@ -164,5 +165,21 @@ describe('Lọc theo Giáo viên, Thứ, Phòng (Soi UX Đào tạo dòng 6)', (
     expect(classOptionBranch('cs-1', state)).toBe('cs-1');
     expect(classOptionBranch(null, state)).toBe('cs-2');
     expect(classOptionBranch(null, empty)).toBe('');
+  });
+});
+
+describe('Bấm tiêu đề cột sắp (Ra soát 07:40, lỗi sau #1739)', () => {
+  it('Môn, Cơ sở, Sĩ số được giữ và gửi đúng p_sort', () => {
+    for (const key of ['subject', 'branch', 'size', 'code', 'start']) {
+      const next = acceptClassSort({ key, direction: 'asc' as const });
+      expect(next).toEqual({ key, direction: 'asc' });
+    }
+    const size = acceptClassSort({ key: 'size', direction: 'asc' as const });
+    expect(classSortParam(size?.key ?? null, size?.direction ?? null)).toBe('size_asc');
+  });
+
+  it('cột không sắp được ở máy chủ thì bỏ sắp', () => {
+    expect(acceptClassSort({ key: 'schedule', direction: 'asc' as const })).toBeNull();
+    expect(acceptClassSort(null)).toBeNull();
   });
 });

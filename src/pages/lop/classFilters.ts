@@ -69,6 +69,11 @@ export function classTypeGroupKey(r: {
 /** Cột sắp được ở máy chủ (mig 1015, Soi UX Đào tạo dòng 11): Mã lớp, Môn, Cơ sở, Sĩ số, Khai giảng. */
 const SORTABLE_CLASS_KEYS = ['code', 'subject', 'branch', 'size', 'start'];
 
+/** Bấm tiêu đề cột: giữ cách sắp nếu cột sắp được ở máy chủ, không thì bỏ sắp (Ra soát 07:40: Môn, Cơ sở, Sĩ số bị bỏ). */
+export function acceptClassSort<T extends { key: string } | null>(next: T): T | null {
+  return next !== null && SORTABLE_CLASS_KEYS.includes(next.key) ? next : null;
+}
+
 export function classSortParam(key: string | null, direction: 'asc' | 'desc' | null): string {
   if (key === null || direction === null || !SORTABLE_CLASS_KEYS.includes(key)) return 'code_asc';
   return `${key}_${direction}`;
