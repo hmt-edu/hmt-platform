@@ -239,7 +239,8 @@ function UpsaleView({ record }: { record: UpsaleRecord }) {
                 steps,
                 current: t.stage_code,
                 forwardOnly: false,
-                fit: true,
+                // Soi UX CSKH dòng 23 (khung SOI2_TT02_chi_tiet): không cắt «L2 Tổng …»; bước hiện tại và kế ghi đủ, bước khác chỉ mã.
+                abbreviate: true,
                 onSelect: (step) => {
                   if (step.code !== t.stage_code) setMoveTo(step.code);
                 },

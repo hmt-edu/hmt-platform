@@ -297,8 +297,12 @@ export function RecordDetail({
         forwardOnly?: boolean | undefined;
         /** Thanh co vừa khung (không cuộn ngang): nhãn bước cắt «…», bước hiện tại rộng gấp đôi. Dùng cho thanh dài như L1–L8. */
         fit?: boolean | undefined;
+        /** Rút gọn: chỉ bước hiện tại và bước kế ghi tên, bước khác chỉ mã (StageBar.abbreviate). */
+        abbreviate?: boolean | undefined;
         onSelect: (step: StageStep) => void;
         onLockedClick?: ((step: StageStep, reason: string) => void) | undefined;
+        /** Dải chỉ để xem: chuyển bước bằng nút trên thanh nút (ticket, Soi UX CSKH dòng 7). */
+        readOnly?: boolean | undefined;
       }
     | undefined;
   /** Dòng chú dưới thanh giai đoạn ("Stage chỉ đọc, đổi bằng nút bên dưới"). */
@@ -424,8 +428,10 @@ export function RecordDetail({
                 current={stage.current}
                 forwardOnly={stage.forwardOnly}
                 fit={stage.fit}
+                abbreviate={stage.abbreviate}
                 onSelect={stage.onSelect}
                 onLockedClick={stage.onLockedClick}
+                readOnly={stage.readOnly}
                 disabled={creating || readOnly}
               />
               {stageNote && (

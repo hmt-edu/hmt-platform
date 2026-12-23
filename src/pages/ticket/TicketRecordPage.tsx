@@ -14,7 +14,8 @@ import { Tag } from '../../ui/Data';
 import { FormDialog } from '../../ui/Dialogs';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { QueryErrorView } from '../../ui/QueryErrorView';
-import { Button } from '../../ui/Button';
+import { Button, IconButton } from '../../ui/Button';
+import { DropdownMenu, type MenuItem } from '../../ui/Overlays';
 import { Field, INPUT_CLASS, TEXTAREA_CLASS, TextAreaField } from '../../ui/Field';
 import { Combobox } from '../../ui/Inputs';
 import type { DetailMode } from '../../record/Detail';
@@ -36,7 +37,7 @@ import { TaskRouteNote } from '../phieu/TaskRouteNote';
 import { createTicketTask, submitTicketTask, useTaskFields } from '../phieu/useTaskCreate';
 import { TASK_STATUS_LABEL, TASK_TYPE_LABEL } from '../phieu/taskLabels';
 import { groupsOf, subgroupsOf } from './ticketCreate';
-import { ticketStepLockedReason } from './ticketTransitions';
+import { ticketNextSteps } from './ticketTransitions';
 import { OPEN_TASK_STATUSES, statusBanner, statusDialogSpec } from './statusDialog';
 import { taskFeatureOffMessage } from '../phieu/taskFeature';
 import { ticketTimeline } from './ticketTimeline';
@@ -131,16 +132,8 @@ export function TicketRecordPage() {
         .options('TICKET_STATUS')
         // Canvas CSN-03: Huỷ là nhánh khác (ghi ở dòng chú), không nằm trên thanh; ticket đã huỷ vẫn hiện bước của nó.
         .filter((o) => o.value !== 'DA_HUY' || record.data?.ticket.status_code === 'DA_HUY')
-        // Soi UX CSKH dòng 9: bước sai cặp chuyển (AS-02) khoá kèm lý do, không mở hộp thoại rồi mới bị máy chủ chặn.
-        .map((o) => {
-          const from = record.data?.ticket.status_code ?? '';
-          const lockedReason = ticketStepLockedReason(
-            from,
-            o.value,
-            (code) => catalogs.name('TICKET_STATUS', code) ?? code,
-          );
-          return { code: o.value, label: o.label, ...(lockedReason ? { lockedReason } : {}) };
-        }),
+        // Soi UX CSKH dòng 7 (khung SOI2_CS02_*): dải trạng thái chỉ để xem; chuyển bước bằng nút bước kế trên thanh nút.
+        .map((o) => ({ code: o.value, label: o.label })),
     [catalogs, record.data],
   );
   const entries = useMemo(
@@ -471,15 +464,57 @@ export function TicketRecordPage() {
     }
   };
 
-  const onStage = (step: StageStep) => {
-    if (step.code === ticket.status_code) return;
-    // Mới → Đã giao đi qua hộp thoại Giao (chọn đội và người phụ trách).
-    if (step.code === 'DA_GIAO' && ticket.status_code === 'MOI') {
+  // Chuyển bước từ nút bước kế: Mới → Đã giao đi qua hộp thoại Giao (chọn đội và người phụ trách).
+  const goTo = (to: string) => {
+    if (to === ticket.status_code) return;
+    if (to === 'DA_GIAO' && ticket.status_code === 'MOI') {
       openAssign();
       return;
     }
-    setTarget(step.code);
+    setTarget(to);
   };
+  const nextSteps = ticketNextSteps(ticket.status_code, (code) => statusName(code));
+  const moreItems: MenuItem[] = [
+    // Mới: «Giao việc» đã là nút chính; trạng thái khác giao lại ở đây.
+    ...(ticket.status_code !== 'MOI'
+      ? [{ kind: 'action' as const, label: 'Giao ticket', onSelect: openAssign }]
+      : []),
+    ticket.ticket_type === 'GV'
+      ? {
+          kind: 'action' as const,
+          label: 'Đổi nhóm con',
+          onSelect: () => {
+            setSubgroup('');
+            setError(null);
+            setSubgroupOpen(true);
+          },
+        }
+      : { kind: 'action' as const, label: 'Phân loại lại', onSelect: openReclass },
+    // Đã xử lý quay lại xử lý tiếp (AS-02 cho phép); ít dùng nên nằm trong menu.
+    ...(ticket.status_code === 'DA_XU_LY'
+      ? [{ kind: 'action' as const, label: 'Xử lý lại', onSelect: () => setTarget('DANG_XU_LY') }]
+      : []),
+    ...(ticket.ticket_type === 'DN'
+      ? [
+          {
+            kind: 'action' as const,
+            label: 'Khách huỷ',
+            onSelect: () => {
+              setCustomerCancel(true);
+              setTarget('DA_HUY');
+            },
+          },
+        ]
+      : []),
+    {
+      kind: 'action' as const,
+      label: 'Huỷ ticket',
+      onSelect: () => {
+        setCustomerCancel(false);
+        setTarget('DA_HUY');
+      },
+    },
+  ];
 
   return (
     <>
@@ -491,6 +526,8 @@ export function TicketRecordPage() {
         saving={saving}
         readOnly={!canEdit || closed}
         showEdit={canEdit && !closed}
+        // Nút chính của thanh là bước kế (khung SOI2_CS02_*); Sửa là nút phụ như Lead, Cơ hội.
+        quietEdit
         onEdit={() => {
           setDraft(initialDraft);
           setSaveError(null);
@@ -506,41 +543,17 @@ export function TicketRecordPage() {
         headerActions={
           canEdit && !closed ? (
             <>
-              <Button icon="user" onClick={openAssign}>
-                Giao ticket
-              </Button>
-              {ticket.ticket_type !== 'GV' && <Button onClick={openReclass}>Phân loại lại</Button>}
-              {ticket.ticket_type === 'GV' && (
+              {/* Soi UX CSKH dòng 7 (khung SOI2_CS02_*): nút bước kế, chỉ cặp chuyển hợp lệ (AS-02); nút chính là bước tiến. */}
+              {nextSteps.map((s) => (
                 <Button
-                  onClick={() => {
-                    setSubgroup('');
-                    setError(null);
-                    setSubgroupOpen(true);
-                  }}
+                  key={s.to}
+                  variant={s.primary ? 'primary' : 'secondary'}
+                  onClick={() => goTo(s.to)}
                 >
-                  Đổi nhóm con
+                  {s.label}
                 </Button>
-              )}
-              {ticket.ticket_type === 'DN' && (
-                <Button
-                  onClick={() => {
-                    setCustomerCancel(true);
-                    setTarget('DA_HUY');
-                  }}
-                >
-                  Khách huỷ
-                </Button>
-              )}
+              ))}
               {canEscalate && <Button onClick={openEscalate}>Nâng cấp</Button>}
-              {/* Canvas CSN-03: Huỷ là nhánh khác, mở bằng nút này (không nằm trên thanh trạng thái). */}
-              <Button
-                onClick={() => {
-                  setCustomerCancel(false);
-                  setTarget('DA_HUY');
-                }}
-              >
-                Huỷ ticket
-              </Button>
               {[
                 'CAP_NHAT_HO_SO',
                 'BAO_LUU',
@@ -557,6 +570,12 @@ export function TicketRecordPage() {
                     Tạo phiếu
                   </Button>
                 )}
+              {/* Khung SOI2_CS02_menu_huy: thao tác ít dùng và Huỷ (nhánh khác) nằm trong menu ⋯. */}
+              <DropdownMenu
+                align="start"
+                trigger={<IconButton icon="more" bordered label="Thêm thao tác" />}
+                items={moreItems}
+              />
             </>
           ) : canEdit && ticket.status_code === 'DA_DONG' ? (
             // Mở lại ticket đã đóng (R-CS-06, AS-03): quá số ngày cho phép thì DB báo lỗi, hộp thoại hiện lỗi đó.
@@ -567,11 +586,11 @@ export function TicketRecordPage() {
           steps,
           current: ticket.status_code,
           forwardOnly: false,
-          onSelect: onStage,
-          onLockedClick: (_step, reason) => toast({ tone: 'warning', title: reason }),
+          readOnly: true,
+          onSelect: () => undefined,
         }}
         stageShowCode={false}
-        stageNote="Nhánh khác: Huỷ (kèm lý do). Ticket không tự đóng."
+        stageNote="Chuyển bước bằng nút trên thanh nút. Nhánh khác: Huỷ (menu ⋯, kèm lý do). Ticket không tự đóng."
         aside={
           <Chatter
             entries={entries}
