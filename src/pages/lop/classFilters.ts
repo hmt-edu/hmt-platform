@@ -73,8 +73,17 @@ export function classTypeGroupKey(r: {
   return r.private_type_code ?? r.class_type_code;
 }
 
-/** Cột sắp được ở máy chủ (mig 1015, Soi UX Đào tạo dòng 11): Mã lớp, Môn, Cơ sở, Sĩ số, Khai giảng. */
-const SORTABLE_CLASS_KEYS = ['code', 'subject', 'branch', 'size', 'start'];
+/** Cột sắp được ở máy chủ (mig 1015, 1040, Soi UX Đào tạo dòng 11): Mã lớp, Môn, Cơ sở, Sĩ số, Khai giảng, Thứ, Giờ học, Giáo viên. */
+const SORTABLE_CLASS_KEYS = [
+  'code',
+  'subject',
+  'branch',
+  'size',
+  'start',
+  'weekday',
+  'time',
+  'teacher',
+];
 
 /** Bấm tiêu đề cột: giữ cách sắp nếu cột sắp được ở máy chủ, không thì bỏ sắp (Ra soát 07:40: Môn, Cơ sở, Sĩ số bị bỏ). */
 export function acceptClassSort<T extends { key: string } | null>(next: T): T | null {
