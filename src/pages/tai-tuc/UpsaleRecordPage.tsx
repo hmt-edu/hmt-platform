@@ -248,6 +248,8 @@ function UpsaleView({ record }: { record: UpsaleRecord }) {
             : undefined
         }
         stageNote="Nhánh rẽ: Không tái tục (nút bên dưới); đổi ý thì chuyển lại sang giai đoạn khác."
+        // Soi UX CSKH dòng 43: (i) có chữ, không đứng lẻ (như ticket CS-02 «Cách chuyển bước»).
+        stageNoteLabel="Cách chuyển bước"
         businessActions={
           canCreateQuote || showOrderButton || can('doi_giai_doan') ? (
             <>

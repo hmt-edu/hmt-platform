@@ -82,7 +82,9 @@ export function PackageListPage() {
         rowKey={(r) => r.id}
         rowLabel={(r) => r.code}
         rowMuted={(r) => !r.is_active}
-        loading={list.isPending || list.isPlaceholderData}
+        // Lỗi e2e goi-ban.spec:72 (23/12): đang lọc mới (giữ dòng cũ) mà hiện khung chờ thì nút «⋯» bị gỡ, menu đang mở đóng mất.
+        // Gói bán không theo cơ sở nên giữ dòng cũ trong lúc lọc; chỉ lần tải đầu hiện khung chờ. Bản cho mọi màn để sau deploy (#1885).
+        loading={list.isPending}
         error={list.isError ? errorOf(list.error).message : null}
         onRetry={() => void list.refetch()}
         onRefresh={() => void refresh()}

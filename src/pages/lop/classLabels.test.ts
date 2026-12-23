@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { classNotes, classStageCodes, recordSlotSummary, sessionCountText } from './classLabels';
+import {
+  APPROVED_EDIT_SHORT,
+  APPROVED_EDIT_TEXT,
+  classNotes,
+  classStageCodes,
+  recordSlotSummary,
+  sessionCountText,
+} from './classLabels';
 
 describe('classNotes (câu theo tình trạng duyệt, LOP-02)', () => {
   it('Nháp chưa có khung giờ: báo chưa trình được và chỉ cách thêm', () => {
@@ -81,5 +88,13 @@ describe('Soi UX Đào tạo dòng 113: lớp đã huỷ', () => {
     });
     expect(sessionCountText({ HUY_CO_PHI: 11 })).toEqual({ total: 11, text: '0 + 11 huỷ' });
     expect(sessionCountText({ DA_CHOT: 4 })).toEqual({ total: 4, text: undefined });
+  });
+});
+
+describe('Soi UX Đào tạo dòng 118: đầu màn Sửa lớp Đã duyệt gọn một câu', () => {
+  it('câu ngắn một dòng, chi tiết trường mở/khoá để trong (i)', () => {
+    expect(APPROVED_EDIT_SHORT.length).toBeLessThan(APPROVED_EDIT_TEXT.length / 3);
+    expect(APPROVED_EDIT_SHORT).toMatch(/^Lớp đã duyệt/);
+    expect(APPROVED_EDIT_TEXT).toMatch(/Vẫn khoá/);
   });
 });

@@ -1,5 +1,7 @@
 // Yêu cầu buổi (BUOI-08 tạo, BUOI-10 danh sách và duyệt): kiểu dữ liệu và hàm thuần. Máy chủ quyết quyền, trạng thái, tính mọi con số (app.list_session_requests,
 // app.save_session_request...); trang chỉ đặt chữ và kiểm lỗi nhập cơ bản. Lát đầu: chỉ loại Củng cố (R-BUOI-04).
+import { formatDateWeekday } from '../../lib/format';
+
 export type RequestKind = 'CUNG_CO' | 'BO_TRO' | 'HOC_BU';
 export type RequestStatus = 'NHAP' | 'CHO_DUYET' | 'DA_DUYET' | 'TU_CHOI' | 'HUY';
 
@@ -76,9 +78,9 @@ export function targetText(
 }
 
 /** "dd/mm/yyyy · 18:00–19:30" */
+/** «T3 17/11/2026 · 18:00–19:30»: ngày có thứ (HMT-11; Soi UX Đào tạo dòng 161, câu đầu hộp Duyệt và cột Ngày giờ). */
 export function whenText(r: Pick<RequestRow, 'session_date' | 'start_time' | 'end_time'>): string {
-  const d = `${r.session_date.slice(8, 10)}/${r.session_date.slice(5, 7)}/${r.session_date.slice(0, 4)}`; // allow-number: cắt chuỗi yyyy-mm-dd
-  return `${d} · ${r.start_time.slice(0, 5)}–${r.end_time.slice(0, 5)}`; // allow-number: cắt hh:mm:ss
+  return `${formatDateWeekday(r.session_date)} · ${r.start_time.slice(0, 5)}–${r.end_time.slice(0, 5)}`; // allow-number: cắt hh:mm:ss
 }
 
 export type DraftError = Partial<Record<'class' | 'date' | 'start' | 'end', string>>;

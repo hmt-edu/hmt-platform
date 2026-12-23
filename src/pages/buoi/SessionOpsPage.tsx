@@ -15,6 +15,7 @@ import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { Field } from '../../ui/Field';
 import { Icon } from '../../ui/icons';
 import { OptionalSelect } from '../../ui/OptionalSelect';
+import { AttendanceStatusMark } from '../../ui/AttendanceStatus';
 import { cn } from '../../ui/cn';
 import { useToast } from '../../ui/toastContext';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
@@ -44,8 +45,8 @@ const PRESSED_CLASS: Record<string, string> = {
   VANG_KHONG_PHEP: 'bg-danger-solid text-on-solid',
 };
 
-/** Bốn nút liền nhau, tên đầy đủ (khung BUOI15); điện thoại xếp 2×2, cao 44px. */
-function StatusSegment({
+/** Bốn nút liền nhau, chữ ngắn kèm biểu tượng như màn Điểm danh (dòng 62), tên đầy đủ ở title; điện thoại xếp 2×2, cao 44px. */
+export function StatusSegment({
   name,
   statuses,
   value,
@@ -76,6 +77,9 @@ function StatusSegment({
             key={s.code}
             type="button"
             aria-pressed={on}
+            // Soi UX Đào tạo dòng 62 (Chat 23:01): cùng bộ chữ ngắn với màn Điểm danh «Có / Muộn / Phép / Vắng»; chữ đủ ở title và tên đọc.
+            aria-label={s.name}
+            title={s.name}
             disabled={disabled}
             onClick={() => onSelect(s.code)}
             className={cn(
@@ -90,7 +94,7 @@ function StatusSegment({
               disabled && 'opacity-60',
             )}
           >
-            {s.name}
+            <AttendanceStatusMark code={s.code} name={s.name} />
           </button>
         );
       })}

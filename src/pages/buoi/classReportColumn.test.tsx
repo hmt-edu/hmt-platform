@@ -126,3 +126,12 @@ describe('Cột Có mặt: buổi đã chốt mà không có em (Soi UX Đào t�
     expect(isMuted(cell('present', { status_code: 'NHAP' }))).toBe(true);
   });
 });
+
+describe('BUOI-01 cột ghim (Soi UX Đào tạo dòng 45)', () => {
+  it('Giờ, Ngày, Môn, Lớp ghim liền nhau từ đầu; cột sau không ghim', () => {
+    const keys = columns.map((c) => c.key);
+    const pinned = columns.filter((c) => c.pinned).map((c) => c.key);
+    expect(pinned).toEqual(['time', 'date', 'subject', 'class']);
+    expect(keys.slice(0, pinned.length)).toEqual(pinned);
+  });
+});
