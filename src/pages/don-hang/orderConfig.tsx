@@ -71,7 +71,9 @@ export function buildOrderConfig(catalogs: LeadCatalogs, access: AccessView): Li
       {
         key: 'phone',
         label: 'SĐT',
-        render: (r) => <span className="tabular">{formatPhone(r.parent_phone)}</span>,
+        render: (r) => (
+          <span className="tabular whitespace-nowrap">{formatPhone(r.parent_phone)}</span>
+        ),
       },
       {
         key: 'students',
