@@ -3,6 +3,8 @@ import type { ListState } from '../../list/types';
 import {
   acceptClassSort,
   buildClassFilters,
+  MISSING_SCHEDULE,
+  MISSING_TEACHER,
   classGroupFilter,
   classOptionBranch,
   classSortParam,
@@ -116,7 +118,7 @@ describe('scheduleSlots (lịch học ở danh sách Lớp, T13 một ô một t
     ]);
   });
   it('khung chưa có phòng thì phòng là «—»', () => {
-    expect(scheduleSlots([t(2)])).toEqual([{ day: 'Thứ 3', time: '18:00–19:30', room: '—' }]);
+    expect(scheduleSlots([t(2)])).toEqual([{ day: 'Thứ 3', time: '18:00–19:30', room: '\u00a0' }]);
   });
 });
 
@@ -181,5 +183,21 @@ describe('Bấm tiêu đề cột sắp (Ra soát 07:40, lỗi sau #1739)', () =
   it('cột không sắp được ở máy chủ thì bỏ sắp', () => {
     expect(acceptClassSort({ key: 'schedule', direction: 'asc' as const })).toBeNull();
     expect(acceptClassSort(null)).toBeNull();
+  });
+});
+
+describe('Chip «Còn thiếu»: Chưa có lịch, Chưa có giáo viên (Chat 08:37)', () => {
+  it('gửi missing với giá trị đã chọn', () => {
+    expect(buildClassFilters({ ...empty, quick: { missing: [MISSING_SCHEDULE] } })).toEqual({
+      missing: ['SCHEDULE'],
+    });
+    expect(
+      buildClassFilters({ ...empty, quick: { missing: [MISSING_SCHEDULE, MISSING_TEACHER] } }),
+    ).toEqual({
+      missing: ['SCHEDULE', 'TEACHER'],
+    });
+  });
+  it('bỏ giá trị lạ', () => {
+    expect(buildClassFilters({ ...empty, quick: { missing: ['X'] } })).toEqual({});
   });
 });

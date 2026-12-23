@@ -396,3 +396,10 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 - `app.class_operating_status` (chép bản 100): «Đang học» khi có buổi Done, hoặc `legacy_sessions_done > 0`, hoặc lớp nạp (không có buổi nào ngày ≤ ngày khai giảng) đã tới ngày khai giảng. Giới hạn: lớp mới có ngày khai giảng lệch thứ của khung giờ có thể hiện «Đang học» sớm vài ngày trước buổi đầu.
 - `app.refresh_schedule_flags` (chép bản 781): dòng xếp lớp có ngày vào lớp trước ngày hệ thống sinh buổi đầu tiên cho lớp (ngày tạo buổi sớm nhất, không phải ngày của buổi: buổi dời, huỷ đúng ngày vào lớp vẫn báo lệch) thì không đặt cờ Lệch lịch; cờ đang bật thì gỡ (TU_HET). Migration gỡ một lần các cờ giả đã có.
 - Kiểm thử: `1020_lop_nap_dang_hoc_bo_lech_lich_gia`.
+
+## Danh sách Lớp: chip «Chưa có lịch», «Chưa có giáo viên» (migration 1021, Code D 23/12/2026)
+
+- Chat 08:37 (Soi UX Đào tạo vòng 2): cơ sở cần tìm nhanh lớp nạp còn thiếu Time Table, thiếu giáo viên để xếp dần.
+- `app.list_classes`, `app.class_group_counts` nhận khoá `missing` (mảng, chọn nhiều là HOẶC): `SCHEDULE` lớp không có khung giờ đang dùng; `TEACHER` lớp không có khung giờ đang dùng nào có giáo viên (gồm lớp chưa có lịch). Vá trên thân đang chạy, giữ 1011, 1015, 1016.
+- Giao diện: nhóm chip «Còn thiếu»; lớp Đã duyệt chưa có lịch hiện nhãn «Chưa có lịch» ở cột Thứ; ô Phòng, Vận hành trống để trắng (anh chốt 26/11); dòng phụ «mã cũ LR» (mã đã che chỉ còn tiền tố) không hiện.
+- Kiểm thử: `1021_lop_loc_chua_co_lich_giao_vien`, `classFilters.test.ts`, `maCu.test.ts`.

@@ -5,6 +5,9 @@ export type ClassFilters = Record<string, unknown>;
 
 /** Giá trị chip nhanh «Lệch lịch» (nhóm `off`): lớp có em đang lệch lịch (mig 784). */
 export const OFF_QUICK_VALUE = '1';
+/** Chip nhóm «Còn thiếu» (mig 1021): lớp chưa có khung giờ đang dùng; lớp chưa có khung giờ nào có giáo viên. Cùng nhóm là HOẶC. */
+export const MISSING_SCHEDULE = 'SCHEDULE';
+export const MISSING_TEACHER = 'TEACHER';
 
 const PRIVATE_TYPE_CODE = 'LR';
 /** Khoá nhóm lớp riêng chưa chọn Cơ bản/Nâng cao (app.class_group_counts, mig 775). */
@@ -29,6 +32,10 @@ export function buildClassFilters(state: ListState): ClassFilters {
   const operating = state.quick.operating ?? [];
   if (operating.length > 0) filters.operating = operating;
   if ((state.quick.off ?? []).includes(OFF_QUICK_VALUE)) filters.schedule_off = true;
+  const missing = (state.quick.missing ?? []).filter(
+    (v) => v === MISSING_SCHEDULE || v === MISSING_TEACHER,
+  );
+  if (missing.length > 0) filters.missing = missing;
   for (const cond of state.conditions) {
     const values = valuesOf(cond);
     if (values.length === 0 || cond.op !== 'eq') continue;
