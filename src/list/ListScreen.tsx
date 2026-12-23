@@ -405,12 +405,17 @@ export function ListScreen<Row>({
         {/* Soi UX TS dòng 12: Kanban tải thêm bằng «Xem thêm» từng cột; thanh trên chỉ đếm thẻ đang hiện, không vẽ mũi tên trang. */}
         {kanbanView ? (
           <span>
-            Đang hiện {formatNumber(pager.to)} / {formatNumber(pager.total)} thẻ
+            {loading
+              ? '…'
+              : `Đang hiện ${formatNumber(pager.to)} / ${formatNumber(pager.total)} thẻ`}
           </span>
         ) : (
           <>
+            {/* Soi UX KH dòng 9, GD-07 dòng 70 (cùng cách #1676): lần tải đầu chưa có số thì ghi «Đang tải…», không hiện «0–0 / 0». */}
             <span>
-              {pager.from}–{pager.to} / {pager.total}
+              {loading && pager.total === 0
+                ? 'Đang tải…'
+                : `${pager.from}–${pager.to} / ${pager.total}`}
             </span>
             <IconButton
               icon="chevronLeft"
