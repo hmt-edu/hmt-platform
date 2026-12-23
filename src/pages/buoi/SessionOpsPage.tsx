@@ -191,7 +191,8 @@ export function SessionOpsPage() {
     }));
   }
 
-  function send(entries: OpsEntry[], after?: () => void) {
+  /** Lưu rồi tải lại bảng; `after` nhận tình trạng buổi sau khi lưu (lần bấm cuối có thể làm buổi tự Done, R-GIO-06). */
+  function send(entries: OpsEntry[], after?: (statusAfter: string | undefined) => void) {
     setSaving((n) => n + 1);
     queue.current = queue.current.then(async () => {
       try {
@@ -200,7 +201,8 @@ export function SessionOpsPage() {
           p_entries: entries,
         });
         setError(null);
-        after?.();
+        await client.invalidateQueries({ queryKey: ['session-ops-sheet', id] });
+        after?.(client.getQueryData<OpsSheet>(['session-ops-sheet', id])?.session.status_code);
       } catch (e) {
         setError(errorOf(e).message);
         setOverlay((o) => {
@@ -208,9 +210,10 @@ export function SessionOpsPage() {
           for (const x of entries) delete next[x.student_id];
           return next;
         });
+        // Lỗi: tải lại để bảng hiện đúng bản máy chủ.
+        await client.invalidateQueries({ queryKey: ['session-ops-sheet', id] });
       } finally {
         setSaving((n) => n - 1);
-        await client.invalidateQueries({ queryKey: ['session-ops-sheet', id] });
         void client.invalidateQueries({ queryKey: ['session-record', id] });
       }
     });
@@ -222,21 +225,26 @@ export function SessionOpsPage() {
       ...o,
       ...Object.fromEntries(change.next.map((x) => [x.student_id, x.status_code ?? null])),
     }));
-    send(change.next, () =>
-      toast({
-        tone: 'success',
-        title: 'Đã lưu',
-        action: {
-          label: 'Hoàn tác',
-          onClick: () => {
-            setOverlay((o) => ({
-              ...o,
-              ...Object.fromEntries(change.prev.map((x) => [x.student_id, x.status_code ?? null])),
-            }));
-            send(change.prev);
-          },
-        },
-      }),
+    send(change.next, (statusAfter) =>
+      // Ra soát 15:35 (THẤP): buổi vừa tự Done thì không còn sửa được, không hiện «Hoàn tác» (bấm sẽ báo HMT_BUOI_CHUA_CHOT).
+      statusAfter === 'DONE'
+        ? toast({ tone: 'success', title: 'Đã lưu. Buổi đã đủ điều kiện và tự Hoàn thành.' })
+        : toast({
+            tone: 'success',
+            title: 'Đã lưu',
+            action: {
+              label: 'Hoàn tác',
+              onClick: () => {
+                setOverlay((o) => ({
+                  ...o,
+                  ...Object.fromEntries(
+                    change.prev.map((x) => [x.student_id, x.status_code ?? null]),
+                  ),
+                }));
+                send(change.prev);
+              },
+            },
+          }),
     );
   }
 
