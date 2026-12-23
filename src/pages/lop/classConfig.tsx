@@ -65,12 +65,21 @@ const STATUS_TONE: Record<string, 'neutral' | 'info' | 'success' | 'warning' | '
   HUY: 'neutral',
 };
 
+/** Thứ trong tuần cho bộ lọc (1 = Thứ 2 … 7 = Chủ nhật, như class_slot.weekday). */
+const WEEKDAY_OPTIONS: Option[] = Object.entries(WEEKDAY_LABEL).map(([value, label]) => ({
+  value,
+  label,
+}));
+
 export function buildClassConfig(opts: {
   branches: Option[];
   subjects: Option[];
   grades: Option[];
   types: Option[];
   statuses: Option[];
+  /** Giáo viên, Phòng của cơ sở đang xem (mig 1016); chưa chọn cơ sở thì rỗng và hai ô lọc ẩn. */
+  teachers?: Option[];
+  rooms?: Option[];
   /** Số lớp có em lệch lịch (chip kèm số); chưa biết thì chip không có số. */
   offCount?: number | undefined;
 }): ListConfig<ClassRow> {
@@ -212,6 +221,30 @@ export function buildClassConfig(opts: {
       { key: 'grade', label: 'Khối', type: 'select', ops: ['eq'], options: opts.grades },
       { key: 'type', label: 'Phân loại', type: 'select', ops: ['eq'], options: opts.types },
       { key: 'org', label: 'Hình thức tổ chức', type: 'select', ops: ['eq'], options: ORG_OPTIONS },
+      // Soi UX Đào tạo dòng 6: lọc theo khung giờ đang dùng (mig 1016).
+      ...(opts.teachers && opts.teachers.length > 0
+        ? [
+            {
+              key: 'teacher',
+              label: 'Giáo viên',
+              type: 'select' as const,
+              ops: ['eq' as const],
+              options: opts.teachers,
+            },
+          ]
+        : []),
+      { key: 'weekday', label: 'Thứ', type: 'select', ops: ['eq'], options: WEEKDAY_OPTIONS },
+      ...(opts.rooms && opts.rooms.length > 0
+        ? [
+            {
+              key: 'room',
+              label: 'Phòng',
+              type: 'select' as const,
+              ops: ['eq' as const],
+              options: opts.rooms,
+            },
+          ]
+        : []),
     ],
     groupFields: [
       { key: 'subject', label: 'Môn', value: (r) => r.subject_code },

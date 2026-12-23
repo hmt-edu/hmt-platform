@@ -367,3 +367,10 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 - `app.class_projected_end_date(lớp)` (hàm trong): lớp chưa có buổi nào thì tính từ Time Table đang dùng bằng `app.compute_class_schedule` (cùng cách `app.preview_class_end_date`, bỏ ngày nghỉ lễ); đã có buổi thì null.
 - `app.get_class_record` (sửa thẳng trên thân đang chạy bằng `pg_get_functiondef`, giữ bản vá của migration khác như 1011) trả `expected_end_date` = ngày đã lưu, không có thì (1). Chỉ đọc, không ghi bảng.
 - Kiểm thử: `1013_lop_ket_thuc_du_kien_truoc_duyet`.
+
+## Lớp lọc theo Giáo viên, Thứ, Phòng (migration 1016, Code D 23/12/2026)
+
+- Soi UX Đào tạo dòng 6: `app.list_classes`, `app.class_group_counts` nhận thêm khoá lọc `teacher_id`, `weekday` (1 = Thứ 2 … 7 = Chủ nhật), `room_id`: lớp có khung giờ đang dùng khớp; chọn nhiều khoá thì cùng một khung giờ phải khớp tất cả.
+- Sửa thẳng trên thân đang chạy (`pg_get_functiondef`), giữ bản vá của 1011, 1015. Chỉ mục dùng sẵn của `app.class_slot` (mig 100).
+- Giao diện: Lọc nâng cao thêm Giáo viên, Thứ, Phòng; danh sách Giáo viên, Phòng lấy theo cơ sở đang xem (hoặc cơ sở đã lọc) qua `list_class_form_options`. Chưa có Group By theo Giáo viên, Thứ.
+- Kiểm thử: `1016_lop_loc_giao_vien_thu_phong`, Vitest `classFilters.test.ts`.
