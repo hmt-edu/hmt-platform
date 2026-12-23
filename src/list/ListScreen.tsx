@@ -282,6 +282,7 @@ export function ListScreen<Row>({
             numeric: c.numeric,
             sortable: c.sortable,
             primary: c.primary,
+            pinned: c.pinned,
           },
         ]
       : [];

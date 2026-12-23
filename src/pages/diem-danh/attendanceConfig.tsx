@@ -46,8 +46,12 @@ export function buildAttendanceConfig(options: {
   reasons: Option[];
   canEdit: boolean;
   filters: AttendanceFilterOptions;
+  /** Trường đang nhóm (Group By): nhóm theo Ngày thì dòng không lặp ngày, nhóm theo Lớp thì bỏ cột Lớp (Soi UX dòng 65). */
+  groupBy?: string[] | undefined;
 }): ListConfig<BoardRow> {
   const { statuses, reasons, canEdit, filters } = options;
+  const byDate = options.groupBy?.includes('date') ?? false;
+  const byClass = options.groupBy?.includes('class') ?? false;
   const statusName = (code: string) => statuses.find((s) => s.value === code)?.label ?? code;
   const two = (main: React.ReactNode, sub: React.ReactNode) => (
     <span className="flex flex-col whitespace-nowrap">
@@ -103,24 +107,38 @@ export function buildAttendanceConfig(options: {
         key: 'time',
         label: 'Giờ',
         locked: true,
-        render: (r) =>
-          two(
+        // Soi UX dòng 62: Giờ, Lớp, Học sinh ghim trái khi cuộn sang các cột bên phải.
+        pinned: true,
+        render: (r) => {
+          const time = (
             <FromLink to={`/crm/buoi-hoc/${r.session_id}`} className="focus-ring text-link">
               {r.start_time}–{r.end_time}
-            </FromLink>,
-            formatDate(r.session_date),
-          ),
+            </FromLink>
+          );
+          return byDate ? (
+            <span className="whitespace-nowrap">{time}</span>
+          ) : (
+            two(time, formatDate(r.session_date))
+          );
+        },
       },
-      {
-        key: 'class',
-        label: 'Lớp',
-        locked: true,
-        render: (r) => two([r.subject_name, r.grade_code].filter(Boolean).join(' '), r.class_code),
-      },
+      ...(byClass
+        ? []
+        : [
+            {
+              key: 'class',
+              label: 'Lớp',
+              locked: true,
+              pinned: true,
+              render: (r: BoardRow) =>
+                two([r.subject_name, r.grade_code].filter(Boolean).join(' '), r.class_code),
+            },
+          ]),
       {
         key: 'student',
         label: 'Học sinh',
         locked: true,
+        pinned: true,
         primary: true,
         render: (r) => two(r.student_name, r.student_code),
       },

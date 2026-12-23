@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '../../ui/Toast';
 import { visibleColumnKeys } from '../../list/state';
@@ -50,6 +51,46 @@ describe('cấu hình màn Điểm danh', () => {
     expect(html('Đến muộn 10 phút')).toContain('title="Đến muộn 10 phút"');
     expect(html('Đến muộn 10 phút')).not.toMatch(/<(input|textarea|button)/);
     expect(html(null)).toBe('—');
+  });
+});
+
+describe('Soi UX dòng 62, 65: ghim cột và nhóm không lặp chữ', () => {
+  const base = {
+    statuses: [],
+    reasons: [],
+    canEdit: true,
+    filters: { branches: [], classes: [], teachers: [], owners: [] },
+  };
+  const row = {
+    session_id: 's1',
+    start_time: '18:00',
+    end_time: '19:30',
+    session_date: '2026-12-22',
+  } as BoardRow;
+  const timeHtml = (groupBy: string[]) => {
+    const config = buildAttendanceConfig({ ...base, groupBy });
+    const column = config.columns.find((c) => c.key === 'time');
+    return renderToStaticMarkup(<MemoryRouter>{column?.render(row)}</MemoryRouter>);
+  };
+  it('Giờ, Lớp, Học sinh ghim trái, liền nhau từ cột đầu', () => {
+    const config = buildAttendanceConfig(base);
+    expect(config.columns.filter((c) => c.pinned).map((c) => c.key)).toEqual([
+      'time',
+      'class',
+      'student',
+    ]);
+    expect(config.columns.slice(0, 3).every((c) => c.pinned)).toBe(true);
+  });
+  it('không nhóm thì ô Giờ có ngày; nhóm theo Ngày thì không lặp ngày ở từng dòng', () => {
+    expect(timeHtml([])).toContain('22/12/2026');
+    expect(timeHtml(['date'])).not.toContain('22/12/2026');
+    expect(timeHtml(['date'])).toContain('18:00');
+  });
+  it('nhóm theo Lớp thì bỏ cột Lớp; nhóm khác vẫn giữ', () => {
+    const keys = (groupBy: string[]) =>
+      buildAttendanceConfig({ ...base, groupBy }).columns.map((c) => c.key);
+    expect(keys(['date', 'class'])).not.toContain('class');
+    expect(keys(['teacher'])).toContain('class');
   });
 });
 
