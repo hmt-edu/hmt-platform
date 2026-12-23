@@ -89,12 +89,12 @@ export function buildPackageConfig(opts: {
       {
         key: 'status',
         label: 'Trạng thái',
-        locked: true,
         render: (r) =>
           r.is_active ? <Tag tone="success">Đang bán</Tag> : <Tag tone="neutral">Ngừng</Tag>,
       },
+      // Cột khoá luôn đứng đầu (visibleColumnKeys) nên chỉ khoá Mã gói; Trạng thái giữ thứ tự khai báo; Thao tác khoá và luôn đứng cuối (pinEnd).
       // QT-L4 (soi UX 22/12): Sửa, Ngừng trong menu «⋯» (tránh bấm nhầm Ngừng); Ngừng vẫn qua hộp xác nhận.
-      { key: 'actions', label: '', locked: true, render: rowAction },
+      { key: 'actions', label: 'Thao tác', locked: true, pinEnd: true, render: rowAction },
     ],
     quickGroups: [
       {
