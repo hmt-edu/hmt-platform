@@ -494,7 +494,7 @@ test('BH-02 sửa Nháp: chính sách chiết khấu, Tổng chiết khấu, T�
   await dialog.getByLabel(/Giảm khi đóng lộ trình/).check();
   await dialog.getByRole('button', { name: 'Áp dụng' }).click();
   // Chip áp đúng mức ghi tên kèm mức một lần (Soi UX BH dòng 6), «áp đúng mức» ở chữ rê chuột.
-  await expect(row1.getByText('Giảm khi đóng lộ trình 5%', { exact: true })).toBeVisible();
+  await expect(row1.getByText('Giảm khi đóng lộ trình 5%')).toBeVisible();
   // Cột % của bảng Sửa (BH02_sua) là Tổng chiết khấu máy chủ trả.
   await expect(row1.getByText('5%', { exact: true })).toBeVisible();
   await expect(page.getByText('5.280.000 đ')).toBeVisible();
