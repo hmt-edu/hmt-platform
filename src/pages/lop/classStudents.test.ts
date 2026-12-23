@@ -24,15 +24,21 @@ describe('LOP-09 học sinh của lớp', () => {
     expect(classStudentSortParam('hours', 'asc')).toBe('hours_asc');
     expect(classStudentSortParam('start', 'asc')).toBe('name_asc');
   });
-  it('tình trạng: đã rời thì Đã rời, còn thì tình trạng ghi danh', () => {
+  it('tình trạng: đã rời thì Đã rời lớp (nhãn chung dòng 152), còn thì theo ngày vào lớp hoặc tình trạng ghi danh', () => {
     const name = (c: string) => (c === 'DANG_HOC' ? 'Đang học' : undefined);
-    expect(studentStateLabel({ end_date: '2026-10-01', enrollment_status: 'DANG_HOC' }, name)).toBe(
-      'Đã rời',
-    );
-    expect(studentStateLabel({ end_date: null, enrollment_status: 'DANG_HOC' }, name)).toBe(
-      'Đang học',
-    );
-    expect(studentStateLabel({ end_date: null, enrollment_status: 'X' }, name)).toBe('X');
+    const start = '2026-01-05';
+    expect(
+      studentStateLabel(
+        { start_date: start, end_date: '2026-10-01', enrollment_status: 'DANG_HOC' },
+        name,
+      ),
+    ).toBe('Đã rời lớp');
+    expect(
+      studentStateLabel({ start_date: start, end_date: null, enrollment_status: 'DANG_HOC' }, name),
+    ).toBe('Đang học');
+    expect(
+      studentStateLabel({ start_date: start, end_date: null, enrollment_status: 'X' }, name),
+    ).toBe('X');
   });
 });
 

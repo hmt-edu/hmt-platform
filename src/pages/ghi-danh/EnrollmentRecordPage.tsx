@@ -2,6 +2,7 @@
 // Thời gian), bốn ô số quỹ giờ, dòng xếp lớp, sổ giờ gần nhất. Ô trống hiện «—». Tình trạng đổi bằng nút nghiệp vụ, không bấm trên Stage. Nút Xếp lớp (khi
 // Chờ xếp lớp), Điều chỉnh giờ (GD-05). Chưa làm: Tạo ticket (CS-04). Giao diện không tính giờ: số do hàm DB trả.
 import { useParams } from 'react-router';
+import { placementLabel } from '../lop/placementLabel';
 import { useState, type ReactNode } from 'react';
 import { useNavigateFrom } from '../../layout/crumbTrail';
 import { useCrumbTail } from '../../layout/CrumbTail';
@@ -292,11 +293,14 @@ export function EnrollmentRecordPage() {
                           {formatNumber(c.studied_hours)}
                         </td>
                         <td className="px-3 py-2">
-                          {/* Soi UX GD-02 dòng 30: dòng xếp lớp chưa đóng là «Còn trong lớp» (như LOP-03), không trùng chữ
-                              với tình trạng ghi danh «Đang học» / «Đã xếp lớp» ở đầu trang. */}
-                          {c.end_reason
-                            ? (END_REASON[c.end_reason] ?? c.end_reason)
-                            : 'Còn trong lớp'}
+                          {/* Soi UX Đào tạo dòng 152 (Chat chốt 21:16 23/12): một nhãn chung với LOP-09, LOP-02; lý do rời ở chữ rê chuột. */}
+                          <span
+                            title={
+                              c.end_reason ? (END_REASON[c.end_reason] ?? c.end_reason) : undefined
+                            }
+                          >
+                            {placementLabel(c)}
+                          </span>
                         </td>
                       </tr>
                     ))}
