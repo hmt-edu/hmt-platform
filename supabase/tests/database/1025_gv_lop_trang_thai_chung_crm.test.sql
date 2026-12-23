@@ -45,6 +45,11 @@ create temp table cl as
 select (app.create_class(jsonb_build_object('branch_id', pg_temp.cs('CS1'), 'year_code', '2627', 'subject_code', 'TOAN', 'grade_code', 'K08',
           'class_type_code', 'CB', 'level_code', 'A', 'max_students', 0, 'start_date', pg_temp.d(), 'total_sessions', 2,
           'slots', jsonb_build_array(jsonb_build_object('weekday', extract(isodow from pg_temp.d())::int, 'start_time', '18:00', 'end_time', '19:30',
+                                                        'repeat_weeks', 1, 'first_date', pg_temp.d(), 'teacher_id', pg_temp.uid('gv1'))))) ->> 'id')::uuid as id;
+grant select on cl to public;
+select app.transition_class((select id from cl), 'DA_TRINH');
+select app.transition_class((select id from cl), 'DA_XAC_NHAN');
+select app.transition_class((select id from cl), 'DA_DUYET');
 reset role;
 -- Lớp mới đã tới ngày khai giảng (3 ngày trước), có buổi đúng ngày khai giảng nhưng chưa dạy (chưa Done).
 update app.class set start_date = app.vn_today() - 3 where id = (select id from cl);

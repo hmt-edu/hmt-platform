@@ -125,9 +125,12 @@ select pg_temp.sudo($$update app.session_attendance sa set teacher_status_code =
   teacher_marked_at = now()
   where sa.session_id in (pg_temp.s('p', 1), pg_temp.s('p', 2), pg_temp.s('p', 3))$$);
 create function pg_temp.ov() returns jsonb language sql stable as $$ select app.teacher_classes_overview() $$;
+-- Mig 1025: số mong đợi đọc bằng quyền chủ (hàm chung không cấp cho người dùng): tạo hàm khi đã trả vai.
+reset role;
 create function pg_temp.n_active() returns integer language sql stable security definer as $$
   select count(*)::int from unnest(array[pg_temp.c('p'), pg_temp.c('q')]) k (id) where app.class_operating_status(k.id) = 'DANG_HOC' $$;
 grant execute on function pg_temp.n_active() to public;
+set local role authenticated;
 grant execute on function pg_temp.ov() to public;
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 
