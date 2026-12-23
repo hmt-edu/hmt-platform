@@ -70,6 +70,12 @@ function ratio(done: number | undefined, total: number | undefined) {
 
 /** Có mặt: số em Có mặt hoặc Đi muộn trên số em trong buổi. */
 export function presentCell(r: SessionRow) {
+  // Soi UX Đào tạo vòng 2 dòng 144: buổi đã chốt danh sách mà không có em nào thì nói rõ, không để «—» như buổi chưa có số.
+  if (
+    r.progress?.attendance_total === 0 &&
+    (r.status_code === 'DA_CHOT' || r.status_code === 'DONE')
+  )
+    return <span className="text-fg-muted">0 em</span>;
   return ratio(r.progress?.review_total, r.progress?.attendance_total);
 }
 

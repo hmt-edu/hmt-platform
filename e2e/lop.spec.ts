@@ -119,8 +119,12 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
   await expect(page.locator('dt', { hasText: 'Hình thức tổ chức' }).locator('+ dd')).toHaveText(
     'Lớp chung',
   );
-  // Chi tiết lớp theo khuôn chung: Time Table 7 tab theo thứ; Học sinh và Buổi học là smart button (không còn bảng tab lặp bên dưới).
-  await expect(page.getByRole('tab', { name: /^Thứ 3/ })).toBeVisible();
+  // Chi tiết lớp: Time Table màn xem gộp một bảng có cột Thứ (Soi UX Đào tạo vòng 2 dòng 148, thẻ thứ chỉ ở màn sửa);
+  // Học sinh và Buổi học là smart button (không còn bảng tab lặp bên dưới).
+  await expect(
+    page.getByRole('table', { name: 'Khung giờ của lớp' }).getByRole('cell', { name: 'Thứ 3' }),
+  ).toBeVisible();
+  await expect(page.getByRole('tab', { name: /^Thứ 3/ })).toHaveCount(0);
   await expect(page.getByRole('tab', { name: /^Học sinh/ })).toHaveCount(0);
   await expect(page.getByRole('tab', { name: /^Buổi học/ })).toHaveCount(0);
   // Nút Sửa hiện ở thanh trên (lớp Nháp), không chỉ trong menu Hành động.

@@ -12,6 +12,8 @@ export type EnrollmentRow = {
   delivery_mode_name: string | null;
   class_id: string | null;
   class_code: string | null;
+  /** Mig 1029: lớp đã học của ghi danh Hoàn thành, Dừng không còn ở lớp nào (chỉ để hiện chữ, không phải lớp đang xếp). */
+  past_class?: PastClass | null;
   granted_hours: number;
   used_hours: number;
   /** Mig 980 (GD-01 dòng 40): giờ tặng, ngày vào lớp hiện tại, hết giờ dự kiến (lịch buổi thật, thiếu thì Time Table). */
@@ -81,8 +83,13 @@ export type EnrollmentRecord = {
     end_reason: string | null;
     studied_hours: number;
   }[];
+  /** Mig 1029: lớp đã học (Hoàn thành, Dừng không còn ở lớp nào); không có dòng xếp lớp thì là lớp ghi khi nạp dữ liệu cũ, không có ngày. */
+  past_class?: PastClass | null;
   tickets: number;
 };
+
+/** Mig 1029: lớp đã học, trả kèm ghi danh Hoàn thành, Dừng không còn dòng xếp lớp đang mở. */
+export type PastClass = { class_id: string; class_code: string };
 
 export type LedgerRow = {
   id: string;
