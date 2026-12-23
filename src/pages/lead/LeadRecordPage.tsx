@@ -667,7 +667,9 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
           record === null ? (
             // Lead mới chưa lưu (R-CRM-39: bắt đầu ở C1, chưa có nhóm con): ô Sub-stage "Chưa có", mờ cùng cả hàng (khuôn K3).
             <>
-              <span className="text-caption font-semibold text-fg-label">Sub-stage</span>
+              <span className="text-caption font-semibold whitespace-nowrap text-fg-label">
+                Sub-stage
+              </span>
               <input
                 readOnly
                 aria-label="Sub-stage"
@@ -677,7 +679,9 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
             </>
           ) : substageOptions.length > 0 || lockedSubstage ? (
             <>
-              <span className="text-caption font-semibold text-fg-label">Sub-stage</span>
+              <span className="text-caption font-semibold whitespace-nowrap text-fg-label">
+                Sub-stage
+              </span>
               {lockedSubstage ? (
                 <span
                   className="relative"

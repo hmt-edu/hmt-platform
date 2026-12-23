@@ -540,7 +540,9 @@ function OpportunityView({ record }: { record: OppRecord }) {
         subStage={
           showSubstage ? (
             <>
-              <span className="text-caption font-semibold text-fg-label">Sub-stage</span>
+              <span className="text-caption font-semibold whitespace-nowrap text-fg-label">
+                Sub-stage
+              </span>
               {rule.lockedReason ? (
                 // Soi UX TS dòng 33 (Chat 22:07): rê chuột thấy cả tên đầy đủ (ô cắt «…») và lý do khoá.
                 <span className="relative" title={`${lockedSubstageText}\n${rule.lockedReason}`}>

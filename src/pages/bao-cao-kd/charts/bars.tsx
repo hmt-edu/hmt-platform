@@ -194,6 +194,18 @@ export function HBarsChart({
               />
             )}
             <line className="ax" x1={x0} x2={x0} y1={top - 2} y2={H - bot + 2} />
+            {/* Soi UX chat-soi (23/12): vạch tham chiếu vẽ TRƯỚC thanh và nhãn số, để vạch không cắt ngang chữ «16,1 tr». */}
+            {refs.map((r) => {
+              const x = sx(r.v);
+              return (
+                <g key={r.label}>
+                  <line className={r.cls ?? 'ref'} x1={x} x2={x} y1={top - 4} y2={H - bot + 4} />
+                  <text x={x} y={r.bottom ? H - 5 : top - 10} textAnchor={r.anchor ?? 'middle'}>
+                    {r.label}
+                  </text>
+                </g>
+              );
+            })}
             {rows.map((r, i) => {
               const cy = top + rh * i + rh / 2;
               const c = r.color ?? (r.cs ? csColor(r.cs) : 'var(--acc)');
@@ -222,17 +234,6 @@ export function HBarsChart({
                   />
                   <text x={sx(r.v) + 8} y={cy + 4} className="tv">
                     {r.lab}
-                  </text>
-                </g>
-              );
-            })}
-            {refs.map((r) => {
-              const x = sx(r.v);
-              return (
-                <g key={r.label}>
-                  <line className={r.cls ?? 'ref'} x1={x} x2={x} y1={top - 4} y2={H - bot + 4} />
-                  <text x={x} y={r.bottom ? H - 5 : top - 10} textAnchor={r.anchor ?? 'middle'}>
-                    {r.label}
                   </text>
                 </g>
               );

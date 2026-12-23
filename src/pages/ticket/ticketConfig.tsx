@@ -89,7 +89,14 @@ export function buildTicketConfig(
           </span>
         ),
       },
-      { key: 'type', label: 'Loại', render: (r) => TYPE_LABEL[r.ticket_type] ?? r.ticket_type },
+      {
+        key: 'type',
+        label: 'Loại',
+        // Soi UX chat-soi (23/12): «Ticket giáo viên» một dòng, không gãy giữa chữ.
+        render: (r) => (
+          <span className="whitespace-nowrap">{TYPE_LABEL[r.ticket_type] ?? r.ticket_type}</span>
+        ),
+      },
       // Canvas CSN-01: một cột «Nhóm · Nhóm con»; nhóm con trùng tên nhóm (hoặc thiếu một vế) thì chỉ hiện một vế.
       {
         key: 'group',
