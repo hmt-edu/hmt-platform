@@ -209,6 +209,11 @@ select is((app.list_receipt_reconciliation() ->> 'count_unmatched')::int, 1, 'TC
 select is((app.list_receipt_reconciliation() ->> 'sum_matched')::bigint + (app.list_receipt_reconciliation() ->> 'sum_unmatched')::bigint, 900000::bigint, 'TC-15: tổng khớp + chưa khớp = tổng thu');
 select is((app.list_receipt_reconciliation('{"matched": "CHUA"}') ->> 'total')::int, 1, 'TC-15: lọc Chưa khớp ra 1 phiếu');
 select is((app.list_receipt_reconciliation('{"matched": "KHOP"}') ->> 'total')::int, 2, 'TC-15: lọc Đã khớp ra 2 phiếu');
+-- Migration 987 (soi KT-05): mỗi dòng có tên người đánh dấu khớp; phiếu chưa khớp thì trống.
+select is((select count(*)::int from jsonb_array_elements(app.list_receipt_reconciliation('{"matched": "KHOP"}') -> 'rows') r where r ->> 'matched_by_name' is not null), 2,
+  'TC-15 (987): phiếu đã khớp có tên người đánh dấu');
+select is((select count(*)::int from jsonb_array_elements(app.list_receipt_reconciliation('{"matched": "CHUA"}') -> 'rows') r where r ->> 'matched_by_name' is null), 1,
+  'TC-15 (987): phiếu chưa khớp không có người đánh dấu');
 select is((app.list_receipt_reconciliation('{"account": "VCB_3456"}') ->> 'total')::int, 2, 'TC-15: lọc theo tài khoản nhận');
 select is((app.list_receipt_reconciliation('{"account": "NONE"}') ->> 'total')::int, 1, 'TC-15: lọc phiếu chưa ghi tài khoản nhận');
 select is((app.list_receipt_reconciliation('{"method": "CHUYEN_KHOAN"}') ->> 'total')::int, 0, 'TC-15: lọc hình thức chuyển khoản: không có');

@@ -503,7 +503,13 @@ function OpportunityView({ record }: { record: OppRecord }) {
             )}
             {/* Q-46: Dừng chăm sóc / Chăm sóc lại; Q-48: Tái khai thác (cơ hội đang dừng). Canvas chưa có khung, dựng theo khuôn TS-09. */}
             {canEdit && care.data && !lost && (
-              <Button variant="secondary" onClick={() => setStopOpen(true)}>
+              // Kiểm staging 22/12: có đơn đã duyệt thì khoá nút kèm lý do, không mở hộp đủ ô rồi mới báo đỏ.
+              <Button
+                variant="secondary"
+                disabled={care.data.blocker !== null}
+                title={care.data.blocker?.message}
+                onClick={() => setStopOpen(true)}
+              >
                 Dừng chăm sóc
               </Button>
             )}

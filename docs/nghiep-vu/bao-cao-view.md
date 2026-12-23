@@ -182,6 +182,11 @@ Chat cấp số và chốt luật lúc 15:06 22/12. Kiểm thử: `949_bckd_chot
 - `app.bckd_t1_m17` (bản mig 963): `by_branch[]` thêm `group_total`, `group_bad`, `private_total`, `private_bad`. Lớp kèm riêng là loại `LR`, đơn vị lớp như `QUY_MO_LOP` (nhóm Đại + Hình là một lớp, mig 960). `value`, `total` giữ nghĩa cũ (cả hai loại).
 - Giao diện Tổng quan ghi «x/12 lớp nhóm · y/z kèm riêng», cùng mẫu số với «Quy mô lớp». Kiểm thử: `970_bckd_m17_tach_lop_nhom_kem_rieng.test.sql`.
 
+## Bổ sung: «Số lớp cần chú ý» đọc tham số một lần mỗi cơ sở (migration 1023, tốc độ)
+- Đo 23/12 (`kiem-staging.yml`, bước `do-bckd-lop`): Tổng quan phần Lớp khoảng 1,1 giây, riêng `app.bckd_t1_m17` khoảng 660 ms, phần lớn do đọc tham số theo từng lớp và từng phiếu.
+- `app.bckd_t1_m17` (chép bản 970): đọc 7 tham số (`bc_attend_window_days`, `bc_potential_months`, `bc_attend_good_pct`, `bc_attend_bad_pct`, `bc_renew_good_pct`, `bc_renew_bad_pct`, `bc_min_sample`) một lần mỗi cơ sở; trạng thái XẤU tính thẳng từ ngưỡng, cùng luật `app.bckd_rate_status`. Kết quả không đổi.
+- Kiểm thử: `1023_bckd_m17_tham_so_mot_lan.test.sql` so JSON bản 970 với bản mới trên nhiều bộ tham số ghi đè theo cơ sở.
+
 ## Bổ sung: đánh dấu mẫu 14 học sinh thử trên cơ sở thật của staging (migration 954)
 Chat giao lúc 15:47 22/12 (thư Migrate 15:32). Kiểm thử: `954_danh_dau_hoc_sinh_thu.test.sql`.
 - `app.mark_demo_students(mã cơ sở, mã học sinh[])` (hàm con, không cấp cho ai): đặt `is_demo` cho học sinh đúng mã, đúng cơ sở, không có mã cũ; cho ghi danh của các em; cho đơn mà mọi dòng đều là của các em, và phiếu thu của các đơn đó. Đơn có dòng của em khác giữ nguyên. Chạy lại không đổi gì.

@@ -46,11 +46,13 @@ const STATUS_TONE: Record<StudentStatus, 'success' | 'warning' | 'neutral' | 'in
   TIEM_NANG: 'info',
 };
 
-export function buildParentConfig(branches: Option[]): ListConfig<ParentRow> {
+/** canMoney: người xem được Phiếu thu mới có bộ lọc Số dư (máy chủ cũng chặn, mig 996). */
+export function buildParentConfig(branches: Option[], canMoney = false): ListConfig<ParentRow> {
   return {
     screenCode: 'KH-01',
     title: 'Phụ huynh',
-    searchPlaceholder: 'Tìm tên, số điện thoại, mã…',
+    // Mig 1024: tìm được phụ huynh theo tên con (tên phụ huynh thường chỉ là «Ms Hương»).
+    searchPlaceholder: 'Tìm tên, tên con, số điện thoại, mã…',
     columns: [
       {
         key: 'code',
@@ -70,6 +72,21 @@ export function buildParentConfig(branches: Option[]): ListConfig<ParentRow> {
           </Link>
         ),
       },
+      // Soi UX Khách hàng vòng hai (dữ liệu thật CS2): 19 dòng «Ms Hương» giống hệt trên một trang; tên con phân biệt được (mig 1024).
+      {
+        key: 'kids',
+        label: 'Các con',
+        render: (r) => {
+          const names = r.children_names ?? [];
+          return names.length > 0 ? (
+            <span className="block max-w-64 truncate" title={names.join(', ')}>
+              {names.join(', ')}
+            </span>
+          ) : (
+            <span className="text-fg-muted">—</span>
+          );
+        },
+      },
       {
         key: 'status',
         label: 'Tình trạng',
@@ -88,7 +105,7 @@ export function buildParentConfig(branches: Option[]): ListConfig<ParentRow> {
       {
         key: 'phone',
         label: 'SĐT',
-        render: (r) => <span className="tabular">{formatPhone(r.phone)}</span>,
+        render: (r) => <span className="tabular whitespace-nowrap">{formatPhone(r.phone)}</span>,
       },
       { key: 'children', label: 'Số con', numeric: true, render: (r) => r.children_count },
     ],
@@ -105,6 +122,22 @@ export function buildParentConfig(branches: Option[]): ListConfig<ParentRow> {
     filterFields: [
       { key: 'branch', label: 'Cơ sở tiếp nhận', type: 'select', ops: ['eq'], options: branches },
       { key: 'studying', label: 'Đang học tại', type: 'select', ops: ['eq'], options: branches },
+      // Soi UX Khách hàng 22/12 dòng 3 (mig 996): việc CSKH hằng ngày.
+      ...(canMoney
+        ? [
+            {
+              key: 'balance',
+              label: 'Số dư',
+              type: 'select' as const,
+              ops: ['eq' as const],
+              options: [
+                { value: 'NO', label: 'Còn nợ' },
+                { value: 'THUA', label: 'Thu thừa' },
+              ],
+            },
+          ]
+        : []),
+      { key: 'last_contact', label: 'Lần liên hệ cuối', type: 'date', ops: ['to'] },
     ],
     groupFields: [
       {
@@ -150,7 +183,14 @@ export function buildStudentConfig(branches: Option[], grades: Option[]): ListCo
           </Link>
         ),
       },
-      { key: 'grade', label: 'Khối', render: (r) => (r.grade ? `Lớp ${r.grade}` : '—') },
+      // Soi UX Khách hàng vòng hai: «Lớp / 2», SĐT gãy dòng vì cột Lớp dài; Khối, SĐT không xuống dòng, Lớp cắt «…» có rê chuột.
+      {
+        key: 'grade',
+        label: 'Khối',
+        render: (r) => (
+          <span className="whitespace-nowrap">{r.grade ? `Lớp ${r.grade}` : '—'}</span>
+        ),
+      },
       {
         key: 'status',
         label: 'Tình trạng',
@@ -165,14 +205,23 @@ export function buildStudentConfig(branches: Option[], grades: Option[]): ListCo
       {
         key: 'classes',
         label: 'Lớp',
-        render: (r) => (r.classes.length > 0 ? r.classes.join(', ') : emptyPlace(r)),
+        render: (r) =>
+          r.classes.length > 0 ? (
+            <span className="block max-w-64 truncate" title={r.classes.join(', ')}>
+              {r.classes.join(', ')}
+            </span>
+          ) : (
+            emptyPlace(r)
+          ),
       },
       { key: 'parent', label: 'Phụ huynh', defaultVisible: false, render: (r) => r.parent_name },
       {
         key: 'phone',
         label: 'SĐT phụ huynh',
         render: (r) => (
-          <span className="tabular">{r.parent_phone ? formatPhone(r.parent_phone) : '—'}</span>
+          <span className="tabular whitespace-nowrap">
+            {r.parent_phone ? formatPhone(r.parent_phone) : '—'}
+          </span>
         ),
       },
     ],

@@ -39,7 +39,7 @@ test('Nhóm ticket: Admin thêm nhóm và nhóm con; thiếu tên thì báo tạ
   const tag = `E2E${testInfo.project.name === 'dien-thoai' ? 'DT' : 'MT'}${Date.now().toString().slice(-6)}`;
   await enterAsAdmin(page, 'quantri.cs1');
   await page.goto('/crm/cau-hinh/nhom-ticket');
-  await expect(page.getByRole('heading', { level: 1, name: 'Cấu hình ticket' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Nhóm ticket' })).toBeVisible();
   await page.getByRole('button', { name: 'Thêm nhóm', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Thêm nhóm' });
   await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();

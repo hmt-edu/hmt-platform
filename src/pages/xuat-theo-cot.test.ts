@@ -72,3 +72,13 @@ describe('xuất CSV theo cột đang hiện', () => {
     ]);
   });
 });
+
+// Soi UX TS dòng 42: Phiếu Test mặc định có cột Phụ huynh, mã PKT bấm được.
+describe('Phiếu Test: cột Phụ huynh mặc định', () => {
+  it('Phụ huynh nằm trong cột mặc định, Hình thức chuyển sang nút Cột', () => {
+    const keys = defaultColumnKeys(test);
+    expect(keys).toContain('parent');
+    expect(keys).not.toContain('mode');
+    expect(keys.length).toBeLessThanOrEqual(8);
+  });
+});

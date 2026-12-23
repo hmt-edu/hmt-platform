@@ -274,9 +274,9 @@ describe('slotSummary (tóm tắt tự sinh từ Time Table, LOP-03)', () => {
   it('chưa có khung giờ thì báo rõ', () => {
     expect(slotSummary([], opt)).toEqual({
       schedule: 'Chưa có khung giờ',
-      rooms: '—',
-      teachers: '—',
-      assistants: '—',
+      rooms: '',
+      teachers: '',
+      assistants: '',
     });
   });
   it('sắp theo thứ rồi giờ, gộp phòng và người trùng', () => {

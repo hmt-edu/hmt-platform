@@ -54,19 +54,35 @@ export function buildQuoteFilters(state: ListState, today: Date = new Date()): Q
   return filters;
 }
 
-/** Sắp xếp: các kiểu máy chủ hỗ trợ (mới nhất, cũ nhất, tổng tiền giảm dần, hạn gần nhất); khác thì mặc định. */
+/** Sắp xếp mặc định (Soi UX BH dòng 2, canvas BH01): mã mới nhất lên đầu, mũi tên hiện trên cột Mã. */
+export const QUOTE_DEFAULT_SORT: NonNullable<SortState> = { key: 'code', direction: 'desc' };
+
+/** Sắp xếp: các kiểu máy chủ hỗ trợ (theo mã, mới nhất, cũ nhất, tổng tiền giảm dần, hạn gần nhất); khác thì mặc định.
+ *  Cột Mã sắp theo chính mã (mig 1026): báo giá nạp từ Sheet có thời điểm tạo là lúc nạp, không theo thứ tự mã. */
 export function quoteSortParam(sort: SortState): string | undefined {
   if (!sort) return undefined;
+  if (sort.key === 'code') return sort.direction === 'asc' ? 'code_asc' : 'code_desc';
   if (sort.key === 'created') return sort.direction === 'asc' ? 'created_asc' : 'created_desc';
   if (sort.key === 'total' && sort.direction === 'desc') return 'total_desc';
   if (sort.key === 'valid' && sort.direction === 'asc') return 'valid_asc';
   return undefined;
 }
 
-/** Bấm đổi chiều: cột chỉ hỗ trợ một chiều thì lần bấm thứ hai bỏ sắp xếp. */
-export function nextQuoteSort(sort: SortState): SortState {
-  if (sort && quoteSortParam(sort) === undefined) return null;
-  return sort;
+/** Chiều duy nhất máy chủ hỗ trợ của cột chỉ sắp một chiều. */
+const ONE_WAY: Record<string, 'asc' | 'desc'> = { total: 'desc', valid: 'asc' };
+
+/** Bấm tiêu đề cột: `next` là đề nghị của bảng (null khi bảng muốn bỏ sắp), `shown` là sắp đang hiện.
+ *  Mã: đổi chiều qua lại. Cột một chiều: lần đầu sắp đúng chiều máy chủ có, bấm lại về mặc định. */
+export function nextQuoteSort(next: SortState, shown: SortState = QUOTE_DEFAULT_SORT): SortState {
+  const key = next?.key ?? shown?.key;
+  if (!key) return QUOTE_DEFAULT_SORT;
+  if (key === 'code' || key === 'created') {
+    if (shown?.key === key) return { key, direction: shown.direction === 'asc' ? 'desc' : 'asc' };
+    return { key, direction: 'desc' };
+  }
+  const only = ONE_WAY[key];
+  if (!only || shown?.key === key) return QUOTE_DEFAULT_SORT;
+  return { key, direction: only };
 }
 
 /** Trường nhóm của giao diện → tên trường của quotation_group_counts (Group By ở máy chủ, K1_nhom). */
