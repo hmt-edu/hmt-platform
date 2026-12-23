@@ -51,7 +51,8 @@ export function buildParentConfig(branches: Option[], canMoney = false): ListCon
   return {
     screenCode: 'KH-01',
     title: 'Phụ huynh',
-    searchPlaceholder: 'Tìm tên, số điện thoại, mã…',
+    // Mig 1024: tìm được phụ huynh theo tên con (tên phụ huynh thường chỉ là «Ms Hương»).
+    searchPlaceholder: 'Tìm tên, tên con, số điện thoại, mã…',
     columns: [
       {
         key: 'code',
@@ -70,6 +71,21 @@ export function buildParentConfig(branches: Option[], canMoney = false): ListCon
             {r.full_name}
           </Link>
         ),
+      },
+      // Soi UX Khách hàng vòng hai (dữ liệu thật CS2): 19 dòng «Ms Hương» giống hệt trên một trang; tên con phân biệt được (mig 1024).
+      {
+        key: 'kids',
+        label: 'Các con',
+        render: (r) => {
+          const names = r.children_names ?? [];
+          return names.length > 0 ? (
+            <span className="block max-w-64 truncate" title={names.join(', ')}>
+              {names.join(', ')}
+            </span>
+          ) : (
+            <span className="text-fg-muted">—</span>
+          );
+        },
       },
       {
         key: 'status',
@@ -167,7 +183,14 @@ export function buildStudentConfig(branches: Option[], grades: Option[]): ListCo
           </Link>
         ),
       },
-      { key: 'grade', label: 'Khối', render: (r) => (r.grade ? `Lớp ${r.grade}` : '—') },
+      // Soi UX Khách hàng vòng hai: «Lớp / 2», SĐT gãy dòng vì cột Lớp dài; Khối, SĐT không xuống dòng, Lớp cắt «…» có rê chuột.
+      {
+        key: 'grade',
+        label: 'Khối',
+        render: (r) => (
+          <span className="whitespace-nowrap">{r.grade ? `Lớp ${r.grade}` : '—'}</span>
+        ),
+      },
       {
         key: 'status',
         label: 'Tình trạng',
@@ -182,7 +205,14 @@ export function buildStudentConfig(branches: Option[], grades: Option[]): ListCo
       {
         key: 'classes',
         label: 'Lớp',
-        render: (r) => (r.classes.length > 0 ? r.classes.join(', ') : emptyPlace(r)),
+        render: (r) =>
+          r.classes.length > 0 ? (
+            <span className="block max-w-64 truncate" title={r.classes.join(', ')}>
+              {r.classes.join(', ')}
+            </span>
+          ) : (
+            emptyPlace(r)
+          ),
       },
       { key: 'parent', label: 'Phụ huynh', defaultVisible: false, render: (r) => r.parent_name },
       {
