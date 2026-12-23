@@ -85,3 +85,8 @@ Mọi PR dưới đây là PR của Code D; cột «PR» ghi số PR. Cờ mặc
 - `app.save_class_info` (vá thân bản 758): luật chặn lớp chung xoá trống khung chỉ chạy khi `class_curriculum_required_enabled` bật ở cơ sở của lớp. Trình lớp (mig 689) vốn đã theo tham số này.
 - Giao diện: ô Khung chương trình ghi «Không bắt buộc»; màn Khung chương trình bỏ câu «Lớp chung cần khung chương trình».
 - Kiểm thử: `758_sua_them_truong_lop_da_duyet` (tham số bật thì chặn, tắt thì xoá trống được).
+
+## GD-07 Sắp hết giờ lọc Môn, CSKH phụ trách (migration 1059, Code D 23/12/2026)
+- `app.list_expiring_enrollments`, `app.expiring_group_counts` (vá thân bản đang chạy): nhận thêm khoá `subject_code` (môn của lớp) và `cskh_id` (CSKH phụ trách lớp). Số đếm Group By khớp danh sách.
+- Giao diện: Lọc nâng cao thêm Môn (luôn có) và CSKH phụ trách (khi đã biết cơ sở), như Giáo viên ở LOP-01.
+- Kiểm thử: `1059_sap_het_gio_loc_mon_cskh`, `expiringLogic.test.ts`.

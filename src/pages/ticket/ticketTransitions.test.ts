@@ -2,7 +2,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { TICKET_TRANSITIONS, canMoveTicket, ticketStepLockedReason } from './ticketTransitions';
+import {
+  TICKET_TRANSITIONS,
+  canMoveTicket,
+  ticketNextSteps,
+  ticketStepLockedReason,
+} from './ticketTransitions';
 
 // Đường dẫn tính từ thư mục gốc repo (Vitest chạy ở đó), như bài viewBranchScreens.
 const MIG_DIR = 'supabase/migrations';
@@ -58,5 +63,20 @@ describe('cặp chuyển trạng thái ticket', () => {
     expect(ticketStepLockedReason('CHO_THONG_TIN', 'DA_XU_LY', name)).toBe(
       'Từ «Chờ thông tin» chưa chuyển thẳng sang «Đã xử lý» được.',
     );
+  });
+
+  // Soi UX CSKH dòng 7 (khung SOI2_CS02_*): nút bước kế trên thanh nút, dải trạng thái chỉ để xem.
+  it('nút bước kế theo trạng thái: chính là bước tiến, chỉ gồm cặp hợp lệ', () => {
+    const labels = (from: string) =>
+      ticketNextSteps(from, name).map((s) => `${s.primary ? '*' : ''}${s.label}`);
+    expect(labels('MOI')).toEqual(['*Giao việc']);
+    expect(labels('DA_GIAO')).toEqual(['*Bắt đầu xử lý']);
+    expect(labels('DANG_XU_LY')).toEqual(['*Đã xử lý', 'Chờ thông tin']);
+    expect(labels('CHO_THONG_TIN')).toEqual(['*Tiếp tục xử lý']);
+    expect(labels('DA_XU_LY')).toEqual(['*Đóng']);
+    expect(labels('DA_DONG')).toEqual([]);
+    expect(labels('DA_HUY')).toEqual([]);
+    for (const from of ['MOI', 'DA_GIAO', 'DANG_XU_LY', 'CHO_THONG_TIN', 'DA_XU_LY'])
+      for (const s of ticketNextSteps(from, name)) expect(canMoveTicket(from, s.to)).toBe(true);
   });
 });

@@ -14,6 +14,15 @@ export type EnrollmentRow = {
   class_code: string | null;
   /** Mig 1029: lớp đã học của ghi danh Hoàn thành, Dừng không còn ở lớp nào (chỉ để hiện chữ, không phải lớp đang xếp). */
   past_class?: PastClass | null;
+  /** Mig 1057: môn, khối, phân loại, trình độ của lớp đang xếp (tên hiển thị lớp ở tab Học tập); chưa có lớp thì null. */
+  class_info?: {
+    subject_code: string;
+    subject_name: string | null;
+    grade_code: string;
+    class_type_name: string | null;
+    private_type_name: string | null;
+    level_name: string | null;
+  } | null;
   granted_hours: number;
   used_hours: number;
   /** Mig 980 (GD-01 dòng 40): giờ tặng, ngày vào lớp hiện tại, hết giờ dự kiến (lịch buổi thật, thiếu thì Time Table). */

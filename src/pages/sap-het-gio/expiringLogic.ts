@@ -101,3 +101,23 @@ export function expiringBranchCondition(
   }
   return undefined;
 }
+
+/** Mig 1059 (Soi UX Đào tạo dòng 67): điều kiện lọc nâng cao → khoá máy chủ. Cơ sở → branch_id, Môn → subject_code,
+ *  CSKH phụ trách lớp → cskh_id. Chỉ toán tử «là» một giá trị; điều kiện trống bỏ qua. */
+const CONDITION_KEY: Record<string, string> = {
+  branch: 'branch_id',
+  subject: 'subject_code',
+  cskh: 'cskh_id',
+};
+
+export function expiringConditionFilters(
+  conditions: { field: string; op: string; value: string | string[] }[],
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const c of conditions) {
+    const key = CONDITION_KEY[c.field];
+    const v = (Array.isArray(c.value) ? c.value[0] : c.value)?.trim();
+    if (key && c.op === 'eq' && v && out[key] === undefined) out[key] = v;
+  }
+  return out;
+}

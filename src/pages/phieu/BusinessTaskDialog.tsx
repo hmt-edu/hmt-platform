@@ -108,7 +108,15 @@ export function BusinessTaskDialog({
 
   const submit = (send: boolean) => {
     setShow(true);
-    if (Object.keys(validateBusinessDraft(type, draft, hasStudent)).length > 0) return;
+    if (Object.keys(validateBusinessDraft(type, draft, hasStudent)).length > 0) {
+      // Soi UX CSKH dòng 31: nút giữ sáng; bấm khi còn ô lỗi thì đưa con trỏ tới ô lỗi đầu tiên trong hộp.
+      requestAnimationFrame(() => {
+        const first = document.querySelector<HTMLElement>('[role="dialog"] [aria-invalid="true"]');
+        first?.scrollIntoView({ block: 'center' });
+        first?.focus();
+      });
+      return;
+    }
     onCreate(draft.reason.trim(), buildBusinessPayload(type, draft, hold?.id ?? null), send);
   };
 
@@ -127,7 +135,7 @@ export function BusinessTaskDialog({
       confirmLabel="Tạo và gửi duyệt"
       secondaryLabel="Lưu nháp"
       onSecondary={() => submit(false)}
-      canSubmit={!show || Object.keys(errors).length === 0}
+      canSubmit
       busy={busy || options.isLoading}
       error={error ?? (options.error ? 'Không tải được dữ liệu biểu mẫu. Thử lại sau.' : null)}
       onSubmit={() => submit(true)}
