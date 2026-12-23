@@ -39,6 +39,8 @@ const inDays = (n: number) =>
   new Date(Date.now() + n * 86_400_000).toLocaleDateString('en-CA', {
     timeZone: 'Asia/Ho_Chi_Minh',
   });
+// Ô chọn lớp bắt buộc: dấu * vẽ bằng CSS ::after nên tên đọc được là «Lớp *» (Playwright tính cả phần này).
+const CLASS_FIELD = /^Lớp( \*)?$/;
 // Ô ngày của biểu mẫu (DateInput, Soi UX dòng 100) gõ theo dd/mm/yyyy.
 const typedDay = (n: number) => inDays(n).split('-').reverse().join('/');
 
@@ -137,7 +139,7 @@ async function createRequest(page: import('@playwright/test').Page, day: number)
   // Soi UX dòng 83, 125: một ô chọn lớp có tìm (tìm ở máy chủ).
   await pickSearchedOption(
     page,
-    page.getByRole('combobox', { name: 'Lớp', exact: true }),
+    page.getByRole('combobox', { name: CLASS_FIELD }),
     classCode,
     new RegExp(classCode),
   );
@@ -330,7 +332,7 @@ test('BUOI-08: từ bản ghi lớp mở Yêu cầu củng cố, lớp được 
   await page.getByRole('button', { name: 'Hành động' }).click();
   await page.getByRole('menuitem', { name: 'Yêu cầu củng cố' }).click();
   await expect(page).toHaveURL(new RegExp(`/crm/yeu-cau-buoi/tao-cung-co\\?lop=${classId}&ma=`));
-  await expect(page.getByRole('combobox', { name: 'Lớp', exact: true })).toContainText(classCode);
+  await expect(page.getByRole('combobox', { name: CLASS_FIELD })).toContainText(classCode);
 });
 
 test('BUOI-07, BUOI-09: Sale chỉ xem lớp, không có mục Yêu cầu học bù, Yêu cầu bổ trợ (thiếu quyền Buổi học · Tạo)', async ({
