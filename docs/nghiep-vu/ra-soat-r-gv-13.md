@@ -54,3 +54,8 @@ Mã cũ (`legacy_ref`) nạp từ Sheet có dữ liệu cá nhân: học sinh «
   - Trả cả dòng bằng `to_jsonb(...)` nên có `legacy_ref` (mã cũ là SĐT hoặc mã của Sheet): `get_lead`, `get_opportunity`, `get_order`, `get_quotation`, `get_student_test`. Chưa xác minh từng vai gọi được; ghi để Chat chọn có che như 1030 không.
   - Hàm phụ trả cả dòng bảng có `legacy_ref` (kiểu `app.<bảng>` hoặc `setof`): `appointment_for_update`, `assert_quotation_helper_access`, `assert_review_writable`, `assert_session_access`, `assert_session_export_access`, `opp_latest_test`, `previous_session`, `student_test_filtered`, `test_for_update`. Cả chín hàm là security definer. Dò tĩnh không thấy lệnh thu quyền riêng (mặc định Supabase cấp cho `authenticated`), nhưng có migration thu quyền theo vòng lặp tên hàm nên cần kiểm trên DB đang chạy (`has_function_privilege('authenticated', …)`). Hàm nào người dùng gọi được mà không tự kiểm phạm vi thì lộ cả dòng, không chỉ `legacy_ref`.
 - Kiểm thử: `1030_ho_so_ghi_danh_khong_ra_ma_cu.test.sql`.
+
+## 7. Thu quyền gọi thẳng chín hàm phụ trả cả dòng (migration 1031, 23/12/2026)
+- Chín hàm ở mục 6 (nhóm 3) thu execute của public, anon, authenticated trên mọi chữ ký (lặp theo `pg_proc`). Vài hàm đã thu từ trước (mig 121, 748, 773, 863, 893, 55, 60); thu lại không hại.
+- Đường gọi nội bộ giữ nguyên: mọi hàm gọi chúng là security definer, trừ `app.session_previous` (invoker, đã thu quyền người dùng ở mig 825, chỉ `app.session_overview` gọi). Giao diện, Edge Function, e2e không gọi thẳng.
+- Kiểm thử: `1031_thu_quyen_ham_phu_tra_ca_dong.test.sql` (has_function_privilege từng hàm, hàm gọi vẫn mở cho người dùng); luồng thật ở các bài sẵn có: lịch hẹn 017, 033; báo giá 046, 050; phiếu test 022, 031, 773; buổi học 102, 104, 109, 649, 748.

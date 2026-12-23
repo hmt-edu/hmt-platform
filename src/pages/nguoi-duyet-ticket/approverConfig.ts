@@ -20,7 +20,7 @@ export type ApproverRule = {
 
 export const LEVEL_LABEL: Record<LevelCode, string> = {
   QUAN_LY_CO_SO: 'Trưởng cơ sở',
-  KE_TOAN: 'Kế toán',
+  KE_TOAN: 'Kế toán (toàn công ty)', // Chat 15:47 22/12 (b): kế toán duyệt chung mọi cơ sở
 };
 
 /** «Trưởng cơ sở, rồi Kế toán» theo thứ tự duyệt. */

@@ -232,3 +232,8 @@ export function targetClassChoice(
   }
   return { target: found, note: null };
 }
+
+/** Mig 1029 (Chat 11:27 23/12): chữ tra cứu ở cột Lớp khi ghi danh Hoàn thành, Dừng không còn ở lớp nào. Chỉ để tra, không phải lớp đang xếp. */
+export function pastClassLabel(classCode: string): string {
+  return `Lớp đã học: ${classCode}`;
+}

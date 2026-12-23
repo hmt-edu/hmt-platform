@@ -313,8 +313,9 @@ export function SessionRecordPage() {
             <DetailField label="Giờ học" mode={view} value={`${s.start_time}–${s.end_time}`} />
             <DetailField label="Cơ sở" mode={view} value={`${s.branch_code} ${s.branch_name}`} />
             <DetailField label="Phòng" mode={view} value={s.room_name ?? ''} />
-            <DetailField label="Giáo viên" mode={view} value={s.teacher_name ?? ''} />
-            <DetailField label="Trợ giảng" mode={view} value={s.assistant_name ?? 'không có'} />
+            {/* Soi UX Đào tạo vòng 2 dòng 145: cùng chữ với danh sách buổi, hồ sơ lớp. */}
+            <DetailField label="Giáo viên" mode={view} value={s.teacher_name ?? 'Chưa phân công'} />
+            <DetailField label="Trợ giảng" mode={view} value={s.assistant_name ?? 'Không có'} />
             <DetailField label="Loại buổi" mode={view} value={s.type_name} />
             <DetailField label="Bài bắt đầu của lớp" mode={view} value={s.start_lesson ?? ''} />
             {complete_due_at && (
