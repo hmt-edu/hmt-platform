@@ -41,6 +41,8 @@ const inDays = (n: number) =>
   });
 // Ô chọn lớp bắt buộc: dấu * vẽ bằng CSS ::after nên tên đọc được là «Lớp *» (Playwright tính cả phần này).
 const CLASS_FIELD = /^Lớp( \*)?$/;
+// Ô ngày (DateInput) bắt buộc: tên «Ngày *»; nút «Mở lịch: Ngày» cạnh bên cũng mang nhãn nên tìm theo vai textbox.
+const DATE_FIELD = /^Ngày( \*)?$/;
 // Ô ngày của biểu mẫu (DateInput, Soi UX dòng 100) gõ theo dd/mm/yyyy.
 const typedDay = (n: number) => inDays(n).split('-').reverse().join('/');
 
@@ -143,7 +145,7 @@ async function createRequest(page: import('@playwright/test').Page, day: number)
     classCode,
     new RegExp(classCode),
   );
-  await page.getByLabel('Ngày buổi củng cố').fill(typedDay(day));
+  await page.getByRole('textbox', { name: 'Ngày buổi củng cố' }).fill(typedDay(day));
   await page.getByLabel('Giờ bắt đầu').fill('20:00');
   await page.getByLabel('Giờ kết thúc').fill('21:30');
 }
@@ -238,7 +240,7 @@ test('BUOI-09: từ bản ghi lớp mở Yêu cầu bổ trợ; form báo lỗi;
   await expect(page.getByText('Chọn giáo viên.')).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('checkbox', { name: new RegExp(STUDENT_A) }).check();
-  await page.getByLabel('Ngày', { exact: true }).fill(typedDay(12));
+  await page.getByRole('textbox', { name: DATE_FIELD }).fill(typedDay(12));
   await page.getByLabel('Giờ bắt đầu').fill('20:00');
   await page.getByLabel('Giờ kết thúc').fill('21:00');
   // Giáo viên riêng của bài (R-LOP-08: buổi bổ trợ không chồng giờ buổi của bài khác); bài chỉ chạy bản máy tính nên là «mt».
@@ -293,7 +295,7 @@ test('BUOI-07: từ bản ghi lớp mở Yêu cầu học bù; lý do bắt bu�
   await expect(page.getByText('Chọn ít nhất một học sinh học bù.')).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('checkbox', { name: new RegExp(STUDENT_A) }).check();
-  await page.getByLabel('Ngày', { exact: true }).fill(typedDay(13));
+  await page.getByRole('textbox', { name: DATE_FIELD }).fill(typedDay(13));
   await page.getByLabel('Giờ bắt đầu').fill('20:00');
   await page.getByLabel('Giờ kết thúc').fill('21:00');
   await page.getByLabel('Lý do học bù').fill('Nghỉ ốm buổi trước');
@@ -348,7 +350,7 @@ test('A25: yêu cầu học bù chọn Buổi kiểm tra: chỉ điểm tối đ
   await enterAs(page, 'cskh.cs5');
   await page.goto(`/crm/yeu-cau-buoi/tao-hoc-bu?lop=${classId}`);
   await page.getByRole('checkbox', { name: new RegExp(STUDENT_A) }).check();
-  await page.getByLabel('Ngày', { exact: true }).fill(typedDay(15));
+  await page.getByRole('textbox', { name: DATE_FIELD }).fill(typedDay(15));
   await page.getByLabel('Giờ bắt đầu').fill('20:00');
   await page.getByLabel('Giờ kết thúc').fill('21:00');
   await page.getByLabel('Lý do học bù').fill('Thi bù giữa kỳ');
