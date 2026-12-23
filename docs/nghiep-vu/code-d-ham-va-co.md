@@ -80,3 +80,8 @@ Mọi PR dưới đây là PR của Code D; cột «PR» ghi số PR. Cờ mặc
 - Tính bằng `app.class_normalize_slots`, `app.compute_class_schedule` (cùng luật với `save_class_timetable` + `generate_class_sessions`: R-LOP-10, mig 817, A-23-18, ngày nghỉ); không sinh thử rồi huỷ.
 - Giao diện: «Xem trước số buổi đổi» ở màn Sửa lớp hiện câu tóm tắt có thứ và hai bảng Buổi bị thay, Buổi sẽ sinh.
 - Kiểm thử: `1041_lop_xem_truoc_doi_time_table`, `TimetableChangePreview.test.tsx`.
+
+## Khung chương trình tạm không bắt buộc (migration 1061, Code D 23/12/2026, Q-158)
+- `app.save_class_info` (vá thân bản 758): luật chặn lớp chung xoá trống khung chỉ chạy khi `class_curriculum_required_enabled` bật ở cơ sở của lớp. Trình lớp (mig 689) vốn đã theo tham số này.
+- Giao diện: ô Khung chương trình ghi «Không bắt buộc»; màn Khung chương trình bỏ câu «Lớp chung cần khung chương trình».
+- Kiểm thử: `758_sua_them_truong_lop_da_duyet` (tham số bật thì chặn, tắt thì xoá trống được).
