@@ -26,6 +26,9 @@ export function studentStateLabel(
   return statusName(r.enrollment_status) ?? r.enrollment_status;
 }
 
+/** Số cột hiện sẵn của màn Học sinh của lớp: đủ mọi cột, kể cả Giờ còn và Hết giờ dự kiến. */
+const CLASS_STUDENTS_DEFAULT_COLUMNS = 10; // allow-number: giới hạn hiển thị của màn, không phải số nghiệp vụ
+
 export function buildClassStudentsConfig(opts: {
   /** Tên lớp nối sau tiêu đề (canvas LOP09: «Học sinh của lớp · Đại số 9 · cơ bản A»); chưa tải xong thì chỉ có tiêu đề. */
   classLabel?: string | undefined;
@@ -39,6 +42,9 @@ export function buildClassStudentsConfig(opts: {
     screenCode: CLASS_STUDENTS_SCREEN_CODE,
     title: opts.classLabel ? `Học sinh của lớp · ${opts.classLabel}` : 'Học sinh của lớp',
     searchPlaceholder: 'Tìm tên, mã học sinh, mã ghi danh…',
+    // Soi UX Đào tạo dòng 25 (Chat 21:16): Giờ còn và Hết giờ dự kiến hiện sẵn (việc chính của màn là xem em nào sắp hết giờ);
+    // mặc định 8 cột chung làm hai cột cuối bị ẩn.
+    defaultMaxColumns: CLASS_STUDENTS_DEFAULT_COLUMNS,
     columns: [
       {
         key: 'code',
