@@ -357,3 +357,12 @@ Chỉ giao diện, không migration (dùng `app.import_export_check` mig 870, `a
 - Luật: đúng một tài khoản nhân viên khớp thì gắn. Không ai khớp: để trống, cảnh báo «Chưa ghép được CSKH phụ trách». Từ hai tài khoản trở lên (kể cả mã cũ người này trùng tên đăng nhập người khác): không gắn, cảnh báo «Có nhiều tài khoản cùng mã CSKH». Cột trống: không gắn, không cảnh báo. Không đoán.
 - Hàm phụ `app.import_staff_matches(chữ)` (không cấp cho người dùng); vá `app.import_one_class` trên thân đang chạy (sau 1022).
 - Kiểm thử: `1036_nap_lop_cskh_phu_trach.test.sql`.
+
+## Nạp Lớp: giáo viên theo từng thứ (migration 1038, 23/12/2026)
+- Tab Lớp nhận cột không bắt buộc `gv_theo_thu`, dạng `T3=2012; T6=2017; CN=2005` (T2..T7, CN; mã giáo viên cũ). Dùng cho lớp riêng mà mỗi thứ một giáo viên.
+- Luật: khung giờ của thứ có trong cột lấy giáo viên của thứ đó; thứ không ghi dùng `ma_gv` như cũ. Cột trống: như trước.
+- Ghép mã như 1022: chỉ theo `legacy_staff_code`, đúng một tài khoản mới gắn. Không ai hoặc nhiều người: khung đó để trống giáo viên, cảnh báo nêu thứ; không lấy `ma_gv` thay.
+- Chặn cả dòng (`HMT_NAP_GV_THEO_THU_SAI`): sai dạng, một thứ ghi hai lần, thứ không có trong lịch học, lớp có hai khung cùng một thứ.
+- Lớp đã kết thúc hoặc lớp riêng chưa có lịch: bỏ qua cột, cảnh báo. Lớp đã có (trùng mã cũ) không đổi. Luật trùng giờ người dạy R-LOP-08 giữ nguyên.
+- Hàm phụ `app.import_slot_teachers(khung, chữ, giáo viên mặc định)` (không cấp cho người dùng); vá `app.import_one_class` trên thân đang chạy (sau 1036).
+- Kiểm thử: `1038_nap_lop_gv_theo_thu.test.sql`.
