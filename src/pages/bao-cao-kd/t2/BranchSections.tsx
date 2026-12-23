@@ -11,12 +11,14 @@ import { TuyenSinhCards } from './TuyenSinhSection';
 import { useT2Section, type KetQua, type Lop, type TaiTuc, type TuyenSinh } from './useT2Data';
 
 export function BranchSections() {
-  const { setBusy } = useReport();
+  const { setBusy, branch } = useReport();
   const kq = useT2Section<KetQua>('KET_QUA');
   const ts = useT2Section<TuyenSinh>('TUYEN_SINH');
   const tt = useT2Section<TaiTuc>('TAI_TUC');
   const lop = useT2Section<Lop>('LOP');
   const busy = kq.isFetching || ts.isFetching || tt.isFetching || lop.isFetching;
+  // Tester 19:18: chưa có cơ sở thì các phần không tải (truy vấn tắt), để trống, không hiện khung xương mãi.
+  const loading = branch == null ? null : <LoadingCard />;
   useEffect(() => setBusy(busy), [busy, setBusy]);
   return (
     <>
@@ -26,7 +28,7 @@ export function BranchSections() {
         ) : kq.data ? (
           <KetQuaCards kq={kq.data} />
         ) : (
-          <LoadingCard />
+          loading
         )}
       </ReportSection>
       <ReportSection tier="t2" k="tuyensinh">
@@ -35,7 +37,7 @@ export function BranchSections() {
         ) : ts.data ? (
           <TuyenSinhCards ts={ts.data} />
         ) : (
-          <LoadingCard />
+          loading
         )}
       </ReportSection>
       <ReportSection tier="t2" k="taituc">
@@ -53,7 +55,7 @@ export function BranchSections() {
             }
           />
         ) : (
-          <LoadingCard />
+          loading
         )}
       </ReportSection>
       <ReportSection tier="t2" k="lop">
@@ -62,7 +64,7 @@ export function BranchSections() {
         ) : lop.data ? (
           <LopCards lop={lop.data} />
         ) : (
-          <LoadingCard />
+          loading
         )}
       </ReportSection>
     </>
