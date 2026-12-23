@@ -19,9 +19,15 @@ import {
   groupColor,
   weekDays,
   weekStart,
+  unassignedNotice,
   type GroupBy,
 } from './weekLogic';
+import type { WeekSession } from './classTypes';
+import { Icon } from '../../ui/icons';
 import { useWeekSessions } from './useClassData';
+
+/** Hàng «Chưa có…» mở ra: mỗi ngày hiện tối đa bấy nhiêu buổi rồi «+N buổi nữa» (khung SOI2_BUOI04_lich_tuan_mo_hang). */
+const UNASSIGNED_SHOWN = 4; // allow-number: số thẻ mỗi ô theo khung đã duyệt
 
 /** Mã lớp dài: cho phép xuống dòng ngay sau mỗi dấu «-» thay vì giữa chữ. */
 function codeBreaks(code: string) {
@@ -51,6 +57,10 @@ export function WeekCalendarPage() {
   const sessions = useMemo(() => query.data ?? [], [query.data]);
   const rows = useMemo(() => buildRows(sessions, days, by), [sessions, days, by]);
   const clashes = clashCount(sessions);
+  const notice = unassignedNotice(sessions, by);
+  // Soi UX dòng 146 (khung SOI2_BUOI04): hàng «Chưa có…» thu gọn thành số buổi theo ngày, bấm mới mở; ô mở đủ khi bấm «+N buổi nữa».
+  const [unassignedOpen, setUnassignedOpen] = useState(false);
+  const [fullCells, setFullCells] = useState<Set<string>>(() => new Set());
 
   if (query.isError) {
     // Khung LOP08_quyen: thiếu quyền thì nói rõ là không có quyền, không mời «Thử lại».
@@ -122,6 +132,8 @@ export function WeekCalendarPage() {
         <li>Cảnh báo trùng phòng hoặc giáo viên (không chặn)</li>
       </ul>
 
+      {notice && <Alert tone="warning">{notice}</Alert>}
+
       {clashes > 0 && (
         <Alert tone="warning" title={`${clashes} buổi trùng phòng hoặc giáo viên`}>
           Chỉ cảnh báo, không chặn. Lớp luân phiên cùng nhóm không báo trùng.
@@ -153,49 +165,99 @@ export function WeekCalendarPage() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
-                <tr key={row.label} className="align-top">
-                  <th scope="row" className="border-b border-border p-2 text-left font-medium">
-                    {row.label}
-                  </th>
-                  {row.cells.map((cell, i) => (
-                    <td key={days[i]} className="border-b border-border p-1">
-                      <ul className="flex flex-col gap-1">
-                        {cell.map((s) => (
-                          <li
-                            key={s.session_id}
-                            className="rounded-control border border-border bg-surface p-1.5"
-                            style={{ borderLeft: `4px solid ${groupColor(s.group_id)}` }}
+              {rows.map((row) => {
+                const collapsed = row.unassigned && !unassignedOpen;
+                const total = row.cells.reduce((n, c) => n + c.length, 0);
+                return (
+                  <tr
+                    key={row.label}
+                    className={row.unassigned ? 'bg-warning-subtle align-top' : 'align-top'}
+                  >
+                    <th scope="row" className="border-b border-border p-2 text-left font-medium">
+                      {row.unassigned ? (
+                        <button
+                          type="button"
+                          aria-expanded={unassignedOpen}
+                          onClick={() => setUnassignedOpen((o) => !o)}
+                          className="focus-ring flex items-start gap-1 rounded-control text-left"
+                        >
+                          <Icon
+                            name={unassignedOpen ? 'chevronDown' : 'chevronRight'}
+                            size={16}
+                            className="mt-0.5 shrink-0"
+                          />
+                          <span>
+                            {row.label}
+                            <span className="block text-caption font-normal">{total} buổi</span>
+                          </span>
+                        </button>
+                      ) : (
+                        row.label
+                      )}
+                    </th>
+                    {row.cells.map((cell, i) => {
+                      const key = `${row.label}|${days[i] ?? i}`;
+                      if (collapsed)
+                        return (
+                          <td
+                            key={days[i]}
+                            className="border-b border-border p-2 text-caption font-semibold"
                           >
-                            {/* Soi UX Đào tạo vòng 2 dòng 147: thẻ mở chi tiết buổi (từ buổi có lối sang lớp); mã lớp ngắt ở dấu «-». */}
-                            <FromLink
-                              to={`/crm/buoi-hoc/${s.session_id}`}
-                              className="font-medium text-link hover:underline"
+                            {cell.length > 0 ? `${cell.length} buổi` : ''}
+                          </td>
+                        );
+                      const shown: WeekSession[] =
+                        row.unassigned && !fullCells.has(key)
+                          ? cell.slice(0, UNASSIGNED_SHOWN)
+                          : cell;
+                      return (
+                        <td key={days[i]} className="border-b border-border p-1">
+                          <ul className="flex flex-col gap-1">
+                            {shown.map((s) => (
+                              <li
+                                key={s.session_id}
+                                className="rounded-control border border-border bg-surface p-1.5"
+                                style={{ borderLeft: `4px solid ${groupColor(s.group_id)}` }}
+                              >
+                                {/* Soi UX Đào tạo vòng 2 dòng 147: thẻ mở chi tiết buổi (từ buổi có lối sang lớp); mã lớp ngắt ở dấu «-». */}
+                                <FromLink
+                                  to={`/crm/buoi-hoc/${s.session_id}`}
+                                  className="font-medium text-link hover:underline"
+                                >
+                                  {codeBreaks(s.class_code)}
+                                </FromLink>
+                                <div className="text-caption text-fg-muted">
+                                  {timeText(s.start_time)}–{timeText(s.end_time)}
+                                  {by === 'ROOM'
+                                    ? s.teacher_name
+                                      ? ` · ${s.teacher_name}`
+                                      : ''
+                                    : s.room_name
+                                      ? ` · ${s.room_name}`
+                                      : ''}
+                                </div>
+                                {(s.room_clash || s.teacher_clash) && (
+                                  <Tag tone="warning">
+                                    {s.room_clash ? 'Trùng phòng' : 'Trùng giáo viên'}
+                                  </Tag>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                          {shown.length < cell.length && (
+                            <Button
+                              variant="text"
+                              onClick={() => setFullCells((prev) => new Set(prev).add(key))}
                             >
-                              {codeBreaks(s.class_code)}
-                            </FromLink>
-                            <div className="text-caption text-fg-muted">
-                              {timeText(s.start_time)}–{timeText(s.end_time)}
-                              {by === 'ROOM'
-                                ? s.teacher_name
-                                  ? ` · ${s.teacher_name}`
-                                  : ''
-                                : s.room_name
-                                  ? ` · ${s.room_name}`
-                                  : ''}
-                            </div>
-                            {(s.room_clash || s.teacher_clash) && (
-                              <Tag tone="warning">
-                                {s.room_clash ? 'Trùng phòng' : 'Trùng giáo viên'}
-                              </Tag>
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                    </td>
-                  ))}
-                </tr>
-              ))}
+                              +{cell.length - shown.length} buổi nữa
+                            </Button>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
