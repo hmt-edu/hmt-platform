@@ -498,8 +498,8 @@ function QuotationView({ record }: { record: QuotationRecord }) {
             label: 'Phụ huynh',
             icon: 'user',
             count: 1,
-            unavailable: 'Có khi làm màn Khách hàng',
-            onOpen: () => undefined,
+            // Soi UX 22/12 (lô C7): «Có khi làm màn Khách hàng» là câu nội bộ; màn Khách hàng đã có, mở thẳng hồ sơ.
+            onOpen: () => openFrom(`/crm/phu-huynh/${record.parent_id}`),
           },
           {
             key: 'don-hang',

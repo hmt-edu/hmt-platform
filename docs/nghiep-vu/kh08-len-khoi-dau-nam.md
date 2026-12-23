@@ -33,8 +33,24 @@ Chỉ Admin đã xác thực hai bước (Quản trị · Sửa để chạy và
 - Hàm: `app.school_year_start(branch)`, `app.grade_promotion_done_this_year(branch)` (nội bộ); `app.grade_promotion_candidates` loại em đã lên khối năm nay; xem trước thêm `skipped.da_len_khoi_nam_nay`, `last_run_at`; chạy báo `HMT_DA_LEN_KHOI_NAM_NAY` (kèm ngày chạy lần trước) khi không còn em nào mà có em đã lên khối năm nay.
 - pgTAP: `635_kh08_chan_len_khoi_lan_hai.test.sql`.
 
+## Khối tính từ năm sinh (migration 950, Q-124, anh chốt 22/12)
+- Khối của học sinh không lưu tay nữa: `app.student_grade(năm sinh, cơ sở)` = năm bắt đầu năm học (`app.school_year_start`, tham số `school_year_start_month`) − năm sinh − `school_entry_age` (mặc định 6) + 1. Ngoài 1..12 thì không có khối.
+- Chấp nhận: em học sớm/muộn tuổi lệch khối; năm sinh ước lúc nạp giữ như thường.
+- Hàm đọc trả khối tính (khoá `grade`, `student_grade_code` giữ nguyên tên): `list_students`, `student_group_counts`, `get_student_record`, `get_parent_record`, `prospect_students_json` (phiếu Test, lead, cơ hội), `enrollment_assign_options` (Xếp lớp), `sheet_lead_row`, `merge_side_people`.
+- Lọc khối KH-04 dùng `app.grade_birth_years(khối)` trên chỉ mục `student_birth_year_idx`, rồi kiểm lại đúng khối theo cơ sở.
+- `app.student_birth_year_for_grade(khối, cơ sở)`: ngược lại, dùng khi nạp dữ liệu thiếu năm sinh (PR sau).
+- PR sau (mig 951): ngừng ghi cột `student.grade` (sửa học sinh, phiếu Cập nhật hồ sơ, nạp), ẩn màn Lên khối khỏi menu, giữ bảng đợt cũ.
+- Kiểm thử: `supabase/tests/database/950_khoi_tinh_tu_nam_sinh.test.sql`.
+- Tốc độ (Tester 16:07 22/12): `app.list_students` và `app.student_group_counts` không gọi `app.student_grade` cho từng dòng. Đầu hàm đọc `app.grade_base_map()` (năm gốc mỗi cơ sở, tính một lần), rồi khối = `app.grade_of(năm gốc, năm sinh)`, một hàm sql thuần mà Postgres gộp vào câu truy vấn. Hai hàm này đã thu quyền gọi thẳng.
+
 ## Ngừng ghi khối bằng tay, ẩn Lên khối (migration 951, Q-124 PR b)
 - `app.update_student` (bản mig 570) không ghi cột `grade`; KH-05 hiện «Khối» chỉ xem, ghi chú «tự tính từ năm sinh».
 - Phiếu Cập nhật hồ sơ: trường «Khối» Ngừng trong `app.ticket_task_field`; tạo phiếu đổi khối bị chặn `HMT_PHIEU_TRUONG_SAI`. Phiếu cũ đã tạo vẫn thực hiện được.
 - Màn Lên khối đầu năm (KH-08): ẩn khỏi menu (`hidden`), vẫn mở được bằng đường dẫn; giữ bảng đợt và hàm để tra lịch sử.
 - Chưa làm: nạp dữ liệu thôi ghi cột `khoi` (chờ PR #1618 cùng hàm `app.import_one_student`).
+
+## Group By Cơ sở, Khối hiện tại (migration 1004, Soi UX Đào tạo dòng 78, 23/12/2026)
+- `app.grade_promotion_group_counts(p_filters, p_fields)`: đếm em đủ điều kiện theo một hoặc hai trường nhóm (`branch`, `old_grade`), cùng bộ lọc `branch_id`, `q` với `preview_grade_promotion`. Chỉ Admin (`app.assert_account_admin`). Trường lạ hoặc hai cấp trùng nhau: lỗi `HMT_NHOM_SAI`. Nhãn: mã cơ sở, «Khối n»; xếp theo khối.
+- `app.preview_grade_promotion` thêm bộ lọc `old_grade` (mở nhóm Khối hiện tại), chỉ áp cho `rows` và `total`; số tóm tắt (`eligible`, `graduating`, `skipped`) không đổi.
+- Giao diện: Group By của khuôn K03; mở nhóm lá tải dòng bằng `preview_grade_promotion` (như Sắp hết giờ).
+- Kiểm thử: `supabase/tests/database/1004_len_khoi_group_by.test.sql`.

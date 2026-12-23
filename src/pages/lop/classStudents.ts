@@ -18,6 +18,9 @@ export type ClassStudentRow = {
   end_date: string | null;
   end_reason: string | null;
   hours_left: number;
+  /** Mig 980 (LOP-03 dòng 25): hết giờ dự kiến (như GD-07) và cờ giờ còn ≤ ngưỡng upsale của cơ sở lớp. */
+  expected_end?: string | null;
+  below_threshold?: boolean;
 };
 export type ClassStudentPage = { total: number; rows: ClassStudentRow[] };
 export type ClassStudentFilters = Record<string, unknown>;

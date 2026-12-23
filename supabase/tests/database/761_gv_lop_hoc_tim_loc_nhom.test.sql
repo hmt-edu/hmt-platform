@@ -90,6 +90,8 @@ select pg_temp.mkclass('z', 'CB', pg_temp.wk() - 14, 3, 'gv2');
 select pg_temp.sudo($$update app.class set subject_code = 'LY' where id = pg_temp.c('b')$$);
 select pg_temp.sudo($$update app.class_slot set assistant_id = pg_temp.uid('gv1') where class_id = pg_temp.c('d')$$);
 select pg_temp.sudo($$update app.class set status_code = 'DA_DONG' where id = pg_temp.c('e')$$);
+-- Mig 1025: «Đang học» theo trạng thái vận hành chung với CRM (cần buổi đã dạy): lớp đã khai giảng a, b, d, z coi như đã học (hệ thống cũ).
+select pg_temp.sudo($$update app.class set legacy_sessions_done = 1 where id in (pg_temp.c('a'), pg_temp.c('b'), pg_temp.c('d'), pg_temp.c('z'))$$);
 
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 -- ================= Không truyền tham số mới: như cũ =================

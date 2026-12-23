@@ -4,6 +4,7 @@ import {
   hasHiddenMoney,
   parentCards,
   parentFlags,
+  studentCards,
   studentFlags,
   type ParentSummary,
   type StudentSummary,
@@ -55,6 +56,15 @@ describe('Hồ sơ 360°: thẻ tóm tắt và cờ', () => {
     expect(parentCards(s).find((c) => c.key === 'debt')?.note).toBeUndefined();
     expect(parentFlags(s)).toEqual([{ target: 'finance', label: 'Nợ quá hạn 3 ngày' }]);
   });
+  it('chưa có phiếu thu nào: ô Tổng đã đóng ghi rõ, không ghi «0 đ» (Soi UX Khách hàng vòng hai)', () => {
+    expect(parentCards(parent).find((c) => c.key === 'paid')?.value).toBe(
+      'Chưa có phiếu thu trên hệ thống',
+    );
+    const paid = { ...parent, money: { ...parent.money, paid_total: 7920000 } };
+    expect(parentCards(paid).find((c) => c.key === 'paid')?.value).not.toBe(
+      'Chưa có phiếu thu trên hệ thống',
+    );
+  });
   it('lâu chưa liên hệ: đếm từ lần liên hệ cuối, chưa liên hệ thì từ ngày tạo', () => {
     expect(parentFlags({ ...parent, days_since_created: 30 })[0]?.target).toBe('contacts');
     expect(
@@ -89,5 +99,19 @@ describe('Hồ sơ 360°: thẻ tóm tắt và cờ', () => {
       ],
     });
     expect(engagementTag({ level: 'KHOE', score: 0, reasons: [] }).reasons).toEqual([]);
+  });
+});
+
+// Soi UX 22/12 (KH dòng 11, mig 981): Điểm gần nhất lấy cả điểm phiếu test, ghi nguồn.
+describe('Điểm gần nhất ghi nguồn', () => {
+  it('điểm phiếu test: ghi «Bài test»; bài trong lớp: «Bài kiểm tra»', () => {
+    const card = (source: 'EXAM' | 'TEST') =>
+      studentCards({
+        ...student,
+        last_score: { score: 7.5, max_score: null, session_date: '2026-12-20', source },
+      }).find((c) => c.key === 'score');
+    expect(card('TEST')?.value).toBe('7,5');
+    expect(card('TEST')?.note).toMatch(/^Bài test · /);
+    expect(card('EXAM')?.note).toMatch(/^Bài kiểm tra · /);
   });
 });

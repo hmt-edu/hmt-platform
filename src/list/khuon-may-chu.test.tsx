@@ -67,6 +67,21 @@ describe('Kanban với số liệu từ máy chủ', () => {
     expect(screen.getByRole('button', { name: 'Thêm vào C1 Data mới' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Thêm vào C2 Chưa liên hệ' })).toBeNull();
   });
+
+  // Rà dữ liệu thật 23/12: máy chủ trả tối đa loadCap thẻ một cột; chạm trần thì «Xem thêm» bấm không ra gì.
+  it('cột đã chạm trần nạp: thay «Xem thêm» bằng «Xem cả cột ở danh sách»', () => {
+    const onLoadMore = vi.fn();
+    const onOpenColumn = vi.fn();
+    render(board({}, { onLoadMore, onOpenColumn, loadCap: 1 }));
+    expect(screen.queryByRole('button', { name: /^Xem thêm/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Xem cả cột ở danh sách (còn 6)' }));
+    expect(onOpenColumn).toHaveBeenCalledWith('C1');
+  });
+
+  it('chưa chạm trần thì vẫn «Xem thêm»', () => {
+    render(board({}, { onLoadMore: () => undefined, onOpenColumn: () => undefined, loadCap: 100 }));
+    expect(screen.getByRole('button', { name: 'Xem thêm (còn 6)' })).toBeTruthy();
+  });
 });
 
 type Row = { id: string; name: string; merged?: boolean };

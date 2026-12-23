@@ -33,7 +33,10 @@ export function ApproveOrderDialog({
   onDone,
   onReject,
   deposit = null,
+  approvingOwn = false,
 }: Props & {
+  /** Người duyệt cũng là người lập đơn (tự duyệt hoặc duyệt thay): một dòng nói rõ (Soi UX BH dòng 13). */
+  approvingOwn?: boolean;
   /** Đơn điều khoản cọc: người duyệt thấy tiền cọc và hạn phần còn lại (R-TIEN-07). */
   deposit?: { amount: number; days: number } | null;
 }) {
@@ -84,6 +87,11 @@ export function ApproveOrderDialog({
       }
     >
       <div className="flex flex-col gap-3">
+        {approvingOwn && (
+          <Alert tone="warning" title="Bạn đang duyệt đơn chính mình lập.">
+            Đọc lại tóm tắt và từng dòng trước khi bấm Duyệt.
+          </Alert>
+        )}
         {error && (
           <Alert tone="danger" title="Chưa duyệt được.">
             {error}

@@ -44,6 +44,8 @@ export const packageDialogText = {
   legacyCreateHelp: 'Không bắt buộc. Mã cũ trên Sheet, dùng để tìm kiếm.',
   legacyHelp: 'Mã cũ trên Sheet, dùng để tìm kiếm. Sửa được; mã gói vẫn khoá.',
   nameHelp: 'Đổi tên không đổi mã.',
+  legacyTaken: (code: string) =>
+    `Mã cũ này đang dùng ở gói ${code}. Vẫn lưu được, nhưng tìm theo mã cũ sẽ ra cả hai gói.`,
   stopTitle: (code: string) => `Ngừng bán gói ${code}?`,
   stopBody: (code: string) =>
     `Gói ${code} sẽ không hiện ở ô chọn khi tạo báo giá, đơn mới. Đơn đã tạo vẫn giữ gói này. Muốn bán lại, bấm Dùng lại.`,

@@ -65,3 +65,11 @@ describe('chữ ô Mã cũ ở hộp Tạo gói (So canvas CH01_tao_ma_cu, đợ
     expect(sanitizeSearchTerm('x),name.ilike.%')).toBe('x name.ilike.');
   });
 });
+
+describe('packageDialogText.legacyTaken (QT-L4: báo trùng mã cũ)', () => {
+  it('nêu gói đang dùng mã cũ và nói vẫn lưu được', () => {
+    expect(packageDialogText.legacyTaken('LC-ANH-K05')).toBe(
+      'Mã cũ này đang dùng ở gói LC-ANH-K05. Vẫn lưu được, nhưng tìm theo mã cũ sẽ ra cả hai gói.',
+    );
+  });
+});

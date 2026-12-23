@@ -4,12 +4,24 @@ import { createHash } from 'node:crypto';
 import type { Dong } from './doc-bang.ts';
 
 export type KieuChuan = 'chu' | 'ten' | 'sdt' | 'ngay' | 'so' | 'nam';
-export type LoaiDoiSoat = 'hoc_sinh' | 'lop' | 'ghi_danh' | 'co_hoi' | 'doanh_so';
-export const LOAI_DOI_SOAT: LoaiDoiSoat[] = ['hoc_sinh', 'lop', 'ghi_danh', 'co_hoi', 'doanh_so'];
+export type LoaiDoiSoat =
+  'phu_huynh' | 'hoc_sinh' | 'lop' | 'ghi_danh' | 'so_du' | 'co_hoi' | 'doanh_so';
+// Mig 985: thêm phu_huynh (01_PHUHUYNH), so_du (09_SODU).
+export const LOAI_DOI_SOAT: LoaiDoiSoat[] = [
+  'phu_huynh',
+  'hoc_sinh',
+  'lop',
+  'ghi_danh',
+  'so_du',
+  'co_hoi',
+  'doanh_so',
+];
 
 /** Tab của file nạp NAP_*.xlsx cho từng loại. */
 export const TAB_NAP: Record<LoaiDoiSoat, string> = {
+  phu_huynh: '01_PHUHUYNH',
   hoc_sinh: '02_HOCSINH',
+  so_du: '09_SODU',
   lop: '03_LOP',
   ghi_danh: '04_GHIDANH',
   co_hoi: 'CO_HOI',
@@ -90,18 +102,28 @@ type Truong = {
   boQuaKhiTrong?: boolean;
   // false khi bộ đọc không hiểu ô file (lịch học sai dạng): trường đó CHƯA SO ĐƯỢC, không tính KHỚP.
   docDuoc?: (d: Dong) => boolean;
+  // true khi giá trị so KHÔNG lấy từ ô file mà thay bằng giá trị hàm nạp tự ghi (ô trống → 0, KHAC…).
+  // Chat 23:05: khác DB thì vẫn LỆCH; giống thì CHƯA SO ĐƯỢC, không tính KHỚP.
+  macDinh?: (d: Dong) => boolean;
 };
 
 const o = (cot: string) => (d: Dong) => d[cot] ?? null;
+/** Ô file trống (sau khi bỏ khoảng trắng). */
+const trong = (cot: string) => (d: Dong) => (d[cot] ?? '').trim() === '';
 
-/** Mở hay đóng, như mig 927 đọc cột tinh_trang. */
+/**
+ * Mở hay đóng theo cột tinh_trang. Q-127 (anh 15:44 22/12): «Đóng» trên Sheet là ngừng tuyển, lớp vẫn chạy → nhóm mở.
+ * Chỉ «Đã đóng», «Kết thúc», «Huỷ» (lớp hết thật) là đóng. Mig 966: lớp riêng đã kết thúc nạp ở Đã đóng (DB cũng ra «dong»), không lịch.
+ */
 function nhomTrangThaiLop(v: string | undefined): string | null {
   const g = gapChu(v ?? '');
-  if (['da dong', 'dong', 'dong lop', 'ket thuc', 'da ket thuc', 'huy', 'da huy'].includes(g))
-    return 'dong';
+  if (['da dong', 'ket thuc', 'da ket thuc', 'huy', 'da huy'].includes(g)) return 'dong';
   return g === '' ? null : 'mo';
 }
 const laLopRieng = (d: Dong) => gapChu(d.loai_lop ?? '').includes('rieng');
+/** Ghi danh hai lớp Đại/Hình (mig 959): có ma_lop_cu_2. DB gộp hai nửa về một dòng (mig 985). */
+const laCapDaiHinh = (d: Dong) => (d.ma_lop_cu_2 ?? '').trim() !== '';
+const laDung = (d: Dong) => gapChu(d.tinh_trang_moi ?? '') === 'dung';
 
 const LICH_MOT_KHUNG =
   /^(?:th[ứu]\s*([2-7])|(?:ch[ủu]\s*nh[ậa]t|cn))\s*\(\s*([0-9]{1,2})h([0-9]{2})\s*-\s*([0-9]{1,2})h([0-9]{2})\s*\)$/i;
@@ -151,6 +173,20 @@ function emCuaCoHoi(d: Dong): { ten: string | null; nam: string | null } {
 
 /** Trường so của từng loại; tên trường TRÙNG khoá jsonb của DB. */
 export const TRUONG: Record<LoaiDoiSoat, Truong[]> = {
+  // Mig 985. SĐT 2 trùng SĐT 1 thì hàm nạp bỏ (app.import_one_parent): so như ô trống.
+  phu_huynh: [
+    { ten: 'ho_ten', kieu: 'ten', lay: o('ho_ten') },
+    { ten: 'sdt', kieu: 'sdt', lay: o('sdt') },
+    {
+      ten: 'sdt_2',
+      kieu: 'sdt',
+      lay: (d) => (chuanHoa('sdt', d.sdt_2) === chuanHoa('sdt', d.sdt) ? null : (d.sdt_2 ?? null)),
+    },
+    { ten: 'ho_ten_2', kieu: 'ten', lay: o('ho_ten_2') },
+    { ten: 'dia_chi', kieu: 'ten', lay: o('dia_chi') },
+    { ten: 'email', kieu: 'chu', lay: o('email') },
+    { ten: 'co_so', kieu: 'chu', lay: o('co_so') },
+  ],
   hoc_sinh: [
     { ten: 'ho_ten', kieu: 'ten', lay: o('ho_ten') },
     { ten: 'nam_sinh', kieu: 'nam', lay: o('ngay_sinh') },
@@ -158,6 +194,11 @@ export const TRUONG: Record<LoaiDoiSoat, Truong[]> = {
     { ten: 'sdt_ph', kieu: 'sdt', lay: o('sdt_ph') },
     { ten: 'ten_ph', kieu: 'ten', lay: o('ho_ten_ph') },
     { ten: 'co_so', kieu: 'chu', lay: o('co_so') },
+    // Mig 985.
+    { ten: 'ngay_sinh', kieu: 'ngay', lay: o('ngay_sinh') },
+    { ten: 'gioi_tinh', kieu: 'chu', lay: o('gioi_tinh') },
+    { ten: 'truong', kieu: 'ten', lay: o('truong') },
+    { ten: 'ghi_chu', kieu: 'ten', lay: o('ghi_chu') },
   ],
   lop: [
     { ten: 'mon', kieu: 'chu', lay: o('mon') },
@@ -167,25 +208,108 @@ export const TRUONG: Record<LoaiDoiSoat, Truong[]> = {
       ten: 'phan_loai',
       kieu: 'chu',
       lay: (d) => d.phan_loai?.trim() || (laLopRieng(d) ? 'CB' : null),
+      macDinh: (d) => trong('phan_loai')(d) && laLopRieng(d),
     },
     { ten: 'si_so_toi_da', kieu: 'so', lay: o('si_so_toi_da') },
     { ten: 'trang_thai', kieu: 'chu', lay: (d) => nhomTrangThaiLop(d.tinh_trang) },
-    { ten: 'so_buoi_da_hoc', kieu: 'so', lay: (d) => d.so_buoi_da_hoc?.trim() || '0' },
+    {
+      ten: 'so_buoi_da_hoc',
+      kieu: 'so',
+      lay: (d) => d.so_buoi_da_hoc?.trim() || '0',
+      macDinh: trong('so_buoi_da_hoc'),
+    },
     { ten: 'ngay_khai_giang', kieu: 'ngay', lay: o('ngay_khai_giang'), boQuaKhiTrong: true },
     {
       ten: 'lich_hoc',
       kieu: 'chu',
-      lay: (d) => docLich(d.lich_hoc),
+      // Mig 966: lớp riêng đã kết thúc nạp không lịch (không sinh buổi): so như ô trống.
+      lay: (d) =>
+        laLopRieng(d) && nhomTrangThaiLop(d.tinh_trang) === 'dong' ? '' : docLich(d.lich_hoc),
       docDuoc: (d) => docLich(d.lich_hoc) !== null,
+      macDinh: (d) =>
+        laLopRieng(d) && nhomTrangThaiLop(d.tinh_trang) === 'dong' && !trong('lich_hoc')(d),
     },
   ],
   ghi_danh: [
     { ten: 'ma_hs_cu', kieu: 'chu', lay: o('hoc_sinh_ma_cu') },
     { ten: 'ma_lop_cu', kieu: 'chu', lay: o('ma_lop_cu') },
-    { ten: 'trang_thai', kieu: 'chu', lay: (d) => d.tinh_trang_moi?.trim() || 'CHO_XEP_LOP' },
+    {
+      ten: 'trang_thai',
+      kieu: 'chu',
+      lay: (d) => d.tinh_trang_moi?.trim() || 'CHO_XEP_LOP',
+      macDinh: trong('tinh_trang_moi'),
+    },
     { ten: 'gio_con_lai', kieu: 'so', lay: o('gio_con_lai') },
+    // Chat 23:18: ghi danh Dừng so riêng giờ còn lại với dòng đối chiếu; gio_con_lai ở trên vẫn so giờ trên sổ
+    // (hàm nạp không cấp giờ cho Dừng nên sổ ra 0: LỆCH gio_con_lai, khớp gio_con_lai_dung).
+    {
+      ten: 'gio_con_lai_dung',
+      kieu: 'so',
+      lay: (d) => (laDung(d) ? (d.gio_con_lai ?? null) : null),
+    },
     { ten: 'ngay_vao_lop', kieu: 'ngay', lay: o('ngay_vao_lop'), boQuaKhiTrong: true },
     { ten: 'so_du', kieu: 'so', lay: o('hoc_phi_con_du_dong') },
+    // Mig 985. Cặp Đại/Hình: DB cộng giờ và tiền hai nửa; lớp Hình ở ma_lop_cu_2; môn tách hai nửa nên không so.
+    { ten: 'ma_lop_cu_2', kieu: 'chu', lay: o('ma_lop_cu_2') },
+    // Chat 22:51: nửa Hình phải cùng tình trạng, ngày vào lớp với dòng file (file chỉ một dòng cho cả cặp).
+    {
+      ten: 'trang_thai_2',
+      kieu: 'chu',
+      lay: (d) => (laCapDaiHinh(d) ? d.tinh_trang_moi?.trim() || 'CHO_XEP_LOP' : null),
+      macDinh: (d) => laCapDaiHinh(d) && trong('tinh_trang_moi')(d),
+    },
+    {
+      ten: 'ngay_vao_lop_2',
+      kieu: 'ngay',
+      lay: (d) => (laCapDaiHinh(d) ? (d.ngay_vao_lop ?? null) : null),
+      // Như ngay_vao_lop: ô trống mà DB có ngày thì CHƯA SO ĐƯỢC. Không phải cặp: DB cũng trống.
+      boQuaKhiTrong: true,
+    },
+    { ten: 'gio_du_kien', kieu: 'so', lay: o('gio_du_kien') },
+    { ten: 'gio_da_hoc', kieu: 'so', lay: o('gio_da_hoc') },
+    // Ô trống hàm nạp ghi 0.
+    {
+      ten: 'gio_da_hoc_cu',
+      kieu: 'so',
+      lay: (d) => d.gio_da_hoc_cu?.trim() || '0',
+      macDinh: trong('gio_da_hoc_cu'),
+    },
+    // Bảo lưu từ: DB lấy bảo lưu thật, không có thì enrollment.legacy_hold_from (mig 990).
+    // Ô trống mà DB có ngày (hàm nạp lấy ngày chốt số dư): CHƯA SO ĐƯỢC.
+    { ten: 'bao_luu_tu', kieu: 'ngay', lay: o('bao_luu_tu'), boQuaKhiTrong: true },
+    { ten: 'bao_luu_den', kieu: 'ngay', lay: o('bao_luu_den') },
+    // Ngày dừng trống: Hoàn thành lớp đã đóng lấy ngày kết thúc lớp (mig 966), nên không so.
+    { ten: 'ngay_dung', kieu: 'ngay', lay: o('ngay_dung'), boQuaKhiTrong: true },
+    // Dừng mà thiếu lý do: hàm nạp ghi «Lý do khác» (KHAC).
+    {
+      ten: 'ly_do_dung',
+      kieu: 'chu',
+      lay: (d) => (laDung(d) ? d.ly_do_dung?.trim() || 'KHAC' : (d.ly_do_dung ?? null)),
+      macDinh: (d) => laDung(d) && trong('ly_do_dung')(d),
+    },
+    {
+      ten: 'mon',
+      kieu: 'chu',
+      lay: (d) => (laCapDaiHinh(d) ? null : (d.mon ?? null)),
+      boQuaKhiTrong: true,
+    },
+  ],
+  // Mig 985: tab 09_SODU, một dòng mỗi mã HS cũ; công nợ ghi số dương như file.
+  so_du: [
+    {
+      ten: 'cong_no',
+      kieu: 'so',
+      lay: (d) => d.cong_no_phai_thu_dong?.trim() || '0',
+      macDinh: trong('cong_no_phai_thu_dong'),
+    },
+    {
+      ten: 'thu_thua',
+      kieu: 'so',
+      lay: (d) => d.tien_thu_thua_dong?.trim() || '0',
+      macDinh: trong('tien_thu_thua_dong'),
+    },
+    // Ngày chốt trống: hàm nạp lấy tham số ngày chốt của cơ sở.
+    { ten: 'ngay_chot', kieu: 'ngay', lay: o('ngay_chot'), boQuaKhiTrong: true },
   ],
   co_hoi: [
     { ten: 'ngay_tao', kieu: 'ngay', lay: o('ngay_tao') },
@@ -225,6 +349,7 @@ export function maCuCuaDong(loai: LoaiDoiSoat, d: Dong): string | null {
   const t = (k: string) => (d[k] ?? '').trim().replace(/\s+/g, ' ') || null;
   if (loai === 'lop') return t('ma_lop_cu');
   if (loai === 'doanh_so') return t('ma_dong_cu');
+  if (loai === 'so_du') return t('hoc_sinh_ma_cu');
   if (loai === 'ghi_danh') {
     const hs = t('hoc_sinh_ma_cu');
     const lop = t('ma_lop_cu');
@@ -238,7 +363,9 @@ export type KetQua = 'KHỚP' | 'THIẾU TRÊN STAGING' | 'THỪA TRÊN STAGING'
 
 /** Trường không so, ghi rõ trong kết quả (Chat 12:18). */
 export const KHONG_SO: Record<LoaiDoiSoat, string[]> = {
+  phu_huynh: [],
   hoc_sinh: [],
+  so_du: [],
   lop: [],
   ghi_danh: ['don_gia'], // file nạp không có cột đơn giá
   co_hoi: [],
@@ -251,6 +378,16 @@ export type DongKetQua = {
   truong_lech: string[];
   truong_chua_so: string[];
 };
+
+/**
+ * Dòng file mà hàm nạp không ghi gì nên không có bản ghi để so (mig 985):
+ * số dư cả công nợ và thu thừa bằng 0 (app.import_one_balance không ghi dòng nào).
+ */
+export function boQuaDong(loai: LoaiDoiSoat, d: Dong): boolean {
+  if (loai !== 'so_du') return false;
+  const khong = (v: string | undefined) => (chuanHoa('so', v?.trim() || '0') ?? '0') === '0';
+  return khong(d.cong_no_phai_thu_dong) && khong(d.tien_thu_thua_dong);
+}
 
 /** So file với DB: mỗi mã cũ một dòng kết quả. File khớp một trường khi mã băm của nó nằm trong mảng chấp nhận của DB. */
 export function soTungDong(
@@ -266,6 +403,7 @@ export function soTungDong(
   for (const d of dongFile) {
     // Tab không có cột co_so (04_GHIDANH): file nạp đã tách theo cơ sở, không lọc.
     if (coSo && d.co_so?.trim() && d.co_so.trim().toUpperCase() !== coSo.toUpperCase()) continue;
+    if (boQuaDong(loai, d)) continue;
     const ma = maCuCuaDong(loai, d);
     if (!ma) continue;
     const ref = bam(muoi, 'ref', ma) as string;
@@ -284,11 +422,17 @@ export function soTungDong(
         chuaSo.push(t.ten);
         continue;
       }
-      if (chuan === null && t.boQuaKhiTrong) continue;
+      // Ô file trống: DB cũng trống thì khớp thật; DB có giá trị hệ thống tự điền thì
+      // CHƯA SO ĐƯỢC, không tính KHỚP (Chat 23:05).
+      if (chuan === null && t.boQuaKhiTrong) {
+        if ((h[t.ten] ?? []).length > 0) chuaSo.push(t.ten);
+        continue;
+      }
       const giaTri = bam(muoi, t.ten, chuan);
       const chapNhan = h[t.ten] ?? [];
       const khop = giaTri === null ? chapNhan.length === 0 : chapNhan.includes(giaTri);
       if (!khop) lech.push(t.ten);
+      else if (t.macDinh?.(d)) chuaSo.push(t.ten);
     }
     const ketQua: KetQua = lech.length ? 'LỆCH' : chuaSo.length ? 'CHƯA SO ĐƯỢC' : 'KHỚP';
     out.push({ ref, loai, ket_qua: ketQua, truong_lech: lech, truong_chua_so: chuaSo });

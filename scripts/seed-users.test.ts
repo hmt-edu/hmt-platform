@@ -1,6 +1,11 @@
 // E-23-39: tài khoản tập theo cơ sở lấy từ danh sách cơ sở, không viết cứng.
 import { describe, expect, it } from 'vitest';
-import { SEED_USERS, buildPracticeUsers, buildTestBranchTwins } from './seed-users';
+import {
+  SEED_USERS,
+  buildPracticeUsers,
+  buildTestBranchTwins,
+  shouldSetPassword,
+} from './seed-users';
 
 const branches = [
   { code: 'CS1', is_office: false },
@@ -72,5 +77,31 @@ describe('buildTestBranchTwins (16.3: tài khoản thử .cs9 ở cơ sở thử
     const existing = new Set(SEED_USERS.map((u) => u.key));
     expect(twins.some((u) => existing.has(u.key))).toBe(false);
     expect(new Set(twins.map((u) => u.key)).size).toBe(twins.length);
+  });
+});
+
+describe('shouldSetPassword (23/12: deploy staging không làm thoát phiên tài khoản thử)', () => {
+  const thu = SEED_USERS.find((u) => !u.practice && !u.student)!;
+  const tap = { ...thu, practice: true };
+  const khong = { resetSeed: false, resetPractice: false };
+
+  it('tài khoản chưa có thì đặt mật khẩu', () => {
+    expect(shouldSetPassword(thu, false, khong)).toBe(true);
+    expect(shouldSetPassword(tap, false, khong)).toBe(true);
+  });
+
+  it('tài khoản đã có thì KHÔNG đặt lại mật khẩu (đặt lại làm Supabase thu hồi mọi phiên)', () => {
+    expect(shouldSetPassword(thu, true, khong)).toBe(false);
+    expect(shouldSetPassword(tap, true, khong)).toBe(false);
+  });
+
+  it('chạy tay SEED_PASSWORD_RESET=1 thì đặt lại tài khoản thử, không đụng tài khoản tập', () => {
+    expect(shouldSetPassword(thu, true, { resetSeed: true, resetPractice: false })).toBe(true);
+    expect(shouldSetPassword(tap, true, { resetSeed: true, resetPractice: false })).toBe(false);
+  });
+
+  it('chạy tay SEED_PRACTICE_RESET=1 thì chỉ đặt lại tài khoản tập', () => {
+    expect(shouldSetPassword(tap, true, { resetSeed: false, resetPractice: true })).toBe(true);
+    expect(shouldSetPassword(thu, true, { resetSeed: false, resetPractice: true })).toBe(false);
   });
 });
