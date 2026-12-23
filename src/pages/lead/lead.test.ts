@@ -44,6 +44,19 @@ describe('bộ lọc gửi máy chủ (R-CRM-07: cùng nhóm HOẶC, khác nhóm
     });
   });
 
+  // Soi UX 22/12 (TS-01 dòng 7, phần còn lại): lọc nhanh Sale phụ trách gửi như điều kiện Sale phụ trách, gộp HOẶC với điều kiện đó.
+  it('lọc nhanh Sale phụ trách: gộp với điều kiện Sale phụ trách của Lọc nâng cao', () => {
+    expect(buildLeadFilters(state({ quick: { owner: ['u1'] } }))).toEqual({ owner_ids: ['u1'] });
+    expect(
+      buildLeadFilters(
+        state({
+          quick: { owner: ['u1'] },
+          conditions: [{ id: 'a', field: 'owner', op: 'in', value: ['u1', 'u2'] }],
+        }),
+      ),
+    ).toEqual({ owner_ids: ['u1', 'u2'] });
+  });
+
   it('khoá lọc lạ bị bỏ, không gửi lên máy chủ', () => {
     expect(buildLeadFilters(state({ quick: { appt: ['lạ'], khac: ['x'] } }))).toEqual({});
   });

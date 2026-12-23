@@ -60,7 +60,13 @@ export function buildEnrollConfig(
         ),
       },
       { key: 'student', label: 'Học sinh', sortable: true, render: (r) => r.student_name },
-      { key: 'package', label: 'Gói', render: (r) => r.package_code ?? MUTED },
+      // Soi UX GD-01 dòng 43: ghi danh nạp, thử phần lớn không có gói nên cột ẩn sẵn, bật ở «Cột».
+      {
+        key: 'package',
+        defaultVisible: false,
+        label: 'Gói',
+        render: (r) => r.package_code ?? MUTED,
+      },
       {
         key: 'mode',
         defaultVisible: false,
