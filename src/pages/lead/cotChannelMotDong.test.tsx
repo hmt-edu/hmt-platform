@@ -19,4 +19,18 @@ describe('Danh sách lead: cột Channel', () => {
     expect(span?.textContent).toBe('Facebook Ads');
     expect(span?.className).toContain('whitespace-nowrap');
   });
+
+  it('cột Mã ghim trái khi bảng cuộn ngang (Soi UX TS dòng 2, phần còn lại)', () => {
+    const catalogs = new Proxy(
+      {},
+      { get: (_t, k) => (k === 'name' ? () => '' : () => []) },
+    ) as never;
+    const access = new Proxy(
+      {},
+      { get: (_t, k) => (k === 'teachingBranches' || k === 'branches' ? [] : () => true) },
+    ) as never;
+    const cols = buildLeadConfig(catalogs, access).columns;
+    expect(cols[0]?.key).toBe('code');
+    expect(cols[0]?.pinned).toBe(true);
+  });
 });
