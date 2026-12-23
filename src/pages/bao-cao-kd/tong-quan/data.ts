@@ -260,6 +260,26 @@ export function branchRates(
   };
 }
 
+/** Màn Cấu hình › Mục tiêu tháng (CH-10): lối «Nhập mục tiêu» của khối chưa có mục tiêu. */
+export const TARGET_SLUG = 'cau-hinh/muc-tieu-thang';
+
+/** Có ít nhất một cơ sở đã nhập mục tiêu. */
+export const hasTarget = (rows: { target: number | null }[]) => rows.some((x) => x.target != null);
+
+/**
+ * Chú thích dưới thanh tiến độ: chỉ gọi tên các vạch đang vẽ, đúng chữ ghi ở vạch (Soi UX báo cáo Lô 3, dòng 6: chú
+ * thích «Vạch xám: trung bình hệ thống» trong khi vạch xám đang vẽ là «Mục tiêu»).
+ */
+export function progressFoot(pace: number, withAvg: boolean): string {
+  return [
+    'Vạch «Mục tiêu»: đạt đủ mục tiêu',
+    pace < 1 ? 'vạch «Nhịp hôm nay»: phần mục tiêu lẽ ra đạt tới hôm nay' : null,
+    withAvg ? 'vạch «TB hệ thống»: cả công ty' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 /**
  * Chữ «Số lớp cần chú ý» theo cơ sở (mig 970, Soi UX báo cáo Lô 2 dòng 3): «x/12 lớp nhóm · y/z kèm riêng», cùng mẫu số với «Quy mô lớp».
  * Phần kèm riêng chỉ ghi khi cơ sở có lớp kèm riêng.

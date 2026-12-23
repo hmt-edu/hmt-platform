@@ -2,8 +2,17 @@
 // Số lấy từ app.report_business (917, 918) và app.report_cohort (919); màn chỉ chọn cơ sở yếu nhất để viết câu kết luận và vẽ.
 import { useState, type ReactNode } from 'react';
 import { errorOf } from '../../../lib/db';
+import { Link } from 'react-router';
+import { CRM_MENU, checkRoute } from '../../../nav/crmMenu';
+import { useAccess } from '../../../nav/AccessContext';
 import { formatDate } from '../../../lib/format';
-import { ProgressChart, HBarsChart, Stack100Chart, StackColsChart } from '../charts/bars';
+import {
+  ProgressChart,
+  HBarsChart,
+  Stack100Chart,
+  StackColsChart,
+  type HBarRow,
+} from '../charts/bars';
 import { Dot } from '../charts/core';
 import { csColor, fD, fMoney, fN, fP, mix, toTrieu, type Status } from '../charts/format';
 import { LinesChart } from '../charts/lines';
@@ -28,15 +37,18 @@ import {
   branchRates,
   cmpLabelOf,
   earliestHistory,
+  hasTarget,
   weakClassText,
   joinBranches,
   lossTable,
   mergeMetrics,
   num,
   pick,
+  progressFoot,
   ratio,
   reach,
   st,
+  TARGET_SLUG,
   useCatalogNames,
   useCohort,
   useT1Sections,
@@ -156,6 +168,39 @@ function Empty({ eb, span = 's6' }: { eb: string; span?: 's4' | 's6' | 's8' | 's
   return (
     <ChartCard eb={eb} span={span} h="hauto">
       <EmptyNote />
+    </ChartCard>
+  );
+}
+
+/** Lối sang Cấu hình › Mục tiêu tháng (CH-10), chỉ hiện với người được vào màn đó. */
+function TargetEntry() {
+  const access = useAccess();
+  if (checkRoute(CRM_MENU, TARGET_SLUG, access).status !== 'ok') return null;
+  return (
+    <Link className="fchip" to={`/crm/${TARGET_SLUG}`}>
+      Nhập mục tiêu
+    </Link>
+  );
+}
+
+/**
+ * Chưa cơ sở nào có mục tiêu (Soi UX báo cáo Lô 3, dòng 6): không vẽ thanh rỗng, vạch «Mục tiêu», «Nhịp hôm nay»;
+ * chỉ so số giữa các cơ sở, kèm lối «Nhập mục tiêu».
+ */
+function NoTargetCard({
+  span,
+  eb,
+  title,
+  rows,
+}: {
+  span: 's4' | 's8';
+  eb: string;
+  title: string;
+  rows: HBarRow[];
+}) {
+  return (
+    <ChartCard span={span} sec="ketqua" eb={eb} title={title} ctl={<TargetEntry />}>
+      <HBarsChart rows={rows} lw={52} rw={84} min={0} />
     </ChartCard>
   );
 }
@@ -360,7 +405,20 @@ function KetQua({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
   return (
     <>
       <KpiStrip items={items} />
-      {dsRows.length ? (
+      {dsRows.length && !hasTarget(dsRows) ? (
+        <NoTargetCard
+          span="s8"
+          eb={`Doanh số tháng · ${dsRows.length} cơ sở`}
+          title="Chưa có mục tiêu doanh số tháng này"
+          rows={dsRows.map((x) => ({
+            cs: x.b.slot,
+            name: x.b.code,
+            v: x.value ?? 0,
+            lab: fMoney(x.value ?? 0),
+            tip: { title: x.b.name, rows: [tipRow(x.b, 'Doanh số', fMoney(x.value ?? 0))] },
+          }))}
+        />
+      ) : dsRows.length ? (
         <ChartCard
           span="s8"
           sec="ketqua"
@@ -371,7 +429,7 @@ function KetQua({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
               ? `${worst.b.name} chậm nhịp nhất: đạt ${fP(worst.v)} mục tiêu${ctx.pace < 1 ? ` khi nhịp hôm nay là ${fP(ctx.pace)}` : ''}`
               : 'Chưa có mục tiêu doanh số tháng này'
           }
-          foot="Vạch đứt: phần mục tiêu lẽ ra đạt đến hôm nay · Vạch xám: trung bình hệ thống"
+          foot={progressFoot(ctx.pace, reach(num(ds?.value), num(ds?.target)) != null)}
         >
           <ProgressChart
             rows={dsRows.map((x) => ({
@@ -400,7 +458,20 @@ function KetQua({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
       ) : (
         <Empty eb="Doanh số so mục tiêu" span="s8" />
       )}
-      {hsRows.length ? (
+      {hsRows.length && !hasTarget(hsRows) ? (
+        <NoTargetCard
+          span="s4"
+          eb="Học sinh mới trong tháng"
+          title="Chưa có mục tiêu HS mới"
+          rows={hsRows.map((x) => ({
+            cs: x.b.slot,
+            name: x.b.code,
+            v: x.value ?? 0,
+            lab: fN(x.value ?? 0),
+            tip: { title: x.b.name, rows: [tipRow(x.b, 'HS mới', fN(x.value ?? 0))] },
+          }))}
+        />
+      ) : hsRows.length ? (
         <ChartCard
           span="s4"
           sec="ketqua"
@@ -410,7 +481,7 @@ function KetQua({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
               ? `${hsW.b.name} mới đạt ${fP(hsW.v)} mục tiêu HS mới`
               : 'Chưa có mục tiêu HS mới'
           }
-          foot="Mục tiêu do trưởng cơ sở nhập"
+          foot={`Mục tiêu do trưởng cơ sở nhập · ${progressFoot(ctx.pace, false)}`}
         >
           <ProgressChart
             rows={hsRows.map((x) => ({
@@ -924,6 +995,9 @@ function CohortCard({ ctx }: { ctx: Ctx }) {
     >
       {q.isError ? (
         <div className="ch-f">{errorOf(q.error).message}</div>
+      ) : !q.isPending && !series.some((x) => x.values.some((v) => v != null)) ? (
+        // Soi UX báo cáo Lô 3 (dòng 7): không đủ số thì một câu và lý do, không vẽ trục T0–T8 với đường 0%.
+        <div className="ch-f">Chưa có nhóm cơ hội nào có số liệu ở kỳ và bước đang chọn.</div>
       ) : (
         cols > 0 && (
           <LinesChart
@@ -989,6 +1063,9 @@ function TaiTuc({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; mont
   const ttW = pick(tt, (x) => x.v);
   const renewBad = ctx.th.bc_renew_bad_pct;
   const ttSeries = monthSeries(m10);
+  const ttLines = branchLines(m10, ctx.branches, ratio);
+  const ttEmpty =
+    tt.every((x) => x.v == null) && ttLines.every((l) => l.values.every((v) => v == null));
   const m11 = m.M11_DS_MOI_PHIEU;
   const dsp = joinBranches(m11?.by_branch, ctx.branches).map(({ b, r }) => ({
     b,
@@ -1032,7 +1109,6 @@ function TaiTuc({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; mont
   }));
   const ccW = pick(cc, (x) => x.v);
   const ccSeries = monthSeries(m15);
-  const good = ctx.th.bc_attend_good_pct;
   const bad = ctx.th.bc_attend_bad_pct;
   return (
     <>
@@ -1086,7 +1162,7 @@ function TaiTuc({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; mont
         foot={
           <>
             Không tính phiếu học sinh dừng học (lý do hệ thống «Học sinh dừng học»)
-            {tt.every((x) => x.v == null) && (
+            {!ttEmpty && tt.every((x) => x.v == null) && (
               <>
                 {' '}
                 <DataChip why="Chưa có phiếu tái tục chốt hay mất trong kỳ để tính tỉ lệ" />
@@ -1095,57 +1171,64 @@ function TaiTuc({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; mont
           </>
         }
       >
-        <div className="plot">
-          <div className="panes">
-            <div style={{ flex: 0.85 }}>
-              <div className="pt">
-                {monthShort(month)} · {tt.length} cơ sở
+        {ttEmpty ? (
+          // Soi UX báo cáo Lô 3 (dòng 7): cả tháng này và 12 tháng đều «—» thì một câu, không vẽ trục 12 tháng rỗng.
+          <div className="ch-f">
+            Chưa có phiếu tái tục chốt hay mất trong 12 tháng để tính tỉ lệ.
+          </div>
+        ) : (
+          <div className="plot">
+            <div className="panes">
+              <div style={{ flex: 0.85 }}>
+                <div className="pt">
+                  {monthShort(month)} · {tt.length} cơ sở
+                </div>
+                <HBarsChart
+                  rows={tt.map((x) => ({
+                    cs: x.b.slot,
+                    name: x.b.code,
+                    v: x.v ?? 0,
+                    lab: x.v == null ? '—' : fP(x.v),
+                    st: x.s,
+                    tip: {
+                      title: x.b.name,
+                      rows: [
+                        tipRow(x.b, 'Tỉ lệ tái tục', x.v == null ? '—' : fP(x.v)),
+                        { n: 'Phiếu chốt + mất', v: fN(x.n ?? 0) },
+                      ],
+                    },
+                  }))}
+                  lw={52}
+                  rw={44}
+                  min={0}
+                  max={1}
+                  refs={
+                    renewBad != null
+                      ? [{ v: ratio(renewBad) ?? 0, label: `Ngưỡng ${fD(renewBad, 0)}%` }]
+                      : []
+                  } // allow-number: đơn vị phần trăm
+                />
               </div>
-              <HBarsChart
-                rows={tt.map((x) => ({
-                  cs: x.b.slot,
-                  name: x.b.code,
-                  v: x.v ?? 0,
-                  lab: x.v == null ? '—' : fP(x.v),
-                  st: x.s,
-                  tip: {
-                    title: x.b.name,
-                    rows: [
-                      tipRow(x.b, 'Tỉ lệ tái tục', x.v == null ? '—' : fP(x.v)),
-                      { n: 'Phiếu chốt + mất', v: fN(x.n ?? 0) },
-                    ],
-                  },
-                }))}
-                lw={52}
-                rw={44}
-                min={0}
-                max={1}
-                refs={
-                  renewBad != null
-                    ? [{ v: ratio(renewBad) ?? 0, label: `Ngưỡng ${fD(renewBad, 0)}%` }]
-                    : []
-                } // allow-number: đơn vị phần trăm
-              />
-            </div>
-            <div className="vsep" style={{ paddingLeft: 28, flex: 1.15 }}>
-              <div className="pt">12 tháng</div>
-              <LinesChart
-                labels={ttSeries.map((x) => x.label)}
-                series={branchLines(m10, ctx.branches, ratio)}
-                yMin={0}
-                yMax={1}
-                {...(renewBad != null
-                  ? { refs: [{ v: ratio(renewBad) ?? 0, label: `Ngưỡng ${fD(renewBad, 0)}%` }] }
-                  : {})} // allow-number: đơn vị phần trăm
-                yFmt={(v) => fP(v)}
-                vFmt={(v) => fP(v)}
-                xEvery={2}
-                rw={76}
-                lw={36}
-              />
+              <div className="vsep" style={{ paddingLeft: 28, flex: 1.15 }}>
+                <div className="pt">12 tháng</div>
+                <LinesChart
+                  labels={ttSeries.map((x) => x.label)}
+                  series={ttLines}
+                  yMin={0}
+                  yMax={1}
+                  {...(renewBad != null
+                    ? { refs: [{ v: ratio(renewBad) ?? 0, label: `Ngưỡng ${fD(renewBad, 0)}%` }] }
+                    : {})} // allow-number: đơn vị phần trăm
+                  yFmt={(v) => fP(v)}
+                  vFmt={(v) => fP(v)}
+                  xEvery={2}
+                  rw={76}
+                  lw={36}
+                />
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </ChartCard>
       {dsp.length ? (
         <ChartCard
@@ -1316,7 +1399,7 @@ function TaiTuc({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; mont
         span="s6"
         sec="taituc"
         bad={ccW?.s === 'b'}
-        eb={`Chuyên cần · theo tuần${good != null && bad != null ? ` · dải ${fD(bad, 0)}–${fD(good, 0)}%` : ''}`}
+        eb={`Chuyên cần · theo tuần${bad != null ? ` · ngưỡng cảnh báo ${fD(bad, 0)}%` : ''}`}
         title={
           ccW?.v != null
             ? `${ccW.b.name} chuyên cần cả kỳ thấp nhất, còn ${fP(ccW.v, 1)}`
@@ -1330,12 +1413,11 @@ function TaiTuc({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; mont
               <LinesChart
                 labels={ccSeries.map((x) => x.label)}
                 series={branchLines(m15, ctx.branches, ratio)}
-                {...(good != null && bad != null
-                  ? {
-                      band: [ratio(bad) ?? 0, ratio(good) ?? 0] as [number, number],
-                      bandLabel: `Dải an toàn ${fD(bad, 0)}–${fD(good, 0)}%`,
-                    } // allow-number: đơn vị phần trăm
-                  : {})}
+                // Soi UX báo cáo Lô 3 (dòng 10): «Dải an toàn 85–90%» làm tưởng trên 90% là không an toàn; chỉ vạch
+                // ngưỡng cảnh báo (dưới ngưỡng là xấu).
+                {...(bad != null
+                  ? { refs: [{ v: ratio(bad) ?? 0, label: `Ngưỡng cảnh báo ${fD(bad, 0)}%` }] }
+                  : {})} // allow-number: đơn vị phần trăm
                 yFmt={(v) => fP(v)}
                 vFmt={(v) => fP(v, 1)}
                 xEvery={2}
