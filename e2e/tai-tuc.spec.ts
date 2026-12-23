@@ -55,3 +55,12 @@ test('TT-02 rộng 390px: trang không tràn ngang', async ({ page }) => {
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('TT-02: (i) dưới thanh giai đoạn có chữ «Cách chuyển bước», bấm mở lời giải thích (Soi UX CSKH dòng 43)', async ({
+  page,
+}) => {
+  await enterAs(page, 'cskh.cs5');
+  await page.goto(`/crm/tai-tuc/${ticketId}`);
+  await page.getByRole('button', { name: 'Cách chuyển bước' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Nhánh rẽ: Không tái tục');
+});

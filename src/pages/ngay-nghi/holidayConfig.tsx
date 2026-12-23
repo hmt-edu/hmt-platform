@@ -1,7 +1,7 @@
 // Cấu hình màn Ngày nghỉ lễ (Soi UX 2, SOI2_CH06_danh_sach; mig 1062) cho khuôn K03: cột Ngày nghỉ, Tên, Áp dụng cho, Tình trạng, thao tác;
 // lọc nhanh Tình trạng; Filters Áp dụng cho, Ngày nghỉ. Không có Group By (như TC-14 Số dư). Lọc, sắp, phân trang ở máy chủ.
 import type { ReactNode } from 'react';
-import { formatDate } from '../../lib/format';
+import { formatDateWeekday } from '../../lib/format';
 import type { ListConfig } from '../../list/types';
 import type { AccessView } from '../../nav/access';
 import { Tag } from '../../ui/Data';
@@ -26,7 +26,7 @@ export function buildHolidayConfig(
         locked: true,
         primary: true,
         sortable: true,
-        render: (g) => <b className="whitespace-nowrap">{groupDateLabel(g, formatDate)}</b>,
+        render: (g) => <b className="whitespace-nowrap">{groupDateLabel(g, formatDateWeekday)}</b>,
       },
       { key: 'name', label: 'Tên', sortable: true, render: (g) => g.name },
       { key: 'scope', label: 'Áp dụng cho', render: (g) => groupScopeLabel(g, branchCode) },
