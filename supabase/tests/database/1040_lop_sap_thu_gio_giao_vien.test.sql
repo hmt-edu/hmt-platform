@@ -19,6 +19,7 @@ begin
                 'claims', jsonb_build_object('sub', p_user, 'role', 'authenticated', 'aal', p_aal)));
   perform set_config('request.jwt.claims', (v_result -> 'claims')::text, true);
 end $$;
+create function pg_temp.sudo(p_sql text) returns void language plpgsql security definer as $$ begin execute p_sql; end $$;
 create function pg_temp.uid(p_key text) returns uuid language plpgsql stable as $$ begin return (select id from pg_temp.u where key = p_key); end $$;
 grant execute on all functions in schema pg_temp to public;
 
