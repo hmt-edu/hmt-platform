@@ -358,6 +358,15 @@ Chỉ giao diện, không migration (dùng `app.import_export_check` mig 870, `a
 - Hàm phụ `app.import_staff_matches(chữ)` (không cấp cho người dùng); vá `app.import_one_class` trên thân đang chạy (sau 1022).
 - Kiểm thử: `1036_nap_lop_cskh_phu_trach.test.sql`.
 
+## Nạp Lớp: giáo viên theo từng thứ (migration 1038, 23/12/2026)
+- Tab Lớp nhận cột không bắt buộc `gv_theo_thu`, dạng `T3=2012; T6=2017; CN=2005` (T2..T7, CN; mã giáo viên cũ). Dùng cho lớp riêng mà mỗi thứ một giáo viên.
+- Luật: khung giờ của thứ có trong cột lấy giáo viên của thứ đó; thứ không ghi dùng `ma_gv` như cũ. Cột trống: như trước.
+- Ghép mã như 1022: chỉ theo `legacy_staff_code`, đúng một tài khoản mới gắn. Không ai hoặc nhiều người: khung đó để trống giáo viên, cảnh báo nêu thứ; không lấy `ma_gv` thay.
+- Chặn cả dòng (`HMT_NAP_GV_THEO_THU_SAI`): sai dạng, một thứ ghi hai lần, thứ không có trong lịch học, lớp có hai khung cùng một thứ.
+- Lớp đã kết thúc hoặc lớp riêng chưa có lịch: bỏ qua cột, cảnh báo. Lớp đã có (trùng mã cũ) không đổi. Luật trùng giờ người dạy R-LOP-08 giữ nguyên.
+- Hàm phụ `app.import_slot_teachers(khung, chữ, giáo viên mặc định)` (không cấp cho người dùng); vá `app.import_one_class` trên thân đang chạy (sau 1036).
+- Kiểm thử: `1038_nap_lop_gv_theo_thu.test.sql`.
+
 ## Nạp Cơ hội: giữ nhóm con L5, L6 của file (migration 1044, 23/12/2026)
 - Quyết định: Q-149 đọc lại (Chat 23/12): nhóm con đúng nghĩa của Excel («Huỷ test» giữ L5M, «Đã test chưa có kết quả» giữ L6A). Thay câu 5 của mig 815 cho L5, L6.
 - `app.import_one_opportunity`: L5, L6 giữ mã `nhom_con` của file khi có trong danh mục và thuộc đúng giai đoạn. Mã sai: như cũ (hệ thống tính, chữ vào ghi chú, không chặn). Mã trống: hệ thống tính. L8 không đổi (theo tiến độ đơn, trừ L8D).

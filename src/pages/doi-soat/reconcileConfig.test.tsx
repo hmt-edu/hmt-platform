@@ -69,3 +69,16 @@ describe('Soi UX KT vòng hai: mã, ngày, hình thức không gãy dòng', () =
       expect(classOf(key)).toContain('whitespace-nowrap');
   });
 });
+
+describe('TC-15 cột Tài khoản nhận (soi UX KT vòng hai)', () => {
+  it('chưa ai chọn tài khoản nhận thì ghi «Chưa chọn», không để «—»', () => {
+    const cell = config.columns.find((c) => c.key === 'account')?.render(row);
+    expect(textOf(cell)).toBe('Chưa chọn');
+  });
+  it('đã chọn thì ghi tên tài khoản', () => {
+    const cell = config.columns
+      .find((c) => c.key === 'account')
+      ?.render({ ...row, receiving_account_code: 'TK_GIA' });
+    expect(textOf(cell)).toBe('TK_GIA');
+  });
+});

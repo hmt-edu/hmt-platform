@@ -2,7 +2,7 @@
 import { FromLink } from '../../layout/FromLink';
 import { Tag } from '../../ui/Data';
 import { formatDate, formatNumber } from '../../lib/format';
-import type { UpsaleRow } from './upsaleTypes';
+import { upsaleEndText, type UpsaleRow } from './upsaleTypes';
 
 export function UpsaleCard({ row }: { row: UpsaleRow }) {
   return (
@@ -24,7 +24,9 @@ export function UpsaleCard({ row }: { row: UpsaleRow }) {
         {[
           row.hours_left === null ? null : `Giờ còn ${formatNumber(row.hours_left)}`,
           row.campaign_label,
-          row.expected_end_date ? `hết giờ ${formatDate(row.expected_end_date)}` : null,
+          row.expected_end_date
+            ? `hết giờ ${formatDate(row.expected_end_date)}`
+            : upsaleEndText(row.hours_left, null, formatDate),
           row.substage_code,
         ]
           .filter(Boolean)

@@ -26,6 +26,7 @@ import {
   type BusinessDraft,
 } from './businessTaskForm';
 import { FeeTransferTable } from './FeeTransferTable';
+import { RefundDraftPreview } from './RefundDraftPreview';
 import { TASK_TYPE_LABEL } from './taskLabels';
 import { TaskRouteNote } from './TaskRouteNote';
 import {
@@ -214,6 +215,8 @@ export function BusinessTaskDialog({
             một phần: số giờ hoàn × giá sau ưu đãi, trừ phí xử lý. Số tiền do máy chủ tính và chụp
             lại lúc thực hiện. Hoàn xong sinh phiếu chi.
           </p>
+          {/* Soi UX CSKH dòng 36 (mig 1043): số tiền dự kiến ngay khi chọn đủ ghi danh, loại, giờ hoàn. */}
+          <RefundDraftPreview ticketId={ticketId} draft={draft} />
         </>
       ) : type === 'CHUYEN_PHI' ? (
         <>

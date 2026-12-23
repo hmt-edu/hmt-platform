@@ -178,6 +178,12 @@ export function buildReceivableConfig(access: AccessView): ListConfig<Receivable
       ),
     },
     { key: 'parent', label: 'Phụ huynh', render: (r) => r.parent_name },
+    // Soi UX KT-02 (Chat 13:33 23/12): SĐT để gọi nhắc nợ; trống khi người xem không xem được hồ sơ phụ huynh.
+    {
+      key: 'phone',
+      label: 'SĐT',
+      render: (r) => <span className="whitespace-nowrap">{r.parent_phone ?? '—'}</span>,
+    },
     { key: 'branch', label: 'Cơ sở', render: (r) => r.branch_code },
     { key: 'sale', label: 'Sale', render: (r) => r.sale_name ?? '' },
     { key: 'seq', label: 'Đợt', render: (r) => `Đợt ${r.seq}/${r.seq_count}` },

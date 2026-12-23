@@ -148,6 +148,7 @@ export function buildClassConfig(opts: {
       {
         key: 'weekday',
         label: 'Thứ',
+        sortable: true,
         // Soi UX Đào tạo vòng 2 (Chat 08:37): lớp đã duyệt chưa có Time Table thì hiện nhãn, không để trống.
         render: (r) =>
           r.schedule.length === 0 && r.status_code === 'DA_DUYET' ? (
@@ -156,14 +157,19 @@ export function buildClassConfig(opts: {
             slotLines(r.schedule, (s) => s.day)
           ),
       },
-      { key: 'time', label: 'Giờ học', render: (r) => slotLines(r.schedule, (s) => s.time) },
+      {
+        key: 'time',
+        label: 'Giờ học',
+        sortable: true,
+        render: (r) => slotLines(r.schedule, (s) => s.time),
+      },
       {
         key: 'room',
         defaultVisible: false,
         label: 'Phòng',
         render: (r) => slotLines(r.schedule, (s) => s.room),
       },
-      { key: 'teacher', label: 'Giáo viên', render: (r) => r.teacher_names ?? '' },
+      { key: 'teacher', label: 'Giáo viên', sortable: true, render: (r) => r.teacher_names ?? '' },
       {
         key: 'size',
         label: 'Sĩ số',
