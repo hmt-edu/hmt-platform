@@ -21,7 +21,9 @@ test.beforeAll(async ({}, testInfo) => {
 test('GD-05: CSKH không có nút Điều chỉnh giờ (thiếu quyền duyệt)', async ({ page }) => {
   await enterAs(page, 'cskh.cs5');
   await page.goto(`/crm/ghi-danh/${seed.learning.id}`);
-  await expect(page.getByRole('heading', { level: 2, name: seed.learning.code })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: new RegExp(`^${seed.learning.code} · `) }),
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Điều chỉnh giờ' })).toHaveCount(0);
 });
 

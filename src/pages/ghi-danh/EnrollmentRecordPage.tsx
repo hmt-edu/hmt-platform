@@ -109,8 +109,9 @@ export function EnrollmentRecordPage() {
   return (
     <>
       <RecordDetail
-        kind="Ghi danh"
-        title={e.code}
+        // Khung SOI2_GD02_chi_tiet (Soi UX Đào tạo dòng 35): thanh đầu ghi «mã · tên em», nút nghiệp vụ cạnh tiêu đề, (i) có nhãn.
+        kind={`${e.code} · ${e.student_name}`}
+        title="Thông tin ghi danh"
         mode="view"
         readOnly
         showEdit={false}
@@ -124,7 +125,18 @@ export function EnrollmentRecordPage() {
           forwardOnly: true,
           onSelect: () => undefined,
         }}
-        stageNote="Tình trạng chỉ đọc, đổi bằng nút bên dưới."
+        stageNote="Tình trạng chỉ đọc, đổi bằng nút trên thanh đầu."
+        stageNoteLabel="Giải thích tình trạng"
+        headerActions={
+          <>
+            {canAssign && (
+              <Button variant="primary" onClick={() => setAssigning(true)}>
+                Xếp lớp
+              </Button>
+            )}
+            {canAdjust && <Button onClick={() => setAdjusting(true)}>Điều chỉnh giờ</Button>}
+          </>
+        }
         aside={
           <RecordChatter
             entityType="ENROLLMENT"
@@ -135,18 +147,14 @@ export function EnrollmentRecordPage() {
           />
         }
         businessActions={
-          <span className="flex flex-wrap items-center gap-2">
-            {waitingAssign && (
-              <span className="text-caption text-fg-label">Chờ vận hành/CSKH xếp lớp</span>
-            )}
-            {canAssign && (
-              <Button variant="primary" onClick={() => setAssigning(true)}>
-                Xếp lớp
-              </Button>
-            )}
-            {canAdjust && <Button onClick={() => setAdjusting(true)}>Điều chỉnh giờ</Button>}
-            {!inStages && <Tag tone={statusTone(e.status_code)}>{e.status_name}</Tag>}
-          </span>
+          (waitingAssign || !inStages) && (
+            <span className="flex flex-wrap items-center gap-2">
+              {waitingAssign && (
+                <span className="text-caption text-fg-label">Chờ vận hành/CSKH xếp lớp</span>
+              )}
+              {!inStages && <Tag tone={statusTone(e.status_code)}>{e.status_name}</Tag>}
+            </span>
+          )
         }
         smart={[
           {
