@@ -19,6 +19,7 @@ import { InvalidSummary } from './InvalidSummary';
 import { RequestStage } from './RequestStage';
 import { RequestPlannerPanel, TeacherClashNotice } from './RequestPlanner';
 import { usePlanner } from './usePlanner';
+import { RequestClassPicker } from './RequestClassPicker';
 import { EMPTY_EXAM, validateExam, type ExamError, type ExamInput } from './examFields';
 import { useNavigateFrom } from '../../layout/crumbTrail';
 import { FromLink } from '../../layout/FromLink';
@@ -35,9 +36,11 @@ export function SessionRequestSupportPage() {
   );
   if (classId === undefined)
     return (
-      <StateView kind="not-found" title="Chưa chọn lớp" actions={back}>
-        Yêu cầu học bổ trợ tạo từ bản ghi lớp: mở lớp rồi chọn Yêu cầu bổ trợ ở menu Hành động.
-      </StateView>
+      // Mở từ nút «Tạo yêu cầu» (Soi UX 2) thì chưa có lớp: chọn lớp trước, rồi biểu mẫu của lớp đó mở như từ hồ sơ lớp.
+      <RequestClassPicker
+        title="Tạo yêu cầu học bổ trợ"
+        hint="Chọn lớp đã duyệt cần bổ trợ. Chọn xong, biểu mẫu của lớp đó mở ra."
+      />
     );
   if (record.isPending) return <Spinner />;
   if (record.isError)
