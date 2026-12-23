@@ -168,6 +168,17 @@ export function lateStagesText(s: ReportSession): string {
     .join(', ');
 }
 
+/** Cột «Khâu trễ» của bảng buổi trễ (màn và CSV). Buổi Done quá hạn mà không khâu nào trong ba khâu trễ
+ * (vd. trễ vì nội dung buổi, bảng không có khâu đó) ghi «Hoàn tất sau hạn», không đoán nguyên nhân (UX BC-6, Ra soát 10:17). */
+export function lateStageCell(s: ReportSession): string {
+  return lateStagesText(s) || (s.late === true ? 'Hoàn tất sau hạn' : '—');
+}
+
+/** Đường tới Hồ sơ học sinh ở cổng GV (UX BC-2). */
+export function studentProfilePath(s: { class_id: string; student_id: string }): string {
+  return `/gv/lop/${s.class_id}/hoc-sinh/${s.student_id}`;
+}
+
 /** "Trễ 6 giờ 30" như khung. */
 export function lateAmountText(hours: number | null): string {
   if (hours === null) return '—';

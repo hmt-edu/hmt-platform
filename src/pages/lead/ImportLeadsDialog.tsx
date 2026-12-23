@@ -17,6 +17,8 @@ import { OptionalSelect } from '../../ui/OptionalSelect';
 import { Select } from '../../ui/Overlays';
 import { cn } from '../../ui/cn';
 import { downloadText } from './csv';
+import { failedRowsCsv } from './importFailedRows';
+import { tooLarge } from './importFileSize';
 import { parseCsv, type CsvTable } from './importCsv';
 import { SAMPLE_MARK, dropSampleRows, leadTemplateCsv } from './importTemplate';
 import {
@@ -28,6 +30,9 @@ import {
   unmappedColumns,
   type CatalogLookup,
   type ImportField,
+  dupHref,
+  channelColumnNote,
+  sourceHints,
   type Mapping,
 } from './importMapping';
 import { formatPhone } from './leadFormat';
@@ -38,6 +43,11 @@ type ImportLine = {
   status: 'HOP_LE' | 'TRUNG' | 'LOI';
   code: string | null;
   message: string | null;
+  /** Mig 986: dòng lỗi mà SĐT cũng trùng hồ sơ có sẵn. */
+  duplicate?: boolean;
+  /** Mig 1002: hồ sơ trùng người nhập xem được (ngoài phạm vi thì null, E67). */
+  dup_id?: string | null;
+  dup_kind?: 'LEAD' | 'PARENT' | null;
 };
 type ImportResult = {
   mode: 'XEM_TRUOC' | 'NHAP';
@@ -68,6 +78,23 @@ const EMPTY_DEFAULTS: Defaults = {
   owner: '',
 };
 
+/**
+ * Đọc file chọn: .xlsx thì đọc tab đầu tiên bằng bộ đọc sẵn có của màn Nhập dữ liệu (`xlsxRead`, không thêm thư viện,
+ * tải lười khi chọn file); còn lại đọc như CSV. Soi UX 22/12 (TS-L10 dòng 29), Chat 19:28.
+ */
+async function readTable(picked: File): Promise<CsvTable> {
+  if (!/\.xlsx$/i.test(picked.name)) return parseCsv(await picked.text());
+  const { readXlsx } = await import('../nhap-du-lieu/xlsxRead');
+  const sheets = await readXlsx(await picked.arrayBuffer()).catch(() => {
+    throw new Error(
+      'File Excel không đọc được. Mở file trong Excel, lưu lại dạng .xlsx rồi chọn lại.',
+    );
+  });
+  const first = sheets[0];
+  if (!first) throw new Error('File Excel không có tab nào.');
+  return first.table;
+}
+
 export function ImportLeadsDialog(props: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -91,6 +118,8 @@ function ImportForm({
   const access = useAccess();
   const catalogs = useLeadCatalogs();
   const maxRows = useIntSetting('lead_import_max_rows');
+  // Mig 976: chặn file quá dung lượng TRƯỚC khi đọc (giới hạn số dòng chỉ biết sau khi đã đọc cả file).
+  const maxMb = useIntSetting('lead_import_max_mb');
   const [step, setStep] = useState(0);
   const [file, setFile] = useState<{ name: string; table: CsvTable } | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -142,6 +171,23 @@ function ImportForm({
     () => (file ? buildImportRows(file.table, mapping, lookup) : []),
     [file, mapping, lookup],
   );
+  // Kiểm staging 22/12: câu lỗi gọi đúng tên cột Channel/Medium trên màn, kê giá trị hợp lệ.
+  const sourceNames = useMemo(() => usableSources(catalogs).map((o) => o.label), [catalogs]);
+  const typeNames = catalogs
+    .options('SOURCE_TYPE')
+    .slice(0, 2)
+    .map((o) => o.label);
+  const hints = useMemo(
+    () =>
+      file
+        ? sourceHints(file.table, mapping, lookup, {
+            sources: sourceNames,
+            channelsOf: (code) =>
+              catalogs.childrenOf('SOURCE_CHANNEL', 'SOURCE', code).map((o) => o.label),
+          })
+        : new Map<number, string>(),
+    [file, mapping, lookup, sourceNames, catalogs],
+  );
   const overLimit = maxRows !== null && file !== null && file.table.rows.length > maxRows;
   const missing = missingRequired(mapping);
   const unmapped = file ? unmappedColumns(file.table.header, mapping) : [];
@@ -190,7 +236,11 @@ function ImportForm({
     if (!picked) return;
     setFileError(null);
     try {
-      const table = dropSampleRows(parseCsv(await picked.text()));
+      if (tooLarge(picked.size, maxMb))
+        throw new Error(
+          `File lớn hơn ${maxMb} MB. Tách file hoặc bỏ cột, tab không cần rồi chọn lại.`,
+        );
+      const table = dropSampleRows(await readTable(picked));
       if (table.rows.length === 0)
         throw new Error('File chưa có dòng dữ liệu nào (chỉ có dòng tên cột).');
       setFile({ name: picked.name, table });
@@ -271,7 +321,8 @@ function ImportForm({
           >
             <Icon name="upload" size={24} />
             <span>
-              Kéo file CSV vào đây, hoặc <span className="text-link underline">chọn file</span>
+              Kéo file Excel hoặc CSV vào đây, hoặc{' '}
+              <span className="text-link underline">chọn file</span>
             </span>
             {file && (
               <span className="text-caption text-fg-muted">
@@ -283,8 +334,8 @@ function ImportForm({
             ref={input}
             id="import-file"
             type="file"
-            accept=".csv,text/csv"
-            aria-label="Chọn file CSV"
+            accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            aria-label="Chọn file CSV hoặc Excel"
             className="sr-only"
             onChange={(e) => {
               void readFile(e.target.files?.[0]);
@@ -292,8 +343,9 @@ function ImportForm({
             }}
           />
           <p className="text-caption text-fg-muted">
-            Nhận file CSV (.csv), dòng đầu là tên cột. Từ Excel, lưu bằng “CSV UTF-8” rồi tải lên.
+            Nhận file Excel (.xlsx, đọc tab đầu tiên) hoặc CSV (.csv); dòng đầu là tên cột.
             {maxRows !== null && ` Tối đa ${maxRows} dòng mỗi lần.`}
+            {maxMb !== null && ` File tối đa ${maxMb} MB.`}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -382,6 +434,21 @@ function ImportForm({
             <legend className="px-1 text-caption font-semibold text-fg-label">
               Giá trị mặc định (ô nào trong file để trống thì lấy ở đây)
             </legend>
+            {/* Soi UX 22/12 (TS-L10 dòng 57): file đã có cột Channel, Medium thì người nhập không rõ có cần chọn ở đây không. */}
+            {(mapping.includes('source') || mapping.includes('channel')) && (
+              <p className="text-caption text-fg-muted">
+                File đã có cột{' '}
+                {[mapping.includes('source') && 'Channel', mapping.includes('channel') && 'Medium']
+                  .filter(Boolean)
+                  .join(', ')}
+                : lấy từ file, không cần chọn. Chỉ dòng để trống ô đó mới lấy giá trị ở đây.
+              </p>
+            )}
+            {mapping.includes('source') && sourceNames.length > 0 && (
+              <p className="text-caption text-fg-muted">
+                {channelColumnNote(sourceNames, typeNames)}
+              </p>
+            )}
             <div className="grid gap-3 md:grid-cols-2">
               <Field label="Source">
                 {() => (
@@ -423,10 +490,10 @@ function ImportForm({
                   />
                 )}
               </Field>
-              <Field label="Chiến dịch">
+              <Field label="Campaign">
                 {() => (
                   <OptionalSelect
-                    label="Chiến dịch mặc định"
+                    label="Campaign mặc định"
                     value={defaults.campaign}
                     onChange={(v) => setDefaults((d) => ({ ...d, campaign: v }))}
                     options={catalogs.campaigns}
@@ -542,8 +609,33 @@ function ImportForm({
                                     ? 'Trùng SĐT'
                                     : 'Lỗi'}
                               </Tag>
-                              {r.message && (
-                                <div className="text-caption text-fg-muted">{r.message}</div>
+                              {r.status === 'LOI' && r.duplicate && (
+                                <span className="ml-1">
+                                  <Tag tone="warning">Trùng SĐT</Tag>
+                                </span>
+                              )}
+                              {r.status !== 'HOP_LE' && hints.has(r.row) && (
+                                <div className="text-caption text-on-danger-subtle">
+                                  {hints.get(r.row)}
+                                </div>
+                              )}
+                              {/* Soi UX TS dòng 56: mã hồ sơ trùng bấm được, mở tab mới để không mất bước nhập đang làm. */}
+                              {r.status === 'TRUNG' && r.code && dupHref(r.dup_kind, r.dup_id) ? (
+                                <div className="text-caption text-fg-muted">
+                                  Trùng với{' '}
+                                  <a
+                                    href={dupHref(r.dup_kind, r.dup_id)!}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-link hover:underline"
+                                  >
+                                    {r.code}
+                                  </a>
+                                </div>
+                              ) : (
+                                r.message && (
+                                  <div className="text-caption text-fg-muted">{r.message}</div>
+                                )
                               )}
                             </td>
                           </tr>
@@ -552,6 +644,21 @@ function ImportForm({
                   </tbody>
                 </table>
               </div>
+              {file && result.duplicates + result.errors > 0 && (
+                <div>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon="download"
+                    onClick={() => {
+                      const csv = failedRowsCsv(file.table, result.rows);
+                      if (csv) downloadText('dong-loi-nhap-lead.csv', csv);
+                    }}
+                  >
+                    Tải các dòng trùng, lỗi ({result.duplicates + result.errors})
+                  </Button>
+                </div>
+              )}
               <p className="text-caption text-fg-muted">
                 Bấm ô đếm để lọc bảng. Dòng trùng SĐT sẽ bị bỏ qua khi nhập, dòng lỗi không nhập.
                 {result.imported === 0 && ' Chưa có dòng hợp lệ nào để nhập.'}

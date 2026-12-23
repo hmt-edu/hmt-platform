@@ -79,7 +79,7 @@ export function buildExportConfig(
   modules: { code: string; name: string }[],
 ): ListConfig<ExportRow> {
   return {
-    screenCode: 'QT-12-XUAT',
+    screenCode: 'QTX-12', // mã lưu bộ lọc: DB chỉ nhận «CHỮ-SỐ» (bảng xuất file của QT-12; trước là QT-12-XUAT, bị từ chối)
     title: 'Nhật ký xuất file',
     searchPlaceholder: 'Lọc bằng nút Filters (phân hệ, ngày)',
     columns: [

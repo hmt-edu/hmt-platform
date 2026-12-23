@@ -23,27 +23,6 @@ export type StudentProfile = {
   sessions: ProfileSession[];
 };
 
-/** Điểm một tiêu chí trong buổi: số có dấu phẩy, hoặc nhãn trạng thái khi chưa có điểm (Chưa đánh giá). */
-export function criterionText(c: ProfileCriterion): string {
-  if (c.state === 'DA_DANH_GIA' && c.score !== null) return `${c.name} ${c.score}`;
-  return `${c.name}: chưa đánh giá`;
-}
-
-/** Cột "Điểm tiêu chí" của một buổi: các tiêu chí đang bật nối bằng " · "; em vắng buổi đó thì "Không chấm". */
-export function criteriaText(s: Pick<ProfileSession, 'attendance_code' | 'criteria'>): string {
-  const present = s.attendance_code === 'CO_MAT' || s.attendance_code === 'DI_MUON';
-  if (!present) return 'Không chấm';
-  if (s.criteria.length === 0) return 'Chưa có tiêu chí';
-  return s.criteria.map(criterionText).join(' · ');
-}
-
-/** Cột BTVN: "BTVN: Đã chấm (4)", "BTVN: Không áp dụng", hoặc "Chưa có BTVN". */
-export function homeworkText(h: ProfileSession['homework']): string {
-  if (h === null) return 'Chưa có BTVN';
-  const name = h.status_name ?? h.status_code;
-  return h.score === null ? `BTVN: ${name}` : `BTVN: ${name} (${h.score})`;
-}
-
 /** "Buổi 5 · 24/10" */
 export function sessionLabel(s: Pick<ProfileSession, 'session_no' | 'session_date'>): string {
   const d = `${s.session_date.slice(8, 10)}/${s.session_date.slice(5, 7)}`; // allow-number: cắt chuỗi yyyy-mm-dd

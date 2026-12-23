@@ -264,6 +264,9 @@ export async function showAllTimeline(page: Page) {
 
 // Ô tìm sản phẩm đang mở: gõ mã rồi bấm dòng kết quả.
 export async function pickProduct(page: Page, code: string) {
+  // Hộp mở sẵn lọc Môn = Toán; bỏ lọc để tìm được mã ở mọi môn.
+  const clear = page.getByRole('button', { name: 'Bỏ lọc' });
+  if (await clear.isVisible()) await clear.click();
   await page.getByRole('combobox', { name: 'Tìm sản phẩm' }).fill(code);
   await page
     .getByRole('option', { name: new RegExp(code) })

@@ -5,11 +5,12 @@ import { useState } from 'react';
 import { errorOf } from '../../lib/db';
 import { formatDate } from '../../lib/format';
 import { FormDialog } from '../../ui/Dialogs';
+import { Alert } from '../../ui/Feedback';
 import { TextAreaField } from '../../ui/Field';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
 import { useLeadCatalogs } from '../lead/useCatalogs';
-import { cancelReasonOptions } from './sessionLogic';
+import { CANCEL_APPLIES_TO } from './sessionLogic';
 import { useCancelPreview, useCancelSession } from './useSessionData';
 
 type Who = 'TT' | 'HS';
@@ -50,7 +51,8 @@ function Body({
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
   const preview = useCancelPreview(sessionId, who === 'TT');
-  const reasons = cancelReasonOptions(catalogs.options('SESSION_CANCEL_REASON'), who);
+  // Lý do theo bên huỷ đọc cột applies_to (mig 973), nên lý do Admin tự thêm cũng hiện đúng bên.
+  const reasons = catalogs.optionsFor('SESSION_CANCEL_REASON', CANCEL_APPLIES_TO[who]);
   const needsNote = reason !== '' && catalogs.requiresNote('SESSION_CANCEL_REASON', reason);
   const canSubmit =
     reason !== '' && (who === 'TT' || kind !== '') && (!needsNote || note.trim() !== '');
@@ -81,6 +83,7 @@ function Body({
       onOpenChange={(o) => !o && onClose()}
       title="Huỷ buổi"
       confirmLabel="Xác nhận huỷ buổi"
+      tone="danger"
       cancelLabel="Đóng"
       canSubmit={canSubmit}
       busy={cancel.isPending}
@@ -111,12 +114,12 @@ function Body({
             <Choice
               checked={kind === 'HUY_CO_PHI'}
               onChange={() => setKind('HUY_CO_PHI')}
-              label="Huỷ có tính phí (không bù)"
+              label="Không tạo lại (có tính phí, không bù)"
             />
             <Choice
               checked={kind === 'HUY_KHONG_PHI'}
               onChange={() => setKind('HUY_KHONG_PHI')}
-              label="Huỷ không tính phí (xếp buổi bù)"
+              label="Được tạo lại (không tính phí, xếp buổi bù)"
             />
           </div>
         )}
@@ -146,6 +149,13 @@ function Body({
             </p>
           </div>
         )}
+        {/* R-LOP-08 (08/12/2026): người dạy trùng giờ ở buổi sẽ thêm thì báo vàng, không chặn; buổi thêm chưa có người đó. */}
+        {who === 'TT' &&
+          (preview.data?.staff_clash ?? []).map((line) => (
+            <Alert key={line} tone="warning">
+              {line}
+            </Alert>
+          ))}
         {who === 'HS' && (
           <p className="text-caption text-fg-muted">
             Người huỷ tự chọn có hay không tính phí. Không áp mốc giờ cố định. Huỷ không tính phí

@@ -1,18 +1,21 @@
 // TS-17 Trang Phiếu kiểm tra (xem, Sửa): khuôn K3 nối cơ sở dữ liệu. Đọc bằng get_student_test (một lần gọi); thanh trạng thái chỉ đọc,
 // đổi trạng thái bằng các nút (Bắt đầu test, Nộp bài, Nhập kết quả, Hoàn thành, Đổi lịch, Lùi bước, Huỷ, Mở lại), mỗi nút một hàm DB
-// (R-CRM-05, 06, 10, 11, 15, 21). Kết quả nhập thay giáo viên thì lịch sử ghi "nhập thay" (R-CRM-11). "Gợi ý lớp" chờ màn Lớp học.
+// (R-CRM-05, 06, 10, 11, 15, 21). Kết quả nhập thay giáo viên thì lịch sử ghi "nhập thay" (R-CRM-11). "Gợi ý lớp" chưa có tính năng nên chưa hiện nút.
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useAssignableStaff } from '../../features/assign/useAssignableStaff';
-import { useFromState, useNavigateFrom } from '../../layout/crumbTrail';
+import { useNavigateFrom } from '../../layout/crumbTrail';
+import { useRecordAppointmentList } from '../../features/appointments/RecordAppointmentsDialog';
 import { useOpportunityAppointments } from '../../features/appointments/useRecordAppointments';
 import { RecordChatter } from '../../features/chatter/RecordChatter';
 import { useCrumbTail } from '../../layout/CrumbTail';
+import { useOpportunity } from '../co-hoi/useOppData';
 import { HmtError, errorOf, useDb } from '../../lib/db';
-import { formatDateTime } from '../../lib/format';
+import { formatDateTime, formatDateTimeWeekday } from '../../lib/format';
 import { useAccess } from '../../nav/AccessContext';
-import { DetailField, DetailSection, RecordDetail, type DetailMode } from '../../record/Detail';
+import { DetailField, RecordDetail, type DetailMode } from '../../record/Detail';
 import { Button } from '../../ui/Button';
+import { BlockedButton } from '../../ui/BlockedButton';
 import { Tag } from '../../ui/Data';
 import { ReasonDialog } from '../../ui/Dialogs';
 import { Spinner, StateView } from '../../ui/Feedback';
@@ -22,8 +25,16 @@ import type { StageStep } from '../../ui/Stage';
 import { useToast } from '../../ui/toastContext';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { TEST_FIELD_LABELS, testHistoryValue } from './testHistory';
-import { ACTIONS_BY_STATUS, STEP_BACK_TARGET, stepBackNeedsReason } from './testLogic';
+import {
+  ACTIONS_BY_STATUS,
+  STEP_BACK_TARGET,
+  stepBackNeedsReason,
+  testRecordTitle,
+} from './testLogic';
 import { RescheduleTestDialog, ResultDialog, TextReasonDialog } from './TestDialogs';
+import { OrNone, TestCard } from './TestCard';
+import { TestAttachments } from './TestAttachments';
+import { TestPeopleSections } from './TestPeopleSections';
 import { STATUS_FLOW, STATUS_LABEL, type TestRecord } from './testTypes';
 import {
   cancelTest,
@@ -41,7 +52,7 @@ import {
   useTestRooms,
 } from './useTestData';
 
-const STAGE_NOTE = 'Stage chỉ đọc, đổi bằng nút bên dưới. Huỷ phiếu nằm trong menu Hành động.';
+const STAGE_NOTE = 'Stage chỉ đọc, đổi bằng nút bên dưới.';
 
 type Draft = {
   owner_id: string;
@@ -98,10 +109,10 @@ export function TestRecordPage() {
   return <TestView key={query.data.id} record={query.data} />;
 }
 
+/** Một phần của khối «Bài test và kết quả»: tiêu đề phụ và danh sách ô riêng (<dl> chỉ chứa cặp dt, dd). */
 function TestView({ record }: { record: TestRecord }) {
   const supabase = useDb();
   const openFrom = useNavigateFrom();
-  const fromState = useFromState();
   const toast = useToast();
   const access = useAccess();
   const catalogs = useLeadCatalogs();
@@ -114,6 +125,8 @@ function TestView({ record }: { record: TestRecord }) {
   const canCancel = access.can('STUDENT_TEST', 'HUY');
   const canAssign = access.can('STUDENT_TEST', 'GIAO_VIEC');
   const canAppt = access.can('APPOINTMENT', 'TAO') && !cancelled;
+  const canViewOpp = access.can('OPPORTUNITY', 'XEM');
+  const opp = useOpportunity(record.opportunity_id, canViewOpp);
   const can = (a: (typeof actions)[number]) => actions.includes(a);
 
   const initial = useMemo<Draft>(() => toDraft(record), [record]);
@@ -140,9 +153,7 @@ function TestView({ record }: { record: TestRecord }) {
   const staff = useAssignableStaff('STUDENT_TEST', record.branch_id, editing && canAssign);
   const staffOptions = (staff.data ?? []).map((s) => ({ value: s.id, label: s.display_name }));
 
-  const title = [record.student_name, record.subject, record.mode, record.level]
-    .filter(Boolean)
-    .join(' · ');
+  const title = testRecordTitle(record);
   useCrumbTail(`${record.code} · ${record.student_name}`);
 
   const appointments = useOpportunityAppointments({
@@ -157,6 +168,7 @@ function TestView({ record }: { record: TestRecord }) {
     refresh: refreshRecord,
     upcomingOfTest: record.id,
   });
+  const appointmentList = useRecordAppointmentList({ student_test_id: record.id }, record.code);
 
   /** Một thao tác: gọi hàm DB, tải lại, báo kết quả; lỗi nghiệp vụ hiện nguyên câu của hàm. */
   async function run(action: () => Promise<unknown>, success: string) {
@@ -193,7 +205,7 @@ function TestView({ record }: { record: TestRecord }) {
     }
   }
 
-  const stepLock = 'Đổi trạng thái bằng nút bên dưới. Huỷ phiếu nằm trong menu Hành động.';
+  const stepLock = 'Đổi trạng thái bằng nút bên dưới.';
   const steps: StageStep[] = STATUS_FLOW.map((s) => ({
     code: s,
     label: STATUS_LABEL[s],
@@ -205,39 +217,7 @@ function TestView({ record }: { record: TestRecord }) {
     !!record.result_note ||
     !!record.suggested_level ||
     !!record.suggested_framework;
-  const readyToComplete =
-    record.grader_id !== null && record.score !== null && !!record.result_note;
-
-  const menuItems = [
-    ...(backTarget && can('step-back') && canEdit
-      ? [
-          {
-            kind: 'action' as const,
-            label: `Lùi về ${STATUS_LABEL[backTarget]}`,
-            onSelect: () =>
-              stepBackNeedsReason(status)
-                ? setBackOpen(true)
-                : void run(
-                    () => stepBackTest(supabase, record.id, null),
-                    `Đã lùi về ${STATUS_LABEL[backTarget]}.`,
-                  ),
-          },
-        ]
-      : []),
-    ...(can('cancel') && canCancel
-      ? [
-          {
-            kind: 'action' as const,
-            label: 'Huỷ phiếu',
-            tone: 'danger' as const,
-            onSelect: () => {
-              setCancelError(null);
-              setCancelOpen(true);
-            },
-          },
-        ]
-      : []),
-  ];
+  const readyToComplete = record.score !== null;
 
   const roomText = record.room_name
     ? [
@@ -253,6 +233,7 @@ function TestView({ record }: { record: TestRecord }) {
     <>
       <RecordDetail
         kind="Phiếu Test"
+        code={record.code}
         title={title}
         mode={mode}
         dirty={dirty}
@@ -267,8 +248,7 @@ function TestView({ record }: { record: TestRecord }) {
           setDraft(initial);
           setMode('view');
         }}
-        menu={menuItems.length > 0 ? { label: 'Hành động', items: menuItems } : undefined}
-        onRefresh={() => refreshRecord()}
+        onRefresh={() => Promise.all([refreshRecord(), canViewOpp ? opp.refetch() : null])}
         stage={{
           steps,
           current: cancelled ? '' : status,
@@ -308,16 +288,26 @@ function TestView({ record }: { record: TestRecord }) {
                 {record.score === null ? 'Nhập kết quả' : 'Sửa kết quả'}
               </Button>
             )}
-            {canEdit && status === 'TEACHER_REVIEW' && (
+            {canEdit && status === 'TEACHER_REVIEW' && !readyToComplete && (
+              // HMT-13: lý do trong hộp khi bấm, có nút đi tới Nhập kết quả.
+              <BlockedButton
+                dialogTitle="Chưa hoàn thành được phiếu"
+                reasons={[
+                  {
+                    text: 'Cần có điểm trước khi Hoàn thành.',
+                    ...(can('enter-result')
+                      ? { goLabel: 'Nhập kết quả', onGo: () => setResultOpen(true) }
+                      : {}),
+                  },
+                ]}
+              >
+                Hoàn thành
+              </BlockedButton>
+            )}
+            {canEdit && status === 'TEACHER_REVIEW' && readyToComplete && (
               <Button
                 variant="primary"
                 loading={busy}
-                disabled={!readyToComplete}
-                title={
-                  readyToComplete
-                    ? undefined
-                    : 'Cần giáo viên chấm, điểm và nhận xét trước khi Hoàn thành'
-                }
                 onClick={() =>
                   void run(() => completeTest(supabase, record.id), 'Đã hoàn thành phiếu.')
                 }
@@ -325,14 +315,36 @@ function TestView({ record }: { record: TestRecord }) {
                 Hoàn thành
               </Button>
             )}
-            {status === 'COMPLETED' && (
-              <Button disabled title="Có khi làm màn Lớp học">
-                Gợi ý lớp
-              </Button>
-            )}
+            {/* «Gợi ý lớp» chưa có tính năng: không hiện nút (Soi UX 22/12 dòng TS 37, lô C4). */}
             {canEdit && can('reopen') && (
               <Button variant="primary" onClick={() => setReopenOpen(true)}>
                 Mở lại
+              </Button>
+            )}
+            {backTarget && can('step-back') && canEdit && (
+              <Button
+                loading={busy}
+                onClick={() =>
+                  stepBackNeedsReason(status)
+                    ? setBackOpen(true)
+                    : void run(
+                        () => stepBackTest(supabase, record.id, null),
+                        `Đã lùi về ${STATUS_LABEL[backTarget]}.`,
+                      )
+                }
+              >
+                Lùi về {STATUS_LABEL[backTarget]}
+              </Button>
+            )}
+            {can('cancel') && canCancel && (
+              <Button
+                variant="danger"
+                onClick={() => {
+                  setCancelError(null);
+                  setCancelOpen(true);
+                }}
+              >
+                Huỷ phiếu
               </Button>
             )}
           </>
@@ -343,15 +355,14 @@ function TestView({ record }: { record: TestRecord }) {
             label: 'Lịch hẹn',
             icon: 'calendar',
             count: record.appointments_total,
-            onOpen: () =>
-              openFrom(`/crm/lich-hen?phieu=${record.id}&ma=${encodeURIComponent(record.code)}`),
+            onOpen: appointmentList.openList,
           },
           {
             key: 'bao-gia',
             label: 'Báo giá',
             icon: 'payment',
             count: 0,
-            unavailable: 'Có ở phần Bán hàng (giai đoạn sau)',
+            unavailable: 'Chưa mở được từ đây',
             onOpen: () => undefined,
           },
           {
@@ -359,7 +370,7 @@ function TestView({ record }: { record: TestRecord }) {
             label: 'Đơn hàng',
             icon: 'file',
             count: 0,
-            unavailable: 'Có ở phần Bán hàng (giai đoạn sau)',
+            unavailable: 'Chưa mở được từ đây',
             onOpen: () => undefined,
           },
           {
@@ -367,7 +378,7 @@ function TestView({ record }: { record: TestRecord }) {
             label: 'Học sinh',
             icon: 'training',
             count: 1,
-            unavailable: 'Có khi làm màn Khách hàng',
+            unavailable: 'Chưa mở được từ đây',
             onOpen: () => undefined,
           },
           {
@@ -404,234 +415,238 @@ function TestView({ record }: { record: TestRecord }) {
           />
         }
       >
-        <div className="grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-2">
-          <div className="flex flex-col gap-6">
-            <DetailSection title="Học sinh và bài test">
-              <DetailField label="Học sinh" mode="view" value={record.student_name} />
-              <DetailField
-                label="Môn"
-                mode="view"
-                value={[record.subject_code, record.subject].filter(Boolean).join(' · ')}
-              />
-              <DetailField label="Khối" mode="view" value={record.grade ?? ''} />
-              <DetailField label="Hình thức test" mode="view" value={record.mode ?? ''} />
-              <DetailField label="Cấp độ đề" mode="view" value={record.level ?? ''} />
-              <DetailField
-                label="Đề test"
-                mode={mode}
-                value={editing ? draft.exam_name : (record.exam_name ?? '')}
-                editor={
-                  <input
-                    aria-label="Đề test"
-                    value={draft.exam_name}
-                    onChange={(e) => set('exam_name', e.target.value)}
-                    className={INPUT_CLASS}
-                  />
-                }
-              />
-            </DetailSection>
-            <DetailSection title="Lịch và phụ trách">
-              <DetailField
-                label="Ngày giờ test"
-                mode="view"
-                value={formatDateTime(record.scheduled_at)}
-              />
-              <DetailField
-                label="Cơ sở test"
-                mode={mode}
-                value={`${record.test_branch_code} ${record.test_branch_name}`}
-                editor={
-                  <OptionalSelect
-                    label="Cơ sở test"
-                    value={draft.test_branch_id}
-                    onChange={(v) =>
-                      setDraft((d) => ({ ...d, test_branch_id: v, room_id: '', grader_id: '' }))
-                    }
-                    options={access.teachingBranches.map((b) => ({
-                      value: b.id,
-                      label: `${b.code} ${b.name}`,
-                    }))}
-                    placeholder="Chọn cơ sở"
-                  />
-                }
-              />
-              <DetailField
-                label="Phòng"
-                mode={mode}
-                value={roomText}
-                editor={
-                  <OptionalSelect
-                    label="Phòng"
-                    value={draft.room_id}
-                    onChange={(v) => set('room_id', v)}
-                    options={(rooms.data ?? []).map((r) => ({
-                      value: r.id,
-                      label: `${r.name}${r.capacity ? ` · ${r.capacity} chỗ` : ''}`,
-                    }))}
-                    placeholder="Chọn phòng"
-                  />
-                }
-              />
-              <DetailField
-                label="Người phụ trách"
-                mode={mode}
-                value={record.owner_name ?? ''}
-                editor={
-                  canAssign ? (
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+          <TestCard title="Kết quả" className="lg:col-span-2">
+            <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[170px_minmax(0,1fr)]">
+              <p>
+                {record.score === null ? (
+                  <span className="text-body text-fg-muted">
+                    {hasResult ? 'Chưa có điểm' : 'Chưa có kết quả'}
+                  </span>
+                ) : (
+                  <span>
+                    <span className="sr-only">Điểm </span>
+                    <b className="font-display text-[40px] leading-none tabular">
+                      {String(record.score).replace('.', ',')}
+                    </b>
+                    <span className="text-fg-muted"> / 10</span>
+                  </span>
+                )}
+              </p>
+              <dl className="flex flex-col">
+                <DetailField
+                  label="Giáo viên chấm"
+                  mode={mode}
+                  value={<OrNone value={record.grader_name ?? ''} />}
+                  editor={
                     <OptionalSelect
-                      label="Người phụ trách"
-                      value={draft.owner_id}
-                      onChange={(v) => set('owner_id', v)}
+                      label="Giáo viên chấm"
+                      value={draft.grader_id}
+                      onChange={(v) => set('grader_id', v)}
                       options={[
-                        ...(staffOptions.some((o) => o.value === record.owner_id)
-                          ? []
-                          : [
+                        ...(record.grader_id &&
+                        !(graders.data ?? []).some((g) => g.id === record.grader_id)
+                          ? [
                               {
-                                value: record.owner_id,
-                                label: record.owner_name ?? 'Người hiện tại',
+                                value: record.grader_id,
+                                label: record.grader_name ?? 'Giáo viên hiện tại',
                               },
-                            ]),
-                        ...staffOptions,
+                            ]
+                          : []),
+                        ...(graders.data ?? []).map((g) => ({ value: g.id, label: g.name })),
                       ]}
-                      placeholder="Chọn nhân sự"
+                      placeholder="Chọn giáo viên"
                     />
-                  ) : (
-                    <input
-                      readOnly
-                      aria-label="Người phụ trách"
-                      title="Đổi người phụ trách cần quyền Giao việc"
-                      value={record.owner_name ?? ''}
-                      className={INPUT_CLASS}
-                    />
-                  )
-                }
-              />
-              <DetailField label="Người tạo" mode="view" value={record.created_by_name ?? ''} />
-              <DetailField label="Tạo lúc" mode="view" value={formatDateTime(record.created_at)} />
-              <DetailField
-                label="Cơ sở tạo phiếu"
-                mode="view"
-                value={`${record.created_branch_code} ${record.created_branch_name}`}
-              />
-              <DetailField
-                label="Cơ hội"
-                mode="view"
-                value={
-                  <Link
-                    to={`/crm/co-hoi/${record.opportunity_id}`}
-                    state={fromState}
-                    className="font-medium text-link hover:underline"
-                  >
-                    {record.opportunity_code}
-                  </Link>
-                }
-              />
-            </DetailSection>
-          </div>
-          <div className="flex flex-col gap-6">
-            <DetailSection title="Kết quả">
-              <DetailField
-                label="GV chấm"
-                mode={mode}
-                value={record.grader_name ?? ''}
-                editor={
-                  <OptionalSelect
-                    label="GV chấm"
-                    value={draft.grader_id}
-                    onChange={(v) => set('grader_id', v)}
-                    options={[
-                      ...(record.grader_id &&
-                      !(graders.data ?? []).some((g) => g.id === record.grader_id)
-                        ? [
-                            {
-                              value: record.grader_id,
-                              label: record.grader_name ?? 'Giáo viên hiện tại',
-                            },
-                          ]
-                        : []),
-                      ...(graders.data ?? []).map((g) => ({ value: g.id, label: g.name })),
-                    ]}
-                    placeholder="Chọn giáo viên"
-                  />
-                }
-              />
-              {hasResult ? (
-                <>
-                  <DetailField
-                    label="Điểm"
-                    mode="view"
-                    value={
-                      record.score === null ? (
-                        ''
-                      ) : (
-                        <span>
-                          <b className="font-display text-h2 tabular">
-                            {String(record.score).replace('.', ',')}
-                          </b>
-                          <span className="text-fg-muted"> / 10</span>
-                        </span>
-                      )
-                    }
-                  />
-                  <DetailField
-                    label="Trình độ đề xuất"
-                    mode="view"
-                    value={
-                      record.suggested_level ? (
-                        <Tag tone="success">{record.suggested_level}</Tag>
-                      ) : (
-                        ''
-                      )
-                    }
-                  />
-                  <DetailField
-                    label="Phân loại đề xuất"
-                    mode="view"
-                    value={record.suggested_framework ?? ''}
-                  />
-                  <DetailField
-                    label="Nhận xét"
-                    mode="view"
-                    value={
-                      record.result_note ? (
-                        <span className="whitespace-pre-line">{record.result_note}</span>
-                      ) : (
-                        ''
-                      )
-                    }
-                  />
-                  {record.result_entered_by_name && (
+                  }
+                />
+                {hasResult && (
+                  <>
                     <DetailField
-                      label="Nhập bởi"
+                      label="Nhận xét"
                       mode="view"
                       value={
-                        <>
-                          {record.result_entered_by_name}
-                          {record.result_on_behalf && (
-                            <Tag tone="warning">
-                              <span className="ml-0">nhập thay</span>
-                            </Tag>
-                          )}
-                        </>
+                        record.result_note ? (
+                          <span className="whitespace-pre-line">{record.result_note}</span>
+                        ) : (
+                          <OrNone value="" />
+                        )
                       }
                     />
-                  )}
-                </>
-              ) : (
-                <p className="text-body text-fg-muted">Chưa có kết quả</p>
-              )}
-            </DetailSection>
-            {cancelled && (
-              <DetailSection title="Huỷ phiếu">
+                    <DetailField
+                      label="Trình độ đề xuất"
+                      mode="view"
+                      value={
+                        record.suggested_level ? (
+                          <Tag tone="success">{record.suggested_level}</Tag>
+                        ) : (
+                          <OrNone value="" />
+                        )
+                      }
+                    />
+                    <DetailField
+                      label="Phân loại đề xuất"
+                      mode="view"
+                      value={<OrNone value={record.suggested_framework ?? ''} />}
+                    />
+                    {record.result_entered_by_name && (
+                      <DetailField
+                        label="Nhập bởi"
+                        mode="view"
+                        value={
+                          <>
+                            {record.result_entered_by_name}
+                            {record.result_on_behalf && (
+                              <Tag tone="warning">
+                                <span className="ml-0">nhập thay</span>
+                              </Tag>
+                            )}
+                          </>
+                        }
+                      />
+                    )}
+                  </>
+                )}
+              </dl>
+            </div>
+          </TestCard>
+          <TestPeopleSections
+            record={record}
+            opp={opp}
+            canViewOpp={canViewOpp}
+            catalogs={catalogs}
+          />
+          <div className="flex min-w-0 flex-col gap-4">
+            <TestCard title="Bài test">
+              <dl className="flex flex-col">
+                <DetailField
+                  label="Môn"
+                  mode="view"
+                  // Soi UX 22/12 (lô C7, TS dòng 35): «TOAN · Toán» lộ mã kỹ thuật; chỉ hiện tên môn.
+                  value={record.subject ?? record.subject_code}
+                />
+                <DetailField label="Khối test" mode="view" value={record.grade ?? ''} />
+                <DetailField label="Hình thức test" mode="view" value={record.mode ?? ''} />
+                <DetailField label="Cấp độ đề" mode="view" value={record.level ?? ''} />
+                <DetailField
+                  label="Đề test"
+                  mode={mode}
+                  value={editing ? draft.exam_name : <OrNone value={record.exam_name ?? ''} />}
+                  editor={
+                    <input
+                      aria-label="Đề test"
+                      value={draft.exam_name}
+                      onChange={(e) => set('exam_name', e.target.value)}
+                      className={INPUT_CLASS}
+                    />
+                  }
+                />
+              </dl>
+            </TestCard>
+            <TestCard title="Lịch và phụ trách">
+              <dl className="flex flex-col">
+                <DetailField
+                  label="Ngày giờ test"
+                  mode="view"
+                  value={formatDateTimeWeekday(record.scheduled_at)}
+                />
+                <DetailField
+                  label="Cơ sở test"
+                  mode={mode}
+                  value={`${record.test_branch_code} ${record.test_branch_name}`}
+                  editor={
+                    <OptionalSelect
+                      label="Cơ sở test"
+                      value={draft.test_branch_id}
+                      onChange={(v) =>
+                        setDraft((d) => ({ ...d, test_branch_id: v, room_id: '', grader_id: '' }))
+                      }
+                      options={access.teachingBranches.map((b) => ({
+                        value: b.id,
+                        label: `${b.code} ${b.name}`,
+                      }))}
+                      placeholder="Chọn cơ sở"
+                    />
+                  }
+                />
+                <DetailField
+                  label="Phòng"
+                  mode={mode}
+                  value={<OrNone value={roomText} />}
+                  editor={
+                    <OptionalSelect
+                      label="Phòng"
+                      value={draft.room_id}
+                      onChange={(v) => set('room_id', v)}
+                      options={(rooms.data ?? []).map((r) => ({
+                        value: r.id,
+                        label: `${r.name}${r.capacity ? ` · ${r.capacity} chỗ` : ''}`,
+                      }))}
+                      placeholder="Chọn phòng"
+                    />
+                  }
+                />
+                <DetailField
+                  label="Người phụ trách"
+                  mode={mode}
+                  value={record.owner_name ?? ''}
+                  editor={
+                    canAssign ? (
+                      <OptionalSelect
+                        label="Người phụ trách"
+                        value={draft.owner_id}
+                        onChange={(v) => set('owner_id', v)}
+                        options={[
+                          ...(staffOptions.some((o) => o.value === record.owner_id)
+                            ? []
+                            : [
+                                {
+                                  value: record.owner_id,
+                                  label: record.owner_name ?? 'Người hiện tại',
+                                },
+                              ]),
+                          ...staffOptions,
+                        ]}
+                        placeholder="Chọn nhân sự"
+                      />
+                    ) : (
+                      <input
+                        readOnly
+                        aria-label="Người phụ trách"
+                        title="Đổi người phụ trách cần quyền Giao việc"
+                        value={record.owner_name ?? ''}
+                        className={INPUT_CLASS}
+                      />
+                    )
+                  }
+                />
+                <DetailField
+                  label="Tạo phiếu"
+                  mode="view"
+                  value={[
+                    record.created_by_name,
+                    formatDateTime(record.created_at),
+                    `${record.created_branch_code} ${record.created_branch_name}`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                />
+              </dl>
+            </TestCard>
+            <TestAttachments testId={record.id} canUpload={canEdit && can('edit') && !cancelled} />
+          </div>
+          {cancelled && (
+            <TestCard title="Huỷ phiếu" className="lg:col-span-2">
+              <dl className="flex flex-col">
                 <DetailField label="Lý do huỷ" mode="view" value={record.cancel_reason ?? ''} />
                 <DetailField label="Ghi chú" mode="view" value={record.cancel_note ?? ''} />
-              </DetailSection>
-            )}
-          </div>
+              </dl>
+            </TestCard>
+          )}
         </div>
       </RecordDetail>
 
       {appointments.dialogs}
+      {appointmentList.dialogs}
       <ResultDialog
         open={resultOpen}
         onOpenChange={setResultOpen}

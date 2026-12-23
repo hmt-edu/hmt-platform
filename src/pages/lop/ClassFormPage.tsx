@@ -1,7 +1,7 @@
 // LOP-03 Tạo / sửa lớp (khuôn K07, khung RecordDetail): thông tin chung, thời gian và địa điểm, giáo viên và trợ giảng, CSKH, nhóm lớp (tuỳ chọn), Time Table
 // chia tab theo thứ, cùng bảng với bản ghi lớp (mỗi thứ nhiều khung giờ; mỗi khung có giáo viên, trợ giảng, phòng, cách lặp, buổi đầu). Mã lớp tự cấp, không sửa các trường nằm trong mã.
 // Nháp, Từ chối: sửa mọi trường được phép. Đã trình, Đã xác nhận, Đã duyệt: chỉ Time Table (Đã duyệt: áp dụng từ ngày, xem trước số buổi đổi).
-// Lưu nháp xong bấm Trình ở màn lớp (R-LOP-02, R-LOP-03). Trùng phòng, trùng giáo viên chỉ cảnh báo, không chặn (R-LOP-08).
+// Lưu nháp xong bấm Trình ở màn lớp (R-LOP-02, R-LOP-03). Trùng phòng chỉ cảnh báo; trùng giờ giáo viên, trợ giảng bị chặn (R-LOP-08, 08/12/2026).
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -17,6 +17,8 @@ import { useToast } from '../../ui/toastContext';
 import { DetailField, DetailSection, RecordDetail, type DetailMode } from '../../record/Detail';
 import { ClassChatter } from './ClassChatter';
 import { ClassTimeTable, type TimeTableCells } from './ClassTimeTable';
+import { TimetableChangePreview } from './TimetableChangePreview';
+import type { TimetablePreview } from './timetablePreview';
 import { classPath } from './classConfig';
 import {
   EMPTY_FORM,
@@ -31,7 +33,13 @@ import {
   groupChanged,
   infoPayload,
   newSlot,
-  organizationText,
+  ORG_OPTIONS,
+  PRIVATE_TYPE_NOTE,
+  applyOrg,
+  classTypeOptions,
+  shownType,
+  orgOf,
+  type OrgMode,
   prefillFromParams,
   longSlotWarning,
   slotSummary,
@@ -56,6 +64,7 @@ import {
 } from './useClassData';
 import { FromLink } from '../../layout/FromLink';
 import { useNavigateFrom } from '../../layout/crumbTrail';
+import { maCuBiAn, maCuHienThi } from '../../lib/maCu';
 
 type Warnings = { message?: string }[];
 
@@ -119,12 +128,15 @@ function FormView({ record }: { record: ClassRecord | null }) {
     return { ...EMPTY_FORM, branchId: branch, ...prefillFromParams(searchParams) };
   }, [record, access, claims?.branchCode, searchParams]);
   const [form, setForm] = useState<ClassFormState>(initial);
+  // Hình thức tổ chức chọn trước khi có phân loại (Lớp chung chưa chọn Cơ bản/Nâng cao); có phân loại thì suy từ đó.
+  const [orgPick, setOrgPick] = useState<OrgMode | ''>('');
+  const org = orgOf(form.typeCode, orgPick);
   const [dayTab, setDayTab] = useState(() => defaultDayTab(initial.slots));
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<Warnings>([]);
-  const [preview, setPreview] = useState<string | null>(null);
+  const [preview, setPreview] = useState<TimetablePreview | null>(null);
   const options = useClassFormOptions(form.branchId);
   const opt = options.data;
   const timetableChanged = slotsChanged(initial, form);
@@ -134,6 +146,7 @@ function FormView({ record }: { record: ClassRecord | null }) {
     approvedEdit,
     initial.curriculumRef !== '',
     timetableChanged,
+    !editing,
   );
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   const set = <K extends keyof ClassFormState>(key: K, value: ClassFormState[K]) =>
@@ -158,7 +171,16 @@ function FormView({ record }: { record: ClassRecord | null }) {
     const badSlots = form.slots.filter((x) => errors[`slot-${x.key}`] !== undefined);
     if (badSlots.length > 0 && !badSlots.some((x) => String(x.weekday) === dayTab))
       setDayTab(defaultDayTab(badSlots));
-    if (Object.keys(errors).length > 0 || busy) return;
+    if (Object.keys(errors).length > 0) {
+      // Soi UX 22/12 (UX-G03): lỗi nằm phía trên khi đang ở giữa biểu mẫu thì cuộn tới và đặt con trỏ vào ô lỗi đầu tiên.
+      requestAnimationFrame(() => {
+        const first = document.querySelector<HTMLElement>('[aria-invalid="true"]');
+        first?.scrollIntoView({ block: 'center' });
+        first?.focus();
+      });
+      return;
+    }
+    if (busy) return;
     setBusy(true);
     setSaveError(null);
     try {
@@ -224,19 +246,13 @@ function FormView({ record }: { record: ClassRecord | null }) {
     setBusy(true);
     setSaveError(null);
     try {
-      const r = await rpc<{ replaced?: number; created?: number }>(
-        supabase,
-        'save_class_timetable',
-        {
-          p_id: record.id,
-          p_slots: slotsPayload(form.slots),
-          p_apply_from: form.applyFrom,
-          p_preview: true,
-        },
-      );
-      setPreview(
-        `Đổi ${r.replaced ?? 0} buổi chưa diễn ra, sinh mới ${r.created ?? 0} buổi từ ${form.applyFrom}.`,
-      );
+      // Soi UX Đào tạo dòng 118 (mig 1041): máy chủ tính buổi bị thay, buổi sẽ sinh và số buổi sinh mới (chỉ đọc).
+      const r = await rpc<TimetablePreview>(supabase, 'preview_class_timetable_change', {
+        p_id: record.id,
+        p_slots: slotsPayload(form.slots),
+        p_apply_from: form.applyFrom,
+      });
+      setPreview(r);
     } catch (e) {
       setSaveError(errorOf(e).message);
     } finally {
@@ -470,12 +486,15 @@ function FormView({ record }: { record: ClassRecord | null }) {
         <div className="grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-2">
           <DetailSection title="Thông tin chung">
             {readOnly('Mã lớp', record?.code ?? 'Tự cấp khi lưu')}
-            {input({
-              label: 'Mã lớp cũ (Sheet)',
-              value: form.legacyRef,
-              locked: !infoOpen,
-              onChange: (v) => set('legacyRef', v),
-            })}
+            {/* Mã cũ có phần cá nhân (lớp riêng): chỉ hiện phần mã, khoá ô; giá trị gốc giữ nguyên khi lưu (khoá nạp lại). */}
+            {maCuBiAn(form.legacyRef)
+              ? readOnly('Mã lớp cũ (Sheet)', maCuHienThi(form.legacyRef) ?? '')
+              : input({
+                  label: 'Mã lớp cũ (Sheet)',
+                  value: form.legacyRef,
+                  locked: !infoOpen,
+                  onChange: (v) => set('legacyRef', v),
+                })}
             {select({
               label: 'Cơ sở',
               required: true,
@@ -524,19 +543,20 @@ function FormView({ record }: { record: ClassRecord | null }) {
               options: opts('GRADE'),
               onChange: (v) => setForm({ ...form, gradeCode: v, groupId: '' }),
             })}
+            {/* Anh Trường 01/12: «Phân loại» chỉ Cơ bản / Nâng cao cho MỌI lớp (lớp riêng lưu ở private_type_code, mig 771);
+                Lớp riêng chọn ở «Hình thức tổ chức». */}
             {select({
               label: 'Phân loại',
               required: true,
               errorKey: 'typeCode',
               locked: editing,
-              value: form.typeCode,
-              options: opts('CLASS_TYPE'),
+              value: shownType(form),
+              options: classTypeOptions(opts('CLASS_TYPE')),
+              ...(org === 'RIENG' ? { hint: PRIVATE_TYPE_NOTE } : {}),
               onChange: (v) =>
-                setForm({
-                  ...form,
-                  typeCode: v,
-                  levelCode: v === PRIVATE_TYPE ? '' : form.levelCode,
-                }),
+                setForm(
+                  org === 'RIENG' ? { ...form, privateTypeCode: v } : { ...form, typeCode: v },
+                ),
             })}
             {form.typeCode !== PRIVATE_TYPE &&
               select({
@@ -557,20 +577,30 @@ function FormView({ record }: { record: ClassRecord | null }) {
               options: opts('CLASS_DELIVERY'),
               onChange: (v) => set('deliveryModeCode', v),
             })}
-            {/* Tổ chức lớp tự suy từ Phân loại, không phải ô nhập (anh Trường chốt 20/11). */}
-            {readOnly('Tổ chức lớp', organizationText(form.typeCode))}
+            {/* Anh Trường 01/12 (thay «Tổ chức lớp» tự suy của 20/11): ô chọn Lớp chung / Lớp riêng. */}
+            {select({
+              label: 'Hình thức tổ chức',
+              required: true,
+              locked: editing,
+              value: org,
+              options: ORG_OPTIONS,
+              onChange: (v) => {
+                const next = v === 'RIENG' || v === 'CHUNG' ? v : '';
+                setOrgPick(next);
+                setForm({ ...form, ...applyOrg(form, next) });
+              },
+            })}
           </DetailSection>
 
           <div className="flex min-w-0 flex-col gap-6">
             <DetailSection title="Thời gian và địa điểm">
               {select({
                 label: 'Khung chương trình',
-                required: form.typeCode !== '' && form.typeCode !== PRIVATE_TYPE,
                 errorKey: 'curriculumRef',
                 locked: !infoOpen,
                 value: form.curriculumRef,
                 options: frameOptions,
-                hint: 'Chọn môn, khối, phân loại, năm học trước; khung lấy ở Cấu hình, Khung chương trình.',
+                hint: 'Lớp chung cần khung khi Trình (lúc tạo chưa cần). Chọn môn, khối, phân loại, năm học trước; khung lấy ở Cấu hình, Khung chương trình.',
                 onChange: (v) => setForm({ ...form, curriculumRef: v, startLesson: '' }),
               })}
               {select({
@@ -733,11 +763,7 @@ function FormView({ record }: { record: ClassRecord | null }) {
               <Button onClick={() => void previewChange()} disabled={!form.applyFrom || busy}>
                 Xem trước số buổi đổi
               </Button>
-              {preview && (
-                <p role="status" className="text-body">
-                  {preview}
-                </p>
-              )}
+              {preview && <TimetableChangePreview preview={preview} />}
             </div>
           )}
           <ClassTimeTable
@@ -779,8 +805,10 @@ function FormView({ record }: { record: ClassRecord | null }) {
             )}
           />
           <p className="text-caption text-fg-muted">
-            Lưu nháp xong, bấm Trình ở màn lớp. Trình lớp bắt buộc có Time Table. Khung lặp mỗi 2
-            tuần thì «Buổi đầu» quyết định tuần nào có buổi.
+            {/* Soi UX Đào tạo dòng 118: câu «Lưu nháp xong, bấm Trình» chỉ đúng khi lớp chưa trình (tạo mới, Nháp, Từ chối). */}
+            {(!record || record.status_code === 'NHAP' || record.status_code === 'TU_CHOI') &&
+              'Lưu nháp xong, bấm Trình ở màn lớp. Trình lớp bắt buộc có Time Table. '}
+            Khung lặp mỗi 2 tuần thì «Buổi đầu» quyết định tuần nào có buổi.
           </p>
         </section>
       </div>

@@ -17,23 +17,33 @@ const row = (id: string, code: string, can_open: boolean) => ({
   can_open,
 });
 
+const rpcMock = vi.hoisted(() => vi.fn());
+
 vi.mock('./useCatalogOptions', () => ({ useCatalogOptions: () => [] }));
 vi.mock('./useTicketPriorities', () => ({ useTicketPriorityNames: () => (c: string) => c }));
 vi.mock('../../lib/db', async (original) => ({
   ...(await original<typeof import('../../lib/db')>()),
   useDb: () => ({}),
   useIntSetting: () => 50,
-  rpc: () =>
-    Promise.resolve({
-      total: 2,
-      rows: [row('t1', 'TK-GIA-1', true), row('t2', 'TK-GIA-2', false)],
-      status_counts: { MOI: 2 },
-    }),
+  rpc: (...args: unknown[]): Promise<unknown> => rpcMock(...args) as Promise<unknown>,
 }));
+
+afterEach(() => {
+  rpcMock.mockReset();
+});
+
+function serve() {
+  rpcMock.mockResolvedValue({
+    total: 2,
+    rows: [row('t1', 'TK-GIA-1', true), row('t2', 'TK-GIA-2', false)],
+    status_counts: { MOI: 2 },
+  });
+}
 
 afterEach(cleanup);
 
 it('Kanban: yêu cầu mở được là đường dẫn, yêu cầu của người khác chỉ là chữ', async () => {
+  serve();
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
@@ -51,4 +61,20 @@ it('Kanban: yêu cầu mở được là đường dẫn, yêu cầu của ngư�
   expect(link.getAttribute('href')).toBe('/gv/ho-tro/t1');
   expect(board.textContent).toContain('TK-GIA-2');
   expect([...board.querySelectorAll('a')].some((a) => a.textContent === 'TK-GIA-2')).toBe(false);
+});
+
+it('mở từ Chi tiết lớp (?lop=): máy chủ nhận p_class_id của lớp đó', async () => {
+  serve();
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={['/gv/ho-tro?lop=lop-1']}>
+        <TeacherTicketsPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  await vi.waitFor(() => {
+    const calls = rpcMock.mock.calls.filter((c) => c[1] === 'teacher_ticket_list');
+    expect(calls.length).toBeGreaterThan(0);
+    expect((calls[0]?.[2] as { p_class_id?: string }).p_class_id).toBe('lop-1');
+  });
 });

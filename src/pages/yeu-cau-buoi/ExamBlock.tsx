@@ -1,5 +1,5 @@
 // A25: khối «Buổi kiểm tra» dùng chung ở ba form yêu cầu buổi (khung 9189 BUOI07/08/09_bs_loai_kiem_tra): tích để sinh buổi Kiểm tra, rồi nhập phạm vi kiến thức, điểm tối đa,
-// cách nhập điểm (điểm tổng hoặc ba nhóm Ghi nhớ·Hiểu·Vận dụng) kèm lỗi tổng ba nhóm lệch. Luật ở examFields.ts; máy chủ kiểm lại.
+// chỉ chấm điểm tổng (anh chốt 20/12, Q-58: bỏ cách nhập theo ba nhóm). Luật ở examFields.ts; máy chủ kiểm lại.
 import { Checkbox, Field, TextAreaField, TextField } from '../../ui/Field';
 import { Select } from '../../ui/Overlays';
 import { useSessionTypeForms } from '../danh-muc/useCatalogData';
@@ -64,47 +64,6 @@ export function ExamBlock({
             error={errors.maxScore ?? null}
             onChange={(e) => set({ maxScore: e.target.value })}
           />
-          <Field label="Cách nhập điểm">
-            {(field) => (
-              <Select
-                id={field.id}
-                label="Cách nhập điểm"
-                value={value.mode}
-                onChange={(v) => set({ mode: v === 'NHOM' ? 'NHOM' : 'TONG' })}
-                options={[
-                  { value: 'TONG', label: 'Điểm tổng' },
-                  { value: 'NHOM', label: '3 nhóm: Ghi nhớ, Hiểu, Vận dụng' },
-                ]}
-              />
-            )}
-          </Field>
-          {value.mode === 'NHOM' && (
-            <div className="grid grid-cols-3 gap-2">
-              <TextField
-                label="Điểm tối đa · Ghi nhớ"
-                inputMode="decimal"
-                value={value.memory}
-                onChange={(e) => set({ memory: e.target.value })}
-              />
-              <TextField
-                label="Điểm tối đa · Hiểu"
-                inputMode="decimal"
-                value={value.understand}
-                onChange={(e) => set({ understand: e.target.value })}
-              />
-              <TextField
-                label="Điểm tối đa · Vận dụng"
-                inputMode="decimal"
-                value={value.apply}
-                onChange={(e) => set({ apply: e.target.value })}
-              />
-            </div>
-          )}
-          {errors.groups && (
-            <p role="alert" className="text-body text-danger">
-              {errors.groups} Sửa lại các nhóm trước khi lưu nháp hoặc gửi duyệt.
-            </p>
-          )}
         </div>
       )}
     </fieldset>

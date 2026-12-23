@@ -4,7 +4,8 @@ import { toCsv } from '../lead/csv';
 import type { CsvTable } from '../lead/importCsv';
 import type { ImportKindConfig } from './importKinds';
 
-export type ImportRowStatus = 'HOP_LE' | 'TRUNG' | 'LOI';
+/** HOAN (migration 811): dòng thiếu dòng phụ thuộc (học sinh, lớp, phụ huynh, cơ hội chưa có), nạp lại sau. */
+export type ImportRowStatus = 'HOP_LE' | 'TRUNG' | 'LOI' | 'HOAN';
 
 export type ImportLine = {
   row: number;
@@ -45,12 +46,14 @@ export type TrainingSummary = {
 };
 
 export type ImportResult = {
-  mode: 'XEM_TRUOC' | 'NHAP' | 'CHAN_CA_LOAI';
+  mode: 'XEM_TRUOC' | 'NHAP';
   kind: string;
   total: number;
   imported: number;
   duplicates: number;
   errors: number;
+  /** Số dòng Hoãn (migration 811); Người dùng (Edge Function) không có. */
+  deferred?: number;
   rows: ImportLine[];
   /** Chỉ Cơ hội: báo cáo số lượng (không có họ tên, SĐT). */
   summary?: ImportSummary | TrainingSummary;
@@ -97,15 +100,22 @@ export function buildRows(table: CsvTable, config: ImportKindConfig): BuiltRows 
   return { rows, missing, ignored };
 }
 
+const KET_QUA: Record<ImportRowStatus, string> = {
+  HOP_LE: 'Hợp lệ',
+  TRUNG: 'Trùng',
+  LOI: 'Lỗi',
+  HOAN: 'Hoãn',
+};
+
 /**
- * File CSV dòng lỗi: các dòng Lỗi (và Trùng) của file gốc, giữ nguyên các cột đã nạp, thêm cột ket_qua và ly_do.
+ * File CSV dòng lỗi: các dòng Lỗi, Hoãn (và Trùng) của file gốc, giữ nguyên các cột đã nạp, thêm cột ket_qua và ly_do.
  * Chỉ dùng dữ liệu đã có trong trình duyệt của Admin; không gửi đi đâu.
  */
 export function errorRowsCsv(
   table: CsvTable,
   config: ImportKindConfig,
   result: ImportResult,
-  include: ImportRowStatus[] = ['LOI', 'TRUNG'],
+  include: ImportRowStatus[] = ['LOI', 'HOAN', 'TRUNG'],
 ): string {
   const names = table.header.map(normalizeHeader);
   const columns = config.columns.filter((c) => names.includes(c));
@@ -117,7 +127,7 @@ export function errorRowsCsv(
       const cells = byLine.get(r.row) ?? [];
       const out: Record<string, string | number> = { dong: r.row };
       for (const c of columns) out[c] = cells[names.indexOf(c)] ?? '';
-      out.ket_qua = r.status === 'LOI' ? 'Lỗi' : r.status === 'TRUNG' ? 'Trùng' : 'Hợp lệ';
+      out.ket_qua = KET_QUA[r.status];
       out.ly_do = [explainLine(r), ...(r.warnings ?? [])].filter(Boolean).join(' | ');
       return out;
     });

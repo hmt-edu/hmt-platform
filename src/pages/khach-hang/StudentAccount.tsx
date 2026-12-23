@@ -6,15 +6,16 @@ import { errorOf, rpc, useDb } from '../../lib/db';
 import { formatDateTime } from '../../lib/format';
 import { useAccess } from '../../nav/AccessContext';
 import { DetailField, DetailSection } from '../../record/Detail';
+import { BlockedButton } from '../../ui/BlockedButton';
 import { Button } from '../../ui/Button';
 import { useToast } from '../../ui/toastContext';
 import { ActionConfirmDialog, TempPasswordDialog } from '../nguoi-dung/UserDialogs';
-import { lockUser, resetUserPassword, unlockUser } from '../nguoi-dung/useUserData';
+import { lockUser, resetUserPasswordFull, unlockUser } from '../nguoi-dung/useUserData';
 import type {
   StudentAccountPage,
   StudentAccountState,
 } from '../tai-khoan-hoc-sinh/studentAccountTypes';
-import { issueStudentAccount } from '../tai-khoan-hoc-sinh/useStudentAccountData';
+import { issueStudentAccountFull } from '../tai-khoan-hoc-sinh/useStudentAccountData';
 import type { StudentRecord } from './custTypes';
 
 type Action = 'issue' | 'reset' | 'lock' | 'unlock';
@@ -54,7 +55,7 @@ export function useStudentAccount(record: StudentRecord) {
   });
   const row = query.data ?? null;
   const [action, setAction] = useState<Action | null>(null);
-  const [password, setPassword] = useState<string | null>(null);
+  const [shown, setShown] = useState<{ password: string; loginName: string | null } | null>(null);
   const name = `${record.code} ${record.full_name}`;
   const close = (open: boolean) => {
     if (!open) setAction(null);
@@ -69,11 +70,28 @@ export function useStudentAccount(record: StudentRecord) {
   const issued = row !== null && row.state !== 'CHUA_CAP';
   const buttons =
     canManage && row !== null && record.record_status !== 'DA_GOP' ? STATE_ACTIONS[row.state] : [];
-  const actions = buttons.map(([key, label]) => (
-    <Button key={key} onClick={() => setAction(key)}>
-      {label}
-    </Button>
-  ));
+  // KH 12 (mig 1053, Chat 15:37 23/12): giữ nút Cấp ở hai chỗ, chỉ bật khi em có ghi danh đang hiệu lực
+  // (Chờ xếp lớp, Đã xếp lớp, Đang học: tình trạng hồ sơ «Đang học»). Máy chủ kiểm lại (HMT_CHUA_CO_GHI_DANH).
+  const issueBlocked = record.status !== 'DANG_HOC';
+  const actions = buttons.map(([key, label]) =>
+    key === 'issue' && issueBlocked ? (
+      <BlockedButton
+        key={key}
+        dialogTitle="Chưa cấp được tài khoản app"
+        reasons={[
+          {
+            text: 'Học sinh chưa có ghi danh đang hiệu lực (Chờ xếp lớp, Đã xếp lớp hoặc Đang học). Cấp tài khoản sau khi em ghi danh.',
+          },
+        ]}
+      >
+        {label}
+      </BlockedButton>
+    ) : (
+      <Button key={key} onClick={() => setAction(key)}>
+        {label}
+      </Button>
+    ),
+  );
   const passwordText = !row
     ? ''
     : !issued
@@ -102,7 +120,7 @@ export function useStudentAccount(record: StudentRecord) {
             <DetailField
               mode="view"
               label="Tên đăng nhập"
-              hint="mã học sinh"
+              hint="mã học sinh; tài khoản mới còn đăng nhập được bằng HS + số điện thoại phụ huynh"
               value={issued ? row.student_code : 'Chưa cấp'}
             />
             <DetailField mode="view" label="Trạng thái" value={STATE_TEXT[row.state]} />
@@ -124,9 +142,9 @@ export function useStudentAccount(record: StudentRecord) {
         onOpenChange={close}
         name={name}
         title="Cấp tài khoản app"
-        description={`Cấp tài khoản app cho học sinh ${record.full_name} (${record.code})? Hệ thống tạo mật khẩu tạm và CHỈ HIỆN MỘT LẦN ngay sau khi anh/chị xác nhận.`}
+        description={`Cấp tài khoản app cho học sinh ${record.full_name} (${record.code})? Tên đăng nhập là HS + số điện thoại phụ huynh; mật khẩu ban đầu là mật khẩu mặc định, bắt đổi ở lần đăng nhập đầu. Hệ thống CHỈ HIỆN MỘT LẦN ngay sau khi anh/chị xác nhận.`}
         confirmLabel="Cấp tài khoản"
-        onConfirm={async () => setPassword(await issueStudentAccount(supabase, record.code))}
+        onConfirm={async () => setShown(await issueStudentAccountFull(supabase, record.code))}
         onDone={() => done(`Đã cấp tài khoản cho ${record.full_name}.`)}
       />
       <ActionConfirmDialog
@@ -134,9 +152,9 @@ export function useStudentAccount(record: StudentRecord) {
         onOpenChange={close}
         name={name}
         title="Đặt lại mật khẩu"
-        description={`Đặt lại mật khẩu cho học sinh ${record.full_name}? Mật khẩu cũ sẽ không dùng được nữa. Hệ thống tạo mật khẩu tạm và CHỈ HIỆN MỘT LẦN ngay sau khi anh/chị xác nhận.`}
+        description={`Đặt lại mật khẩu cho học sinh ${record.full_name}? Mật khẩu cũ sẽ không dùng được nữa. Hệ thống đặt về mật khẩu mặc định và CHỈ HIỆN MỘT LẦN ngay sau khi anh/chị xác nhận.`}
         confirmLabel="Đặt lại mật khẩu"
-        onConfirm={async () => setPassword(await resetUserPassword(supabase, row?.user_id ?? ''))}
+        onConfirm={async () => setShown(await resetUserPasswordFull(supabase, row?.user_id ?? ''))}
         onDone={() => done(`Đã đặt lại mật khẩu cho ${record.full_name}.`)}
       />
       <ActionConfirmDialog
@@ -160,9 +178,10 @@ export function useStudentAccount(record: StudentRecord) {
         onDone={() => done(`Đã mở khoá tài khoản của ${record.full_name}.`)}
       />
       <TempPasswordDialog
-        password={password}
+        password={shown?.password ?? null}
+        loginName={shown?.loginName ?? undefined}
         name={record.full_name}
-        onClose={() => setPassword(null)}
+        onClose={() => setShown(null)}
       />
     </>
   );

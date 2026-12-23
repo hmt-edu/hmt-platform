@@ -153,13 +153,11 @@ test('ô ngày luôn dd/mm/yyyy; ô "là một trong" là ô chọn có tìm', a
   await expect(
     page.getByRole('button', { name: /Bỏ điều kiện: Ngày tạo từ ngày 01\/10\/2026/ }),
   ).toHaveCount(0);
-  await expect(
-    page.getByRole('button', { name: /Bỏ điều kiện: Stage là một trong/ }),
-  ).toBeVisible();
+  await expect(page.getByRole('button', { name: /Bỏ điều kiện: Stage: / })).toBeVisible();
 });
 
 test('K5 Calendar: tuần, tháng, ngày; bấm sự kiện mở thao tác', async ({ page }) => {
-  await page.getByRole('button', { name: 'Calendar' }).click();
+  await page.getByRole('button', { name: 'Lịch', exact: true }).click();
   const modeGroup = page.getByRole('group', { name: 'Kiểu xem lịch' });
   await expect(modeGroup.getByRole('button', { name: 'Tuần' })).toHaveAttribute(
     'aria-pressed',

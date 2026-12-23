@@ -75,7 +75,7 @@ test('DN01: sai thông tin thì câu lỗi nằm trên các ô, hai ô viền đ
   await expect(password).toHaveValue('MatKhauSai1');
 });
 
-test('DN11: phụ huynh "Chào quý phụ huynh", ô Số điện thoại, liên kết sang đăng nhập nhân viên', async ({
+test('DN11: phụ huynh "Chào quý phụ huynh", ô Mã phụ huynh (anh Trường chốt 05/12, không phải số điện thoại), liên kết sang đăng nhập nhân viên', async ({
   page,
 }) => {
   await page.goto('/dang-nhap/phu-huynh');
@@ -83,10 +83,7 @@ test('DN11: phụ huynh "Chào quý phụ huynh", ô Số điện thoại, liên
   await expect(
     page.getByText('Đăng nhập để xem kết quả, học phí và lịch học của con.'),
   ).toBeVisible();
-  await expect(page.getByLabel('Số điện thoại', { exact: true })).toHaveAttribute(
-    'inputmode',
-    'tel',
-  );
+  await expect(page.getByLabel('Mã phụ huynh', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Đăng nhập', exact: true })).toBeVisible();
   await expect(
     page.getByRole('status').filter({ hasText: 'Liên hệ CSKH ở cơ sở để đặt lại' }),

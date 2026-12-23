@@ -219,6 +219,10 @@ select is((app.order_payment_summary(pg_temp.o('d1')) ->> 'paid')::bigint, 10000
 select is((app.order_payment_summary(pg_temp.o('d1')) ->> 'remaining')::bigint, 1200000::bigint, 'Tóm tắt thanh toán: còn lại');
 select is((app.order_payment_summary(pg_temp.o('d1')) ->> 'deposit_reached')::boolean, true, 'R-TIEN-20: đủ cọc tối thiểu 1.000.000 thì bật cờ đủ cọc');
 select is((app.order_payment_summary(pg_temp.o('d1')) ->> 'fully_paid')::boolean, false, 'Chưa thu đủ');
+-- Quyền xem tóm tắt thanh toán theo cơ sở: người cơ sở khác không đọc được tiền của đơn.
+select pg_temp.claims(pg_temp.uid('sales5'), 'aal1');
+select is(pg_temp.err($$select app.order_payment_summary(pg_temp.o('d1'))$$), 'HMT_KHONG_CO_QUYEN', 'Bị chặn: Sale cơ sở khác không xem được tóm tắt thanh toán của đơn');
+select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
 
 -- Chia tỉ lệ nhiều dòng (R-TIEN-22): đơn d2 (2.200.000 và 1.100.000), phiếu 1.650.000 không cấn → 1.100.000 và 550.000.
 select pg_temp.mkr('p2', 'd2', '{"amount": 1650000, "payment_method_code": "TIEN_MAT"}');

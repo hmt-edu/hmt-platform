@@ -71,7 +71,7 @@ describe('BUOI-01 theo canvas GV2-08 (Danh sách buổi)', () => {
     expect(cell('exported', done)).toBe('0/12');
   });
 
-  it('BTVN không áp dụng, buổi chưa Done, buổi chưa có học sinh thì «—»', () => {
+  it('BTVN không áp dụng, buổi chưa Hoàn thành, buổi chưa có học sinh thì «—»', () => {
     const p = { ...done.progress, homework_state: 'KHONG_AP_DUNG' };
     expect(isMuted(cell('homework', { ...done, progress: p }))).toBe(true);
     expect(isMuted(cell('exported', { ...done, status_code: 'DA_CHOT' }))).toBe(true);
@@ -108,5 +108,21 @@ describe('BUOI-01 theo canvas GV2-08 (Danh sách buổi)', () => {
     ]);
     for (const hidden of ['subject', 'branch', 'type', 'note', 'open'])
       expect(keys).not.toContain(hidden);
+  });
+});
+
+describe('Cột Có mặt: buổi đã chốt mà không có em (Soi UX Đào tạo vòng 2 dòng 144)', () => {
+  const text = (v: unknown) =>
+    (v as ReactElement<{ children: string }> | undefined)?.props?.children;
+  it('Chốt lịch, 0 em: «0 em», không «—»', () => {
+    const v = cell('present', {
+      ...done,
+      status_code: 'DA_CHOT',
+      progress: { ...done.progress, attendance_total: 0, review_total: 0 },
+    });
+    expect(text(v)).toBe('0 em');
+  });
+  it('Nháp chưa có số vẫn «—»', () => {
+    expect(isMuted(cell('present', { status_code: 'NHAP' }))).toBe(true);
   });
 });

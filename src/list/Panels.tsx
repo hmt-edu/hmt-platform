@@ -1,23 +1,29 @@
 // Bốn khung mở ra của K1 (Filters, Group By, Cột, Favorites) và hộp Lọc nâng cao, theo gói thiết kế v2.
 // Máy tính: khung nổi, áp dụng ngay. Điện thoại: tấm trượt từ dưới lên, có nút Áp dụng.
-import { useState, type DragEvent, type ReactNode } from 'react';
+import { useId, useState, type DragEvent, type ReactNode } from 'react';
 import { fromIsoDate, toIsoDate } from '../lib/dateText';
 import { Button, IconButton } from '../ui/Button';
 import { cn } from '../ui/cn';
-import { Checkbox, TextField } from '../ui/Field';
+import { Checkbox, Radio, INPUT_CLASS } from '../ui/Field';
 import { Icon } from '../ui/icons';
 import { Combobox, DateInput } from '../ui/Inputs';
 import { Dialog, Drawer, Popover, Select } from '../ui/Overlays';
 import {
+  GROUP_DATE_LEVEL_LABELS,
   MAX_GROUP_LEVELS,
   blankCondition,
+  groupDateLevelOf,
   pruneDependent,
   defaultColumnKeys,
+  setGroupDateLevel,
+  sortByLabel,
+  toggleGroupKey,
   visibleColumnKeys,
 } from './state';
 import {
   OPERATORS_BY_TYPE,
   type Condition,
+  type GroupDateLevel,
   type ListConfig,
   type ListState,
   type Operator,
@@ -87,9 +93,13 @@ export function QuickFilterPanel<Row>({
   onChange: (next: ListState) => void;
   onAdvanced: () => void;
 }) {
-  const toggle = (group: string, value: string) => {
+  const toggle = (group: string, value: string, single = false) => {
     const current = state.quick[group] ?? [];
-    const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
+    const next = current.includes(value)
+      ? current.filter((v) => v !== value)
+      : single
+        ? [value]
+        : [...current, value];
     const quick = { ...state.quick };
     if (next.length === 0) delete quick[group];
     else quick[group] = next;
@@ -110,11 +120,21 @@ export function QuickFilterPanel<Row>({
           </p>
           {group.options.map((option) => (
             <div key={option.value}>
-              <Checkbox
-                label={option.label}
-                checked={(state.quick[group.key] ?? []).includes(option.value)}
-                onChange={() => toggle(group.key, option.value)}
-              />
+              {/* Nhóm chỉ chọn được một thì vẽ nút tròn. */}
+              {group.single ? (
+                <Radio
+                  name={`quick-${group.key}`}
+                  label={option.label}
+                  checked={(state.quick[group.key] ?? []).includes(option.value)}
+                  onChange={() => toggle(group.key, option.value, true)}
+                />
+              ) : (
+                <Checkbox
+                  label={option.label}
+                  checked={(state.quick[group.key] ?? []).includes(option.value)}
+                  onChange={() => toggle(group.key, option.value)}
+                />
+              )}
               {option.hint && (
                 <p className="-mt-1 pl-6 text-caption text-fg-muted">{option.hint}</p>
               )}
@@ -122,9 +142,6 @@ export function QuickFilterPanel<Row>({
           ))}
         </div>
       ))}
-      <p className="px-4 pt-1 pb-2 text-caption text-fg-muted">
-        Cùng nhóm là HOẶC, khác nhóm là VÀ.
-      </p>
       {config.filterFields.length > 0 && (
         <button
           type="button"
@@ -140,7 +157,7 @@ export function QuickFilterPanel<Row>({
   );
 }
 
-/** Group By: chọn tối đa hai cấp theo thứ tự bấm; bấm lại để bỏ; đủ hai cấp thì các trường còn lại mờ. */
+/** Group By: chọn tới số cấp tối đa của màn theo thứ tự bấm; bấm lại để bỏ (cấp sau dồn lên); đủ cấp thì các trường còn lại mờ. Trường ngày có ô chọn mức gom. */
 export function GroupPanel<Row>({
   config,
   state,
@@ -150,17 +167,29 @@ export function GroupPanel<Row>({
   state: ListState;
   onChange: (next: ListState) => void;
 }) {
-  const full = state.group.length >= MAX_GROUP_LEVELS;
-  const toggle = (key: string) => {
-    if (state.group.includes(key))
-      onChange({ ...state, group: state.group.filter((k) => k !== key) });
-    else if (!full) onChange({ ...state, group: [...state.group, key] });
-  };
+  const maxLevels = config.maxGroupLevels ?? MAX_GROUP_LEVELS;
+  // Màn chỉ một cấp thì không khoá trường nào: bấm trường khác là đổi.
+  const single = maxLevels === 1;
+  const full = !single && state.group.length >= maxLevels;
+  const order = state.group.map((k) => config.groupFields.find((f) => f.key === k)?.label ?? k);
+  const toggle = (key: string) =>
+    onChange({ ...state, group: toggleGroupKey(state.group, key, maxLevels) });
+  // Số cấp bị giới hạn (nhỏ hơn số trường) thì hiện câu nhắc có số cấp; màn không giới hạn (Lịch dạy GV) thì nhắc chung.
+  const limited = config.maxGroupLevels === undefined || maxLevels < config.groupFields.length;
   return (
     <div className="flex flex-col">
       <p className="px-4 pt-3 pb-1 font-display text-h4">Nhóm theo</p>
+      {/* Khuôn K1_nhom, K1_nhom0: dòng «Thứ tự nhóm» ở đầu bảng, có đường kẻ ngăn với danh sách trường. */}
+      <p className="mb-1 border-b border-border px-4 pb-2 text-body">
+        <span className="text-fg-muted">Thứ tự nhóm: </span>
+        {order.length > 0 ? (
+          <b className="font-semibold">{order.join(' › ')}</b>
+        ) : (
+          <span className="text-fg-muted">chưa chọn</span>
+        )}
+      </p>
       <ul className="flex flex-col px-2 pb-1">
-        {config.groupFields.map((field) => {
+        {sortByLabel(config.groupFields).map((field) => {
           const level = state.group.indexOf(field.key);
           const picked = level >= 0;
           const dim = full && !picked;
@@ -174,7 +203,7 @@ export function GroupPanel<Row>({
                 className={cn(
                   'focus-ring tap flex min-h-9 w-full items-center gap-2 rounded-control px-2 text-left text-body',
                   dim ? 'cursor-not-allowed text-fg-disabled' : 'hover:bg-hover',
-                  picked && 'font-semibold',
+                  picked && 'bg-brand-50 font-semibold',
                 )}
               >
                 <span className="flex size-5 shrink-0 items-center justify-center">
@@ -187,12 +216,36 @@ export function GroupPanel<Row>({
                   </span>
                 )}
               </button>
+              {picked && field.dateLevel && (
+                // TẠM: chờ khung Design cho ô mức gom ngày (anh OK Q-14 16:36 17/12); dùng ô chọn chuẩn như bảng Filters.
+                <div className="px-2 pb-2 pl-9">
+                  <Select
+                    label={`Mức gom của ${field.label}`}
+                    value={groupDateLevelOf(state, field.key)}
+                    onChange={(next) =>
+                      onChange(setGroupDateLevel(state, field.key, next as GroupDateLevel))
+                    }
+                    options={(Object.keys(GROUP_DATE_LEVEL_LABELS) as GroupDateLevel[]).map(
+                      (k) => ({
+                        value: k,
+                        label: GROUP_DATE_LEVEL_LABELS[k],
+                      }),
+                    )}
+                  />
+                </div>
+              )}
             </li>
           );
         })}
       </ul>
-      <p className="px-4 pt-1 pb-3 text-caption text-fg-muted">
-        Chọn tối đa {MAX_GROUP_LEVELS} cấp, theo thứ tự bấm. Bấm lại để bỏ.
+      <p className="mt-1 border-t border-border px-4 pt-2 pb-3 text-caption text-fg-muted">
+        {!limited
+          ? 'Chọn nhiều cấp, theo thứ tự bấm. Bấm lại để bỏ.'
+          : single
+            ? 'Chọn 1 trường để nhóm, bấm trường khác để đổi.'
+            : full
+              ? `Đã đủ ${String(maxLevels)} cấp. Bỏ một trường để chọn trường khác. Bấm lại một trường để bỏ chọn.`
+              : `Chọn tối đa ${String(maxLevels)} cấp, theo thứ tự bấm. Bấm lại để bỏ.`}
       </p>
     </div>
   );
@@ -353,6 +406,12 @@ function AdvancedBody<Row>({
 }) {
   const first = config.filterFields[0];
   const [rows, setRows] = useState<Condition[]>(initial);
+  // Báo lỗi ô nhập từ lần bấm Áp dụng đầu tiên (đang gõ dở thì chưa báo).
+  const [tried, setTried] = useState(false);
+  const errorOfRow = (row: Condition) =>
+    typeof row.value === 'string' && row.value.trim() !== ''
+      ? config.filterFields.find((f) => f.key === row.field)?.validate?.(row.value.trim())
+      : undefined;
   const update = (id: string, patch: Partial<Condition>) =>
     setRows((current) =>
       pruneDependent(
@@ -380,6 +439,10 @@ function AdvancedBody<Row>({
           <Button
             variant="primary"
             onClick={() => {
+              if (rows.some((row) => errorOfRow(row) !== undefined)) {
+                setTried(true);
+                return;
+              }
               onApply(rows);
               onOpenChange(false);
             }}
@@ -408,7 +471,10 @@ function AdvancedBody<Row>({
                   const next = config.filterFields.find((f) => f.key === key);
                   if (next) update(row.id, { ...blankCondition(next), id: row.id });
                 }}
-                options={config.filterFields.map((f) => ({ value: f.key, label: f.label }))}
+                options={sortByLabel(config.filterFields).map((f) => ({
+                  value: f.key,
+                  label: f.label,
+                }))}
               />
               <Select
                 label={`Phép so sánh, điều kiện ${index + 1}`}
@@ -424,6 +490,7 @@ function AdvancedBody<Row>({
                   type={type}
                   options={field?.narrow?.(rows) ?? field?.options}
                   value={row.value}
+                  error={tried ? errorOfRow(row) : undefined}
                   onChange={(value) => update(row.id, { value })}
                 />
               </div>
@@ -459,14 +526,17 @@ function ValueInput({
   type,
   options,
   value,
+  error,
   onChange,
 }: {
   index: number;
   type: 'text' | 'select' | 'multi' | 'date';
   options: { value: string; label: string }[] | undefined;
   value: string | string[];
+  error?: string | undefined;
   onChange: (value: string | string[]) => void;
 }) {
+  const errorId = useId();
   const label = `Giá trị, điều kiện ${index + 1}`;
   if (type === 'select') {
     return (
@@ -504,10 +574,22 @@ function ValueInput({
     );
   }
   return (
-    <TextField
-      label={label}
-      value={typeof value === 'string' ? value : ''}
-      onChange={(e) => onChange(e.target.value)}
-    />
+    // Nhãn chỉ để đọc màn hình, như các ô khác trong hàng (nhãn hiện ra làm lệch hàng).
+    <>
+      <input
+        type="text"
+        aria-label={label}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+        className={INPUT_CLASS}
+        value={typeof value === 'string' ? value : ''}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {error && (
+        <p id={errorId} role="alert" className="mt-1 text-caption text-danger">
+          {error}
+        </p>
+      )}
+    </>
   );
 }

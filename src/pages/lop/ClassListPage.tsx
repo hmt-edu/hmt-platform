@@ -2,31 +2,43 @@
 // Trưởng cơ sở, CSKH, Sale chỉ thấy lớp cơ sở mình, Admin xem toàn hệ thống: phạm vi do máy chủ quyết định (app.list_classes).
 // Lọc, tìm, sắp xếp, phân trang ở máy chủ. Nút Tạo lớp dẫn tới LOP-03.
 import { useMemo, useState } from 'react';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedSort,
+  useRememberedView,
+} from '../../list/listMemory';
 import { useNavigate } from 'react-router';
 import { KanbanBoard } from '../../list/Kanban';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState, ViewMode } from '../../list/types';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useAccess } from '../../nav/AccessContext';
-import type { SortState } from '../../ui/Data';
+import { withViewBranch } from '../../nav/viewBranch';
 import { Spinner } from '../../ui/Feedback';
 import { useToast } from '../../ui/toastContext';
 import { buildLeadGroupTree } from '../lead/leadGroups';
 import { useLeafRows } from '../lead/useLeadData';
 import {
   buildClassFilters,
+  acceptClassSort,
   CLASS_GROUP_FIELD_OF,
+  classOptionBranch,
   classGroupFilter,
   classSortParam,
 } from './classFilters';
 import { buildClassConfig, classPath, EMPTY_CLASS_STATE, NEW_CLASS_PATH } from './classConfig';
 import { ClassCard } from './ClassCard';
+import { classTypeOptions } from './classForm';
 import type { ClassRow } from './classTypes';
 import {
   KANBAN_STATUSES,
   useClassBoard,
+  useClassOffCount,
   useClassCatalogs,
+  useClassFormOptions,
   useClassGroupCounts,
   useClassPage,
   useRefreshClasses,
@@ -40,16 +52,18 @@ export function ClassListPage() {
   const pageSize = useIntSetting('list_page_size_default');
   const catalogs = useClassCatalogs();
 
-  const [state, setState] = useState<ListState>(EMPTY_CLASS_STATE);
-  const [view, setView] = useState<ViewMode>('list');
-  const [sort, setSort] = useState<SortState>(null);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_CLASS_STATE);
+  const [view, setView] = useRememberedView('list');
+  const [sort, setSort] = useRememberedSort();
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
 
   const canCreate = access.can('CLASS', 'TAO');
   const debounced = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách (như Lead, Cơ hội, Phiếu Test).
+  const { branchFilter } = access;
   const filters = useMemo(
-    () => buildClassFilters({ ...state, search: debounced }),
-    [state, debounced],
+    () => withViewBranch(buildClassFilters({ ...state, search: debounced }), branchFilter),
+    [state, debounced, branchFilter],
   );
   const sortValue = classSortParam(sort?.key ?? null, sort?.direction ?? null);
   const pagingKey = `${JSON.stringify(filters)}|${sortValue}`;
@@ -93,7 +107,10 @@ export function ClassListPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [grouped, counts.data, state.group, leaves.leaves, leaves.more],
   );
+  // Soi UX Đào tạo dòng 6: Giáo viên, Phòng của cơ sở đang xem cho bộ lọc (một lần gọi, có cache).
+  const formOptions = useClassFormOptions(classOptionBranch(branchFilter, state));
   const board = useClassBoard(filters, pageSize, view === 'kanban');
+  const offCount = useClassOffCount();
   const rows = list.data?.rows ?? [];
   const total = grouped ? (counts.data?.total ?? 0) : (list.data?.total ?? 0);
   const activeQuery = grouped ? counts : list;
@@ -105,14 +122,19 @@ export function ClassListPage() {
         branches: access.allBranches.map((b) => ({ value: b.id, label: `${b.code} ${b.name}` })),
         subjects: catalogs.options('SUBJECT'),
         grades: catalogs.options('GRADE'),
-        types: catalogs.options('CLASS_TYPE'),
+        // «Lớp riêng» là Hình thức tổ chức (bộ lọc riêng), Phân loại chỉ Cơ bản/Nâng cao; giá trị cũ đã lưu vẫn lọc được (mig 775).
+        types: classTypeOptions(catalogs.options('CLASS_TYPE')),
         statuses: catalogs.options('CLASS_STATUS'),
+        offCount: offCount.data,
+        teachers: (formOptions.data?.teachers ?? []).map((t) => ({ value: t.id, label: t.name })),
+        rooms: (formOptions.data?.rooms ?? []).map((r) => ({ value: r.id, label: r.name })),
       }),
-    [access, catalogs],
+    [access, catalogs, offCount.data, formOptions.data],
   );
 
   return (
     <ListScreen
+      belowToolbar={<ViewBranchChip branchId={branchFilter} />}
       config={config}
       state={state}
       onStateChange={setState}
@@ -131,12 +153,10 @@ export function ClassListPage() {
             }))}
             cardKey={(c) => c.id}
             cardLabel={(c) => c.code}
-            rule={() => ({
-              ok: false,
-              reason: 'Đổi tình trạng duyệt bằng nút Hành động trong hồ sơ lớp.',
-            })}
+            // Soi UX LOP-01 (dao-tao dòng 3, 4): Kanban lớp chỉ để xem; thẻ không kéo, không có menu «Chuyển sang…»
+            // (trước đây bày mọi cột rồi từ chối bằng toast tự tắt). Đổi tình trạng ở nút Hành động trong hồ sơ lớp.
+            readOnly
             onMove={() => undefined}
-            onBlocked={(reason) => toast({ tone: 'warning', title: reason })}
             note="Đổi tình trạng duyệt bằng nút Hành động trong hồ sơ lớp (Trình, Xác nhận, Duyệt, Từ chối)."
             renderCard={(c) => <ClassCard row={c} />}
           />
@@ -182,7 +202,7 @@ export function ClassListPage() {
             }
       }
       sort={sort}
-      onSortChange={(next) => setSort(next?.key === 'code' || next?.key === 'start' ? next : null)}
+      onSortChange={(next) => setSort(acceptClassSort(next))}
       onRowClick={(r) => void navigate(classPath(r.id))}
       emptyMessage={{
         title: 'Chưa có lớp',

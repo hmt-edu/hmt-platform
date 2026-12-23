@@ -6,7 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { formatDate } from '../../lib/format';
 import { DetailField, type DetailMode } from '../../record/Detail';
-import { Button } from '../../ui/Button';
+import { IconButton } from '../../ui/Button';
 import { ConfirmDialog, FormDialog } from '../../ui/Dialogs';
 import { Field, TextField } from '../../ui/Field';
 import { DateInput } from '../../ui/Inputs';
@@ -79,14 +79,46 @@ export function ProspectStudents({
 
   return (
     <section aria-labelledby="prospect-students-title" className="flex min-w-0 flex-col">
-      <h3
-        id="prospect-students-title"
-        className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase"
-      >
-        Thông tin học sinh
-      </h3>
-      <div className="flex flex-col gap-3">
-        {recordId !== undefined && (
+      {/* Anh 22:42 (B2): nút gọn (biểu tượng + chú thích khi rê chuột) cùng hàng tiêu đề; tiêu đề cao bằng tiêu đề khối Phụ
+          huynh bên trái (h-4 = dòng chữ caption 16px) để các cặp nhãn–giá trị hai khối thẳng hàng; câu ghi chú dời xuống dưới các trường. */}
+      <div className="mb-1 flex h-4 items-center gap-1">
+        <h3
+          id="prospect-students-title"
+          className="mr-auto text-caption font-semibold tracking-wide text-fg-muted uppercase"
+        >
+          Thông tin học sinh
+        </h3>
+        {recordId !== undefined && canEdit && selected !== null && !selected.student_id && (
+          <IconButton
+            icon="edit"
+            label="Sửa học sinh"
+            className="size-7 max-md:size-9"
+            disabled={locked}
+            onClick={() => setDialog({ kind: 'edit', line: selected })}
+          />
+        )}
+        {recordId !== undefined && canEdit && selected !== null && (
+          <IconButton
+            icon="close"
+            label="Bỏ học sinh"
+            className="size-7 max-md:size-9"
+            disabled={locked}
+            onClick={() => setDialog({ kind: 'remove', line: selected })}
+          />
+        )}
+        {recordId !== undefined && canEdit && (
+          <IconButton
+            icon="plus"
+            label="Thêm học sinh"
+            bordered
+            className="size-7 max-md:size-9"
+            disabled={fullText !== null || pageEditing}
+            onClick={() => setDialog({ kind: 'add' })}
+          />
+        )}
+      </div>
+      <div className="flex flex-col gap-2">
+        {recordId !== undefined && students.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
             {students.map((s) => (
               <button
@@ -94,7 +126,7 @@ export function ProspectStudents({
                 type="button"
                 aria-pressed={selected?.id === s.id}
                 onClick={() => ems.select(s.id)}
-                className={`rounded-control border px-3 py-1.5 text-body ${
+                className={`rounded-control border px-3 py-1 text-body ${
                   selected?.id === s.id
                     ? 'border-accent bg-accent-subtle font-semibold'
                     : 'border-border bg-surface'
@@ -109,23 +141,7 @@ export function ProspectStudents({
                 )}
               </button>
             ))}
-            {canEdit && (
-              <Button
-                icon="plus"
-                disabled={fullText !== null || pageEditing}
-                onClick={() => setDialog({ kind: 'add' })}
-                {...(pageEditing
-                  ? { title: 'Lưu hoặc Huỷ chỉnh sửa trước khi thêm học sinh.' }
-                  : {})}
-              >
-                Thêm học sinh
-              </Button>
-            )}
-            {fullText && <span className="text-caption text-fg-muted">{fullText}</span>}
           </div>
-        )}
-        {recordId !== undefined && selected === null && !pageEditing && (
-          <p className="text-body text-fg-muted">{emptyListText(entity)}</p>
         )}
         <dl className="flex flex-col">
           {ems.isFirst || selected === null ? (
@@ -134,31 +150,23 @@ export function ProspectStudents({
             <EmFields key={selected.id} line={selected} mode={mode} ems={ems} />
           )}
         </dl>
-        {selected !== null && (
-          <div className="flex flex-wrap items-center gap-2">
-            {selected.student_id && (
-              <FromLink
-                className="text-body font-medium text-link hover:underline"
-                to={`/crm/hoc-sinh/${selected.student_id}`}
-              >
-                Sửa ở hồ sơ học sinh
-              </FromLink>
-            )}
-            {canEdit && !selected.student_id && (
-              <Button disabled={locked} onClick={() => setDialog({ kind: 'edit', line: selected })}>
-                Sửa học sinh
-              </Button>
-            )}
-            {canEdit && (
-              <Button
-                disabled={locked}
-                onClick={() => setDialog({ kind: 'remove', line: selected })}
-              >
-                Bỏ học sinh
-              </Button>
-            )}
-          </div>
+        {selected?.student_id && (
+          <FromLink
+            className="text-body font-medium text-link hover:underline"
+            to={`/crm/hoc-sinh/${selected.student_id}`}
+          >
+            Sửa ở hồ sơ học sinh
+          </FromLink>
         )}
+        {recordId !== undefined && selected === null && !pageEditing && (
+          <p className="text-caption text-fg-muted">{emptyListText(entity)}</p>
+        )}
+        {recordId !== undefined && pageEditing && canEdit && (
+          <p className="text-caption text-fg-muted">
+            Lưu hoặc Huỷ chỉnh sửa trước khi thêm, sửa, bỏ học sinh.
+          </p>
+        )}
+        {fullText && <p className="text-caption text-fg-muted">{fullText}</p>}
       </div>
       {recordId !== undefined && (dialog?.kind === 'add' || dialog?.kind === 'edit') ? (
         <EmDialog

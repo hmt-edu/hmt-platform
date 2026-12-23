@@ -110,7 +110,7 @@ Menu của bạn: **Trang chủ**, **Việc chờ tôi duyệt**, **Lớp**, **B
 
 - **Các bước:** ở menu «Hành động» của lớp chọn **«Đóng lớp»** hoặc **«Huỷ lớp»**.
 - **Kết quả:** lớp đóng hoặc huỷ.
-- **Lỗi thường gặp:** đóng bị chặn khi còn học sinh còn giờ (liệt kê tên học sinh); huỷ bị chặn khi đã có buổi Done (liệt kê buổi). Xử lý các học sinh hoặc buổi đó trước.
+- **Lỗi thường gặp:** đóng bị chặn khi còn học sinh còn giờ (liệt kê tên học sinh); huỷ bị chặn khi đã có buổi Hoàn thành (liệt kê buổi). Xử lý các học sinh hoặc buổi đó trước.
 - **Ảnh:** [ẢNH: lop-dong-bi-chan]
 
 ## 8. Buổi học: huỷ, dời, đổi giáo viên, sửa điểm danh
@@ -121,11 +121,11 @@ Mở **Buổi học** → bản ghi buổi; các nút ở đầu bản ghi theo 
 2. **«Dời»**: đổi ngày, giờ, phòng; trùng phòng hoặc giáo viên chỉ cảnh báo.
 3. **«Đổi giáo viên»**: chọn giáo viên, trợ giảng cho buổi.
 4. **«Thêm học thử»**: thêm học sinh học thử vào buổi.
-5. **«Sửa điểm danh»**: sửa điểm danh sau khi buổi Done, kèm lý do (có nhật ký).
+5. **«Sửa điểm danh»**: sửa điểm danh sau khi buổi Hoàn thành, kèm lý do (có nhật ký).
 
 - **Kết quả:** thông báo thành công; dòng sổ giờ điều chỉnh khi cần.
 - **Lỗi thường gặp:** buổi đã diễn ra không huỷ hoặc dời được (huỷ, dời chỉ cho buổi chưa diễn ra).
-- **Theo dõi:** màn **Buổi chưa Done** cho buổi kẹt ở «Đã chốt» và giáo viên sắp trễ hạn.
+- **Theo dõi:** màn **Buổi chưa Hoàn thành** cho buổi kẹt ở «Chốt lịch» và giáo viên sắp trễ hạn.
 - **Ảnh:** [ẢNH: buoi-huy], [ẢNH: buoi-doi], [ẢNH: buoi-sua-diem-danh]
 
 ## 9. Điều chỉnh giờ của ghi danh
@@ -133,9 +133,9 @@ Mở **Buổi học** → bản ghi buổi; các nút ở đầu bản ghi theo 
 **Mục tiêu:** thêm dòng **cộng** hoặc **bớt** giờ (có lý do), không sửa dòng cũ. Giờ là tiền (R-GIO-01) nên mọi lần đều được ghi lại.
 
 1. **Ghi danh** → mở ghi danh → **«Điều chỉnh giờ»**.
-2. Trong hộp «Điều chỉnh giờ»: nhập «Số giờ» (số dương để cộng, số âm để bớt), chọn «Lý do», ghi «Ghi chú».
-3. Bấm **«Thêm dòng điều chỉnh»**. Kiểm ở **«Sổ giờ»**.
-- **Quyền:** Trưởng cơ sở (ghi danh của cơ sở mình), Kế toán và Admin đều **cộng** (số dương) và **bớt** (số âm) được. Mỗi lần có trần theo tham số «hours_adjust_max_per_call».
+2. Trong hộp «Điều chỉnh giờ»: chọn **«Cộng giờ»** hoặc **«Trừ giờ»**, nhập «Số giờ» (số dương), chọn «Lý do», ghi «Ghi chú».
+3. Bấm **«Xác nhận»**. Kiểm ở **«Sổ giờ»**.
+- **Quyền:** Trưởng cơ sở (ghi danh của cơ sở mình), Kế toán và Admin đều **cộng** và **bớt** được. Mỗi lần có trần theo tham số «hours_adjust_max_per_call».
 
 - **Kết quả:** sổ giờ có dòng điều chỉnh mới; «Còn lại» đổi theo.
 - **Lỗi thường gặp:** lý do bắt buộc; «Quỹ giờ của ghi danh không đủ để bớt số giờ này.» (HMT_QUY_GIO_AM) là bớt quá số giờ còn lại; nếu máy chủ từ chối thì câu lý do tiếng Việt hiện ngay trong hộp.

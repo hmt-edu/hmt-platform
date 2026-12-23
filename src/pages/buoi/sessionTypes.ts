@@ -41,6 +41,8 @@ export type SessionProgress = {
   is_exam?: boolean;
   homework_state?: string | null;
   homework_done?: number;
+  /** Mig 892: số đã chấm để hiển thị (khác `homework_done` = đủ trạng thái để hoàn tất buổi). */
+  homework_graded?: number;
   homework_total?: number;
   exported_done?: number;
   exported_total?: number;
@@ -154,12 +156,24 @@ export type AbsentRow = {
 };
 export type AbsentPage = { total: number; rows: AbsentRow[] };
 
-export type CancelPreview = { added_session_no: number | null; added_date: string | null };
+export type CancelPreview = {
+  added_session_no: number | null;
+  added_date: string | null;
+  /** R-LOP-08 (08/12/2026): người dạy của buổi sẽ thêm đã có buổi chồng giờ (buổi vẫn thêm, chưa có người đó). */
+  staff_clash?: string[];
+};
 export type MoveOptions = {
   current_room_id: string | null;
   rooms: { id: string; code: string; name: string }[];
 };
-export type MoveCheck = { room_clash: string[]; teacher_clash: string[] };
+export type MoveCheck = {
+  room_clash: string[];
+  teacher_clash: string[];
+  /** Mig 944: ngày chọn đã qua (khác ngày cũ, trước hôm nay giờ Việt Nam): máy chủ chặn khi lưu. */
+  past_date?: boolean;
+  /** Mig 944: câu cảnh báo khi ngày chọn trước ngày khai giảng của lớp (chỉ cảnh báo); không thì null. */
+  before_start?: string | null;
+};
 export type PendingRow = {
   id: string;
   class_code: string;
@@ -188,4 +202,10 @@ export type FinishResult = { done: boolean; missing: string[] };
 export type BulkFinishResult = {
   done: string[];
   skipped: { session_id: string; class_code: string; session_no: number | null; reason: string }[];
+};
+
+/** Xem trước Done hàng loạt (app.bulk_finish_sessions_preview, mig 965): buổi sẽ hoàn thành và buổi bị loại, không ghi gì. */
+export type BulkFinishPreview = {
+  ready: { session_id: string; class_code: string; session_no: number | null }[];
+  skipped: BulkFinishResult['skipped'];
 };

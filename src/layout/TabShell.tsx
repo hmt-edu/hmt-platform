@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from 'react-router';
+import { NavLink, Outlet, useLocation } from 'react-router';
+import { tabActive } from './tabActive';
 import { useAuth } from '../lib/auth/authContext';
 import { portalAccess, type Portal } from '../lib/auth/claims';
 import { Alert } from '../ui/Feedback';
@@ -15,6 +16,8 @@ export type ShellTab = {
   end?: boolean;
   /** Chấm số đếm nhỏ cạnh nhãn (chuỗi đã định dạng; không có thì không hiện). */
   badge?: string | null;
+  /** Mục cũng sáng khi đường dẫn bắt đầu bằng tiền tố này (màn con không nằm dưới `to`, ví dụ /gv/buoi dưới «Lịch dạy»). */
+  also?: string;
 };
 
 type TabShellProps = {
@@ -98,6 +101,7 @@ export function TabShell({ portal, product, title, tabs, contentClass }: TabShel
 
 /** Thanh dưới trên điện thoại: mỗi mục cao tối thiểu 56px, có chữ kèm biểu tượng. */
 export function BottomBar({ title, tabs }: { title: string; tabs: ShellTab[] }) {
+  const { pathname } = useLocation();
   return (
     <nav
       aria-label={`Thanh điều hướng ${title}`}
@@ -111,7 +115,9 @@ export function BottomBar({ title, tabs }: { title: string; tabs: ShellTab[] }) 
           className={({ isActive }) =>
             cn(
               'focus-ring relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-caption',
-              isActive ? 'font-semibold text-on-selected' : 'text-fg-muted',
+              tabActive(tab, isActive, pathname)
+                ? 'font-semibold text-on-selected'
+                : 'text-fg-muted',
             )
           }
         >
@@ -124,12 +130,22 @@ export function BottomBar({ title, tabs }: { title: string; tabs: ShellTab[] }) 
   );
 }
 
-export function TabBadge({ text }: { text: string | null | undefined }) {
+/** `inline`: chấm tròn đứng cuối dòng menu (cổng giáo viên); mặc định nổi ở góc trên phải ô. */
+export function TabBadge({
+  text,
+  inline = false,
+}: {
+  text: string | null | undefined;
+  inline?: boolean;
+}) {
   if (!text) return null;
   return (
     <span
       data-testid="tab-badge"
-      className="absolute right-1 top-1 min-w-5 rounded-full bg-danger-solid px-1 text-center text-caption font-semibold text-on-solid"
+      className={cn(
+        'min-w-5 rounded-full bg-danger-solid px-1 text-center text-caption font-semibold text-on-solid',
+        inline ? 'shrink-0' : 'absolute right-1 top-1',
+      )}
     >
       {text}
     </span>

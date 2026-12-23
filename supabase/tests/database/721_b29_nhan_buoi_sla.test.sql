@@ -51,13 +51,14 @@ create function pg_temp.fut() returns date language sql stable as $$ select (dat
 create temp table cl (key text primary key, id uuid);
 grant all on cl to public;
 create function pg_temp.c(p_key text) returns uuid language sql stable as $$ select id from cl where key = p_key $$;
-create function pg_temp.mkclass(p_key text, p_type text, p_first date, p_total integer, p_teacher text default 'gv1') returns void language plpgsql as $$
+create function pg_temp.mkclass(p_key text, p_type text, p_first date, p_total integer, p_teacher text default 'gv1',
+                                 p_start text default '18:00', p_end text default '19:30') returns void language plpgsql as $$
 declare v jsonb;
 begin
   v := app.create_class(jsonb_build_object('branch_id', pg_temp.cs('CS1'), 'year_code', '2627', 'subject_code', 'TOAN', 'grade_code', 'K08',
     'class_type_code', p_type, 'level_code', case when p_type = 'LR' then null else 'A' end, 'max_students', 0, 'start_date', p_first,
     'total_sessions', p_total,
-    'slots', jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', '18:00', 'end_time', '19:30', 'repeat_weeks', 1,
+    'slots', jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', p_start, 'end_time', p_end, 'repeat_weeks', 1,
                                                   'first_date', p_first, 'teacher_id', pg_temp.uid(p_teacher)))));
   insert into cl values (p_key, (v ->> 'id')::uuid);
   perform app.transition_class((v ->> 'id')::uuid, 'DA_TRINH');
@@ -106,6 +107,10 @@ begin
   insert into app.session_content_line (session_id, branch_id, sort_order, line_text)
   select s.id, s.branch_id, 1, 'Nội dung buổi giả' from app.class_session s where s.id = p_session
   on conflict do nothing;
+  -- Mig 873 (14/12): buổi thường phải chọn Giao / Không giao BTVN mới đủ bước nội dung; bài này không bàn về BTVN nên chọn Không giao.
+  insert into app.session_content (session_id, branch_id, homework_mode)
+  select s.id, s.branch_id, 'KHONG_GIAO' from app.class_session s where s.id = p_session
+  on conflict (session_id) do update set homework_mode = case when app.session_content.homework_text is null then 'KHONG_GIAO' else 'GIAO' end;
 end $$;
 grant execute on all functions in schema pg_temp to public;
 
@@ -120,7 +125,7 @@ select pg_temp.sudo($$insert into app.student (code, parent_id, full_name, birth
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
 select pg_temp.mkclass('p', 'CB', pg_temp.past(), 4);
 select pg_temp.mkclass('f', 'CB', pg_temp.fut(), 4);
-select pg_temp.mkclass('l', 'LR', pg_temp.fut(), 3);
+select pg_temp.mkclass('l', 'LR', pg_temp.fut(), 3, 'gv1', '20:00', '21:30');  -- lệch giờ lớp F (808: tránh trùng giờ giáo viên)
 -- Ghi danh: ea (em 1, 4 giờ), ea2 (em 1, ghi danh thứ hai vào sau), eb (em 2, 0 giờ), ec (em 3, bảo lưu), ed (em 4, vào lớp muộn), ee (em 5, tạo hôm nay).
 select pg_temp.sudo($$select pg_temp.mke('a', 1, true, 4)$$);
 select pg_temp.sudo($$select pg_temp.mke('a2', 1, true, 4)$$);
@@ -175,7 +180,7 @@ create function pg_temp.vn(p_shift interval) returns jsonb language sql stable a
 -- Buổi không vắt qua nửa đêm: khung giả lập vắt qua 0 giờ (chạy bài lúc gần nửa đêm giờ Việt Nam) thì cắt về một ngày:
 -- bây giờ ở ngày bắt đầu (khung đang hoặc sắp diễn ra) thì kết thúc 23:59:59; còn lại (bây giờ ở ngày kết thúc, hoặc khung đã qua
 -- như «73 đến 71 giờ trước») thì bắt đầu từ 00:00 và GIỮ giờ kết thúc, để bài hạn hoàn tất tính từ giờ kết thúc vẫn đúng.
--- Còn sót: bài «quá 20 phút chưa điểm danh» không dựng được từ 00:00 đến 00:15 giờ Việt Nam.
+-- Bài «quá 20 phút chưa điểm danh» không dựng được trong 20 phút đầu ngày: các bài đó dùng pg_temp.win20_ok() để bỏ qua.
 create function pg_temp.at(p_start interval, p_end interval) returns jsonb language sql stable as $$
   with w as (select (now() + p_start) at time zone 'Asia/Ho_Chi_Minh' as a, (now() + p_end) at time zone 'Asia/Ho_Chi_Minh' as b,
                     now() at time zone 'Asia/Ho_Chi_Minh' as n)
@@ -184,6 +189,10 @@ create function pg_temp.at(p_start interval, p_end interval) returns jsonb langu
     when n::date = a::date then jsonb_build_object('session_date', a::date, 'start_time', to_char(a, 'HH24:MI:SS'), 'end_time', '23:59:59')
     else jsonb_build_object('session_date', b::date, 'start_time', '00:00:00', 'end_time', to_char(b, 'HH24:MI:SS'))
   end from w $$;
+-- Khung «bắt đầu 20 phút trước, kết thúc sau 60 phút» vắt qua 0 giờ khi chạy bài trong 20 phút đầu ngày giờ Việt Nam,
+-- mà buổi không vắt qua nửa đêm: các bài cần khung này tự bỏ qua (skip) trong khoảng đó, không đỏ giả.
+create function pg_temp.win20_ok() returns boolean language sql stable as $$
+  select (now() at time zone 'Asia/Ho_Chi_Minh')::time >= time '00:21' $$;
 create function pg_temp.col(p_id uuid, p_col text) returns boolean language plpgsql stable security definer as $$
 declare v boolean;
 begin execute format('select %I is not null from app.class_session where id = $1', p_col) into v using p_id; return v; end $$;
@@ -215,8 +224,8 @@ select pg_temp.sudo($$update app.class_session set closed_at = null where id = p
 select is(pg_temp.codes(pg_temp.s('p', 3), jsonb_build_object('session_date', ((now() at time zone 'Asia/Ho_Chi_Minh')::date + 30)::text)), '',
   'Nhãn: buổi Đã chốt chưa tới giờ KHÔNG có nhãn (bỏ «Cần hoàn tất» cho buổi tương lai)');
 select is(pg_temp.codes(pg_temp.s('p', 3), pg_temp.at('-5 minutes', '60 minutes')), 'DANG_DIEN_RA', 'Nhãn «Đang diễn ra»: trong giờ, chưa quá hạn điểm danh');
-select is(pg_temp.codes(pg_temp.s('p', 3), pg_temp.at('-20 minutes', '60 minutes')), 'CHUA_DIEM_DANH,DANG_DIEN_RA',
-  'Nhãn «Chưa điểm danh»: quá teacher_attendance_due_minutes mà giáo viên chưa điểm danh đủ');
+select case when pg_temp.win20_ok() then is(pg_temp.codes(pg_temp.s('p', 3), pg_temp.at('-20 minutes', '60 minutes')), 'CHUA_DIEM_DANH,DANG_DIEN_RA',
+  'Nhãn «Chưa điểm danh»: quá teacher_attendance_due_minutes mà giáo viên chưa điểm danh đủ') else skip('dựng khung «bắt đầu 20 phút trước» không được trong 20 phút đầu ngày giờ Việt Nam', 1) end;
 select is(pg_temp.codes(pg_temp.s('p', 3), pg_temp.at('-20 minutes', '60 minutes') || jsonb_build_object('closed_at', now() - interval '5 minutes')), 'DANG_DIEN_RA',
   'Nhãn «Chưa điểm danh» chặn: chốt muộn thì hạn điểm danh tính từ lúc chốt');
 select is(pg_temp.codes(pg_temp.s('p', 3), pg_temp.at('-3 hours', '-1 hours')), 'CHUA_DIEM_DANH,CON_THIEU', 'Nhãn «Còn thiếu»: hết giờ, chưa quá hạn hoàn tất');
@@ -367,8 +376,11 @@ select is(pg_temp.late(pg_temp.s('p', 3)), 0, 'BTVN treo chặn: bài đã cập
 
 -- (b) Nhắc một buổi (buổi 3 Đã chốt, chưa điểm danh, chưa có nội dung).
 select is(pg_temp.remkinds(pg_temp.s('p', 3), pg_temp.at('-5 minutes', '60 minutes')), '', 'Nhắc chặn: chưa tới phút teacher_attendance_remind_minutes');
-select is(pg_temp.remkinds(pg_temp.s('p', 3), pg_temp.at('-12 minutes', '60 minutes')), 'DIEM_DANH:false', 'Nhắc điểm danh: từ phút nhắc, chưa quá hạn');
-select is(pg_temp.remkinds(pg_temp.s('p', 3), pg_temp.at('-20 minutes', '60 minutes')), 'DIEM_DANH:true', 'Nhắc điểm danh: quá teacher_attendance_due_minutes thì quá hạn');
+-- Khung «bắt đầu 12 phút trước» cũng vắt qua 0 giờ trong 12 phút đầu ngày giờ Việt Nam (buổi bị cắt về 00:00, chưa tới phút nhắc): bỏ qua trong khoảng đó.
+select case when (now() at time zone 'Asia/Ho_Chi_Minh')::time >= time '00:13'
+  then is(pg_temp.remkinds(pg_temp.s('p', 3), pg_temp.at('-12 minutes', '60 minutes')), 'DIEM_DANH:false', 'Nhắc điểm danh: từ phút nhắc, chưa quá hạn')
+  else skip('dựng khung «bắt đầu 12 phút trước» không được trong 12 phút đầu ngày giờ Việt Nam', 1) end;
+select case when pg_temp.win20_ok() then is(pg_temp.remkinds(pg_temp.s('p', 3), pg_temp.at('-20 minutes', '60 minutes')), 'DIEM_DANH:true', 'Nhắc điểm danh: quá teacher_attendance_due_minutes thì quá hạn') else skip('dựng khung «bắt đầu 20 phút trước» không được trong 20 phút đầu ngày giờ Việt Nam', 1) end;
 select is(pg_temp.remkinds(pg_temp.s('p', 3), pg_temp.at('-20 minutes', '60 minutes') || jsonb_build_object('closed_at', now() - interval '5 minutes')), '',
   'Nhắc điểm danh chặn: chốt muộn thì mốc nhắc tính từ lúc chốt');
 select is(pg_temp.remkinds(pg_temp.s('p', 3), pg_temp.at('-6 hours', '-4 hours')), 'DIEM_DANH:true', 'Nhắc hoàn tất chặn: chưa tới hạn hoàn tất − teacher_complete_remind_hours');
@@ -381,11 +393,11 @@ select is(pg_temp.remkinds(pg_temp.s('p', 3), '{"status_code": "DONE"}'), '', 'N
 select pg_temp.sudo($$update app.class_session s set session_date = (w ->> 'session_date')::date, start_time = (w ->> 'start_time')::time, end_time = (w ->> 'end_time')::time
   from (select pg_temp.at('-20 minutes', '60 minutes') as w) x where s.id = pg_temp.s('p', 3)$$);
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
-select is(pg_temp.mine(pg_temp.uid('gv1'), pg_temp.s('p', 3)), 'DIEM_DANH:true', 'teacher_reminders: giáo viên thấy việc nhắc buổi của mình');
+select case when pg_temp.win20_ok() then is(pg_temp.mine(pg_temp.uid('gv1'), pg_temp.s('p', 3)), 'DIEM_DANH:true', 'teacher_reminders: giáo viên thấy việc nhắc buổi của mình') else skip('dựng khung «bắt đầu 20 phút trước» không được trong 20 phút đầu ngày giờ Việt Nam', 1) end;
 select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
 select is(jsonb_array_length(app.teacher_reminders()), 0, 'teacher_reminders chặn: giáo viên khác không thấy việc của người khác');
 select pg_temp.sudo($$update app.class_session set assistant_id = pg_temp.uid('gv2') where id = pg_temp.s('p', 3)$$);
-select is(pg_temp.mine(pg_temp.uid('gv2'), pg_temp.s('p', 3)), 'DIEM_DANH:true', 'teacher_reminders: trợ giảng của buổi cũng được nhắc');
+select case when pg_temp.win20_ok() then is(pg_temp.mine(pg_temp.uid('gv2'), pg_temp.s('p', 3)), 'DIEM_DANH:true', 'teacher_reminders: trợ giảng của buổi cũng được nhắc') else skip('dựng khung «bắt đầu 20 phút trước» không được trong 20 phút đầu ngày giờ Việt Nam', 1) end;
 select is(pg_temp.mine(pg_temp.uid('gv1'), pg_temp.s('p', 3)), '', 'teacher_reminders chặn: trợ giảng không thấy việc của giáo viên chính');
 select pg_temp.sudo($$update app.class_session set assistant_id = null where id = pg_temp.s('p', 3)$$);
 -- Cửa sổ quét theo hạn hoàn tất lớn nhất (RS-30-04): hạn 72 giờ, buổi kết thúc 71 giờ trước còn 1 giờ tới hạn.
@@ -402,7 +414,7 @@ select pg_temp.sudo($$update app.setting_def set value = '8' where key = 'teache
 select pg_temp.sudo($$update app.class_session s set session_date = (w ->> 'session_date')::date, start_time = (w ->> 'start_time')::time, end_time = (w ->> 'end_time')::time
   from (select pg_temp.at('-20 minutes', '60 minutes') as w) x where s.id = pg_temp.s('p', 3)$$);
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
-select is(pg_temp.mine(pg_temp.uid('gv1'), pg_temp.s('p', 3)), 'DIEM_DANH:true', 'teacher_reminders: vận hành cùng cơ sở thấy để nhắc giáo viên');
+select case when pg_temp.win20_ok() then is(pg_temp.mine(pg_temp.uid('gv1'), pg_temp.s('p', 3)), 'DIEM_DANH:true', 'teacher_reminders: vận hành cùng cơ sở thấy để nhắc giáo viên') else skip('dựng khung «bắt đầu 20 phút trước» không được trong 20 phút đầu ngày giờ Việt Nam', 1) end;
 select pg_temp.claims(pg_temp.uid('bm5'), 'aal1');
 select is(pg_temp.mine(pg_temp.uid('gv1'), pg_temp.s('p', 3)), '', 'teacher_reminders chặn: quản lý cơ sở khác không thấy (phạm vi cơ sở)');
 select pg_temp.nobody();

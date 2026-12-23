@@ -1,9 +1,17 @@
 // TC-08 Khoản tiền vào và TC-13 Công nợ: khuôn K03 nối list_money_in và list_receivables. Chỉ đọc; không có nút Tạo.
 // TC-09 Đảo khoản tiền (lý do): hành động «Hoàn tác khoản tiền» ở từng dòng TC-08, hộp thoại lý do K08 (danh mục REVERSAL_REASON), gọi reverse_money_in.
+import { withViewBranch } from '../../nav/viewBranch';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useMemo, useState } from 'react';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedSort,
+  useRememberedView,
+} from '../../list/listMemory';
 import { listForbiddenOf } from '../../list/forbiddenSpec';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState, ViewMode } from '../../list/types';
 import { errorOf, useBoolSetting, useDb, useIntSetting } from '../../lib/db';
 import { formatNumber } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
@@ -13,7 +21,6 @@ import { ReasonDialog } from '../../ui/Dialogs';
 import { useToast } from '../../ui/toastContext';
 import { buildLeadGroupTree } from '../lead/leadGroups';
 import { useLeafRows } from '../lead/useLeadData';
-import type { SortState } from '../../ui/Data';
 import { emptyTreasuryState, buildMoneyInConfig, buildReceivableConfig } from './treasuryConfig';
 import {
   buildMoneyInFilters,
@@ -51,15 +58,17 @@ export function MoneyInListPage() {
     [access, reversalEnabled],
   );
   const pageSize = useIntSetting('list_page_size_default');
-  const [state, setState] = useState<ListState>(() => emptyTreasuryState('created'));
-  const [view, setView] = useState<ViewMode>('list');
-  const [sort, setSort] = useState<SortState>(null);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(() => emptyTreasuryState('created'));
+  const [view, setView] = useRememberedView('list');
+  const [sort, setSort] = useRememberedSort();
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const size = pageSize ?? 0;
   const debouncedSearch = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách (như Lead, Lớp, Ghi danh).
+  const viewBranch = access.branchFilter;
   const filters = useMemo(
-    () => buildMoneyInFilters({ ...state, search: debouncedSearch }),
-    [state, debouncedSearch],
+    () => withViewBranch(buildMoneyInFilters({ ...state, search: debouncedSearch }), viewBranch),
+    [state, debouncedSearch, viewBranch],
   );
   const sortValue = moneyInSortParam(sort);
   const pagingKey = `${JSON.stringify(filters)}|${sortValue}`;
@@ -117,6 +126,7 @@ export function MoneyInListPage() {
   return (
     <>
       <ListScreen
+        belowToolbar={<ViewBranchChip branchId={viewBranch} />}
         config={config}
         state={state}
         onStateChange={setState}
@@ -206,15 +216,17 @@ export function ReceivableListPage() {
   const refresh = useRefreshTreasury();
   const config = useMemo(() => buildReceivableConfig(access), [access]);
   const pageSize = useIntSetting('list_page_size_default');
-  const [state, setState] = useState<ListState>(() => emptyTreasuryState('due'));
-  const [view, setView] = useState<ViewMode>('list');
-  const [sort, setSort] = useState<SortState>(null);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(() => emptyTreasuryState('due'));
+  const [view, setView] = useRememberedView('list');
+  const [sort, setSort] = useRememberedSort();
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const size = pageSize ?? 0;
   const debouncedSearch = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách (như Lead, Lớp, Ghi danh).
+  const viewBranch = access.branchFilter;
   const filters = useMemo(
-    () => buildReceivableFilters({ ...state, search: debouncedSearch }),
-    [state, debouncedSearch],
+    () => withViewBranch(buildReceivableFilters({ ...state, search: debouncedSearch }), viewBranch),
+    [state, debouncedSearch, viewBranch],
   );
   const sortValue = receivableSortParam(sort);
   const pagingKey = `${JSON.stringify(filters)}|${sortValue}`;
@@ -272,6 +284,7 @@ export function ReceivableListPage() {
   return (
     <>
       <ListScreen
+        belowToolbar={<ViewBranchChip branchId={viewBranch} />}
         config={config}
         state={state}
         onStateChange={setState}
@@ -308,6 +321,10 @@ export function ReceivableListPage() {
       {list.data && (
         <p className="px-4 pb-3 text-caption text-fg-muted">
           Tổng còn nợ (theo bộ lọc): {formatNumber(list.data.owed_sum)} đ
+          <br />
+          {/* Soi UX KT vòng hai dòng 1: nói rõ màn này đếm gì, trỏ sang màn kia. */}
+          Chỉ gồm các đợt đóng của đơn đã duyệt. Nợ đầu kỳ, dừng học, chuyển phí xem ở Số dư khách
+          hàng.
         </p>
       )}
     </>

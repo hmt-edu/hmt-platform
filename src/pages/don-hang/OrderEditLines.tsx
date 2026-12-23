@@ -1,23 +1,18 @@
 // Bảng dòng đơn ở chế độ SỬA (UI-O3, canvas BH05_nhap): mỗi dòng sửa số giờ, hình thức, chính sách chiết khấu (chip, ✕ để bỏ, "+ Thêm"), bỏ dòng.
 // Học sinh, gói giữ nguyên; thêm dòng, thêm em để bước tạo đơn từ cơ hội (dùng chung ô chọn gói, học sinh). Giao diện KHÔNG tính tiền: Thành tiền
 // hiện số máy chủ đã tính lần lưu trước, tính lại khi bấm Lưu (R-TIEN-13).
-import type { ReactNode } from 'react';
-import { studentLabel } from '../../features/prospect/prospectLogic';
 import { formatDate, formatNumber } from '../../lib/format';
 import { discountText } from '../bao-gia/quoteRecord';
 import { Button } from '../../ui/Button';
 import { INPUT_CLASS } from '../../ui/Field';
 import { Select } from '../../ui/Overlays';
 import {
-  addedError,
   flexibleLimitError,
   lineError,
-  type AddedLine,
   type DraftDiscount,
   type LineDraft,
   type OrderDraft,
 } from './orderEdit';
-import type { OppStudent } from '../bao-gia/useQuoteData';
 import type { OrderLineClass } from '../ghi-danh/enrollTypes';
 import type { OrderLine, OrderLineDiscount } from './orderTypes';
 import type { PolicyOption } from './useOrderData';
@@ -33,12 +28,6 @@ type Props = {
   today: string;
   /** Đã đổi gì đó mà chưa Lưu: các số tiền là của lần lưu trước, hiện mờ kèm dòng "Chưa tính lại" (Q-50). */
   stale: boolean;
-  /** Học sinh (em) của cơ hội để chọn cho dòng mới; thêm em làm ở cơ hội. */
-  students: OppStudent[];
-  /** Nút «Thêm dòng» kèm ô tìm sản phẩm (Q-67, canvas BH05_nhap_sua). */
-  addControl: ReactNode;
-  onChangeAdded: (key: string, patch: Partial<AddedLine>) => void;
-  onRemoveAdded: (key: string) => void;
   /** Mã lớp, ngày vào lớp đang chọn của từng dòng (BH-08), theo số dòng. */
   lineClasses: Record<number, OrderLineClass>;
   /** Mở hộp Chọn lớp và ngày vào lớp (BH-08) cho một dòng. */
@@ -88,7 +77,7 @@ function DiscountEditor({
   const limitError = flexibleLimitError(discounts, policies);
   return (
     <span className="flex flex-col gap-1.5">
-      <span className="flex flex-nowrap items-center gap-1.5 whitespace-nowrap">
+      <span className="flex flex-wrap items-center gap-1.5 whitespace-normal">
         {discounts.map((x) => {
           const p = policies.find((q) => q.id === x.policy_id);
           const old = oldOf?.(x.policy_id);
@@ -158,6 +147,66 @@ function DiscountEditor({
   );
 }
 
+/** Ô «Lớp»: mã lớp và nút chọn ngay trên dòng. */
+function ClassCell({
+  code,
+  onPick,
+}: {
+  code: string | undefined;
+  onPick: (() => void) | undefined;
+}) {
+  return (
+    <span className="flex flex-col items-start">
+      {code ? <span>{code}</span> : <span className="text-fg-muted">—</span>}
+      {onPick && (
+        <button
+          type="button"
+          className="focus-ring text-caption text-link hover:underline"
+          onClick={onPick}
+        >
+          {code ? 'Đổi lớp' : 'Chọn lớp'}
+        </button>
+      )}
+    </span>
+  );
+}
+
+/** Ô «Ngày vào lớp»: khoá (—) khi chưa chọn lớp; đổi ngày bằng cách mở lại hộp chọn lớp. */
+function ClassDateCell({
+  line,
+  code,
+  date,
+  onPick,
+}: {
+  line: number;
+  code: string | undefined;
+  date: string | undefined;
+  onPick: (() => void) | undefined;
+}) {
+  if (!code) {
+    return (
+      <span
+        className="text-fg-muted"
+        aria-label={`Ngày vào lớp dòng ${String(line)}: chọn lớp trước`}
+      >
+        —
+      </span>
+    );
+  }
+  return onPick ? (
+    <button
+      type="button"
+      aria-label={`${formatDate(date)} (ngày vào lớp dòng ${String(line)})`}
+      className="focus-ring tabular text-link hover:underline"
+      onClick={onPick}
+    >
+      {formatDate(date)}
+    </button>
+  ) : (
+    <span className="tabular">{formatDate(date)}</span>
+  );
+}
+
 export function OrderEditLines({
   lines,
   draft,
@@ -167,14 +216,12 @@ export function OrderEditLines({
   branchId,
   today,
   stale,
-  students,
-  addControl,
-  onChangeAdded,
-  onRemoveAdded,
   lineClasses,
   onPickClass,
 }: Props) {
   const live = lines.filter((l) => !draft.lines[l.line_no]?.removed);
+  // Dòng mới thêm cũng tính là còn dòng: thêm sản phẩm khác rồi thì bỏ được dòng cũ duy nhất (đổi sản phẩm).
+  const onlyLine = live.length + draft.added.length <= 1;
   const dim = stale ? 'opacity-50' : '';
   return (
     <div className="flex flex-col gap-2">
@@ -188,14 +235,14 @@ export function OrderEditLines({
       <div className="relative overflow-x-auto rounded-control border border-border">
         <table
           aria-label="Dòng đơn đang sửa"
-          className="w-full min-w-[1180px] text-body whitespace-nowrap"
+          className="w-full min-w-[1080px] text-body whitespace-nowrap"
         >
           <thead className="bg-surface-subtle text-left text-caption text-fg-muted">
             <tr>
               <th className="px-3 py-2">Học sinh</th>
               <th className="px-2 py-2">Sản phẩm</th>
               <th className="px-2 py-2">Hình thức</th>
-              <th className="px-2 py-2">Mã lớp</th>
+              <th className="px-2 py-2">Lớp</th>
               <th className="px-2 py-2">Ngày vào lớp</th>
               <th className="px-2 py-2 text-right">Số lượng</th>
               <th className="px-2 py-2 text-right">Đơn giá</th>
@@ -260,23 +307,18 @@ export function OrderEditLines({
                     )}
                   </td>
                   <td className="px-2 py-2">
-                    {lineClasses[l.line_no]?.class_code ?? <span className="text-fg-muted">—</span>}
-                    {!gift && !d.removed && (
-                      <button
-                        type="button"
-                        className="focus-ring block text-caption text-link hover:underline"
-                        onClick={() => onPickClass(l)}
-                      >
-                        {lineClasses[l.line_no] ? 'Đổi lớp' : 'Chọn lớp'}
-                      </button>
-                    )}
+                    <ClassCell
+                      code={lineClasses[l.line_no]?.class_code}
+                      onPick={!gift && !d.removed ? () => onPickClass(l) : undefined}
+                    />
                   </td>
                   <td className="px-2 py-2">
-                    {lineClasses[l.line_no] ? (
-                      formatDate(lineClasses[l.line_no]?.enrol_start_date)
-                    ) : (
-                      <span className="text-fg-muted">—</span>
-                    )}
+                    <ClassDateCell
+                      line={l.line_no}
+                      code={lineClasses[l.line_no]?.class_code}
+                      date={lineClasses[l.line_no]?.enrol_start_date}
+                      onPick={!gift && !d.removed ? () => onPickClass(l) : undefined}
+                    />
                   </td>
                   <td className="px-2 py-2">
                     {gift || d.removed ? (
@@ -336,8 +378,8 @@ export function OrderEditLines({
                       </Button>
                     ) : (
                       <Button
-                        disabled={live.length <= 1}
-                        title={live.length <= 1 ? 'Đơn cần ít nhất một dòng' : undefined}
+                        disabled={onlyLine}
+                        title={onlyLine ? 'Đơn cần ít nhất một dòng' : undefined}
                         onClick={() => onChange(l.line_no, { removed: true })}
                       >
                         Bỏ dòng
@@ -347,85 +389,8 @@ export function OrderEditLines({
                 </tr>
               );
             })}
-            {draft.added.map((a, i) => {
-              const error = addedError(a);
-              return (
-                <tr key={a.key} className="border-t border-border align-top">
-                  <td className="px-3 py-2">
-                    <Select
-                      label={`Học sinh dòng mới ${i + 1}`}
-                      value={a.studentId}
-                      placeholder="Chọn học sinh"
-                      onChange={(v) => onChangeAdded(a.key, { studentId: v })}
-                      options={students.map((st) => ({ value: st.id, ...studentLabel(st) }))}
-                    />
-                  </td>
-                  <td className="px-2 py-2">
-                    <span className="font-medium">{a.packageName}</span>
-                    <span className="block text-caption text-fg-muted">
-                      {`${a.packageCode} · dòng mới, tính giá khi Lưu`}
-                    </span>
-                  </td>
-                  <td className="px-2 py-2">
-                    <Select
-                      label={`Hình thức dòng mới ${i + 1}`}
-                      value={a.mode}
-                      onChange={(v) => onChangeAdded(a.key, { mode: v })}
-                      options={modes.filter((m) => a.modes.includes(m.value))}
-                    />
-                  </td>
-                  <td className="px-2 py-2 text-fg-muted">—</td>
-                  <td className="px-2 py-2 text-fg-muted">—</td>
-                  <td className="px-2 py-2">
-                    <span className="flex flex-col gap-1">
-                      <input
-                        aria-label={`Số lượng dòng mới ${i + 1}`}
-                        inputMode="decimal"
-                        autoComplete="off"
-                        className={`${INPUT_CLASS} tabular w-24 text-right`}
-                        value={a.quantity === null ? '' : String(a.quantity)}
-                        onChange={(e) => {
-                          const text = e.target.value.replace(',', '.').trim();
-                          onChangeAdded(a.key, {
-                            quantity:
-                              text === '' || Number.isNaN(Number(text)) ? null : Number(text),
-                          });
-                        }}
-                      />
-                      {error && <span className="text-caption text-on-danger-subtle">{error}</span>}
-                    </span>
-                  </td>
-                  <td className="px-2 py-2 text-right text-fg-muted opacity-50">—</td>
-                  <td className="px-2 py-2">
-                    <DiscountEditor
-                      label={`dòng mới ${i + 1}`}
-                      discounts={a.discounts}
-                      onChange={(next) => onChangeAdded(a.key, { discounts: next })}
-                      policies={policies}
-                      addable={policies.filter(
-                        (p) =>
-                          !a.discounts.some((x) => x.policy_id === p.id) &&
-                          applicableTo(p, a.packageTypeCode, branchId, today),
-                      )}
-                    />
-                  </td>
-                  <td className="px-2 py-2 text-right text-fg-muted opacity-50">—</td>
-                  <td className="px-2 py-2 text-right text-fg-muted opacity-50">—</td>
-                  <td className="px-2 py-2 text-right text-fg-muted opacity-50">—</td>
-                  <td className="px-2 py-2">
-                    <Button onClick={() => onRemoveAdded(a.key)}>Bỏ dòng</Button>
-                  </td>
-                </tr>
-              );
-            })}
           </tbody>
         </table>
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        {addControl}
-        <span className="text-caption text-fg-muted">
-          Chưa thấy học sinh? Thêm học sinh ở cơ hội.
-        </span>
       </div>
     </div>
   );

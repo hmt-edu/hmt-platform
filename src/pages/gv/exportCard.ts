@@ -1,15 +1,16 @@
 // GV-07X Xuất nhận xét (A24, Chat duyệt 19/11/2026): LÕI dựng nội dung phiếu nhận xét của một em, hàm thuần, không đụng DB hay giao diện.
 // Luật: R-V2-38 (dấu Đã xuất chỉ để nhìn), R-V2-39 (lời nhắn là chữ giáo viên; điểm trung bình chỉ dùng nội bộ: KHÔNG in), R-GV-04 (em vắng không chấm, không có phiếu),
 // QĐ-Đ291 (tự gửi tay vào group Zalo; không tự gửi). File tạo ngay trên trình duyệt, không lưu lên máy chủ.
-// Phiếu in: tiêu đề lớp, buổi, tên em; buổi thường: các tiêu chí đang bật theo nhóm kèm mức 1–5 (ô không đánh giá in «—»); buổi kiểm tra: điểm tổng hoặc ba nhóm; rồi lời nhắn (nhận xét chung) và định hướng cải thiện.
+// Phiếu in: tiêu đề lớp, buổi, tên em; buổi thường: các tiêu chí đang bật theo nhóm kèm mức 1–5 (ô không đánh giá in «—»); buổi kiểm tra: điểm tổng (em kiểm tra bù in «Kiểm tra bù») và nhận xét của em, không có định hướng cải thiện (Q-58).
 import {
   GROUP_LABEL,
   GROUP_ORDER,
   isPresent,
+  PRESENT_CODES,
   type ReviewSheet,
   type ReviewStudent,
 } from './review';
-import { GROUPS, PRESENT, type ExamSheet, type ExamStudent } from './exam';
+import type { ExamSheet, ExamStudent } from './exam';
 
 export type CardRow = { label: string; value: string };
 export type CardSection = { title: string | null; rows: CardRow[] };
@@ -44,7 +45,7 @@ function head(session: ReviewSheet['session']): { title: string; subtitle: strin
 
 /** Em có phiếu: có mặt hoặc đi muộn (em vắng không chấm, không có nhận xét: R-GV-04). */
 export function hasCard(attendanceCode: string | null): boolean {
-  return attendanceCode !== null && PRESENT.includes(attendanceCode);
+  return attendanceCode !== null && PRESENT_CODES.includes(attendanceCode);
 }
 
 /** Điều kiện xuất: có phiếu và không còn thay đổi chưa lưu (khung «Chưa lưu thay đổi»). */
@@ -84,25 +85,18 @@ function scoreText(v: number | null): string {
   return v === null ? DASH : String(v).replace('.', ',');
 }
 
-/** Phiếu buổi kiểm tra: điểm tổng (kèm điểm tối đa) hoặc ba nhóm Ghi nhớ, Hiểu, Vận dụng. */
+/** Phiếu buổi kiểm tra (Q-58): điểm tổng kèm điểm tối đa; em kiểm tra bù ghi «Kiểm tra bù»; em vắng, chưa điểm danh không có phiếu. */
 export function buildExamCard(sheet: ExamSheet, student: ExamStudent): ExportCard | null {
-  if (!hasCard(student.attendance_code) || !sheet.exam) return null;
   const exam = sheet.exam;
-  const s = student.score;
-  const rows: CardRow[] = [];
-  if (exam.entry_mode === 'NHOM') {
-    for (const g of GROUPS) {
-      const max = exam[g.maxKey] as number;
-      rows.push({
-        label: `${g.label} (tối đa ${scoreText(max)})`,
-        value: scoreText(s?.[g.key] ?? null),
-      });
-    }
-  }
-  rows.push({
-    label: `Điểm tổng (tối đa ${scoreText(exam.max_score)})`,
-    value: scoreText(s?.total ?? null),
-  });
+  if (!exam || student.attendance_code === null || student.exam_status_code === 'VANG') return null;
+  const rows: CardRow[] = [
+    student.exam_status_code === 'KIEM_TRA_BU'
+      ? { label: 'Bài kiểm tra', value: 'Kiểm tra bù' }
+      : {
+          label: `Điểm tổng (tối đa ${scoreText(exam.max_score)})`,
+          value: scoreText(student.score?.total ?? null),
+        },
+  ];
   const sections: CardSection[] = [{ title: null, rows }];
   const scope = clean(exam.scope_text);
   if (scope) sections.unshift({ title: 'Phạm vi kiến thức', rows: [{ label: scope, value: '' }] });
@@ -112,7 +106,7 @@ export function buildExamCard(sheet: ExamSheet, student: ExamStudent): ExportCar
     studentName: student.full_name,
     sections,
     message: clean(student.comment),
-    improvement: clean(student.improvement),
+    improvement: null,
   };
 }
 

@@ -2,10 +2,12 @@
 // lưu bằng create_lead, update_lead; đổi giai đoạn bằng change_lead_stage (tự do hai chiều, có Hoàn tác, R-CRM-09);
 // lịch hẹn ở cột phải (TS-13, R-CRM-04, R-CRM-38). Nút Tạo cơ hội mở hộp TS-06 (P3d); Hành động → Gộp trùng mở hộp TS-10 (P3f); Đính kèm (giai đoạn 4),
 // phân trang "n / tổng" chưa có nên chưa hiện.
+import { appointmentHeading } from '../../features/appointments/appointmentTime';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useLocation } from 'react-router';
 import { AssignDialog } from '../../features/assign/AssignDialog';
+import { assignRecords } from '../../features/assign/assignApi';
 import { useNavigateFrom } from '../../layout/crumbTrail';
 import { useAssignableStaff } from '../../features/assign/useAssignableStaff';
 import { MergeDialog } from '../../features/merge/MergeDialog';
@@ -24,17 +26,20 @@ import {
   type CompleteArgs,
 } from '../../features/appointments/CompleteAppointmentDialog';
 import { useUndoAppointment } from '../../features/appointments/useUndoAppointment';
+import { useRecordAppointmentList } from '../../features/appointments/RecordAppointmentsDialog';
 import { UpcomingActivities } from '../../features/appointments/UpcomingActivities';
 import { RecordChatter } from '../../features/chatter/RecordChatter';
 import { HmtError, rpc, errorOf, useDb } from '../../lib/db';
 import { CreateOpportunityDialog } from '../co-hoi/CreateOpportunityDialog';
 import type { OpportunityPage } from '../co-hoi/oppTypes';
-import { formatDate, formatDateTime } from '../../lib/format';
+import { formatDate, formatDateTime, formatDateTimeWeekday } from '../../lib/format';
+import { phoneBlurError } from '../../lib/phone';
 import { useAccess } from '../../nav/AccessContext';
 import { ProspectStudents } from '../../features/prospect/ProspectStudents';
 import { emSaveFailedText, unsavedEmText } from '../../features/prospect/prospectLogic';
 import { saveEm, useEmEditing } from '../../features/prospect/useEmEditing';
 import { DetailField, DetailSection, RecordDetail, type DetailMode } from '../../record/Detail';
+import { BlockedButton } from '../../ui/BlockedButton';
 import { Button } from '../../ui/Button';
 import { Chatter } from '../../ui/Chatter';
 import { Tag } from '../../ui/Data';
@@ -46,7 +51,7 @@ import { DateInput } from '../../ui/Inputs';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { Tabs } from '../../ui/Overlays';
 import type { StageStep } from '../../ui/Stage';
-import { useToast } from '../../ui/toastContext';
+import { useDismissToasts, useToast } from '../../ui/toastContext';
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { useAuth } from '../../lib/auth/authContext';
 import { appointmentTag, codeAndName, formatPhone, leadTitle } from './leadFormat';
@@ -67,14 +72,31 @@ import { changeLeadStage, useLeadCancelOptions } from './useLeadData';
 import { LeadStageDialog } from './LeadStageDialog';
 import { RestoreLeadDialog } from './BulkLeadDialogs';
 import { CancelLeadDialog } from './CancelLeadDialog';
-import { SYSTEM_SUBSTAGE, canRestore, selectableSubstages } from './leadStage';
+import {
+  BACK_TO_FIRST_BLOCKED,
+  SYSTEM_SUBSTAGE,
+  blocksBackToFirst,
+  canRestore,
+  selectableSubstages,
+} from './leadStage';
 import { useLeadCatalogs } from './useCatalogs';
 import { duplicateGroups, type Duplicate } from './duplicates';
 import { FromLink } from '../../layout/FromLink';
+import { maCuHienThi } from '../../lib/maCu';
 
 /** Giai đoạn con do hệ thống gắn (R-CRM-09): ô khoá, không đặt lại bằng tay nên rời khỏi thì không có Hoàn tác. */
 const CREATE_OPP_BLOCKED_REASON =
   'Lead cần ở nhóm con C4C "Đủ điều kiện tạo cơ hội" mới tạo được cơ hội. Đổi giai đoạn của lead trước.';
+/** Nhóm toast của form lead: lưu được thì toast lỗi cũ của form tự gỡ. */
+const FORM_TOAST_SCOPE = 'lead-form';
+/** Trường nằm trong tab «Nguồn và phụ trách» (không nằm ở khối thông tin chính). */
+const SOURCE_TAB_FIELDS = [
+  'branch_id',
+  'owner_id',
+  'source_type_code',
+  'source_code',
+  'channel_code',
+] as const;
 /** Lead tạo cơ hội được khi ở C4C, hoặc C4D (đã có cơ hội, tạo thêm có xác nhận lần hai, R-CRM-01). */
 const canOpenOpp = (substage: string | null) => substage === 'C4C' || substage === SYSTEM_SUBSTAGE;
 
@@ -132,6 +154,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
   const location = useLocation();
   const openFrom = useNavigateFrom();
   const toast = useToast();
+  const dismissToasts = useDismissToasts();
   const access = useAccess();
   const { claims } = useAuth();
   const queryClient = useQueryClient();
@@ -212,6 +235,10 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
   const staff = useAssignableStaff('LEAD', branchId || null, editing && branchId !== '');
   const staffOptions = (staff.data ?? []).map((s) => ({ value: s.id, label: s.display_name }));
   const upcoming = useLeadUpcoming(record?.id ?? null);
+  const appointmentList = useRecordAppointmentList(
+    record ? { lead_id: record.id } : null,
+    record?.code ?? '',
+  );
 
   // R-V2-43: bản ghi cũ vẫn hiện nguồn và kênh đã lưu dù đã Ngừng (hoặc nguồn cha đã Ngừng); ô chọn mới không hiện mục Ngừng.
   const channelOptions = catalogs.childrenOf(
@@ -236,16 +263,27 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
     if (Object.keys(found).length > 0) {
       // Ô lỗi của em đầu nằm ở thẻ em đầu: mở thẻ đó trước khi đưa con trỏ tới.
       if (found.student_name || found.student_birth_year) ems.select(null);
+      // Soi UX 22/12 (TS-L2, dòng 17): ô lỗi nằm trong tab «Nguồn và phụ trách» mà đang mở tab khác thì mở tab đó trước.
+      if (SOURCE_TAB_FIELDS.some((key) => found[key])) setTab('source');
       // T2-01: báo ngay ở đầu trang và đưa con trỏ tới ô lỗi đầu tiên, không để lỗi nằm im dưới màn hình.
       toast({
         tone: 'danger',
+        scope: FORM_TOAST_SCOPE,
         title: `Chưa lưu được: còn ${Object.keys(found).length} ô cần điền hoặc sửa (báo đỏ).`,
       });
-      requestAnimationFrame(() => {
-        const first = document.querySelector<HTMLElement>('[aria-invalid="true"]');
-        first?.scrollIntoView({ block: 'center' });
-        first?.focus();
-      });
+      // Chờ tab vừa mở vẽ xong; ô chọn tự dựng không có aria-invalid nên tìm theo dòng báo lỗi của trường.
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          const first = document.querySelector<HTMLElement>(
+            '[aria-invalid="true"], [data-field-error]',
+          );
+          first?.scrollIntoView({ block: 'center' });
+          const target = first?.matches('[aria-invalid="true"]')
+            ? first
+            : first?.querySelector<HTMLElement>('input, select, textarea, button');
+          target?.focus();
+        }),
+      );
       return;
     }
     const em = ems.pending(false);
@@ -264,7 +302,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
         });
         await queryClient.invalidateQueries({ queryKey: ['lead-list'] });
         await queryClient.invalidateQueries({ queryKey: ['lead-board'] });
-        toast({ title: `Đã tạo lead ${created.code}.` });
+        toast({ scope: FORM_TOAST_SCOPE, title: `Đã tạo lead ${created.code}.` });
         setExitTo(`/crm/lead/${created.id}`);
       } else if (record) {
         await rpc<null>(supabase, 'update_lead', {
@@ -289,12 +327,12 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
         if (em) ems.discard(em.id);
         if (others.length === 0) {
           setMode('view');
-          toast({ title: 'Đã lưu.' });
+          toast({ scope: FORM_TOAST_SCOPE, title: 'Đã lưu.' });
         } else {
           // Còn em khác chưa lưu: ở lại chế độ sửa, bản nháp của trang lấy theo dữ liệu vừa lưu.
           const fresh = queryClient.getQueryData<LeadRecord>(['lead-record', record.id]);
           if (fresh) setDraft(toDraft(fresh));
-          toast({ title: `Đã lưu. ${unsavedEmText(others)}` });
+          toast({ scope: FORM_TOAST_SCOPE, title: `Đã lưu. ${unsavedEmText(others)}` });
         }
       }
     } catch (e) {
@@ -318,6 +356,8 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
   }
 
   function cancelEdit() {
+    // Soi UX TS dòng 19: Huỷ thì gỡ toast «Chưa lưu được…» của form.
+    dismissToasts(FORM_TOAST_SCOPE);
     ems.reset();
     setDraft(initial);
     setErrors({});
@@ -339,7 +379,10 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
               action: {
                 label: 'Hoàn tác',
                 onClick: () => {
-                  void changeLeadStage(supabase, record.id, previous.stage, previous.substage)
+                  void changeLeadStage(supabase, record.id, previous.stage, previous.substage, {
+                    stage,
+                    substage,
+                  })
                     .then(refreshRecord)
                     .then(() => toast({ title: 'Đã hoàn tác.' }))
                     .catch((e: unknown) =>
@@ -361,6 +404,10 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
 
   // Chọn giai đoạn: có nhóm con chọn tay thì hỏi nhóm con trước (R-CRM-41), không thì đổi luôn.
   function requestStage(stage: string) {
+    if (record && blocksBackToFirst(record.stage_code, stage, record.opportunities_total > 0)) {
+      toast({ tone: 'danger', title: BACK_TO_FIRST_BLOCKED });
+      return;
+    }
     if (selectableSubstages(catalogs, stage).length > 0) setStagePick(stage);
     else void moveStage(stage, null);
   }
@@ -376,7 +423,10 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
         action: {
           label: 'Hoàn tác',
           onClick: () => {
-            void changeLeadStage(supabase, record.id, record.stage_code, previous)
+            void changeLeadStage(supabase, record.id, record.stage_code, previous, {
+              stage: record.stage_code,
+              substage: next === '' ? null : next,
+            })
               .then(refreshRecord)
               .then(() => toast({ title: 'Đã hoàn tác.' }))
               .catch((e: unknown) => toast({ tone: 'danger', title: errorOf(e).message }));
@@ -393,7 +443,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
   async function completeWith(id: string, args: CompleteArgs) {
     await completeAppointment(supabase, id, args);
     await refreshRecord();
-    toast({ title: 'Đã hoàn thành lịch hẹn.', action: undoAppointment(id) });
+    toast({ title: 'Đã hoàn thành lịch hẹn.', action: undoAppointment(id, 'HOAN_THANH') });
   }
 
   /** Nút "Cơ hội": một cơ hội thì mở thẳng bản ghi, nhiều thì mở danh sách đã lọc theo lead (K3, smart button). */
@@ -502,8 +552,11 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
     <>
       <RecordDetail
         kind="Lead"
+        code={record?.code}
         title={title}
         mode={mode}
+        // Soi UX 22/12 (TS-L2, dòng 18): form dài, ghim hàng Lưu/Huỷ khi đang sửa hoặc tạo.
+        stickyHeader={mode !== 'view'}
         dirty={dirty}
         saving={saving}
         readOnly={!canEdit}
@@ -534,19 +587,11 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
           </>
         }
         menu={
-          (canAssign || canMerge || canCancelLead || canRestoreLead) && record
+          (canMerge || canCancelLead || canRestoreLead) && record
             ? {
                 label: 'Hành động',
                 items: [
-                  ...(canAssign
-                    ? [
-                        {
-                          kind: 'action' as const,
-                          label: 'Giao người phụ trách',
-                          onSelect: () => setAssignOpen(true),
-                        },
-                      ]
-                    : []),
+                  // Soi UX 22/12 (TS-L9 dòng 21): giao người phụ trách chỉ một lối là nút «Assign» đầu trang.
                   ...(canMerge
                     ? [
                         {
@@ -599,9 +644,19 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                 Tạo cơ hội
               </Button>
             ) : (
-              <Button disabled title={CREATE_OPP_BLOCKED_REASON}>
+              // HMT-13: bấm được, hộp nêu lý do và đưa tới chọn nhóm con C4C.
+              <BlockedButton
+                dialogTitle="Chưa tạo được cơ hội"
+                reasons={[
+                  {
+                    text: CREATE_OPP_BLOCKED_REASON,
+                    goLabel: 'Chuyển sang C4C',
+                    onGo: () => requestStage('C4'),
+                  },
+                ]}
+              >
                 Tạo cơ hội
-              </Button>
+              </BlockedButton>
             )
           ) : undefined
         }
@@ -664,10 +719,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                   label: 'Lịch hẹn',
                   icon: 'calendar',
                   count: record.appointments_total,
-                  onOpen: () =>
-                    openFrom(
-                      `/crm/lich-hen?lead=${record.id}&ma=${encodeURIComponent(record.code)}`,
-                    ),
+                  onOpen: appointmentList.openList,
                 },
                 {
                   key: 'co-hoi',
@@ -762,7 +814,11 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
               required: true,
               show: formatPhone,
               placeholder: 'Nhập số điện thoại',
-              onBlur: () => void checkPhoneDuplicate(),
+              onBlur: () => {
+                const invalid = phoneBlurError(draft.parent_phone);
+                if (invalid) setErrors((e) => ({ ...e, parent_phone: invalid }));
+                void checkPhoneDuplicate();
+              },
             })}
             {creating &&
               inlineDup !== null &&
@@ -854,8 +910,8 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
             firstFields={
               <>
                 {text('student_name', 'Tên học sinh', {
-                  hint: 'bắt buộc từ L5',
-                  placeholder: 'Tên (bắt buộc từ L5)',
+                  hint: 'cần trước khi hẹn test',
+                  placeholder: 'Tên học sinh',
                 })}
                 <DetailField
                   label="Ngày sinh"
@@ -876,7 +932,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                 />
                 <DetailField
                   label="Năm sinh"
-                  hint="bắt buộc từ L5"
+                  hint="cần trước khi hẹn test"
                   mode={mode}
                   value={view.student_birth_year}
                   error={errors.student_birth_year ?? null}
@@ -885,7 +941,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                       aria-label="Năm sinh"
                       inputMode="numeric"
                       value={draft.student_birth_year}
-                      placeholder="Nhập 4 chữ số (bắt buộc từ L5)"
+                      placeholder="Nhập 4 chữ số"
                       onChange={(e) => set('student_birth_year', e.target.value)}
                       aria-invalid={errors.student_birth_year ? true : undefined}
                       className={INPUT_CLASS}
@@ -1030,7 +1086,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                               setDraft((d) => ({ ...d, source_code: '', channel_code: '' }));
                             }}
                             options={sourceTypeOptions}
-                            placeholder="Chọn source type"
+                            placeholder="Chọn Source"
                             invalid={Boolean(errors.source_type_code)}
                             requiredEmpty={emptyRequired('source_type_code')}
                           />
@@ -1051,7 +1107,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                             }
                             options={sourceOptions}
                             placeholder={
-                              draft.source_type_code === '' ? 'Chọn source trước' : 'Chọn channel'
+                              draft.source_type_code === '' ? 'Chọn Source trước' : 'Chọn Channel'
                             }
                             disabled={draft.source_type_code === ''}
                             invalid={Boolean(errors.source_code)}
@@ -1072,7 +1128,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                             onChange={(v) => set('channel_code', v)}
                             options={channelOptions}
                             placeholder={
-                              draft.source_code === '' ? 'Chọn channel trước' : 'Chọn medium'
+                              draft.source_code === '' ? 'Chọn Channel trước' : 'Chọn Medium'
                             }
                             disabled={channelOptions.length === 0}
                             invalid={Boolean(errors.channel_code)}
@@ -1081,16 +1137,30 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                         }
                       />
                       <DetailField
-                        label="Chiến dịch"
+                        label="Hình thức học"
+                        mode={mode}
+                        value={catalogs.name('STUDY_MODE', view.study_mode_code) ?? ''}
+                        editor={
+                          <OptionalSelect
+                            label="Hình thức học"
+                            value={draft.study_mode_code}
+                            onChange={(v) => set('study_mode_code', v)}
+                            options={catalogs.options('STUDY_MODE')}
+                            placeholder="Chọn hình thức học"
+                          />
+                        }
+                      />
+                      <DetailField
+                        label="Campaign"
                         mode={mode}
                         value={catalogs.campaignName(view.campaign_id) ?? ''}
                         editor={
                           <OptionalSelect
-                            label="Chiến dịch"
+                            label="Campaign"
                             value={draft.campaign_id}
                             onChange={(v) => set('campaign_id', v)}
                             options={catalogs.campaigns}
-                            placeholder="Chọn chiến dịch"
+                            placeholder="Chọn Campaign"
                           />
                         }
                       />
@@ -1123,8 +1193,12 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                       mode="view"
                       value={<NextAppointment at={record.next_appointment_at} />}
                     />
-                    {record.legacy_ref && (
-                      <DetailField label="Mã cũ (Sheet)" mode="view" value={record.legacy_ref} />
+                    {maCuHienThi(record.legacy_ref) && (
+                      <DetailField
+                        label="Mã cũ (Sheet)"
+                        mode="view"
+                        value={maCuHienThi(record.legacy_ref)}
+                      />
                     )}
                   </dl>
                 ) : (
@@ -1185,18 +1259,16 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
           noun="lead"
           codes={[record.code]}
           branchCodes={[record.branch_code]}
-          onAssign={async (ownerId, ownerName) => {
-            await rpc<number>(supabase, 'assign_owner', {
-              p_entity_type: 'LEAD',
-              p_ids: [record.id],
-              p_owner_id: ownerId,
-            });
+          currentOwnerId={record.owner_id}
+          onAssign={async (ownerId, ownerName, stage) => {
+            await assignRecords(supabase, 'LEAD', [record.id], ownerId, stage);
             await refreshRecord();
             toast({ title: `Đã giao ${record.code} cho ${ownerName}.` });
           }}
         />
       )}
 
+      {appointmentList.dialogs}
       <CompleteAppointmentDialog
         open={completing !== null}
         onOpenChange={(o) => !o && setCompleting(null)}
@@ -1206,8 +1278,8 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                 id: completing.id,
                 activityCode: completing.activity_code,
                 isAutoReminder: completing.is_auto_reminder,
-                label: `${activityName(completing.activity_code)} · ${completing.title}`,
-                context: `Lead ${record.code} · ${formatDateTime(completing.scheduled_at)} · ${leadTitle(record)}`,
+                label: appointmentHeading(activityName(completing.activity_code), completing.title),
+                context: `Lead ${record.code} · ${formatDateTimeWeekday(completing.scheduled_at)} · ${leadTitle(record)}`,
               }
             : null
         }
@@ -1285,7 +1357,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
             .then(refreshRecord)
             .then(() => {
               setCanceling(null);
-              toast({ title: 'Đã huỷ lịch hẹn.', action: undoAppointment(canceling.id) });
+              toast({ title: 'Đã huỷ lịch hẹn.', action: undoAppointment(canceling.id, 'HUY') });
             })
             .catch((e: unknown) => setCancelError(errorOf(e).message))
             .finally(() => setCancelBusy(false));

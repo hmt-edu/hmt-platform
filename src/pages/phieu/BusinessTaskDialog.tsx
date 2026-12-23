@@ -1,12 +1,13 @@
 // Hộp thoại tạo phiếu Bảo lưu hoặc Chuyển lớp từ chi tiết ticket (CSN-06a, CSN-06b). Dữ liệu gửi app.create_ticket_task; luật chặn thật ở DB.
 import { useState } from 'react';
 import { FormDialog } from '../../ui/Dialogs';
-import { TextAreaField, TextField } from '../../ui/Field';
+import { Field, TextAreaField, TextField } from '../../ui/Field';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { formatDate, formatMoney } from '../../lib/format';
 import {
   buildBusinessPayload,
   classChoices,
+  classOptionLabel,
   EMPTY_BUSINESS_DRAFT,
   FEE_TRANSFER_KINDS,
   HOLD_MODES,
@@ -16,6 +17,8 @@ import {
   type MoneyMode,
   enrollmentSelectableFor,
   holdEnrollmentChoices,
+  holdPreviewArgs,
+  holdPreviewText,
   runningHold,
   type BusinessType,
   type HoldMode,
@@ -24,14 +27,19 @@ import {
   validateBusinessDraft,
   type BusinessDraft,
 } from './businessTaskForm';
+import { FeeTransferTable } from './FeeTransferTable';
+import { RefundDraftPreview } from './RefundDraftPreview';
 import { TASK_TYPE_LABEL } from './taskLabels';
+import { TaskRouteNote } from './TaskRouteNote';
 import {
   useDestBranches,
   useFeeTransferOrders,
   useFeeTransferPreview,
+  useHoldPreview,
   useRefundReasons,
   useTaskOptions,
 } from './useTaskCreate';
+import { useLegacyHoldFrom } from '../ghi-danh/useLegacyHoldFrom';
 
 export function BusinessTaskDialog({
   type,
@@ -55,7 +63,8 @@ export function BusinessTaskDialog({
   onOpenChange: (open: boolean) => void;
   busy: boolean;
   error: string | null;
-  onCreate: (reason: string, payload: unknown) => void;
+  /** send = true: tạo rồi gửi duyệt luôn; false: chỉ lưu ở bước Nháp. */
+  onCreate: (reason: string, payload: unknown, send: boolean) => void;
 }) {
   const options = useTaskOptions(ticketId, open && hasStudent);
   const refundReasons = useRefundReasons(open && type === 'HOAN_PHI');
@@ -74,17 +83,27 @@ export function BusinessTaskDialog({
           ? refundReasons.data
           : data?.transfer_reasons) ?? [];
   const enrollment = data?.enrollments.find((x) => x.id === draft.enrollmentId);
+  // Mig 990 (phương án b): một lần gọi lấy ngày bảo lưu theo dữ liệu cũ của các ghi danh Bảo lưu.
+  const legacyHold = useLegacyHoldFrom(
+    type === 'BAO_LUU' && draft.holdMode === 'MOI'
+      ? (data?.enrollments ?? []).filter((x) => x.status_code === 'BAO_LUU').map((x) => x.id)
+      : [],
+  );
+  const legacyStart = legacyHold.data?.get(draft.enrollmentId);
   const classes = data ? classChoices(data, draft.enrollmentId) : [];
   const enrollmentChoices = !data
     ? []
     : type === 'BAO_LUU'
-      ? holdEnrollmentChoices(data, draft.holdMode)
+      ? holdEnrollmentChoices(data, draft.holdMode, legacyHold.data)
       : (type === 'DUNG_HOC' || type === 'CHUYEN_PHI' || type === 'HOAN_PHI'
           ? data.enrollments
           : data.enrollments.filter((x) => x.status_code !== 'BAO_LUU')
         ).filter((x) => enrollmentSelectableFor(type, x.status_code));
   const hold = data && type === 'BAO_LUU' ? runningHold(data, draft.enrollmentId) : null;
   const newClass = classes.find((c) => c.id === draft.toClassId);
+  // Soi UX CSKH dòng 29 (mig 1055): xem trước «Giữ X giờ, nghỉ N buổi dd/mm–dd/mm» khi đủ ghi danh và hai ngày.
+  const holdArgs = type === 'BAO_LUU' ? holdPreviewArgs(draft, hold) : null;
+  const holdPreview = useHoldPreview(holdArgs, open);
 
   const feeOrders = useFeeTransferOrders(draft.enrollmentId, open && type === 'CHUYEN_PHI');
   const feePreview = useFeeTransferPreview(
@@ -93,10 +112,18 @@ export function BusinessTaskDialog({
     open && type === 'CHUYEN_PHI',
   );
 
-  const submit = () => {
+  const submit = (send: boolean) => {
     setShow(true);
-    if (Object.keys(validateBusinessDraft(type, draft, hasStudent)).length > 0) return;
-    onCreate(draft.reason.trim(), buildBusinessPayload(type, draft, hold?.id ?? null));
+    if (Object.keys(validateBusinessDraft(type, draft, hasStudent)).length > 0) {
+      // Soi UX CSKH dòng 31: nút giữ sáng; bấm khi còn ô lỗi thì đưa con trỏ tới ô lỗi đầu tiên trong hộp.
+      requestAnimationFrame(() => {
+        const first = document.querySelector<HTMLElement>('[role="dialog"] [aria-invalid="true"]');
+        first?.scrollIntoView({ block: 'center' });
+        first?.focus();
+      });
+      return;
+    }
+    onCreate(draft.reason.trim(), buildBusinessPayload(type, draft, hold?.id ?? null), send);
   };
 
   return (
@@ -111,32 +138,52 @@ export function BusinessTaskDialog({
       }}
       title={`Tạo phiếu ${TASK_TYPE_LABEL[type] ?? type}`}
       subtitle={ticketCode}
-      confirmLabel="Tạo phiếu"
-      canSubmit={!show || Object.keys(errors).length === 0}
+      confirmLabel="Tạo và gửi duyệt"
+      secondaryLabel="Lưu nháp"
+      onSecondary={() => submit(false)}
+      canSubmit
       busy={busy || options.isLoading}
       error={error ?? (options.error ? 'Không tải được dữ liệu biểu mẫu. Thử lại sau.' : null)}
-      onSubmit={submit}
+      onSubmit={() => submit(true)}
     >
       {type === 'BAO_LUU' && (
-        <OptionalSelect
-          label="Hình thức"
-          value={draft.holdMode}
-          onChange={(v) => set({ holdMode: v as HoldMode, enrollmentId: '' })}
-          options={HOLD_MODES.map((m) => ({ value: m.value, label: m.label }))}
-          placeholder="Chọn hình thức"
-        />
+        <Field label="Hình thức">
+          {(f) => (
+            <OptionalSelect
+              label="Hình thức"
+              value={draft.holdMode}
+              onChange={(v) => set({ holdMode: v as HoldMode, enrollmentId: '' })}
+              options={HOLD_MODES.map((m) => ({ value: m.value, label: m.label }))}
+              placeholder="Chọn hình thức"
+              {...f}
+            />
+          )}
+        </Field>
       )}
-      <OptionalSelect
-        label="Ghi danh"
-        value={draft.enrollmentId}
-        onChange={(v) => set({ enrollmentId: v, toClassId: '', startDate: '' })}
-        options={enrollmentChoices.map((x) => ({
-          value: x.id,
-          label: `${x.code}${x.class_code ? ` · ${x.class_code}` : ''}`,
-        }))}
-        placeholder="Chọn ghi danh"
-        invalid={errors.enrollmentId !== undefined}
-      />
+      <Field label="Ghi danh" required>
+        {(f) => (
+          <OptionalSelect
+            label="Ghi danh"
+            value={draft.enrollmentId}
+            onChange={(v) =>
+              set({
+                enrollmentId: v,
+                toClassId: '',
+                startDate: '',
+                // Mig 990: bảo lưu theo dữ liệu cũ thì điền sẵn ngày bắt đầu cũ.
+                ...(legacyHold.data?.get(v) && { holdStart: legacyHold.data.get(v) ?? '' }),
+              })
+            }
+            options={enrollmentChoices.map((x) => ({
+              value: x.id,
+              label: `${x.code}${x.class_code ? ` · ${x.class_code}` : ''}`,
+            }))}
+            placeholder="Chọn ghi danh"
+            invalid={errors.enrollmentId !== undefined}
+            {...f}
+          />
+        )}
+      </Field>
       {errors.enrollmentId && (
         <p className="text-caption text-on-danger-subtle">{errors.enrollmentId}</p>
       )}
@@ -153,27 +200,37 @@ export function BusinessTaskDialog({
             ' · Chuyển lớp không đổi số giờ, giờ đã mua đi theo ghi danh sang lớp mới.'}
         </p>
       )}
-      <OptionalSelect
-        label="Lý do (danh mục)"
-        value={draft.reasonCode}
-        onChange={(v) => set({ reasonCode: v })}
-        options={reasons.map((r) => ({ value: r.code, label: r.name }))}
-        placeholder="Chọn lý do"
-        invalid={errors.reasonCode !== undefined}
-      />
+      <Field label="Nhóm lý do" required>
+        {(f) => (
+          <OptionalSelect
+            label="Lý do (danh mục)"
+            value={draft.reasonCode}
+            onChange={(v) => set({ reasonCode: v })}
+            options={reasons.map((r) => ({ value: r.code, label: r.name }))}
+            placeholder="Chọn lý do"
+            invalid={errors.reasonCode !== undefined}
+            {...f}
+          />
+        )}
+      </Field>
       {errors.reasonCode && (
         <p className="text-caption text-on-danger-subtle">{errors.reasonCode}</p>
       )}
       {type === 'HOAN_PHI' ? (
         <>
-          <OptionalSelect
-            label="Hình thức hoàn"
-            value={draft.refundKind}
-            onChange={(v) => set({ refundKind: v as RefundKind, refundHours: '' })}
-            options={REFUND_KINDS.map((k) => ({ value: k.value, label: k.label }))}
-            placeholder="Chọn hình thức hoàn"
-            invalid={errors.refundKind !== undefined}
-          />
+          <Field label="Hình thức hoàn" required>
+            {(f) => (
+              <OptionalSelect
+                label="Hình thức hoàn"
+                value={draft.refundKind}
+                onChange={(v) => set({ refundKind: v as RefundKind, refundHours: '' })}
+                options={REFUND_KINDS.map((k) => ({ value: k.value, label: k.label }))}
+                placeholder="Chọn hình thức hoàn"
+                invalid={errors.refundKind !== undefined}
+                {...f}
+              />
+            )}
+          </Field>
           {errors.refundKind && (
             <p className="text-caption text-on-danger-subtle">{errors.refundKind}</p>
           )}
@@ -190,83 +247,53 @@ export function BusinessTaskDialog({
           <p className="text-caption text-fg-muted">
             Hoàn toàn bộ: hoàn theo giá gốc, trừ giờ đã học và phí xử lý; giờ tặng không hoàn. Hoàn
             một phần: số giờ hoàn × giá sau ưu đãi, trừ phí xử lý. Số tiền do máy chủ tính và chụp
-            lại lúc thực hiện. Cần quản lý cơ sở rồi kế toán duyệt; hoàn xong sinh phiếu chi.
+            lại lúc thực hiện. Hoàn xong sinh phiếu chi.
           </p>
+          {/* Soi UX CSKH dòng 36 (mig 1043): số tiền dự kiến ngay khi chọn đủ ghi danh, loại, giờ hoàn. */}
+          <RefundDraftPreview ticketId={ticketId} draft={draft} />
         </>
       ) : type === 'CHUYEN_PHI' ? (
         <>
-          <OptionalSelect
-            label="Kiểu chuyển"
-            value={draft.kindCode}
-            onChange={(v) => set({ kindCode: v })}
-            options={FEE_TRANSFER_KINDS.map((k) => ({ value: k.value, label: k.label }))}
-            placeholder="Chọn kiểu chuyển"
-            invalid={errors.kindCode !== undefined}
-          />
+          <Field label="Kiểu chuyển" required>
+            {(f) => (
+              <OptionalSelect
+                label="Kiểu chuyển"
+                value={draft.kindCode}
+                onChange={(v) => set({ kindCode: v })}
+                options={FEE_TRANSFER_KINDS.map((k) => ({ value: k.value, label: k.label }))}
+                placeholder="Chọn kiểu chuyển"
+                invalid={errors.kindCode !== undefined}
+                {...f}
+              />
+            )}
+          </Field>
           {errors.kindCode && (
             <p className="text-caption text-on-danger-subtle">{errors.kindCode}</p>
           )}
-          <OptionalSelect
-            label="Đơn nhận (tham khảo)"
-            value={draft.orderId}
-            onChange={(v) => set({ orderId: v })}
-            options={(feeOrders.data ?? []).map((o) => ({
-              value: o.id,
-              label: `${o.code} · ${formatMoney(o.total_amount)}`,
-            }))}
-            placeholder="Chọn đơn nhận"
-            disabled={draft.enrollmentId === ''}
-          />
+          <Field label="Đơn nhận (tham khảo)">
+            {(f) => (
+              <OptionalSelect
+                label="Đơn nhận (tham khảo)"
+                value={draft.orderId}
+                onChange={(v) => set({ orderId: v })}
+                options={(feeOrders.data ?? []).map((o) => ({
+                  value: o.id,
+                  label: `${o.code} · ${formatMoney(o.total_amount)}`,
+                }))}
+                placeholder="Chọn đơn nhận"
+                disabled={draft.enrollmentId === ''}
+                {...f}
+              />
+            )}
+          </Field>
           {feePreview.error && (
             <p className="text-caption text-on-danger-subtle">{feePreview.error.message}</p>
           )}
-          {feePreview.data && (
-            <table className="w-full text-caption" aria-label="Bảng tính chuyển phí">
-              <tbody>
-                <tr>
-                  <td>Giờ mua</td>
-                  <td className="text-right">{feePreview.data.hours_bought} giờ</td>
-                </tr>
-                <tr>
-                  <td>Giờ đã học</td>
-                  <td className="text-right">{feePreview.data.hours_used} giờ</td>
-                </tr>
-                <tr>
-                  <td>Giá sau ưu đãi</td>
-                  <td className="text-right">{formatMoney(feePreview.data.unit_price_net)}</td>
-                </tr>
-                <tr>
-                  <td>Đã đóng</td>
-                  <td className="text-right">{formatMoney(feePreview.data.paid_amount)}</td>
-                </tr>
-                <tr>
-                  <td>Giá trị chuyển</td>
-                  <td className="text-right">{formatMoney(feePreview.data.transfer_value)}</td>
-                </tr>
-                <tr>
-                  <td>Giờ tặng bị huỷ</td>
-                  <td className="text-right">{feePreview.data.hours_gift_cancelled} giờ</td>
-                </tr>
-                {feePreview.data.order_total !== null && (
-                  <>
-                    <tr>
-                      <td>Giá trị đơn nhận</td>
-                      <td className="text-right">{formatMoney(feePreview.data.order_total)}</td>
-                    </tr>
-                    <tr>
-                      <td>Phụ huynh đóng thêm</td>
-                      <td className="text-right">{formatMoney(feePreview.data.extra_to_pay)}</td>
-                    </tr>
-                  </>
-                )}
-              </tbody>
-            </table>
-          )}
+          {feePreview.data && <FeeTransferTable preview={feePreview.data} />}
           <p className="text-caption text-fg-muted">
             Chuyển phí: ghi danh cũ dừng; giờ mua còn lại × giá sau ưu đãi giữ thành số dư khách
             hàng, không trừ phí, không tự hoàn tiền; giờ tặng còn lại bị huỷ. Bảng trên chỉ tham
-            khảo, số dư chưa trừ vào đơn nhận; tính lại khi thực hiện phiếu. Cần quản lý cơ sở rồi
-            kế toán duyệt.
+            khảo, số dư chưa trừ vào đơn nhận; tính lại khi thực hiện phiếu.
           </p>
         </>
       ) : type === 'DUNG_HOC' ? (
@@ -279,21 +306,26 @@ export function BusinessTaskDialog({
             error={errors.stopDate ?? null}
             onChange={(e) => set({ stopDate: e.target.value })}
           />
-          <OptionalSelect
-            label="Xử lý tiền còn lại"
-            value={draft.moneyMode}
-            onChange={(v) => set({ moneyMode: v as MoneyMode })}
-            options={MONEY_MODES.map((m) => ({ value: m.value, label: m.label }))}
-            placeholder="Chọn cách xử lý"
-            invalid={errors.moneyMode !== undefined}
-          />
+          <Field label="Xử lý tiền còn lại" required>
+            {(f) => (
+              <OptionalSelect
+                label="Xử lý tiền còn lại"
+                value={draft.moneyMode}
+                onChange={(v) => set({ moneyMode: v as MoneyMode })}
+                options={MONEY_MODES.map((m) => ({ value: m.value, label: m.label }))}
+                placeholder="Chọn cách xử lý"
+                invalid={errors.moneyMode !== undefined}
+                {...f}
+              />
+            )}
+          </Field>
           {errors.moneyMode && (
             <p className="text-caption text-on-danger-subtle">{errors.moneyMode}</p>
           )}
           <p className="text-caption text-fg-muted">
             Dừng học đóng ghi danh; giờ tặng còn lại bị huỷ. Hoàn tiền: hoàn phí toàn bộ theo giá
             gốc, trừ phí xử lý. Giữ số dư: giờ mua còn lại × giá sau ưu đãi, không trừ phí. Ngày
-            dừng chỉ ghi nhận, không đổi cách tính giờ. Cần quản lý cơ sở rồi kế toán duyệt.
+            dừng chỉ ghi nhận, không đổi cách tính giờ.
           </p>
         </>
       ) : type === 'BAO_LUU' && draft.holdMode === 'TIEP_TUC' ? (
@@ -302,73 +334,126 @@ export function BusinessTaskDialog({
           lại. CSKH xếp lớp như thường; học sinh vào danh sách buổi sau khi được xếp lớp.
         </p>
       ) : type === 'BAO_LUU' ? (
-        <TextField
-          label={draft.holdMode === 'GIA_HAN' ? 'Số tháng gia hạn' : 'Số tháng bảo lưu'}
-          required
-          inputMode="numeric"
-          value={draft.months}
-          error={errors.months ?? null}
-          onChange={(e) => set({ months: e.target.value })}
-        />
+        <>
+          {draft.holdMode === 'MOI' && (
+            <TextField
+              label="Ngày bắt đầu"
+              required
+              type="date"
+              value={draft.holdStart}
+              error={errors.holdStart ?? null}
+              onChange={(e) => set({ holdStart: e.target.value })}
+            />
+          )}
+          <TextField
+            label={draft.holdMode === 'GIA_HAN' ? 'Ngày học lại mới' : 'Ngày học lại'}
+            required
+            type="date"
+            value={draft.holdReturn}
+            error={errors.holdReturn ?? null}
+            onChange={(e) => set({ holdReturn: e.target.value })}
+          />
+          {holdArgs && (
+            <p className="text-caption" aria-live="polite">
+              {holdPreview.isPending
+                ? 'Đang tính giờ giữ và buổi nghỉ…'
+                : holdPreview.data
+                  ? holdPreviewText(holdPreview.data, holdArgs.ret)
+                  : 'Chưa tính được giờ giữ và buổi nghỉ.'}
+            </p>
+          )}
+          {draft.holdMode === 'MOI' && legacyStart !== undefined && (
+            <p className="text-caption text-fg-muted">
+              {legacyStart
+                ? `Em đang bảo lưu theo dữ liệu cũ từ ${formatDate(legacyStart)}: ngày bắt đầu đã điền sẵn ngày này, nhập ngày học lại.`
+                : 'Em đang bảo lưu theo dữ liệu cũ, chưa có ngày: nhập ngày bắt đầu (không sau hôm nay) và ngày học lại.'}
+            </p>
+          )}
+          <p className="text-caption text-fg-muted">
+            Bảo lưu từ ngày bắt đầu tới trước ngày học lại; ngày bắt đầu lùi được về trước hôm nay
+            nhưng không trước buổi gần nhất em có mặt. Giờ đã trừ trong khoảng lùi không tự hoàn,
+            người duyệt xem và xử lý.
+          </p>
+        </>
       ) : (
         <>
-          <OptionalSelect
-            label="Loại chuyển"
-            value={draft.kindCode}
-            onChange={(v) => set({ kindCode: v })}
-            options={TRANSFER_KINDS.map((k) => ({ value: k.value, label: k.label }))}
-            placeholder="Chọn loại chuyển"
-            invalid={errors.kindCode !== undefined}
-          />
+          <Field label="Loại chuyển" required>
+            {(f) => (
+              <OptionalSelect
+                label="Loại chuyển"
+                value={draft.kindCode}
+                onChange={(v) => set({ kindCode: v })}
+                options={TRANSFER_KINDS.map((k) => ({ value: k.value, label: k.label }))}
+                placeholder="Chọn loại chuyển"
+                invalid={errors.kindCode !== undefined}
+                {...f}
+              />
+            )}
+          </Field>
           {errors.kindCode && (
             <p className="text-caption text-on-danger-subtle">{errors.kindCode}</p>
           )}
           {draft.kindCode === TRANSFER_BRANCH_KIND ? (
             <>
-              <OptionalSelect
-                label="Cơ sở mới"
-                value={draft.destBranchId}
-                onChange={(v) => set({ destBranchId: v })}
-                options={(branches.data ?? [])
-                  .filter((b) => b.id !== ticketBranchId)
-                  .map((b) => ({ value: b.id, label: `${b.code} ${b.name}` }))}
-                placeholder="Chọn cơ sở"
-                invalid={errors.destBranchId !== undefined}
-              />
+              <Field label="Cơ sở mới" required>
+                {(f) => (
+                  <OptionalSelect
+                    label="Cơ sở mới"
+                    value={draft.destBranchId}
+                    onChange={(v) => set({ destBranchId: v })}
+                    options={(branches.data ?? [])
+                      .filter((b) => b.id !== ticketBranchId)
+                      .map((b) => ({ value: b.id, label: `${b.code} ${b.name}` }))}
+                    placeholder="Chọn cơ sở"
+                    invalid={errors.destBranchId !== undefined}
+                    {...f}
+                  />
+                )}
+              </Field>
               {errors.destBranchId && (
                 <p className="text-caption text-on-danger-subtle">{errors.destBranchId}</p>
               )}
               <p className="text-caption text-fg-muted">
-                Chuyển cơ sở giữ nguyên số giờ. Quản lý cơ sở hiện tại duyệt trước, rồi quản lý cơ
-                sở mới duyệt và chọn lớp mới, buổi bắt đầu ở bước của họ.
+                Chuyển cơ sở giữ nguyên số giờ. Trưởng cơ sở mới chọn lớp mới và buổi bắt đầu ở bước
+                duyệt của họ.
               </p>
             </>
           ) : (
             <>
-              <OptionalSelect
-                label="Lớp mới"
-                value={draft.toClassId}
-                onChange={(v) => set({ toClassId: v, startDate: '' })}
-                options={classes.map((c) => ({ value: c.id, label: c.code }))}
-                placeholder="Chọn lớp"
-                disabled={draft.enrollmentId === ''}
-                invalid={errors.toClassId !== undefined}
-              />
+              <Field label="Lớp mới" required>
+                {(f) => (
+                  <OptionalSelect
+                    label="Lớp mới"
+                    value={draft.toClassId}
+                    onChange={(v) => set({ toClassId: v, startDate: '' })}
+                    options={classes.map((c) => ({ value: c.id, label: classOptionLabel(c) }))}
+                    placeholder="Chọn lớp"
+                    disabled={draft.enrollmentId === ''}
+                    invalid={errors.toClassId !== undefined}
+                    {...f}
+                  />
+                )}
+              </Field>
               {errors.toClassId && (
                 <p className="text-caption text-on-danger-subtle">{errors.toClassId}</p>
               )}
-              <OptionalSelect
-                label="Hiệu lực từ buổi"
-                value={draft.startDate}
-                onChange={(v) => set({ startDate: v })}
-                options={(newClass?.upcoming ?? []).map((u) => ({
-                  value: u.date,
-                  label: `Buổi ${u.session_no} · ${formatDate(u.date)}`,
-                }))}
-                placeholder="Chọn buổi"
-                disabled={newClass === undefined}
-                invalid={errors.startDate !== undefined}
-              />
+              <Field label="Hiệu lực từ buổi" required>
+                {(f) => (
+                  <OptionalSelect
+                    label="Hiệu lực từ buổi"
+                    value={draft.startDate}
+                    onChange={(v) => set({ startDate: v })}
+                    options={(newClass?.upcoming ?? []).map((u) => ({
+                      value: u.date,
+                      label: `Buổi ${u.session_no} · ${formatDate(u.date)}`,
+                    }))}
+                    placeholder="Chọn buổi"
+                    disabled={newClass === undefined}
+                    invalid={errors.startDate !== undefined}
+                    {...f}
+                  />
+                )}
+              </Field>
               {errors.startDate && (
                 <p className="text-caption text-on-danger-subtle">{errors.startDate}</p>
               )}
@@ -383,8 +468,16 @@ export function BusinessTaskDialog({
         error={errors.reason ?? null}
         onChange={(e) => set({ reason: e.target.value })}
       />
+      <TaskRouteNote
+        ticketId={ticketId}
+        destBranchId={
+          type === 'CHUYEN_LOP' && draft.kindCode === TRANSFER_BRANCH_KIND ? draft.destBranchId : ''
+        }
+        open={open}
+      />
       <p className="text-caption text-fg-muted">
-        Phiếu tạo ở bước Nháp; trình duyệt ở màn Phiếu nghiệp vụ.
+        «Tạo và gửi duyệt» đưa phiếu vào Chờ duyệt ngay; «Lưu nháp» giữ ở bước Nháp, gửi duyệt sau ở
+        màn Phiếu nghiệp vụ.
       </p>
     </FormDialog>
   );

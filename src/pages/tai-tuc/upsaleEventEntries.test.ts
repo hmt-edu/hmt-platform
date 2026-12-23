@@ -26,4 +26,21 @@ describe('Phiếu tái tục: dòng thời gian', () => {
     const [entry] = upsaleEventEntries([ev({ note: 'Hệ thống sinh' })]);
     expect(entry).toMatchObject({ author: 'Hệ thống', lines: ['Hệ thống sinh'] });
   });
+  it('nhật ký đổi giai đoạn nhiều dòng (giai đoạn con, lý do, ghi chú) tách thành từng dòng hiển thị (A-1205-06)', () => {
+    const [entry] = upsaleEventEntries([
+      ev({
+        event_type: 'DOI_GIAI_DOAN',
+        from_stage: 'L5',
+        to_stage: 'L6',
+        note: 'Giai đoạn con: L5A Học phí → L6A\nLý do không tái tục trước đó: Học phí\nGhi chú: Phụ huynh đổi ý',
+      }),
+    ]);
+    expect(entry).toMatchObject({
+      lines: [
+        'Giai đoạn con: L5A Học phí → L6A',
+        'Lý do không tái tục trước đó: Học phí',
+        'Ghi chú: Phụ huynh đổi ý',
+      ],
+    });
+  });
 });

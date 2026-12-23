@@ -16,3 +16,12 @@ Thiết kế: `docs/ke-hoach/luu-tru-tep-drive.md`. Phần này chỉ có **bả
 
 - **Dung lượng DB (F-23-50):** chỉ giữ 5 chỉ mục có lý do (ghi trong migration); dòng `DA_XOA` quá `file_log_keep_days` bị việc dọn xoá hẳn khỏi sổ (việc dọn làm ở PR Edge Function). Ước 0,4 GB/năm của bản đầu giảm rõ nhờ bỏ 4 chỉ mục và dọn dòng cũ; nhật ký `audit_log` vẫn ghi mỗi thao tác (chỉ trường đổi).
 - **Hạng 3 (đổi luật):** «hạng 3 xoá thẳng» khác luật 23/11 (lưu trữ rồi xoá). ĐÃ CHỐT 24/11: xoá hẳn sau hạn, không lưu trữ.
+
+## Việc dọn kho tệp hằng đêm (migration 783, G-DON-KHO)
+
+- **Lịch:** pg_cron 20:00 UTC (03:00 giờ Việt Nam) gọi `app.file_cleanup_tick()`; hàm gọi Edge Function `file-cleanup` bằng pg_net. Tham số `file_cleanup_url` còn `TAT` thì không gọi gì (mặc định).
+- **Chạy thử là mặc định** (`file_cleanup_dry_run` bật): chỉ ghi sổ «sẽ xoá N tệp, X byte», KHÔNG đổi trạng thái, KHÔNG xoá. Bật xoá thật là việc của Admin sau khi xem sổ.
+- **Tệp được dọn (hạng 3):** `DANG_DUNG` có `delete_after` trước hôm nay (giờ Việt Nam); `CHO_TAI` tạo quá 1 giờ. Mỗi lần tối đa `file_cleanup_batch` (200) tệp. Hạng 1, 2 (theo học sinh Dừng học, kết thúc ghi danh) và xoá hẳn dòng `DA_XOA` quá `file_log_keep_days` CHƯA làm.
+- **Hàm:** `file_cleanup_begin()` chọn tệp và mở một dòng sổ (gọi dồn trong 10 phút thì bỏ qua); Function xoá từng tệp ở kho rồi `file_cleanup_mark(lần, tệp, ok, mã lỗi)`; `file_cleanup_finish(lần)`. Chỉ `service_role` gọi.
+- **Lỗi một tệp không chặn tệp khác;** tệp lỗi giữ nguyên, đêm sau thử lại. Chạy lại không xoá trùng (tệp `DA_XOA` không được chọn).
+- **Sổ `app.file_cleanup_run`:** thời điểm, chạy thử hay thật, số tệp tìm thấy, đã xoá, lỗi, dung lượng, mã lỗi tóm tắt. Không ghi tên tệp hay tên học sinh. Chỉ Admin đọc.

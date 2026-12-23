@@ -1,17 +1,24 @@
 // TC-01 Phiếu thu (danh sách) và TC-04 Chờ kế toán duyệt: khuôn K03 nối list_receipts. Lọc, sắp xếp, phân trang làm ở máy chủ.
 // Phiếu thu có đơn chỉ tạo từ đơn Đã duyệt (R-TIEN-02); riêng «Thu nợ đầu kỳ» (R-V2-15, không cần đơn) tạo bằng nút ở đầu danh sách. TC-04 là cùng màn với bộ lọc cố định Chờ kế toán.
+import { withViewBranch } from '../../nav/viewBranch';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useMemo, useState } from 'react';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedSort,
+  useRememberedView,
+} from '../../list/listMemory';
 import { useSearchParams } from 'react-router';
 import { listForbiddenOf } from '../../list/forbiddenSpec';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState, ViewMode } from '../../list/types';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useToast } from '../../ui/toastContext';
 import { buildLeadGroupTree } from '../lead/leadGroups';
 import { useLeafRows } from '../lead/useLeadData';
 import { useDebounced } from '../../lib/useDebounced';
 import { useAccess } from '../../nav/AccessContext';
-import type { SortState } from '../../ui/Data';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { EMPTY_RECEIPT_STATE, buildReceiptConfig } from './receiptConfig';
 import {
@@ -22,6 +29,8 @@ import {
   receiptSortParam,
 } from './receiptFilters';
 import { OpeningDebtDialog } from './OpeningDebtDialog';
+import { AccountingQueueDialogs } from './AccountingQueueActions';
+import { accountingActionColumn, type QueueAction } from './accountingQueueColumn';
 import type { ReceiptRow } from './receiptTypes';
 import { useReceiptGroupCounts, useReceiptPage, useRefreshReceipts } from './useReceiptData';
 import { useNavigateFrom } from '../../layout/crumbTrail';
@@ -30,18 +39,29 @@ export function ReceiptListPage({ waitingAccounting = false }: { waitingAccounti
   const access = useAccess();
   const refreshData = useRefreshReceipts();
   const [creating, setCreating] = useState(false);
+  const [queueAction, setQueueAction] = useState<QueueAction | null>(null);
   const catalogs = useLeadCatalogs();
+  // Canvas TC04: cột «Xử lý» (Duyệt, Từ chối ngay trên dòng). Bước Chờ kế toán máy chủ kiểm Kế toán · Duyệt
+  // (approve_receipt_accounting, reject_receipt), nên chỉ người có quyền đó thấy nút; Trưởng cơ sở mở hàng chờ thì chỉ xem.
+  const canApprove = waitingAccounting && access.can('ACCOUNTING', 'DUYET');
   const config = useMemo(() => {
     const base = buildReceiptConfig(catalogs, access);
+    // Canvas TC04: có cột «Mã giao dịch», «Sao kê» hiện sẵn; «Xử lý» ở cuối.
+    const queueColumns = [
+      ...base.columns.map((c) =>
+        c.key === 'txn_ref' || c.key === 'bank_matched' ? { ...c, defaultVisible: true } : c,
+      ),
+      ...(canApprove ? [accountingActionColumn(setQueueAction)] : []),
+    ];
     return waitingAccounting
       ? {
           ...base,
           screenCode: 'TC-04',
           title: 'Chờ kế toán duyệt',
-          // Canvas TC04: có cột «Mã giao dịch» hiện sẵn.
-          columns: base.columns.map((c) =>
-            c.key === 'txn_ref' || c.key === 'bank_matched' ? { ...c, defaultVisible: true } : c,
-          ),
+          columns: queueColumns,
+          // Canvas TC04 vẽ nhiều hơn mức chung 8 cột của K03: hiện đủ mọi cột mặc định của hàng chờ (có «Tình trạng», «Xử lý»),
+          // không để khuôn cắt mất cột cuối.
+          defaultMaxColumns: queueColumns.filter((c) => c.defaultVisible !== false).length,
           // Canvas TC04: nhóm lọc nhanh «Sao kê» (Đã khớp, Chưa khớp).
           quickGroups: [
             ...base.quickGroups,
@@ -66,28 +86,33 @@ export function ReceiptListPage({ waitingAccounting = false }: { waitingAccounti
           ],
         }
       : base;
-  }, [catalogs, access, waitingAccounting]);
+  }, [catalogs, access, waitingAccounting, canApprove]);
   const pageSize = useIntSetting('list_page_size_default');
-  const [state, setState] = useState<ListState>(EMPTY_RECEIPT_STATE);
-  const [view, setView] = useState<ViewMode>('list');
-  const [sort, setSort] = useState<SortState>(null);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_RECEIPT_STATE);
+  const [view, setView] = useRememberedView('list');
+  const [sort, setSort] = useRememberedSort();
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const openFrom = useNavigateFrom();
   const [params, setParams] = useSearchParams();
   const parentOrder = waitingAccounting ? null : params.get('don');
   const parentCode = params.get('ma') ?? '';
   const debouncedSearch = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách; mở từ bản ghi gốc (chip) thì theo gốc đó, không thu hẹp thêm.
+  const viewBranch = parentOrder ? null : access.branchFilter;
   const filters = useMemo(
     () =>
-      buildReceiptFilters(
-        { ...state, search: debouncedSearch },
-        {
-          ...(waitingAccounting ? { waiting_accounting: true } : {}),
-          // Mở từ nút số đếm «Phiếu thu» của đơn: chỉ phiếu của đơn đó; bỏ chip thì về danh sách chung.
-          ...(parentOrder ? { order_id: parentOrder } : {}),
-        },
+      withViewBranch(
+        buildReceiptFilters(
+          { ...state, search: debouncedSearch },
+          {
+            ...(waitingAccounting ? { waiting_accounting: true } : {}),
+            // Mở từ nút số đếm «Phiếu thu» của đơn: chỉ phiếu của đơn đó; bỏ chip thì về danh sách chung.
+            ...(parentOrder ? { order_id: parentOrder } : {}),
+          },
+        ),
+        viewBranch,
       ),
-    [state, debouncedSearch, waitingAccounting, parentOrder],
+    [state, debouncedSearch, waitingAccounting, parentOrder, viewBranch],
   );
   const sortValue = receiptSortParam(sort);
   const pagingKey = `${JSON.stringify(filters)}|${sortValue}`;
@@ -142,6 +167,7 @@ export function ReceiptListPage({ waitingAccounting = false }: { waitingAccounti
   return (
     <>
       <ListScreen
+        belowToolbar={<ViewBranchChip branchId={viewBranch} />}
         parent={
           parentOrder
             ? {
@@ -160,6 +186,7 @@ export function ReceiptListPage({ waitingAccounting = false }: { waitingAccounti
         onViewChange={setView}
         rows={rows}
         rowKey={(r) => r.id}
+        onRowClick={(r) => openFrom(`/crm/phieu-thu/${r.id}`)}
         rowLabel={(r) => `${r.code} ${r.parent_name}`}
         loading={activeQuery.isPending || activeQuery.isPlaceholderData}
         error={errorText}
@@ -208,6 +235,14 @@ export function ReceiptListPage({ waitingAccounting = false }: { waitingAccounti
         }}
       />
       <OpeningDebtDialog open={creating} onOpenChange={setCreating} />
+      {canApprove && (
+        <AccountingQueueDialogs
+          action={queueAction}
+          onClose={() => setQueueAction(null)}
+          onDone={() => void refreshData()}
+          catalogs={catalogs}
+        />
+      )}
     </>
   );
 }

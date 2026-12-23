@@ -6,6 +6,7 @@ import { useCallback } from 'react';
 import { rpc, useDb } from '../../lib/db';
 import type { LeadFilters } from '../lead/leadFilters';
 import type { ExportResult, GroupCounts } from '../lead/leadTypes';
+import type { OppCareInfo, RenewResult } from './oppCare';
 import type { OppBoardColumn, OppRecord, OpportunityPage } from './oppTypes';
 
 export function useOppPage(
@@ -44,16 +45,22 @@ export function useOppBoard(filters: LeadFilters, perColumn: number | null, enab
   });
 }
 
-export function useOppGroupCounts(filters: LeadFilters, fields: string[], enabled: boolean) {
+export function useOppGroupCounts(
+  filters: LeadFilters,
+  fields: string[],
+  enabled: boolean,
+  dateLevels: Record<string, string> = {},
+) {
   const supabase = useDb();
   return useQuery({
-    queryKey: ['opp-groups', filters, fields],
+    queryKey: ['opp-groups', filters, fields, dateLevels],
     enabled: enabled && fields.length > 0,
     placeholderData: keepPreviousData,
     queryFn: () =>
       rpc<GroupCounts>(supabase, 'opportunity_group_counts', {
         p_filters: filters,
         p_fields: fields,
+        p_date_levels: dateLevels,
       }),
   });
 }
@@ -91,22 +98,42 @@ export async function changeOpportunityStage(
   });
 }
 
+/** Chọn L8D «Đã chốt – đơn trên Sheet» (mig 850): chỉ ở L8, chưa có đơn, cơ sở bật tham số. Hàm trong cơ sở dữ liệu kiểm lại mọi luật. */
+export async function setOpportunityL8d(
+  supabase: SupabaseClient,
+  args: { id: string; closedOn: string; note: string | null },
+): Promise<void> {
+  await rpc<null>(supabase, 'set_opportunity_l8d', {
+    p_id: args.id,
+    p_closed_on: args.closedOn,
+    p_note: args.note,
+  });
+}
+
+/** Cơ sở của cơ hội có bật «Đã chốt – đơn trên Sheet» không (tham số theo cơ sở, mặc định tắt). Chỉ hỏi khi `enabled`. */
+export function useL8dEnabled(branchId: string, enabled: boolean) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['opp-l8d-enabled', branchId],
+    enabled,
+    staleTime: 60_000, // allow-number: thời gian giữ bộ nhớ đệm giao diện, không phải số nghiệp vụ
+    queryFn: () =>
+      rpc<boolean>(supabase, 'get_setting_bool', {
+        p_key: 'opp_l8_external_order_enabled',
+        p_branch_id: branchId,
+      }),
+  });
+}
+
 export async function exportOpportunities(
   supabase: SupabaseClient,
   filters: LeadFilters,
+  sort: string | undefined,
 ): Promise<ExportResult> {
-  return rpc<ExportResult>(supabase, 'export_opportunities', { p_filters: filters });
-}
-
-export async function assignOpportunities(
-  supabase: SupabaseClient,
-  ids: string[],
-  ownerId: string,
-): Promise<number> {
-  return rpc<number>(supabase, 'assign_owner', {
-    p_entity_type: 'OPPORTUNITY',
-    p_ids: ids,
-    p_owner_id: ownerId,
+  // Cùng cách sắp xếp đang chọn trên bảng (mig 902); không chọn thì máy chủ dùng thứ tự mặc định.
+  return rpc<ExportResult>(supabase, 'export_opportunities', {
+    p_filters: filters,
+    ...(sort ? { p_sort: sort } : {}),
   });
 }
 
@@ -128,6 +155,7 @@ export function useRefreshOppRecord(oppId: string) {
   return useCallback(async () => {
     await Promise.all([
       client.invalidateQueries({ queryKey: ['opp-record', oppId] }),
+      client.invalidateQueries({ queryKey: ['opp-care', oppId] }),
       client.invalidateQueries({ queryKey: ['chatter', 'OPPORTUNITY', oppId] }),
       client.invalidateQueries({ queryKey: ['opp-upcoming', oppId] }),
       client.invalidateQueries({ queryKey: ['opp-list'] }),
@@ -135,4 +163,40 @@ export function useRefreshOppRecord(oppId: string) {
       client.invalidateQueries({ queryKey: ['opp-groups'] }),
     ]);
   }, [client, oppId]);
+}
+
+/** Trạng thái chăm sóc và dữ liệu hộp «Dừng chăm sóc» (mig 895): một lần gọi cho trang cơ hội. */
+export function useOppCare(id: string, enabled = true) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['opp-care', id],
+    enabled,
+    queryFn: () => rpc<OppCareInfo>(supabase, 'opportunity_care_info', { p_id: id }),
+  });
+}
+
+/** Dừng chăm sóc (mig 895): hàm trong cơ sở dữ liệu kiểm lý do, chặn khi có đơn đã duyệt, huỷ kèm việc đang mở. */
+export async function stopOpportunityCare(
+  supabase: SupabaseClient,
+  args: { id: string; reason: string; note: string | null },
+): Promise<void> {
+  await rpc<unknown>(supabase, 'stop_opportunity_care', {
+    p_id: args.id,
+    p_reason_code: args.reason,
+    p_note: args.note,
+  });
+}
+
+/** Chăm sóc lại (mig 895): giữ giai đoạn; chặn khi cùng phụ huynh, học sinh đang có cơ hội khác được chăm sóc. */
+export async function resumeOpportunityCare(supabase: SupabaseClient, id: string): Promise<void> {
+  await rpc<unknown>(supabase, 'resume_opportunity_care', { p_id: id });
+}
+
+/** Tái khai thác một hoặc nhiều cơ hội (mig 896): dòng không qua luật bị bỏ qua, kèm lý do. */
+export async function renewOpportunities(
+  supabase: SupabaseClient,
+  ids: string[],
+  ownerId: string | null = null,
+): Promise<RenewResult> {
+  return rpc<RenewResult>(supabase, 'renew_opportunities', { p_ids: ids, p_owner_id: ownerId });
 }

@@ -75,16 +75,23 @@ export function useTestCalendar(
   });
 }
 
-export function useTestGroupCounts(filters: TestFilters, fields: string[], enabled: boolean) {
+export function useTestGroupCounts(
+  filters: TestFilters,
+  fields: string[],
+  enabled: boolean,
+  /** Mức gom của trường ngày đang nhóm (mig 899). */
+  dateLevels: Record<string, string> = {},
+) {
   const supabase = useDb();
   return useQuery({
-    queryKey: ['test-groups', filters, fields],
+    queryKey: ['test-groups', filters, fields, dateLevels],
     enabled: enabled && fields.length > 0,
     placeholderData: keepPreviousData,
     queryFn: () =>
       rpc<GroupCounts>(supabase, 'student_test_group_counts', {
         p_filters: filters,
         p_fields: fields,
+        p_date_levels: dateLevels,
       }),
   });
 }
@@ -140,8 +147,13 @@ export function useTestRooms(branchId: string | null, enabled: boolean) {
 export async function exportTests(
   supabase: SupabaseClient,
   filters: TestFilters,
+  sort: string | undefined,
 ): Promise<ExportResult> {
-  return rpc<ExportResult>(supabase, 'export_student_tests', { p_filters: filters });
+  // Cùng cách sắp xếp đang chọn trên bảng (mig 902); không chọn thì máy chủ dùng thứ tự mặc định.
+  return rpc<ExportResult>(supabase, 'export_student_tests', {
+    p_filters: filters,
+    ...(sort ? { p_sort: sort } : {}),
+  });
 }
 
 // ---- Thao tác ghi (mỗi thao tác một hàm DB, một giao dịch) ----

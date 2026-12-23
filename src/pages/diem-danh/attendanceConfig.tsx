@@ -4,8 +4,9 @@ import { formatDate, formatDateTime } from '../../lib/format';
 import type { ListConfig } from '../../list/types';
 import { AttendanceStatusMark } from '../../ui/AttendanceStatus';
 import { Tag } from '../../ui/Data';
+import { cn } from '../../ui/cn';
 import { isMismatch } from './attendanceLogic';
-import { NoteCell, OpsCell, ReasonCell, type Option } from './AttendanceCells';
+import { NoteCell, OpsCell, ReasonCell, VisibleNoteCell, type Option } from './AttendanceCells';
 import type { BoardRow } from './attendanceTypes';
 
 /** Đủ cột theo canvas: khung K03 mặc định chỉ hiện 8 cột nên màn đặt sẵn cả danh sách. */
@@ -18,6 +19,8 @@ export const COLUMN_KEYS = [
   'teacher_status',
   'ops',
   'mismatch',
+  'teacher_note',
+  'visible_note',
   'reason',
   'note',
   'cskh',
@@ -166,6 +169,34 @@ export function buildAttendanceConfig(options: {
         key: 'mismatch',
         label: 'Lệch',
         render: (r) => (isMismatch(r) ? <Tag tone="warning">Lệch</Tag> : '—'),
+      },
+      {
+        // Lý do giáo viên chọn, dưới là ghi chú của giáo viên. Chỉ xem (R-DD-05, R-DD-08); dài thì cắt, rê chuột xem đủ. Đứng sau «Lệch» để các nút Vận hành không bị đẩy ra ngoài màn 1440.
+        key: 'teacher_note',
+        label: 'Lý do (GV)',
+        render: (r) =>
+          r.teacher_reason_name || r.teacher_note ? (
+            <span
+              className="flex max-w-48 flex-col"
+              title={[r.teacher_reason_name, r.teacher_note].filter(Boolean).join(': ')}
+            >
+              {r.teacher_reason_name && <span className="truncate">{r.teacher_reason_name}</span>}
+              {r.teacher_note && (
+                <span
+                  className={cn('truncate', r.teacher_reason_name && 'text-caption text-fg-muted')}
+                >
+                  {r.teacher_note}
+                </span>
+              )}
+            </span>
+          ) : (
+            '—'
+          ),
+      },
+      {
+        key: 'visible_note',
+        label: 'Ghi chú gửi GV',
+        render: (r) => <VisibleNoteCell row={r} canEdit={canEdit} />,
       },
       {
         key: 'reason',

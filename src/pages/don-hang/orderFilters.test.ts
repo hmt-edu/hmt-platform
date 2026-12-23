@@ -33,6 +33,15 @@ describe('bộ lọc danh sách Đơn hàng', () => {
       }),
     ).toEqual({ status: ['NHAP', 'DA_TRINH'], mine: true });
   });
+  it('loại đơn: chỉ Đầu kỳ, chỉ Đơn bán, chọn cả hai thì không lọc (migration 814)', () => {
+    expect(buildOrderFilters({ ...EMPTY, quick: { kind: ['opening'] } })).toEqual({
+      is_opening: true,
+    });
+    expect(buildOrderFilters({ ...EMPTY, quick: { kind: ['sale'] } })).toEqual({
+      is_opening: false,
+    });
+    expect(buildOrderFilters({ ...EMPTY, quick: { kind: ['sale', 'opening'] } })).toEqual({});
+  });
   it('trạng thái lạ (Từ chối không lưu, R-TIEN-06) bị bỏ, không gửi lên máy chủ', () => {
     expect(buildOrderFilters({ ...EMPTY, quick: { status: ['TU_CHOI', 'HUY'] } })).toEqual({
       status: ['HUY'],

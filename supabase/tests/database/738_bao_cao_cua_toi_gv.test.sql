@@ -182,6 +182,25 @@ select is((pg_temp.sum(pg_temp.c('p')) -> 'hours' ->> 'sessions')::int, 3, 'Lọ
 select is((app.teacher_report_summary(pg_temp.pm(), null, 'ANH') -> 'hours' ->> 'sessions')::int, 0, 'Lọc môn: môn khác không có buổi');
 select is((app.teacher_report_summary((pg_temp.pm() + interval '2 months')::date) -> 'hours' ->> 'sessions')::int, 0, 'Lọc tháng: tháng khác không có buổi');
 
+-- ================= Giờ dạy theo loại buổi, loại lớp, lớp, tuần (mig 876, GV16) =================
+create function pg_temp.bd(p_class uuid default null) returns jsonb language sql as $$ select app.teacher_report_hours_breakdown(pg_temp.pm(), p_class, null) $$;
+grant execute on function pg_temp.bd(uuid) to public;
+select is((pg_temp.bd() ->> 'total_hours')::numeric, 6.0, '876 Theo loại: tổng giờ bằng tổng giờ ở ô Giờ dạy');
+select is((pg_temp.bd() -> 'by_session_group' -> 0 ->> 'group_code'), 'THUONG', '876 Nhóm loại buổi: nhóm đầu là Buổi thường');
+select is((pg_temp.bd() -> 'by_session_group' -> 0 ->> 'sessions')::int, 4, '876 Buổi chính tính vào nhóm Buổi thường');
+select is((pg_temp.bd() -> 'by_session_group' -> 1 ->> 'hours')::numeric, 0.0, '876 Nhóm Buổi bổ sung: 0 giờ nhưng vẫn hiện đủ nhóm');
+select is(jsonb_array_length(pg_temp.bd() -> 'by_session_group'), 3, '876 Luôn đủ ba nhóm loại buổi');
+select is((pg_temp.bd() -> 'by_class_kind' -> 0 ->> 'hours')::numeric, 6.0, '876 Lớp cơ bản tính vào Lớp chung');
+select is((pg_temp.bd() -> 'by_class_kind' -> 1 ->> 'hours')::numeric, 0.0, '876 Không có lớp riêng: Lớp riêng 0 giờ');
+select is((select sum((x ->> 'hours')::numeric) from jsonb_array_elements(pg_temp.bd() -> 'by_class') x), 6.0, '876 Giờ từng lớp cộng lại bằng tổng');
+select is((select sum((x ->> 'rate')::numeric) from jsonb_array_elements(pg_temp.bd() -> 'by_class') x), 100.0, '876 Tỷ lệ các lớp cộng lại 100%');
+select is((select sum((x ->> 'hours')::numeric) from jsonb_array_elements(pg_temp.bd() -> 'by_week') x), 6.0, '876 Giờ các tuần cộng lại bằng tổng giờ tháng');
+select is((pg_temp.bd(pg_temp.c('p')) ->> 'sessions')::int, 3, '876 Lọc lớp: chỉ buổi lớp p');
+select is((app.teacher_report_hours_breakdown((pg_temp.pm() + interval '2 months')::date) ->> 'total_hours')::numeric, 0.0, '876 Tháng không có buổi: tổng 0, vẫn trả khung');
+select pg_temp.sudo($$update app.class set class_type_code = 'LR', level_code = null where id = pg_temp.c('p')$$);
+select is((pg_temp.bd() -> 'by_class_kind' -> 1 ->> 'hours')::numeric, 4.5, '876 Lớp riêng (LR): ba buổi của lớp p vào Lớp riêng, buổi trợ giảng lớp khác vào Lớp chung');
+select pg_temp.sudo($$update app.class set class_type_code = 'CB', level_code = 'A' where id = pg_temp.c('p')$$);
+
 -- ================= Đúng hạn tách khâu (R-GV-06) =================
 select is((pg_temp.sum() -> 'on_time' ->> 'late')::int, 1, 'Đúng hạn: 1 buổi trễ (dấu chung lúc Done)');
 select is((pg_temp.sum() -> 'on_time' ->> 'on_time')::int, 3, 'Đúng hạn: 3 buổi đúng hạn');
@@ -252,6 +271,7 @@ select pg_temp.claims(pg_temp.uid('noone'), 'aal1');
 select is(pg_temp.err($$select pg_temp.sum()$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: không có quyền Điểm danh · Xem');
 select is(pg_temp.err($$select pg_temp.ses()$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: từng buổi cần quyền');
 select is(pg_temp.err($$select pg_temp.cls()$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: từng lớp cần quyền');
+select is(pg_temp.err($$select pg_temp.bd()$$), 'HMT_KHONG_CO_QUYEN', '876 Chặn: giờ theo loại cần quyền');
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 select is(pg_temp.err($$select app.teacher_report_rows(null, null, null)$$), '42501', 'Chặn: hàm nền không cấp cho người dùng');
 

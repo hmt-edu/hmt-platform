@@ -1,7 +1,8 @@
 // Màn «Điểm danh», một bảng: bấm trạng thái là tự lưu, chọn nhiều gán cùng lúc, đường cũ chuyển hướng. Máy tính (cổng CRM).
 import { expect, test } from '@playwright/test';
 import { PASSWORD, enterAs, pickOption } from './helpers';
-import { seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
+import { seedAttendance, setTeacherNote, type AttendanceSeed } from './gv-diem-danh-seed';
+import { donBuoiCuCuaBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
 test.skip(({ isMobile }) => isMobile, 'Cổng CRM ưu tiên máy tính.');
@@ -10,6 +11,7 @@ test.describe.configure({ mode: 'serial' });
 let seed: AttendanceSeed;
 // eslint-disable-next-line no-empty-pattern
 test.beforeAll(async ({}, testInfo) => {
+  await donBuoiCuCuaBai();
   seed = await seedAttendance(testInfo.project.name);
 });
 
@@ -24,7 +26,7 @@ test('Điểm danh: bấm một nút là lưu; chọn hai em gán cùng lúc', a
   const rows = table
     .getByRole('row')
     .filter({ has: page.locator(`a[href="/crm/buoi-hoc/${seed.chot}"]`) });
-  const next = page.getByRole('button', { name: 'Trang sau' });
+  const next = page.getByRole('button', { name: 'Trang sau' }).first();
   await expect(table).toBeVisible();
   while ((await rows.count()) === 0 && (await next.isEnabled())) await next.click();
   const row = (name: string) => rows.filter({ hasText: name });
@@ -34,6 +36,11 @@ test('Điểm danh: bấm một nút là lưu; chọn hai em gán cùng lúc', a
     'aria-pressed',
     'true',
   );
+  // Soi UX Đào tạo dòng 64: lưu xong có toast ghi tên em và trạng thái, kèm Hoàn tác.
+  await expect(
+    page.getByText(`Đã lưu điểm danh ${seed.names[1]}: Đi muộn`, { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Hoàn tác' }).first()).toBeVisible();
 
   for (const name of [seed.names[0], seed.names[2]]) {
     await row(name).getByRole('checkbox').check();
@@ -61,7 +68,7 @@ test('Điểm danh: lý do «Khác» lưu cùng ghi chú vừa gõ ở ô bên c
   const rows = table
     .getByRole('row')
     .filter({ has: page.locator(`a[href="/crm/buoi-hoc/${seed.chot}"]`) });
-  const next = page.getByRole('button', { name: 'Trang sau' });
+  const next = page.getByRole('button', { name: 'Trang sau' }).first();
   await expect(table).toBeVisible();
   while ((await rows.count()) === 0 && (await next.isEnabled())) await next.click();
   const name = seed.names[1];
@@ -77,4 +84,24 @@ test('Điểm danh: lý do «Khác» lưu cùng ghi chú vừa gõ ở ô bên c
   while ((await rows.count()) === 0 && (await next.isEnabled())) await next.click();
   await expect(row.getByLabel(`Ghi chú ${name}`)).toHaveValue('Gọi lại sau 17 giờ');
   await expect(row.getByRole('combobox', { name: `Lý do liên hệ ${name}` })).toContainText('Khác');
+});
+
+test('Điểm danh: cột «Lý do (GV)» hiện ghi chú giáo viên gõ, vận hành chỉ xem (R-DD-05)', async ({
+  page,
+}) => {
+  const name = seed.names[0];
+  await setTeacherNote(seed.chot, name, 'Đến muộn 10 phút');
+  await enterAs(page, 'cskh.cs5');
+  await page.goto('/crm/diem-danh');
+  const table = page.getByRole('table', { name: 'Điểm danh' });
+  const rows = table
+    .getByRole('row')
+    .filter({ has: page.locator(`a[href="/crm/buoi-hoc/${seed.chot}"]`) });
+  const next = page.getByRole('button', { name: 'Trang sau' }).first();
+  await expect(table).toBeVisible();
+  while ((await rows.count()) === 0 && (await next.isEnabled())) await next.click();
+  await expect(table.getByRole('columnheader', { name: 'Lý do (GV)' })).toBeVisible();
+  const note = rows.filter({ hasText: name }).getByTitle('Đến muộn 10 phút');
+  await expect(note).toHaveText('Đến muộn 10 phút');
+  await expect(note.getByRole('textbox')).toHaveCount(0);
 });

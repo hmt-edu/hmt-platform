@@ -1,4 +1,4 @@
-// Logic thuần của màn GV-08 (Chấm BTVN buổi trước): 5 trạng thái, điểm 1–5, bản nháp từng em, lô lưu, bài Nộp sau.
+// Logic thuần của màn GV-08 (Chấm BTVN buổi trước): 5 trạng thái, điểm thang theo Cài đặt (homeworkScale.ts), bản nháp từng em, lô lưu, bài Nộp sau.
 // Luật: R-GV-10 (BTVN buổi N chấm ở buổi N+1), R-GV-11 (5 trạng thái; điểm chỉ cho Đã chấm và Làm chưa xong; vắng buổi giao bài = Không áp dụng đặt sẵn),
 // R-GV-12 (Không làm không phải điểm 0), R-V2-35 (buổi trước không giao BTVN thì bỏ qua).
 
@@ -19,8 +19,6 @@ export const LATE_STATUSES = HOMEWORK_STATUSES.filter((s) =>
   ['DA_CHAM', 'LAM_CHUA_XONG', 'KHONG_LAM'].includes(s.code),
 );
 
-export const SCORES = [1, 2, 3, 4, 5] as const; // allow-number: thang điểm BTVN 1 đến 5 cố định (R-GV-11)
-
 export const CONFLICT_CODE = 'HMT_XUNG_DOT';
 
 export type HomeworkResult = {
@@ -36,6 +34,10 @@ export type GradingRow = {
   attendance_code: string;
   /** Em vắng buổi giao bài: đặt sẵn Không áp dụng (R-GV-11). */
   absent_at_assignment: boolean;
+  /** Mig 888: em vắng buổi này (vẫn chấm được, em có thể đã nộp qua bạn hoặc Zalo). */
+  absent_today?: boolean;
+  /** Mig 888: trạng thái máy chủ đặt sẵn khi chưa có kết quả (Không áp dụng, Nộp sau). */
+  default_status?: HomeworkStatus | null;
   result: HomeworkResult | null;
 };
 
@@ -70,6 +72,10 @@ export type GradingSheet = {
     homework_text: string | null;
   } | null;
   students: GradingRow[];
+  /** Mig 888: cả lớp theo buổi giao bài (gồm em vắng hôm nay). */
+  class_students?: GradingRow[];
+  /** Mig 892: `done` = đủ trạng thái (điều kiện hoàn tất buổi); `graded` = số em có trạng thái chốt, để hiển thị «Đã chấm n/N». */
+  graded?: number;
   absent_now: {
     student_id: string;
     full_name: string;
@@ -92,7 +98,11 @@ export function initialDraft(row: GradingRow): Draft {
   if (row.result) {
     return { status: row.result.status_code, score: row.result.score, note: row.result.note ?? '' };
   }
-  return { status: row.absent_at_assignment ? 'KHONG_AP_DUNG' : null, score: null, note: '' };
+  return {
+    status: row.default_status ?? (row.absent_at_assignment ? 'KHONG_AP_DUNG' : null),
+    score: null,
+    note: '',
+  };
 }
 
 /** Đổi trạng thái: bỏ điểm nếu trạng thái mới không có điểm (Không làm không phải điểm 0, R-GV-12). */
@@ -112,13 +122,41 @@ export function isRowDirty(row: GradingRow, draft: Draft): boolean {
 /** Lỗi của một dòng đã sửa; null là hợp lệ. */
 export function draftError(draft: Draft): string | null {
   if (draft.status === null) return 'Chọn một trạng thái.';
-  if (needsScore(draft.status) && draft.score === null) return 'Chọn điểm 1–5.';
+  if (needsScore(draft.status) && draft.score === null) return 'Chọn điểm.';
   return null;
 }
 
 /** Số em đã có trạng thái (kể cả Không áp dụng đặt sẵn) theo bản nháp hiện tại. */
 export function countWithStatus(rows: GradingRow[], drafts: Record<string, Draft>): number {
   return rows.filter((row) => (drafts[row.student_id] ?? initialDraft(row)).status !== null).length;
+}
+
+/**
+ * Số em ở đúng một trạng thái theo bản nháp hiện tại (R-GV-12). Chip đầu trang và các thẻ số
+ * dùng chung hàm này; «Không làm» là trạng thái riêng, không tính vào «Đã chấm».
+ */
+export function countByStatus(
+  rows: GradingRow[],
+  drafts: Record<string, Draft>,
+  code: HomeworkStatus,
+): number {
+  return rows.filter((row) => (drafts[row.student_id] ?? initialDraft(row)).status === code).length;
+}
+
+/** Trạng thái chốt = tính là «đã chấm» để hiển thị (mig 892): không gồm Nộp sau và chưa chọn. */
+const GRADED_STATUSES: readonly HomeworkStatus[] = [
+  'DA_CHAM',
+  'LAM_CHUA_XONG',
+  'KHONG_LAM',
+  'KHONG_AP_DUNG',
+];
+
+/** Số em đã chấm theo bản nháp hiện tại: đổi ngay khi chọn, không chờ lưu; sau khi lưu bằng đúng số `graded` của máy chủ. */
+export function countGraded(rows: GradingRow[], drafts: Record<string, Draft>): number {
+  return rows.filter((row) => {
+    const status = (drafts[row.student_id] ?? initialDraft(row)).status;
+    return status !== null && GRADED_STATUSES.includes(status);
+  }).length;
 }
 
 export type SaveItem = {

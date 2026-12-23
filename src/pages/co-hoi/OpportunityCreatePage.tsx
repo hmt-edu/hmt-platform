@@ -11,6 +11,7 @@ import { useCrumbTail } from '../../layout/CrumbTail';
 import { FromLink } from '../../layout/FromLink';
 import { useAuth } from '../../lib/auth/authContext';
 import { errorOf, rpc, useDb } from '../../lib/db';
+import { phoneBlurError } from '../../lib/phone';
 import { useAccess } from '../../nav/AccessContext';
 import { DetailField, DetailSection, RecordDetail } from '../../record/Detail';
 import { Chatter } from '../../ui/Chatter';
@@ -106,6 +107,8 @@ export function OpportunityCreatePage() {
     if (Object.keys(found).length > 0) {
       toast({
         tone: 'danger',
+        // Soi UX TS dòng 19: có nhóm thì đổi màn (Huỷ, lưu xong) tự gỡ toast lỗi này.
+        scope: 'opp-create-form',
         title: `Chưa lưu được: còn ${Object.keys(found).length} ô cần điền hoặc sửa (báo đỏ).`,
       });
       requestAnimationFrame(() => {
@@ -192,6 +195,7 @@ export function OpportunityCreatePage() {
       | 'source_type_code'
       | 'source_code'
       | 'channel_code'
+      | 'study_mode_code'
       | 'campaign_id',
     label: string,
     options: { value: string; label: string }[],
@@ -264,7 +268,11 @@ export function OpportunityCreatePage() {
             {text('parent_phone', 'Số điện thoại', {
               required: true,
               placeholder: 'Nhập số điện thoại',
-              onBlur: () => void checkPhoneDuplicate(),
+              onBlur: () => {
+                const invalid = phoneBlurError(draft.parent_phone);
+                if (invalid) setErrors((e) => ({ ...e, parent_phone: invalid }));
+                void checkPhoneDuplicate();
+              },
             })}
             {sameDup && (
               <Alert tone="warning" title="Số điện thoại này đã có trong hệ thống">
@@ -328,8 +336,8 @@ export function OpportunityCreatePage() {
             firstFields={
               <>
                 {text('student_name', 'Tên học sinh', {
-                  hint: 'bắt buộc từ L5',
-                  placeholder: 'Tên (bắt buộc từ L5)',
+                  hint: 'cần trước khi hẹn test',
+                  placeholder: 'Tên học sinh',
                 })}
                 <DetailField
                   label="Ngày sinh"
@@ -346,7 +354,7 @@ export function OpportunityCreatePage() {
                 />
                 <DetailField
                   label="Năm sinh"
-                  hint="bắt buộc từ L5"
+                  hint="cần trước khi hẹn test"
                   mode="create"
                   value=""
                   error={errors.student_birth_year ?? null}
@@ -355,7 +363,7 @@ export function OpportunityCreatePage() {
                       aria-label="Năm sinh"
                       inputMode="numeric"
                       value={draft.student_birth_year}
-                      placeholder="Nhập 4 chữ số (bắt buộc từ L5)"
+                      placeholder="Nhập 4 chữ số"
                       onChange={(e) => set('student_birth_year', e.target.value)}
                       aria-invalid={errors.student_birth_year ? true : undefined}
                       className={INPUT_CLASS}
@@ -414,23 +422,26 @@ export function OpportunityCreatePage() {
           </dl>
           <dl className="flex flex-col">
             {select('source_type_code', 'Source', catalogs.options('SOURCE_TYPE'), {
-              placeholder: 'Chọn source',
+              placeholder: 'Chọn Source',
               required: true,
               clear: { source_code: '', channel_code: '' },
             })}
             {select('source_code', 'Channel', sourceOptions, {
-              placeholder: draft.source_type_code === '' ? 'Chọn source trước' : 'Chọn channel',
+              placeholder: draft.source_type_code === '' ? 'Chọn Source trước' : 'Chọn Channel',
               required: true,
               disabled: draft.source_type_code === '',
               clear: { channel_code: '' },
             })}
             {select('channel_code', 'Medium', channelOptions, {
-              placeholder: draft.source_code === '' ? 'Chọn channel trước' : 'Chọn medium',
+              placeholder: draft.source_code === '' ? 'Chọn Channel trước' : 'Chọn Medium',
               required: channelOptions.length > 0,
               disabled: channelOptions.length === 0,
             })}
-            {select('campaign_id', 'Chiến dịch', catalogs.campaigns, {
-              placeholder: 'Chọn chiến dịch',
+            {select('study_mode_code', 'Hình thức học', catalogs.options('STUDY_MODE'), {
+              placeholder: 'Chọn hình thức học',
+            })}
+            {select('campaign_id', 'Campaign', catalogs.campaigns, {
+              placeholder: 'Chọn Campaign',
             })}
           </dl>
         </div>

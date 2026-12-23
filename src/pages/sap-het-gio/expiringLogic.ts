@@ -66,11 +66,58 @@ export function expiringIntro(
   return `${base} Gắn «Sắp hết giờ» khi giờ còn ≤ ${hoursThreshold} giờ hoặc ngày hết giờ dự kiến ≤ ${daysThreshold} ngày tính từ hôm nay (${todayText}).`;
 }
 
-/** Trường nhóm giao diện GD-07 (canvas GD07: Tình trạng) → tên trường của app.expiring_group_counts. */
-export const EXPIRING_GROUP_FIELD_OF: Record<string, string> = { status: 'status' };
+/** Trường nhóm giao diện GD-07 (canvas GD07: Tình trạng; mig 1027: Cơ sở, Lớp) → tên trường của app.expiring_group_counts. */
+export const EXPIRING_GROUP_FIELD_OF: Record<string, string> = {
+  status: 'status',
+  branch: 'branch',
+  class: 'class',
+};
 
 /** Bộ lọc của MỘT nhóm (để mở nhóm tải dòng bằng list_expiring_enrollments). */
 export function expiringGroupFilter(field: string, key: string): Record<string, unknown> {
-  if (field === 'status' && key !== '') return { status: [key] };
+  if (key === '') return {};
+  if (field === 'status') return { status: [key] };
+  if (field === 'branch') return { branch_id: key };
+  if (field === 'class') return { class_id: key };
   return {};
+}
+
+/**
+ * Ô «Hết giờ dự kiến» (Soi UX GD-07 dòng 69): còn giờ mà máy chủ không tính được ngày (lớp chưa có Time Table) thì ghi «Chưa có lịch»,
+ * không để «—» như ô bỏ trống.
+ */
+export function projectedEndText(iso: string | null, hoursLeft: number): string {
+  if (iso === null) return hoursLeft > 0 ? 'Chưa có lịch' : '—';
+  return dateText(iso);
+}
+
+/** Lọc nâng cao Cơ sở (Soi UX Đào tạo dòng 68): điều kiện «Cơ sở là …» → khoá branch_id của máy chủ (mig 940). */
+export function expiringBranchCondition(
+  conditions: { field: string; op: string; value: string | string[] }[],
+): string | undefined {
+  for (const c of conditions) {
+    const v = (Array.isArray(c.value) ? c.value[0] : c.value)?.trim();
+    if (c.field === 'branch' && c.op === 'eq' && v) return v;
+  }
+  return undefined;
+}
+
+/** Mig 1059 (Soi UX Đào tạo dòng 67): điều kiện lọc nâng cao → khoá máy chủ. Cơ sở → branch_id, Môn → subject_code,
+ *  CSKH phụ trách lớp → cskh_id. Chỉ toán tử «là» một giá trị; điều kiện trống bỏ qua. */
+const CONDITION_KEY: Record<string, string> = {
+  branch: 'branch_id',
+  subject: 'subject_code',
+  cskh: 'cskh_id',
+};
+
+export function expiringConditionFilters(
+  conditions: { field: string; op: string; value: string | string[] }[],
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const c of conditions) {
+    const key = CONDITION_KEY[c.field];
+    const v = (Array.isArray(c.value) ? c.value[0] : c.value)?.trim();
+    if (key && c.op === 'eq' && v && out[key] === undefined) out[key] = v;
+  }
+  return out;
 }

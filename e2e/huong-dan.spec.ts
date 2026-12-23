@@ -76,8 +76,14 @@ test('Hướng dẫn: menu chia ba nhóm không trùng, «Bạn là ai?» dẫn 
   // Cuối bài: Bài trước / Bài sau.
   const pager = page.getByRole('navigation', { name: 'Bài trước và bài sau' });
   await expect(pager.getByRole('link')).toHaveCount(2);
-  await pager.getByRole('link', { name: /Bài sau/ }).click();
-  await expect(page).not.toHaveURL(/theo-vai-ke-toan$/);
+  // Trên điện thoại cú bấm đôi khi rơi trước lúc trang gắn xong sự kiện (không đổi địa chỉ): bấm lại tới khi sang đúng bài sau.
+  const next = pager.getByRole('link', { name: /Bài sau/ });
+  const nextHref = await next.getAttribute('href');
+  expect(nextHref).not.toBeNull();
+  await expect(async () => {
+    if (!page.url().endsWith(nextHref ?? '')) await next.click({ timeout: 3_000 });
+    await expect(page).not.toHaveURL(/theo-vai-ke-toan$/, { timeout: 3_000 });
+  }).toPass({ timeout: 20_000 });
   // Địa chỉ cũ (trước khi gộp menu) chuyển sang mục mới.
   await page.goto('/crm/huong-dan/sale');
   await expect(page).toHaveURL(/\/crm\/huong-dan\/theo-vai-tu-van$/);

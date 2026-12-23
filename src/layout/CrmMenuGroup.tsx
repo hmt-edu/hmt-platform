@@ -53,7 +53,11 @@ function EntryLink({
     <NavLink
       to={crmPath(entry.slug)}
       end
+      // Soi UX GD-07 (dòng 74): lối tắt không báo «trang hiện tại» cho trình đọc màn hình, chỉ mục gốc báo.
+      aria-current={entry.alias ? 'false' : 'page'}
       onClick={onNavigate}
+      // Mục mở khung riêng (Báo cáo Khối Kinh doanh) ở tab mới, CRM vẫn giữ ở tab cũ (14.6).
+      {...(entry.newTab ? { target: '_blank', rel: 'noopener' } : {})}
       className={cn(
         'focus-ring tap flex min-h-8 items-center rounded-control border-l-[3px] py-1.5 pr-2.5 text-body',
         nested ? 'pl-[18px]' : 'pl-[37px]',
@@ -63,6 +67,13 @@ function EntryLink({
       )}
     >
       <span className="truncate">{entry.label}</span>
+      {/* Soi UX GD-07 (dòng 74): lối tắt lặp mục ở nhóm khác thì có mũi tên và không sáng cùng mục gốc. */}
+      {entry.alias && (
+        <span className="ml-auto flex shrink-0 items-center text-sidebar-fg-muted">
+          <Icon name="arrowRight" size={16} />
+          <span className="sr-only">(lối tắt)</span>
+        </span>
+      )}
     </NavLink>
   );
 }
@@ -134,7 +145,7 @@ export function CrmMenuGroup({
     <li key={entry.code}>
       <EntryLink
         entry={entry}
-        active={entry.slug === highlighted}
+        active={entry.slug === highlighted && !entry.alias}
         nested={nested === true}
         onNavigate={onNavigate}
       />

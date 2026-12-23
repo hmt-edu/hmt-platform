@@ -22,6 +22,8 @@ export type OrderRow = {
   paid_amount?: number;
   /** Có giá trị khi đơn đã chuyển phí hết (migration 715). */
   fee_transferred_at?: string | null;
+  /** Đơn đầu kỳ nạp từ dữ liệu cũ (migration 814): thu 0 đồng, không trình, duyệt, huỷ. */
+  is_opening?: boolean;
   needs_acknowledgement: boolean;
   submitted_at: string | null;
   approved_at: string | null;
@@ -88,6 +90,8 @@ export type OrderLine = {
   gift_percent: number;
   discount_amount: number;
   line_total: number;
+  /** Học phí còn dư chụp lúc nạp (dòng đơn đầu kỳ, migration 814); thành tiền của dòng này là 0. */
+  opening_amount?: number | null;
   over_cap: boolean;
   needs_acknowledgement: boolean;
   student_name: string | null;
@@ -153,6 +157,8 @@ export type OrderRecord = {
   /** Đơn đã chuyển phí hết: đợt chưa thu không còn phải thu, không nhận thêm tiền. */
   fee_transferred_at?: string | null;
   fee_transfer_ref?: string | null;
+  /** Đơn đầu kỳ nạp từ dữ liệu cũ (migration 814): thu 0 đồng, không trình, duyệt, huỷ. */
+  is_opening?: boolean;
   payment_term_name: string | null;
   priced_on: string;
   total_amount: number;

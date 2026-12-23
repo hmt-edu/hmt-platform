@@ -1,4 +1,4 @@
-// KH-02 Phụ huynh (bản ghi, khuôn K06): thông tin, các con, đơn hàng, phiếu thu; nút liên kết có số đếm; ghi chú và hoạt động (Chatter).
+// KH-02 Phụ huynh (bản ghi, khuôn K06): thông tin, các con, tài chính (đơn hàng, phiếu thu gộp một tab, khung SOI2_KH02_tai_chinh); nút liên kết có số đếm; ghi chú và hoạt động (Chatter).
 // Không có Tạo tay (R-CRM-27). Sửa (KH-03) gọi update_parent; cơ sở tiếp nhận chỉ xem (R-CRM-28, Admin đổi qua ticket Chuyển cơ sở).
 // Mọi tab bấm được và luôn hiện đủ cột (khung KH02_*): cột chưa có dữ liệu để gạch; tab Tài chính mới có đầu cột.
 import { useState } from 'react';
@@ -14,6 +14,7 @@ import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { formatDate } from '../../lib/format';
+import { PHONE_ERROR, isVnPhone, phoneBlurError } from '../../lib/phone';
 import { RecordChatter } from '../../features/chatter/RecordChatter';
 import { RecordSummary } from '../../features/record360/RecordSummary';
 import type { ChatterFocus } from '../../ui/Chatter';
@@ -26,10 +27,11 @@ import { CustTickets } from './CustTickets';
 import { AppointmentTab, UpsaleTab } from './FollowUpTabs';
 import { ParentAccountTab } from './ParentAccountTab';
 import { useOpportunityAppointments } from '../../features/appointments/useRecordAppointments';
-import { ParentFinanceTab, ParentOrdersTab, ParentReceiptsTab } from './ParentTabs';
+import { ParentFinanceTab } from './ParentTabs';
 import { useOpenTicketCount } from './useCustTickets';
-import { parentPath, studentPath } from './custConfig';
-import { STUDENT_STATUS_LABEL, type ParentRecord } from './custTypes';
+import { ChildCards } from './ChildCards';
+import { parentPath } from './custConfig';
+import type { ParentRecord } from './custTypes';
 import { OverviewBlock, OverviewGrid } from './OverviewBlocks';
 import { useParentRecord, useRefreshCustomers } from './useCustData';
 import { FromLink } from '../../layout/FromLink';
@@ -179,12 +181,16 @@ function ParentView({ record }: { record: ParentRecord }) {
   }
   function set<K extends keyof ParentDraft>(key: K, value: ParentDraft[K]) {
     setDraft((d) => ({ ...d, [key]: value }));
+    setErrors((e) => ({ ...e, [key]: undefined }));
   }
   async function save() {
-    // Luật: họ tên, số điện thoại bắt buộc; số còn lại để hàm DB kiểm.
+    // Luật: họ tên, số điện thoại bắt buộc; dạng số kiểm sớm tại ô, phần còn lại để hàm DB kiểm.
     const found: Partial<Record<keyof ParentDraft, string>> = {};
     if (draft.full_name.trim() === '') found.full_name = 'Bắt buộc nhập họ tên';
     if (draft.phone.trim() === '') found.phone = 'Bắt buộc nhập số điện thoại';
+    else if (!isVnPhone(draft.phone)) found.phone = PHONE_ERROR;
+    const secondError = phoneBlurError(draft.phone_2);
+    if (secondError) found.phone_2 = secondError;
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     setSaving(true);
@@ -226,13 +232,26 @@ function ParentView({ record }: { record: ParentRecord }) {
       mode={mode}
       label={label}
       required={required}
-      value={String(record[key] ?? '')}
+      // Soi UX Khách hàng vòng hai: hồ sơ hiện «0973210999» liền trong khi danh sách «0973 210 999»; xem thì cách nhóm như danh sách.
+      value={
+        (key === 'phone' || key === 'phone_2') && record[key]
+          ? formatPhone(String(record[key]))
+          : String(record[key] ?? '')
+      }
       error={errors[key] ?? null}
       editor={
         <input
           aria-label={label}
           value={draft[key]}
           onChange={(e) => set(key, e.target.value)}
+          onBlur={
+            key === 'phone' || key === 'phone_2'
+              ? () => {
+                  const invalid = phoneBlurError(draft[key]);
+                  if (invalid) setErrors((x) => ({ ...x, [key]: invalid }));
+                }
+              : undefined
+          }
           aria-invalid={errors[key] ? true : undefined}
           className={INPUT_CLASS}
         />
@@ -298,9 +317,7 @@ function ParentView({ record }: { record: ParentRecord }) {
           <RecordSummary
             entityType="PARENT"
             entityId={record.id}
-            label={`${record.code} · ${record.full_name}`}
             readOnly={merged}
-            ticketPath={newTicketForParentPath(record.id, record.code)}
             // «Thiếu nhận xét» mở tab Các con.
             onFlag={(t) =>
               setTab(t === 'finance' || t === 'tickets' || t === 'upsale' ? t : 'children')
@@ -308,14 +325,8 @@ function ParentView({ record }: { record: ParentRecord }) {
             onChatter={(target) => setFocus((f) => ({ target, seq: (f?.seq ?? 0) + 1 }))}
           />
         }
+        // Khung SOI2_KH02_tong_quan: 4 nút liên kết; bỏ «Con» (trùng tab Các con), «Phiếu thu» (đã ở tab Tài chính).
         smart={[
-          {
-            key: 'con',
-            label: 'Con',
-            icon: 'training',
-            count: record.counts.children,
-            onOpen: () => setTab('children'),
-          },
           {
             key: 'co-hoi',
             label: 'Cơ hội',
@@ -349,14 +360,6 @@ function ParentView({ record }: { record: ParentRecord }) {
             count: openTickets ?? 0,
             hidden: openTickets === undefined,
             onOpen: () => setTab('tickets'),
-          },
-          {
-            key: 'phieu-thu',
-            label: 'Phiếu thu',
-            icon: 'results',
-            count: record.counts.receipts,
-            hidden: !access.can('RECEIPT', 'XEM'),
-            onOpen: () => setTab('receipts'),
           },
         ]}
         aside={
@@ -396,10 +399,8 @@ function ParentView({ record }: { record: ParentRecord }) {
           tabs={[
             { key: 'overview', label: 'Tổng quan' },
             { key: 'children', label: 'Các con' },
-            { key: 'orders', label: 'Đơn hàng' },
-            { key: 'receipts', label: 'Phiếu thu' },
-            { key: 'tickets', label: 'Ticket' },
             { key: 'finance', label: 'Tài chính' },
+            { key: 'tickets', label: 'Ticket' },
             { key: 'upsale', label: 'Tái tục' },
             { key: 'appointments', label: 'Lịch hẹn' },
             { key: 'account', label: 'Tài khoản' },
@@ -480,30 +481,7 @@ function ParentView({ record }: { record: ParentRecord }) {
             }
           />
         )}
-        {tab === 'children' &&
-          (record.children.length === 0 ? (
-            <p className="py-2 text-fg-muted">Chưa có học sinh.</p>
-          ) : (
-            <ul className="flex flex-col divide-y divide-border">
-              {record.children.map((c) => (
-                <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <button
-                    type="button"
-                    className="text-left font-medium text-link hover:underline"
-                    onClick={() => void navigate(studentPath(c.id))}
-                  >
-                    {c.full_name}
-                  </button>
-                  <span className="text-caption text-fg-muted">
-                    {c.code}
-                    {c.grade ? ` · Lớp ${c.grade}` : ''} · {STUDENT_STATUS_LABEL[c.status]}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ))}
-        {tab === 'orders' && <ParentOrdersTab record={record} />}
-        {tab === 'receipts' && <ParentReceiptsTab record={record} />}
+        {tab === 'children' && <ChildCards rows={record.children} />}
         {tab === 'tickets' && <CustTickets owner={{ key: 'parent_id', id: record.id }} />}
         {tab === 'finance' && <ParentFinanceTab record={record} />}
         {tab === 'upsale' && <UpsaleTab owner={{ key: 'parent_id', id: record.id }} />}

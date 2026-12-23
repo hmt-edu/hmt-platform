@@ -3,19 +3,42 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useCallback } from 'react';
 import { examRpcArgs, type ExamInput } from './examFields';
 import { rpc, useDb } from '../../lib/db';
+import type { GroupCounts } from '../lead/leadTypes';
+import { labelRequestGroups, type RequestFilters } from './requestFilters';
 import type { RequestPage } from './requestLogic';
+import type { Planner } from './plannerLogic';
 
-export function useRequestPage(status: string[] | null, offset: number, limit: number) {
+/** Một trang danh sách (mig 994: lọc, sắp xếp trong p_filters). `limit` null: đang Group By, không tải danh sách phẳng. */
+export function useRequestPage(filters: RequestFilters, offset: number, limit: number | null) {
   const supabase = useDb();
   return useQuery({
-    queryKey: ['session-requests', status, offset, limit],
+    queryKey: ['session-requests', filters, offset, limit],
+    enabled: limit !== null,
     placeholderData: keepPreviousData,
     queryFn: () =>
       rpc<RequestPage>(supabase, 'list_session_requests', {
-        p_filters: status === null ? {} : { status },
+        p_filters: filters,
         p_limit: limit,
         p_offset: offset,
       }),
+  });
+}
+
+/** Số yêu cầu theo nhóm (Group By ở máy chủ, mig 994). */
+export function useRequestGroupCounts(filters: RequestFilters, fields: string[], enabled: boolean) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['session-requests', 'groups', filters, fields],
+    enabled: enabled && fields.length > 0,
+    placeholderData: keepPreviousData,
+    queryFn: async () =>
+      labelRequestGroups(
+        await rpc<GroupCounts>(supabase, 'session_request_group_counts', {
+          p_filters: filters,
+          p_fields: fields,
+        }),
+        fields,
+      ),
   });
 }
 
@@ -78,7 +101,7 @@ export function useApproveRequest() {
   });
 }
 
-/** Kết quả kiểm trùng giờ trước khi duyệt (G21): chỉ cảnh báo, không chặn. */
+/** Kết quả kiểm trùng giờ trước khi duyệt (G21): trùng giáo viên thì chặn (08/12/2026), trùng phòng chỉ cảnh báo. */
 export type RequestClash = { teacher_clash: string[]; room_clash: string[] };
 
 export function useRequestClashCheck() {
@@ -193,5 +216,31 @@ export function useSaveMakeup() {
       return saved;
     },
     onSuccess: () => refresh(),
+  });
+}
+
+/** Lịch lớp trong tháng, trùng giờ giáo viên ở giờ đang chọn, gợi ý khung trống (mig 1056). Một lần gọi, chỉ đọc. */
+export function useRequestPlanner(args: {
+  classId: string;
+  month: string;
+  teacherId: string | null;
+  date: string | null;
+  start: string | null;
+  end: string | null;
+}) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['session-request-planner', args],
+    enabled: args.classId !== '',
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      rpc<Planner>(supabase, 'session_request_planner', {
+        p_class_id: args.classId,
+        p_month: args.month,
+        p_teacher_id: args.teacherId,
+        p_date: args.date,
+        p_start: args.start,
+        p_end: args.end,
+      }),
   });
 }

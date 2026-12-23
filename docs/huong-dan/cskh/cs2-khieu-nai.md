@@ -43,8 +43,8 @@ cap_nhat: 2026-11-24
 4. Gọi phụ huynh nói phương án. Phụ huynh đồng ý: bấm bước «Đã xử lý», gõ «Kết quả» (phương án và điều đã làm), bấm «Chuyển».
    *Bạn thấy:* trạng thái «Đã xử lý»; dòng «Kết quả» có chữ bạn gõ.
    [ẢNH: cskh-cs2-b4]
-5. Bấm bước «Đã đóng». Hộp «Đóng khiếu nại» hiện: nhập «Mức hài lòng của phụ huynh (1 đến 5)», có thể thêm «Ghi chú đóng», bấm «Đóng khiếu nại».
-   *Bạn thấy:* trạng thái «Đã đóng»; dòng «Mức hài lòng 1–5» có số bạn nhập.
+5. Bấm bước «Đã đóng». Hộp «Đóng khiếu nại» hiện: chọn «Mức độ hài lòng của phụ huynh» bằng một trong năm nút 1 đến 5 (bắt buộc), có thể thêm «Ghi chú đóng», bấm «Đóng khiếu nại».
+   *Bạn thấy:* trạng thái «Đã đóng»; dòng «Mức hài lòng 1–5» có số bạn chọn.
    [ẢNH: cskh-cs2-b5]
    [ẢNH: cskh-cs2-b5b]
 6. Khiếu nại nặng, quá hạn hoặc bạn không quyết được: trước khi đóng, bấm «Nâng cấp», gõ «Lý do nâng cấp», bấm «Nâng cấp lên Quản lý cơ sở» (lần sau là «Nâng cấp lên Ban giám đốc»).
@@ -55,6 +55,15 @@ cap_nhat: 2026-11-24
    *Bạn thấy:* ticket quay về «Đang xử lý»; từ đó làm lại từ bước 3.
    [ẢNH: cskh-cs2-b7]
    [ẢNH: cskh-cs2-b7b]
+
+## Khiếu nại cần đổi giáo viên hoặc đổi lớp
+Việc phải làm thêm thì tạo một ticket Đề nghị con từ chính khiếu nại.
+1. Mở khiếu nại, kéo tới mục «Ticket đề nghị liên quan», bấm «Tạo ticket đề nghị» (đã có ticket con thì nút ghi «Tạo thêm ticket đề nghị»).
+   *Bạn thấy:* form tạo ticket mở sẵn loại «Đề nghị», điền sẵn người gửi (nếu khiếu nại có phụ huynh) và liên kết về khiếu nại này.
+2. Điền các ô còn lại, bấm «Lưu».
+   *Bạn thấy:* ở khiếu nại, bảng «Ticket đề nghị liên quan» có «Ticket con», «Nhóm con», «Trạng thái», «Người phụ trách». Ở ticket con có dòng «Sinh từ khiếu nại …» và nút «Mở khiếu nại».
+
+Đóng khiếu nại không tự đóng ticket con, và ngược lại: nhớ đóng từng cái. Cách xử lý đang định làm thì ghi ở ô «Phương án» (bấm «Sửa»).
 
 ## Sau bước này
 - **Ai làm tiếp:** nâng cấp thì Quản lý cơ sở hoặc Ban giám đốc nhận việc xử lý khiếu nại đó.
@@ -97,6 +106,7 @@ cap_nhat: 2026-11-24
 - Bài cũ nhắc «Khách muốn rút lại thì dùng «Khách huỷ»»: nút «Khách huỷ» chỉ có ở ticket Đề nghị (`ticket_type = DN`), không có ở Khiếu nại. Khiếu nại rút thì dùng bước «Đã huỷ». Đã sửa theo code.
 - Tự động nâng cấp khi quá hạn (R-CS-08) và nhắc quá hạn phụ huynh xác nhận (R-CS-14, `complaint_parent_confirm_days`) chưa thấy trong code giao diện (migration 425 ghi «CHỈ thủ công»). Bài không hứa tự nâng cấp.
 - R-CS-14 («4–5 đóng hài lòng, 1–3 không hài lòng») chưa thấy phân loại hai kiểu đóng trong màn: màn chỉ lưu số 1 đến 5. Bài chỉ nói ghi số.
-- R-V2-23 nói khiếu nại có thể sinh ticket Đề nghị con (khối «Ticket liên quan» có trên màn). Chưa thấy nút tạo ticket con trong `TicketRecordPage`; bài không dạy. Cần xác nhận cách tạo.
+- R-V2-23 nói khiếu nại có thể sinh ticket Đề nghị con (khối «Ticket đề nghị liên quan» hiện khi khiếu nại đã có ticket con). Chưa thấy nút tạo ticket con trong `TicketRecordPage`; bài không dạy. Cần xác nhận cách tạo.
 - Không xác định được: số ngày được mở lại (mặc định 7 ngày ở `complaint_reopen_max_days`; có thể đã chỉnh).
 - Màn đổi trạng thái từ «Đã xử lý» về «Đang xử lý» (khi phụ huynh chưa đồng ý) vẫn dùng được qua thanh trạng thái; bài chưa dạy riêng.
+- Từ #1006 (30/11) màn khiếu nại đã có nút «Tạo ticket đề nghị» và mục «Phương án»; ý «chưa thấy nút tạo ticket con» ở gạch đầu dòng R-V2-23 là cũ. Phần thêm 01/12 viết theo mã, CHƯA đi thử trên staging, chưa có ảnh.

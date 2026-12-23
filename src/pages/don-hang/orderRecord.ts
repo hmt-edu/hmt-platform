@@ -1,6 +1,7 @@
 // Hàm thuần của bản ghi Đơn hàng (BH-05): các bước trên thanh tình trạng, đơn bị từ chối (lấy từ lịch sử), chữ người duyệt dự kiến. Có kiểm thử.
 // Không tính tiền (R-TIEN-13).
 import type { OrderEvent, OrderRecord } from './orderTypes';
+import type { Crumb } from '../../layout/crumbTrail';
 
 /** Các bước hiện trên thanh tình trạng: Nháp, Đã trình, Đã duyệt; đơn Huỷ thay bước cuối bằng Huỷ (nhánh khác). */
 export function orderSteps(record: Pick<OrderRecord, 'status_code'>): string[] {
@@ -40,9 +41,45 @@ export function editedFromQuotationNote(record: Pick<OrderRecord, 'events'>): st
 
 /** Người đang chờ duyệt của đơn Đã trình: route TRUONG_CS không chốt một người nên gọi chung "Trưởng cơ sở" (R-V2-12, Q-117). */
 export function waitingApproverName(
-  record: Pick<OrderRecord, 'approval_route' | 'approver_name'>,
+  record: Pick<
+    OrderRecord,
+    'approval_route' | 'approver_name' | 'status_code' | 'expected_route' | 'expected_approver_name'
+  >,
 ): string | null {
+  // Soi UX Bán hàng BH-L5 (dòng 14): đơn Nháp chưa trình thì ô Người duyệt hiện người duyệt dự kiến (như dòng cạnh nút Trình),
+  // không để trống. Đường Trưởng cơ sở (R-V2-12): mọi Trưởng cơ sở của cơ sở duyệt được nên ghi tên vai.
+  if (record.status_code === 'NHAP') {
+    if (record.expected_route === 'TRUONG_CS') return 'Trưởng cơ sở';
+    return record.expected_route === 'THIEU' ? null : record.expected_approver_name;
+  }
   return record.approval_route === 'TRUONG_CS' ? 'Trưởng cơ sở' : record.approver_name;
+}
+
+/** Soi UX BH dòng 13 (UX-G03): đơn Đã trình mà người đang xem là người lập (Admin, Trưởng cơ sở duyệt thay đơn của mình).
+ *  Chỗ nút «Trình duyệt» cũ là chữ trạng thái này, để bấm đúp không rơi trúng nút «Duyệt». Khác: null (giữ hàng nút như cũ). */
+export function submittedNote(
+  record: Pick<
+    OrderRecord,
+    | 'status_code'
+    | 'created_by'
+    | 'approval_route'
+    | 'approver_name'
+    | 'expected_route'
+    | 'expected_approver_name'
+  >,
+  meId: string | null | undefined,
+): string | null {
+  if (record.status_code !== 'DA_TRINH' || !meId || record.created_by !== meId) return null;
+  const who = waitingApproverName(record);
+  return who ? `Đã trình · chờ ${who} duyệt` : 'Đã trình · chờ duyệt';
+}
+
+/** Hộp duyệt: người duyệt cũng là người lập đơn thì ghi rõ đang duyệt đơn chính mình lập (Soi UX BH dòng 13). */
+export function approvingOwnOrder(
+  record: Pick<OrderRecord, 'created_by'>,
+  meId: string | null | undefined,
+): boolean {
+  return !!meId && record.created_by === meId;
 }
 
 /** Dòng "Người duyệt" cạnh nút Trình của đơn Nháp, theo đường duyệt dự kiến (R-HT-06). */
@@ -152,4 +189,16 @@ export function canCancelOrder(
 export function errorLineNumbers(message: string): number[] {
   const found = [...message.matchAll(/Dòng (\d+)/g)].map((m) => Number(m[1]));
   return [...new Set(found)];
+}
+
+/**
+ * Đường dẫn gốc khi mở bản ghi liên quan (Cơ hội, Phụ huynh) từ một đơn: luôn bắt đầu ở Bán hàng / Đơn hàng / mã đơn, kể cả khi đơn được mở từ
+ * cơ hội. Nếu nối đường dẫn đang hiện thì quy tắc «quay lại trang đã đi qua» cắt mất đơn, người xem tưởng bị nhảy sang Tuyển sinh.
+ */
+export function orderTrail(order: { id: string; code: string }): Crumb[] {
+  return [
+    { label: 'Bán hàng' },
+    { label: 'Đơn hàng', to: '/crm/don-hang' },
+    { label: order.code, to: `/crm/don-hang/${order.id}` },
+  ];
 }

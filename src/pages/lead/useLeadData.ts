@@ -40,14 +40,23 @@ export function useLeadBoard(filters: LeadFilters, perColumn: number | null, ena
   });
 }
 
-export function useGroupCounts(filters: LeadFilters, fields: string[], enabled: boolean) {
+export function useGroupCounts(
+  filters: LeadFilters,
+  fields: string[],
+  enabled: boolean,
+  dateLevels: Record<string, string> = {},
+) {
   const supabase = useDb();
   return useQuery({
-    queryKey: ['lead-groups', filters, fields],
+    queryKey: ['lead-groups', filters, fields, dateLevels],
     enabled: enabled && fields.length > 0,
     placeholderData: keepPreviousData,
     queryFn: () =>
-      rpc<GroupCounts>(supabase, 'lead_group_counts', { p_filters: filters, p_fields: fields }),
+      rpc<GroupCounts>(supabase, 'lead_group_counts', {
+        p_filters: filters,
+        p_fields: fields,
+        p_date_levels: dateLevels,
+      }),
   });
 }
 
@@ -61,6 +70,7 @@ type LeafStore<Row> = { key: string; leaves: Record<string, Leaf<Row>> };
  * Nhóm đang mở mà chưa có dữ liệu coi là đang tải. Lỗi báo qua `onError` (hộp thông báo của màn).
  */
 const NO_EXTRA_ARGS: Record<string, unknown> = {};
+const SPREAD = (base: LeadFilters, group: LeadFilters): LeadFilters => ({ ...base, ...group });
 
 export function useLeafRows<Row = LeadRow>(
   baseFilters: LeadFilters,
@@ -73,6 +83,11 @@ export function useLeafRows<Row = LeadRow>(
   listFunction: string = 'list_leads',
   /** Tham số thêm của hàm danh sách (ví dụ p_month của đối chiếu tái tục); mặc định không có. */
   extraArgs: Record<string, unknown> = NO_EXTRA_ARGS,
+  /**
+   * Ghép bộ lọc đang chọn với bộ lọc của nhóm LÚC GỌI máy chủ (mặc định nhóm ghi đè). Màn cần phần giao khoảng ngày (Phiếu Test)
+   * truyền hàm riêng: nhóm đang mở vẫn đúng khi người dùng đổi bộ lọc sau khi mở. Hàm nên cố định (khai báo ngoài component).
+   */
+  mergeFilters: (base: LeadFilters, group: LeadFilters) => LeadFilters = SPREAD,
 ) {
   const supabase = useDb();
   const [store, setStore] = useState<LeafStore<Row>>({ key: resetKey, leaves: {} });
@@ -91,7 +106,7 @@ export function useLeafRows<Row = LeadRow>(
       if (pageSize === null) return null;
       try {
         return await rpc<{ total: number; rows: Row[] }>(supabase, listFunction, {
-          p_filters: { ...baseFilters, ...groupFilters },
+          p_filters: mergeFilters(baseFilters, groupFilters),
           ...(sort === null ? {} : { p_sort: sort ?? 'created_desc' }),
           p_limit: pageSize,
           p_offset: offset,
@@ -104,7 +119,17 @@ export function useLeafRows<Row = LeadRow>(
         inflight.current.delete(`${resetKey}|${key}|${offset}`);
       }
     },
-    [supabase, baseFilters, sort, pageSize, resetKey, onError, listFunction, extraArgs],
+    [
+      supabase,
+      baseFilters,
+      sort,
+      pageSize,
+      resetKey,
+      onError,
+      listFunction,
+      extraArgs,
+      mergeFilters,
+    ],
   );
 
   const apply = useCallback(
@@ -165,37 +190,35 @@ export function useLeafRows<Row = LeadRow>(
   return { leaves, toggle, more };
 }
 
-/** Đổi giai đoạn lead (kéo thả Kanban, Hoàn tác). Hàm trong cơ sở dữ liệu kiểm quyền và luật C4D. */
+/**
+ * Đổi giai đoạn lead (kéo thả Kanban, Hoàn tác). Hàm trong cơ sở dữ liệu kiểm quyền và luật C4D.
+ * expect (Hoàn tác trên toast): giai đoạn, nhóm con mà thao tác vừa đặt; lead đã đổi tiếp (kể cả đã tạo cơ hội) thì máy chủ từ chối.
+ */
 export async function changeLeadStage(
   supabase: SupabaseClient,
   id: string,
   stage: string,
   substage: string | null,
+  expect?: { stage: string; substage: string | null },
 ): Promise<void> {
   await rpc<null>(supabase, 'change_lead_stage', {
     p_id: id,
     p_stage_code: stage,
     p_substage_code: substage,
-  });
-}
-
-export async function assignLeads(
-  supabase: SupabaseClient,
-  ids: string[],
-  ownerId: string,
-): Promise<number> {
-  return rpc<number>(supabase, 'assign_owner', {
-    p_entity_type: 'LEAD',
-    p_ids: ids,
-    p_owner_id: ownerId,
+    ...(expect ? { p_expect_stage: expect.stage, p_expect_substage: expect.substage } : {}),
   });
 }
 
 export async function exportLeads(
   supabase: SupabaseClient,
   filters: LeadFilters,
+  sort: string | undefined,
 ): Promise<ExportResult> {
-  return rpc<ExportResult>(supabase, 'export_leads', { p_filters: filters });
+  // Cùng cách sắp xếp đang chọn trên bảng (mig 902); không chọn thì máy chủ dùng thứ tự mặc định.
+  return rpc<ExportResult>(supabase, 'export_leads', {
+    p_filters: filters,
+    ...(sort ? { p_sort: sort } : {}),
+  });
 }
 
 /** Tải lại mọi dữ liệu màn Lead sau một thao tác ghi. */

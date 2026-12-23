@@ -7,7 +7,7 @@ import { vnDayBounds } from '../../lib/vnDay';
 import { useAccess } from '../../nav/AccessContext';
 import { Button } from '../../ui/Button';
 import { Table } from '../../ui/Data';
-import { FormDialog } from '../../ui/Dialogs';
+import { FormDialog, NoticeDialog } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { Checkbox, TextField } from '../../ui/Field';
 import { useToast } from '../../ui/toastContext';
@@ -105,25 +105,23 @@ export function ApproverConfigPage() {
       )}
       {editing && <EditDialog rule={editing} onClose={() => setEditing(null)} />}
       {history && (
-        <FormDialog
+        <NoticeDialog
           open
           onOpenChange={(open) => {
             if (!open) setHistory(null);
           }}
           title={`Lịch sử: ${TASK_TYPE_LABEL[history.task_type] ?? history.task_type}`}
-          confirmLabel="Đóng"
-          canSubmit
-          onSubmit={() => setHistory(null)}
-        >
-          <ul className="flex flex-col gap-1 text-body">
-            {history.history.map((h) => (
-              <li key={h.valid_from}>
-                Từ {formatDate(h.valid_from)}: {levelsText(h.levels)}
-                {h.created_by_name ? ` · ${h.created_by_name}` : ''}
-              </li>
-            ))}
-          </ul>
-        </FormDialog>
+          message={
+            <ul className="flex flex-col gap-1 text-body">
+              {history.history.map((h) => (
+                <li key={h.valid_from}>
+                  Từ {formatDate(h.valid_from)}: {levelsText(h.levels)}
+                  {h.created_by_name ? ` · ${h.created_by_name}` : ''}
+                </li>
+              ))}
+            </ul>
+          }
+        />
       )}
     </PageFrame>
   );
@@ -175,7 +173,7 @@ function EditDialog({ rule, onClose }: { rule: ApproverRule; onClose: () => void
       <div className="flex flex-col gap-3">
         <fieldset className="flex flex-col gap-1">
           <legend className="text-caption font-semibold text-fg-label">
-            Cấp duyệt (theo thứ tự: Quản lý cơ sở trước, Kế toán sau)
+            Cấp duyệt (theo thứ tự: Trưởng cơ sở trước, Kế toán sau)
           </legend>
           {(['QUAN_LY_CO_SO', 'KE_TOAN'] as const).map((l) => (
             <Checkbox

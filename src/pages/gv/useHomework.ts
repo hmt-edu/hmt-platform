@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { rpc, useDb } from '../../lib/db';
 import type { GradingSheet, HomeworkStatus, SaveItem } from './homework';
+import { refreshSession } from './sessionCache';
 
 export function useGradingSheet(sessionId: string | undefined) {
   const supabase = useDb();
@@ -18,11 +19,14 @@ export function useSaveGrading(sessionId: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (items: SaveItem[]) =>
-      rpc<number>(supabase, 'save_homework_grading', { p_session_id: sessionId, p_items: items }),
-    onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ['gv-homework-sheet', sessionId] });
-      void client.invalidateQueries({ queryKey: ['gv-session-overview', sessionId] });
-    },
+      rpc<number>(supabase, 'save_homework_grading', {
+        p_session_id: sessionId,
+        p_items: items,
+        // Mig 822 (Chat 09/12 03:14): tự lưu không chốt buổi; chốt khi bấm «‹ Về buổi dạy».
+        p_complete: false,
+      }),
+    // Chờ tải lại xong mới coi là lưu xong: lần tự lưu kế tiếp phải gửi phiên bản mới của từng dòng, không thì tự xung đột với chính mình.
+    onSuccess: () => refreshSession(client, sessionId),
   });
 }
 

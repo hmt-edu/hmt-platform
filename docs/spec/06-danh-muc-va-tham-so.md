@@ -49,6 +49,7 @@ Không danh mục nào được xoá hay đổi mã.
 | 32 | Lý do khoá tài khoản | 1 | Mở | Nghỉ việc, Dừng học, Tạm nghỉ, Nghi lộ mật khẩu, Khác |
 | 33 | Lý do bỏ qua test **(16/10)** | 1 | Mở, luôn có một mục "Lý do khác" (bắt buộc ghi chú) | **(04/11, T3)** BQ1 PH từ chối làm bài test · BQ2 Học sinh đã có kết quả đánh giá trước đó · BQ3 Đã đủ thông tin trình độ qua trao đổi · BQ4 Ghi danh nhanh theo chương trình khuyến mãi · BQ5 Lý do khác. Bốn giá trị cũ (16/10) chuyển Ngừng |
 | 34 | Lý do huỷ lịch hẹn **(16/10 tối)** | 1 | Mở, luôn có "Khác" (bắt buộc ghi chú) | PH báo bận, Không liên lạc được, Tạo nhầm, Khác |
+| 35 | Lý do đi muộn, vắng **(20/12, Q-56)** | 1 | Mở, luôn có "Khác" (bắt buộc ghi chú) | Tan học muộn, Tắc đường, Ốm, Việc gia đình, Thi ở trường, Khác |
 | 29 | Tỉnh, phường | 2 | **Chỉ xem** (Q-110, 08/11: nạp từ file chuẩn, màn Danh mục không thêm, đổi tên, ngừng; migration vẫn sửa được) | Nạp từ file seed (126 phường, xã của Hà Nội; **chốt 12/10**: lấy theo số đã nạp trong repo) |
 | 30 | Tên hiển thị các bước trạng thái (lớp, buổi, ghi danh, đơn, phiếu thu, ticket…) | 1 | Khoá | Danh sách tên ở `docs/design/luat-cho-thiet-ke.md`; nạp dần theo từng giai đoạn có trạng thái đó |
 
@@ -63,6 +64,7 @@ Không danh mục nào được xoá hay đổi mã.
 | Marketing | Referral | By Customer · By HMT |
 | Marketing | Upsale | Cross-Sale (bán thêm, không phải tái tục) |
 | Marketing | Ban Giám Đốc | (không có Medium) |
+| Marketing | Transfer | Sibling Transfer (khách «Chuyển ngang»: chuyển học phí cho anh chị em; không dùng Upsale hay Cross-Sale; anh chốt 14/12, migration 871) |
 | Telemarketing | Cold Call | Buy · Crawl · Flyer |
 | Event | Event | Indoor · Outdoor |
 
@@ -94,7 +96,7 @@ Không có C3K.
 | L5 | Đồng ý tham gia test | L5A Đồng ý tham gia test · L5B Đồng ý tham gia test, đã xếp lớp thành công **(04/11, tên theo Config; nghĩa giữ: đã xếp lịch test)** · ~~L5P Đã làm bài, chờ giáo viên chấm~~ **(04/11: Ngừng, phiếu chờ chấm đưa cơ hội lên L6A)** · L5C Huỷ test, không liên hệ được · L5D Huỷ test, PH bận không đưa đón được · L5E Huỷ test, con bận không tham gia được · L5F Huỷ test, con không muốn tham gia · L5G Huỷ test, con đang ôn thi · L5H Huỷ test, con ốm · L5I Huỷ test, gia đình đi du lịch · L5K Huỷ test, thời tiết không thuận lợi · L5N Huỷ test, con đang ở quê · L5M Huỷ test, lý do khác · L5O Huỷ test nhiều lần · ~~L5Q Huỷ test, trung tâm không xếp được lịch~~ **(04/11: Ngừng; lý do huỷ "Trung tâm không xếp được lịch test" nối L5M)** |
 | L6 | Đã tham gia test | **(04/11, theo Config mới; L6 chỉ do hệ thống chuyển, R-CRM-13)** L6A Đã tham gia test, chưa có kết quả test (hệ thống) · L6B Đã tham gia test, có kết quả test, cần phân loại (hệ thống) · L6C … học xuất sắc · L6D … học tốt · L6E … học khá · L6F … học trung bình · L6G … học yếu (L6C đến L6G chọn tay) |
 | L7 | Tư vấn | L7A Cần đặt lịch tư vấn · L7B Đã tư vấn, khách hàng tiềm năng · L7C Đã tư vấn, dự thu · L7D Đã tư vấn, cần trao đổi thêm · L7E Đã tư vấn, PH cân nhắc học phí · L7F Đã tư vấn, PH cân nhắc chương trình học · L7G Đã tư vấn, PH cân nhắc thời gian học · L7H Đã tư vấn, PH cân nhắc địa điểm học · L7I Đã tư vấn, PH cân nhắc hình thức học · L7K Đã tư vấn, PH cần trao đổi với người thân · L7L Đã tư vấn, PH cần trao đổi với con · **(04/11)** L7M Đã tư vấn, PH từ chối về học phí · L7N … về chương trình học · L7O … về thời gian học · L7P … về hình thức học · L7Q … về địa điểm học · L7R Đã tư vấn, PH không có nhu cầu nữa · L7S Đã tư vấn, con không muốn học |
-| L8 | Đăng ký học | L8A PH đặt cọc · L8B PH thanh toán chia để trả · L8C PH hoàn thành 100% học phí. **(16/10)** Cả ba chọn tay được lúc bấm L8 (R-CRM-16); tự nâng lên L8C theo R-CRM-17 |
+| L8 | Đăng ký học | L8A Chưa lên đơn · L8B Đã lên đơn, chờ duyệt · L8C Đơn đã duyệt. **(05/12, anh Trường chốt; migration 789)** Hệ thống đặt theo tiến độ đơn hàng, không chọn tay, không xét tiền (R-CRM-16, 17); thay nhãn cũ «PH đặt cọc / PH thanh toán chia để trả / PH hoàn thành 100% học phí». Danh mục tái tục (UPSALE_SUBSTAGE) không đổi |
 
 
 ### 1.4 Giai đoạn phiếu tái tục
@@ -166,8 +168,8 @@ Thêm vào các mục trên khi viết migration; chỗ [CHỜ] chưa làm.
 | Danh mục | Nhóm ticket Aftersale | Đề nghị, Khiếu nại, Ticket giáo viên; hai cấp nhóm, nhóm con; mức độ Khẩn, Cao, Thường, Thấp | [CHỐT] loại; [CHỐT 29/11] danh mục ticket giáo viên (`04` R-GV-24) |
 | Tham số | Điểm tối đa mặc định của buổi kiểm tra | 10 | [CHỐT] (tên tham số đề xuất khi viết migration) |
 | Tham số | Hạn hoàn tất buổi | 8 giờ, `teacher_session_complete_hours` (đã có) | [CHỐT] |
-| Tham số | Done buổi cần nhận xét hoặc điểm | Bật (`session_done_requires_review`, Bật/Tắt) | [CHỐT; anh OK ĐƯA VÀO LUẬT 10/11, Q-198] |
-| Tham số | Chu kỳ tự Done buổi | 15 phút (khoảng 5 đến 60), `session_autocomplete_minutes`; lịch pg_cron đăng ký bằng `app.sync_session_cron()` | [CHỐT; anh OK ĐƯA VÀO LUẬT 10/11, Q-180] |
+| Tham số | Hoàn thành buổi cần nhận xét hoặc điểm | Bật (`session_done_requires_review`, Bật/Tắt) | [CHỐT; anh OK ĐƯA VÀO LUẬT 10/11, Q-198] |
+| Tham số | Chu kỳ tự Hoàn thành buổi | 15 phút (khoảng 5 đến 60), `session_autocomplete_minutes`; lịch pg_cron đăng ký bằng `app.sync_session_cron()` | [CHỐT; anh OK ĐƯA VÀO LUẬT 10/11, Q-180] |
 | Tham số | Ngày chốt số dư đầu kỳ | 2026-11-17, `opening_balance_date` (chữ yyyy-mm-dd, chỉ Admin sửa, ghi lịch sử) | [CHỐT; anh OK ĐƯA VÀO LUẬT 10/11, Q-200] |
 | Tham số | Mức "Sắp quá hạn" của ticket | còn dưới 25% thời gian | [CHỐT] |
 | Tham số | Số ngày ticket đã xử lý chưa đóng vào bộ lọc "Chờ đóng" | 3 ngày | [CHỐT] |
@@ -194,6 +196,6 @@ Thêm vào các mục trên khi viết migration; chỗ [CHỜ] chưa làm.
 
 | Loại | Tên | Giá trị mặc định | Trạng thái |
 |---|---|---|---|
-| Danh mục mở | Lý do sửa sau Done (`SESSION_EDIT_REASON`), dùng chung Sửa nhận xét và Sửa điểm danh | Chấm nhầm mức tiêu chí; Nhận xét có lỗi chữ hoặc sai tên; Nhập nhầm em; Khác | [CHỐT] |
+| Danh mục mở | Lý do sửa sau Hoàn thành (`SESSION_EDIT_REASON`), dùng chung Sửa nhận xét và Sửa điểm danh | Chấm nhầm mức tiêu chí; Nhận xét có lỗi chữ hoặc sai tên; Nhập nhầm em; Khác | [CHỐT] |
 | Nhóm con ticket giáo viên | Báo vận hành (`GV_10_07`, nhóm Buổi học): mức Cao, chưa gán đội (CSKH, Quản lý cơ sở, Admin cùng thấy; ai nhận thì giao cho mình) | Ẩn ở form tạo ticket GV-14, chỉ gửi từ màn Buổi dạy | [CHỐT] |
 | Tham số | Hạn xử lý báo vận hành (`ops_report_resolve_hours`, QT-09, ghi đè theo cơ sở) | 1 giờ | [CHỐT] |

@@ -109,7 +109,7 @@ Mỗi tính năng lớn có **công tắc theo cơ sở**; phân hệ chưa bậ
 - **Từ khách hỏi đến học:** lead, gọi và hẹn, cơ hội, kiểm tra đầu vào, báo giá, đơn, duyệt, phiếu thu, kế toán duyệt, ghi danh, xếp lớp, học.
 - **Đóng tiền nhiều đợt:** đợt đầu cấp giờ theo tỉ lệ; đủ tiền mới cấp thêm và giờ tặng. Thu nhầm thì đảo khoản, không sửa.
 - **Mở lớp đến buổi đầu:** tạo lớp nháp, thời khoá biểu, trình, duyệt, buổi tự sinh, xếp học sinh, tự chốt danh sách.
-- **Một buổi học:** vận hành nhắc, giáo viên điểm danh, ghi nội dung và giao bài, chấm từng học sinh, hoàn tất; buổi chuyển Done và trừ giờ.
+- **Một buổi học:** vận hành nhắc, giáo viên điểm danh, ghi nội dung và giao bài, chấm từng học sinh, hoàn tất; buổi chuyển Hoàn thành và trừ giờ.
 - **Huỷ, dời, bù:** trung tâm huỷ hay dời buổi; học sinh xin học bù thì quản lý duyệt.
 - **Tái tục:** phiếu tự sinh, CSKH gọi tư vấn, báo giá hay đơn mới, thu tiền.
 - **Bảo lưu, chuyển lớp, dừng học:** ticket, duyệt, thực hiện; tiền còn lại có thể hoàn hoặc giữ làm số dư.

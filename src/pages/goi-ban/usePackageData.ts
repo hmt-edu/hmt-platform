@@ -87,3 +87,21 @@ export async function setPackageActive(
     p_active: active,
   });
 }
+
+/** QT-L4 (mig 977): gói KHÁC đang dùng mã cũ đang gõ (so không phân biệt hoa thường); không có thì null. Chỉ báo, không chặn lưu. */
+export function useLegacyRefTaken(legacyRef: string, excludeId: string | null) {
+  const supabase = useDb();
+  const term = legacyRef.trim();
+  return useQuery({
+    queryKey: ['package-legacy-ref-taken', term, excludeId],
+    enabled: term !== '',
+    queryFn: async () => {
+      const rows = await rpc<{ id: string; code: string; name: string }[]>(
+        supabase,
+        'package_legacy_ref_taken',
+        { p_legacy_ref: term, p_exclude_id: excludeId },
+      );
+      return rows[0] ?? null;
+    },
+  });
+}

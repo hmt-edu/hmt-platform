@@ -5,7 +5,57 @@ export type Holiday = {
   name: string;
   branch_id: string | null;
   is_active: boolean;
+  /** Các ngày thêm cùng một lần (mig 1054, save_holiday_range); rỗng = thêm lẻ. */
+  batch_id: string | null;
 };
+
+/** Một dòng trên màn: một lần thêm (chung batch_id) hoặc một ngày thêm lẻ (Soi UX 2, SOI2_CH06_danh_sach: «06/02/2027–12/02/2027»). */
+export type HolidayGroup = {
+  key: string;
+  /** Có thì Ngừng/Dùng lại, xem buổi theo cả lần thêm; rỗng thì theo một dòng (single). */
+  batchId: string | null;
+  single: Holiday | null;
+  from: string;
+  to: string;
+  name: string;
+  /** Rỗng = mọi cơ sở. */
+  branchIds: string[];
+  isActive: boolean;
+};
+
+/** Gộp dòng ngày nghỉ theo lần thêm, giữ thứ tự theo ngày đầu. Dòng lẻ (batch_id rỗng) mỗi dòng một nhóm. */
+export function groupHolidays(rows: readonly Holiday[]): HolidayGroup[] {
+  const map = new Map<string, Holiday[]>();
+  for (const h of rows) {
+    const key = h.batch_id ?? h.id;
+    map.set(key, [...(map.get(key) ?? []), h]);
+  }
+  return [...map.entries()]
+    .map(([key, list]) => {
+      const dates = list.map((h) => h.holiday_date).sort();
+      const first = list[0] as Holiday;
+      const branchIds = [...new Set(list.flatMap((h) => (h.branch_id ? [h.branch_id] : [])))];
+      return {
+        key,
+        batchId: list.length > 1 ? (first.batch_id ?? null) : null,
+        single: list.length > 1 ? null : first,
+        from: dates[0] ?? first.holiday_date,
+        to: dates[dates.length - 1] ?? first.holiday_date,
+        name: first.name,
+        branchIds: list.some((h) => h.branch_id === null) ? [] : branchIds,
+        isActive: list.some((h) => h.is_active),
+      };
+    })
+    .sort((a, b) => a.from.localeCompare(b.from) || a.name.localeCompare(b.name, 'vi'));
+}
+
+/** Nhãn ngày của một nhóm: một ngày, hoặc «từ–đến». */
+export const groupDateLabel = (g: HolidayGroup, format: (iso: string) => string): string =>
+  g.from === g.to ? format(g.from) : `${format(g.from)}–${format(g.to)}`;
+
+/** Nhãn phạm vi của một nhóm: «Mọi cơ sở» hoặc các cơ sở, cách nhau dấu phẩy. */
+export const groupScopeLabel = (g: HolidayGroup, branchCode: (id: string) => string): string =>
+  g.branchIds.length === 0 ? 'Mọi cơ sở' : g.branchIds.map(branchCode).join(', ');
 
 export type HolidaySession = {
   id: string;
@@ -31,6 +81,14 @@ export function fromIso(iso: string): Date {
 export const scopeLabel = (h: Holiday, branchCode: (id: string) => string): string =>
   h.branch_id ? branchCode(h.branch_id) : 'Mọi cơ sở';
 
+/** Ô chọn cơ sở (Soi UX Đào tạo dòng 98, UX-C02): viết «CS1 Nguyễn Chí Thanh» như ô cơ sở ở thanh trên, xếp theo mã (CS2 trước CS10). */
+export const branchOptions = (
+  branches: readonly { id: string; code: string; name: string }[],
+): { value: string; label: string }[] =>
+  [...branches]
+    .sort((a, b) => a.code.localeCompare(b.code, 'vi', { numeric: true }))
+    .map((b) => ({ value: b.id, label: `${b.code} ${b.name}` }));
+
 /** Khoảng ngày của một năm dương lịch để lọc ở máy chủ. */
 export const yearRange = (year: number): { from: string; to: string } => ({
   from: `${year}-01-01`,
@@ -39,5 +97,5 @@ export const yearRange = (year: number): { from: string; to: string } => ({
 
 export const SESSION_STATUS_LABEL: Record<string, string> = {
   NHAP: 'Nháp',
-  DA_CHOT: 'Đã chốt',
+  DA_CHOT: 'Chốt lịch',
 };

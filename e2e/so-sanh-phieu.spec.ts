@@ -67,7 +67,7 @@ test('Phiếu Test: danh sách, Kanban, Lịch, bản ghi, hộp tạo (máy tí
       page.getByRole('heading', { name: 'Đang test', exact: true }).first(),
     ).toBeVisible();
     await save(browser, page, 'TS16b_pc', 'TS16b');
-    await page.getByRole('button', { name: 'Calendar', exact: true }).click();
+    await page.getByRole('button', { name: 'Lịch', exact: true }).click();
     await page.getByRole('button', { name: 'Tháng', exact: true }).click();
     await page
       .getByRole('button', { name: new RegExp(seeded.student.edit) })
@@ -81,7 +81,7 @@ test('Phiếu Test: danh sách, Kanban, Lịch, bản ghi, hộp tạo (máy tí
     await save(browser, page, 'TS17_pc', 'TS17');
 
     await page.goto(`/crm/co-hoi/${seeded.opportunity.fresh.id}`);
-    await page.getByRole('button', { name: 'Tạo lịch Test' }).click();
+    await page.getByRole('button', { name: 'Tạo phiếu Test' }).click();
     await expect(page.getByRole('dialog', { name: 'Tạo phiếu Test' })).toBeVisible();
     await save(browser, page, 'TS15_pc', 'TS15');
   } finally {
@@ -108,7 +108,7 @@ test('Phiếu Test: danh sách, Kanban, Lịch, bản ghi, hộp tạo (điện 
       page.getByRole('heading', { name: 'Đang test', exact: true }).first(),
     ).toBeVisible();
     await save(browser, page, 'TS16b_mb', 'TS16b');
-    await page.getByRole('button', { name: 'Calendar', exact: true }).click();
+    await page.getByRole('button', { name: 'Lịch', exact: true }).click();
     await page.getByRole('button', { name: 'Tháng', exact: true }).click();
     await page
       .getByRole('button', { name: new RegExp(seeded.student.edit) })
@@ -122,7 +122,7 @@ test('Phiếu Test: danh sách, Kanban, Lịch, bản ghi, hộp tạo (điện 
     await save(browser, page, 'TS17_mb', 'TS17');
 
     await page.goto(`/crm/co-hoi/${seeded.opportunity.fresh.id}`);
-    await page.getByRole('button', { name: 'Tạo lịch Test' }).click();
+    await page.getByRole('button', { name: 'Tạo phiếu Test' }).click();
     await expect(page.getByRole('dialog', { name: 'Tạo phiếu Test' })).toBeVisible();
     await save(browser, page, 'TS15_mb', 'TS15');
   } finally {

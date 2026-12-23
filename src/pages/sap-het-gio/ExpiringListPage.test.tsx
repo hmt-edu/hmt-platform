@@ -1,0 +1,76 @@
+// UX-K02 (Soi UX 22/12, GD-07): ô «Cơ sở đang xem» ở thanh trên phải là phạm vi của danh sách Sắp hết giờ (mig 940 nhận branch_id).
+// Trước khi sửa: chọn CS9 ở ô trên, danh sách vẫn gửi bộ lọc không có cơ sở (859 dòng lẫn CS1, CS2, CS4).
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import type { ReactNode } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const seen = vi.hoisted(() => {
+  const state: { filters: Record<string, unknown>[]; branch: string | null } = {
+    filters: [],
+    branch: 'b9',
+  };
+  return state;
+});
+const capture = (filters: Record<string, unknown>) => {
+  seen.filters.push(filters);
+  return { data: { rows: [], total: 0 }, isError: false, isPending: false };
+};
+
+vi.mock('../../list/ListScreen', () => ({
+  ListScreen: ({ belowToolbar }: { belowToolbar?: ReactNode }) => <div>{belowToolbar}</div>,
+}));
+vi.mock('../../lib/db', async (orig) => ({
+  ...(await orig<typeof import('../../lib/db')>()),
+  useDb: () => ({}),
+  useIntSetting: () => 50, // allow-number: cỡ trang giả trong bài
+}));
+vi.mock('../../ui/toastContext', () => ({ useToast: () => () => undefined }));
+vi.mock('../../nav/AccessContext', () => ({
+  useAccess: () => ({
+    branchFilter: seen.branch,
+    pickableBranches: [{ id: 'b9', code: 'CS9', name: 'Thử nghiệm', is_office: false }],
+  }),
+}));
+vi.mock('../lead/useLeadData', () => ({
+  useLeafRows: (filters: Record<string, unknown>) => {
+    seen.filters.push(filters);
+    return { leaves: {}, more: () => undefined };
+  },
+}));
+vi.mock('./useExpiringData', () => ({ useExpiringPage: capture, useExpiringGroupCounts: capture }));
+// Mig 1059: danh mục Môn và danh sách CSKH cho lọc nâng cao.
+vi.mock('../lop/useClassData', () => ({
+  useClassCatalogs: () => ({ options: () => [] }),
+  useClassFormOptions: () => ({ data: undefined }),
+}));
+
+const { ExpiringListPage } = await import('./ExpiringListPage');
+
+const show = () =>
+  render(
+    <MemoryRouter>
+      <ExpiringListPage />
+    </MemoryRouter>,
+  );
+
+describe('UX-K02: ô cơ sở thanh trên lọc danh sách Sắp hết giờ', () => {
+  beforeEach(() => {
+    seen.filters = [];
+    window.sessionStorage.clear();
+  });
+
+  it('đang xem CS9: mọi lần gọi máy chủ mang branch_id của CS9, có chip «Cơ sở: CS9»', () => {
+    seen.branch = 'b9';
+    show();
+    expect(seen.filters.length).toBeGreaterThan(0);
+    expect(seen.filters.every((f) => f.branch_id === 'b9')).toBe(true);
+    expect(screen.getByText('Cơ sở: CS9')).toBeTruthy();
+  });
+
+  it('đang xem «Tất cả cơ sở»: không thêm cơ sở vào bộ lọc', () => {
+    seen.branch = null;
+    show();
+    expect(seen.filters.every((f) => !('branch_id' in f))).toBe(true);
+  });
+});

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  priorityPlaceholder,
   EMPTY_TICKET_DRAFT,
   buildCreatePayload,
   groupsOf,
+  needsEnrollment,
   subgroupsOf,
   validateTicketDraft,
 } from './ticketCreate';
@@ -58,5 +60,41 @@ describe('Tạo ticket: kiểm biểu mẫu (AS-02, AS-10)', () => {
     expect(p).toMatchObject({ title: 'T', description: 'D' });
     expect(p).not.toHaveProperty('student_id');
     expect(p).not.toHaveProperty('priority_code');
+  });
+});
+
+describe('Tạo ticket: ghi danh nhắc, không chặn (soi UX CSKH 22/12, Chat 23:18 phương án b)', () => {
+  const full = {
+    ...EMPTY_TICKET_DRAFT,
+    title: 'T',
+    channel: 'GOI',
+    parentId: 'p',
+    categoryCode: 'C',
+    description: 'M',
+    studentId: 's',
+  };
+  it('nhóm con Chuyển lớp, Bảo lưu: thiếu ghi danh vẫn qua kiểm form', () => {
+    expect(validateTicketDraft(full, cat({ business_type: 'CHUYEN_LOP' }))).toEqual({});
+    expect(validateTicketDraft(full, cat({ business_type: 'BAO_LUU' }))).toEqual({});
+  });
+  it('nhắc ghi danh chỉ với nghiệp vụ trên ghi danh', () => {
+    expect(needsEnrollment(cat({ business_type: 'HOAN_PHI' }))).toBe(true);
+    expect(needsEnrollment(cat({ business_type: 'CAP_NHAT_HO_SO' }))).toBe(false);
+    expect(needsEnrollment(cat({}))).toBe(false);
+  });
+  it('có ghi danh thì payload gửi enrollment_id, class_id; không có thì không gửi', () => {
+    expect(buildCreatePayload({ ...full, enrollmentId: 'e', classId: 'l' })).toMatchObject({
+      enrollment_id: 'e',
+      class_id: 'l',
+    });
+    expect(buildCreatePayload(full)).not.toHaveProperty('enrollment_id');
+  });
+});
+
+// Soi UX CS-03 dòng 15: ô Mức độ ghi «Theo nhóm con» mà không nói mức gì.
+describe('chữ mờ ô Mức độ', () => {
+  it('có mức mặc định của nhóm con thì ghi tên mức; chưa có thì «Theo nhóm con»', () => {
+    expect(priorityPlaceholder('Thường')).toBe('Thường (theo nhóm con)');
+    expect(priorityPlaceholder(null)).toBe('Theo nhóm con');
   });
 });

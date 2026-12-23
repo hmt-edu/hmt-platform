@@ -71,7 +71,7 @@ export function StudentLoginPage() {
 }
 
 /**
- * CHUNG-23 · Đăng nhập phụ huynh (khuôn DN03, điện thoại): mã PH + mật khẩu trung tâm cấp (QT-17).
+ * CHUNG-23 · Đăng nhập phụ huynh (khuôn DN03, điện thoại): mã PH + mật khẩu trung tâm cấp (QT-17); ô nhập ghi «Mã phụ huynh», không phải số điện thoại (anh Trường chốt 05/12).
  * Dùng luồng đăng nhập chung (Edge Function login: chống dò, khoá tạm); không đổi luật khoá.
  */
 export function ParentLoginPage() {
@@ -81,9 +81,9 @@ export function ParentLoginPage() {
       title="Chào quý phụ huynh"
       subtitle="Đăng nhập để xem kết quả, học phí và lịch học của con."
       product="lms"
-      loginLabel="Số điện thoại"
-      loginInputMode="tel"
-      wrongText="Số điện thoại hoặc mật khẩu chưa đúng. Quý phụ huynh kiểm tra lại."
+      loginLabel="Mã phụ huynh"
+      loginPlaceholder="Nhập mã phụ huynh"
+      wrongText="Mã phụ huynh hoặc mật khẩu chưa đúng. Quý phụ huynh kiểm tra lại."
       footer={
         <>
           <AuthAlert tone="info">Quên mật khẩu? Liên hệ CSKH ở cơ sở để đặt lại.</AuthAlert>

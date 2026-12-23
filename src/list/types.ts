@@ -19,6 +19,8 @@ export type QuickOption<Row> = {
 export type QuickGroup<Row> = {
   key: string;
   label: string;
+  /** Chỉ chọn một: bấm lựa chọn khác thì thay lựa chọn cũ (ví dụ «Chăm sóc» ở Cơ hội). */
+  single?: boolean | undefined;
   options: QuickOption<Row>[];
 };
 
@@ -38,6 +40,8 @@ export type FilterField<Row> = {
     ((conditions: Condition[]) => { value: string; label: string }[] | undefined) | undefined;
   /** Chỉ cho các phép so sánh này (mặc định mọi phép của kiểu trường): dùng khi máy chủ không hiểu hết các phép. */
   ops?: Operator[] | undefined;
+  /** Trường chữ có khuôn riêng (ví dụ năm): trả câu báo khi giá trị sai; hộp lọc báo ngay ở ô và chưa áp dụng. */
+  validate?: ((value: string) => string | undefined) | undefined;
   /** Lấy giá trị của dòng (chuỗi; trường nhiều giá trị thì chuỗi chuẩn hoá). Chỉ dùng khi lọc trong trình duyệt. */
   get?: ((row: Row) => string) | undefined;
 };
@@ -64,10 +68,15 @@ export type ColumnDef<Row> = {
   sortable?: boolean | undefined;
 };
 
-/** Trường dùng để nhóm (Group By), tối đa hai cấp. */
+/** Mức gom của trường ngày ở Group By: theo ngày, tuần, tháng, quý hoặc năm (mig 890, 893, p_date_levels). */
+export type GroupDateLevel = 'ngay' | 'tuan' | 'thang' | 'quy' | 'nam';
+
+/** Trường dùng để nhóm (Group By), số cấp tối đa theo cấu hình màn. */
 export type GroupField<Row> = {
   key: string;
   label: string;
+  /** Trường ngày: khi chọn, bảng hiện thêm ô chọn mức gom Ngày/Tuần/Tháng/Quý/Năm (mặc định Tháng). */
+  dateLevel?: boolean | undefined;
   /** Giá trị nhóm của dòng; chuỗi rỗng = "Chưa có". */
   value: (row: Row) => string;
   /** Tên hiển thị của giá trị nhóm (mặc định chính giá trị). */
@@ -80,6 +89,8 @@ export type ListState = {
   quick: Record<string, string[]>;
   conditions: Condition[];
   group: string[];
+  /** Mức gom của từng trường ngày đang nhóm; thiếu thì Tháng. */
+  groupDateLevels?: Record<string, GroupDateLevel> | undefined;
   /** Thứ tự và tập cột đang hiện; rỗng = mặc định của cấu hình. */
   columns: string[];
   /** Trường ngày dùng cho ô "Ngày tạo" và mốc thời gian. */
@@ -105,6 +116,13 @@ export type ListConfig<Row> = {
    * Không đặt thì dùng DEFAULT_MAX_COLUMNS. Cột canvas không vẽ thì đặt `defaultVisible: false` ở cột.
    */
   defaultMaxColumns?: number | undefined;
+  /**
+   * Mốc nhanh của ô khoảng ngày riêng cho màn này (khoá như `datePresetRange`); không đặt thì dùng DATE_PRESETS chung.
+   * Lịch dạy GV (anh Trường 08/12): Tuần này, Tuần sau, Tuần trước, Tháng này, Tháng sau; kiểu Lịch không có «Tất cả thời gian».
+   */
+  datePresets?: readonly { key: string; label: string }[] | undefined;
+  /** Số cấp Group By tối đa của màn này; không đặt thì MAX_GROUP_LEVELS (hai cấp, K1_nhom). Lịch dạy GV bỏ giới hạn (anh Trường 04/12); 1 thì bấm trường khác là đổi (Lớp của tôi, Hỗ trợ). */
+  maxGroupLevels?: number | undefined;
 };
 
 export const OPERATORS_BY_TYPE: Record<FieldType, { op: Operator; label: string }[]> = {

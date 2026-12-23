@@ -191,6 +191,10 @@ begin
 exception when others then
   return 'LỖI ' || sqlstate || ' ' || sqlerrm;
 end $$;
+-- Mig 1012: cột của bảng app mà người gọi đọc thẳng được (information_schema chỉ hiện cột có quyền).
+create function pg_temp.readable_cols(p_table text) returns text language sql stable as $$
+  select string_agg(quote_ident(column_name), ', ' order by ordinal_position) from information_schema.columns
+   where table_schema = 'app' and table_name = p_table $$;
 create function pg_temp.tid() returns uuid language sql stable as $$ select id from tk where k = 'kn' $$;
 create function pg_temp.perm(p_role text, p_module text) returns text language sql stable security definer as $$
   select scope_code from app.permission where role_code = p_role and module_code = p_module and action_code = 'XEM' and is_active and scope_code <> 'KHONG' $$;
@@ -205,8 +209,14 @@ select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 select is((select count(*)::int from app.parent), 0, 'R-GV-13: giáo viên đọc thẳng bảng phụ huynh: không thấy dòng nào');
 select is((select count(*)::int from app.lead), 0, 'R-GV-13: giáo viên đọc thẳng bảng lead (SĐT phụ huynh): không thấy dòng nào');
 select ok((select count(*) from app.enrollment where id = pg_temp.e('a')) = 1, 'Giáo viên vẫn thấy ghi danh của lớp mình (chỉ mã, không tiền)');
-select is(pg_temp.leak($$(select jsonb_agg(to_jsonb(s)) from app.student s)$$), null, 'R-GV-13: đọc thẳng bảng học sinh không lộ thông tin phụ huynh');
-select is(pg_temp.leak($$(select jsonb_agg(to_jsonb(e)) from app.enrollment e)$$), null, 'R-GV-13: đọc thẳng bảng ghi danh không lộ thông tin phụ huynh');
+-- Mig 1012: người dùng không đọc được cột mã cũ, chữ tìm (mã cũ có SĐT phụ huynh), nên đọc cả dòng bị từ chối; các cột còn đọc được
+-- (lấy từ information_schema theo quyền người gọi) vẫn không được lộ thông tin phụ huynh.
+select is(pg_temp.err($$select to_jsonb(s) from app.student s limit 1$$), '42501', 'R-GV-13: giáo viên không đọc thẳng cả dòng học sinh (mã cũ có SĐT)');
+select is(pg_temp.leak(format('(select jsonb_agg(to_jsonb(s)) from (select %s from app.student) s)', pg_temp.readable_cols('student'))), null,
+          'R-GV-13: đọc thẳng các cột được phép của bảng học sinh không lộ thông tin phụ huynh');
+select is(pg_temp.err($$select to_jsonb(e) from app.enrollment e limit 1$$), '42501', 'R-GV-13: giáo viên không đọc thẳng cả dòng ghi danh (mã cũ có SĐT)');
+select is(pg_temp.leak(format('(select jsonb_agg(to_jsonb(e)) from (select %s from app.enrollment) e)', pg_temp.readable_cols('enrollment'))), null,
+          'R-GV-13: đọc thẳng các cột được phép của bảng ghi danh không lộ thông tin phụ huynh');
 select is(pg_temp.leak($$(select jsonb_agg(to_jsonb(t)) from app.ticket_rows_redacted() t)$$), null, 'R-GV-13: đọc ticket không lộ thông tin phụ huynh');
 select is(pg_temp.err($$select ops_note from app.session_attendance limit 1$$), '42501', 'R-DD-05: giáo viên không đọc thẳng được ghi chú vận hành');
 select is(pg_temp.err($$select contact_reason_code from app.session_attendance limit 1$$), '42501', 'R-DD-05: giáo viên không đọc thẳng được lý do liên hệ phụ huynh');
@@ -236,11 +246,13 @@ create function pg_temp.calls() returns table (fn text, q text) language sql as 
   ('teacher_my_sessions', $q$app.teacher_my_sessions('NGAY', pg_temp.past(), pg_temp.past() + 30, 50, 0, null, null)$q$),
   ('teacher_my_hours', $q$app.teacher_my_hours(pg_temp.pm())$q$),
   ('teacher_my_pending_tests', $q$app.teacher_my_pending_tests(50)$q$),
+  ('teacher_my_late_homework', $q$app.teacher_my_late_homework(90)$q$),
   ('teacher_reminders', $q$app.teacher_reminders()$q$),
   ('teacher_report_summary', $q$app.teacher_report_summary(pg_temp.pm(), null, null)$q$),
   ('teacher_report_classes', $q$app.teacher_report_classes(pg_temp.pm(), null, null, 50, 0)$q$),
   ('teacher_report_sessions', $q$app.teacher_report_sessions(pg_temp.pm(), null, null, 50, 0)$q$),
   ('teacher_report_students', $q$app.teacher_report_students(pg_temp.pm(), null, null, false, 50, 0)$q$),
+  ('teacher_report_extras', $q$app.teacher_report_extras(pg_temp.pm(), null, null)$q$),
   ('lms_giveable_sessions', $q$app.lms_giveable_sessions(pg_temp.c('p'))$q$),
   ('lms_list_assignments', $q$app.lms_list_assignments(pg_temp.c('p'), 50, 0)$q$)
 $$;

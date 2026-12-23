@@ -2,16 +2,21 @@
 // Một trang hai chế độ: /gv/lop/:classId/bai-giao/moi (giao) và /gv/lop/:classId/bai-giao/:id (sửa). Không tự lưu: bấm Giao (có hộp xác nhận K08) hoặc Lưu.
 // Luật: R-LMS-01 (cả lớp hoặc từng em; hạn mặc định giờ vào buổi sau; hai công tắc), Q2 (đã có em nộp: khoá nội dung, đổi được hạn; Gỡ chỉ khi chưa em nào nộp),
 // Q4 (mặc định Cho nộp lại bật, Nhận bài muộn tắt), Q10 (không có buổi sau: bắt buộc hạn), Q11 (tối thiểu 1 em).
-// Lệch khung có chủ đích (Chat 02:29, phương án B): chưa bật lưu tệp (ô đính kèm tắt, nói rõ lý do); mô tả bắt buộc; không có «Lưu nháp» (máy chủ chưa có bài nháp).
+// Tệp đề (ảnh, PDF) đính kèm ở kho tệp (C-1205-06): chọn trước, tải lên ngay sau khi Giao/Lưu thành công (máy chủ cần mã bài giao); giữ màu, không nén thang xám.
+// Lệch khung có chủ đích: mô tả bắt buộc; không có «Lưu nháp» (máy chủ chưa có bài nháp).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
+import { uploadFiles, type FileToUpload } from '../../lib/files/fileApi';
+import { compressImage } from '../../lib/files/imageCompress';
 import { formatDateTime } from '../../lib/format';
 import { Button } from '../../ui/Button';
 import { ConfirmDialog, UnsavedGuard } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { Checkbox, TextAreaField, TextField } from '../../ui/Field';
+import { FileThumbs } from '../../ui/FileThumbs';
+import { FileUpload } from '../../ui/Inputs';
 import { Switch } from '../../ui/Lms';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { QueryErrorView } from '../../ui/QueryErrorView';
@@ -42,6 +47,18 @@ function sessionLabel(s: {
     ? `${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)}`
     : s.start_time.slice(0, 5);
   return `Buổi ${s.session_no ?? '?'} · ${d}/${m} ${range}`;
+}
+
+type AssignmentFile = { id: string; mime_type: string; size_bytes: number; has_thumb: boolean };
+
+const PDF = 'application/pdf';
+
+/** Chuẩn bị tệp đề: ảnh nén giữ màu kèm ảnh thu nhỏ; PDF giữ nguyên. Loại khác báo ngay. */
+async function prepareAttachment(file: File): Promise<FileToUpload> {
+  if (file.type === PDF) return { blob: file, thumb: null, mime: PDF };
+  if (!file.type.startsWith('image/')) throw new Error(`«${file.name}» không phải ảnh hay PDF.`);
+  const processed = await compressImage(file, { keepColor: true });
+  return { blob: processed.blob, thumb: processed.thumb, mime: processed.mime };
 }
 
 export function LmsAssignmentFormPage() {
@@ -139,7 +156,10 @@ function LmsForm({
   const toast = useToast();
   const queryClient = useQueryClient();
   const editing = assignmentId !== undefined;
-  const due = existing ? vnParts(existing.due_at) : { date: '', time: '' };
+  // Bản nháp (mig 799): sửa như lúc tạo (đổi được người nhận), có Lưu nháp và Giao; bài đang giao chỉ có Lưu.
+  const isDraft = existing?.status === 'NHAP';
+  const fullEdit = !editing || isDraft;
+  const due = existing?.due_at ? vnParts(existing.due_at) : { date: '', time: '' };
   // Chế độ giao: chỉ buổi người này giao được (mới nhất trước). Sửa bài: buổi giao cố định theo bài.
   const sessions = editing ? giveableSessions(klass.sessions) : giveable;
   // Buổi giao mặc định: buổi trong địa chỉ ?buoi=, không thì buổi gần nhất đã diễn ra hoặc đang diễn ra, không có thì buổi sớm nhất sắp tới.
@@ -149,13 +169,21 @@ function LmsForm({
     sessions.find((s) => s.id === wantedSession) ?? past[0] ?? sessions[sessions.length - 1];
   const [sessionId, setSessionId] = useState(existing?.session_id ?? defaultSession?.id ?? '');
   const [audience, setAudience] = useState<'CA_LOP' | 'CHON_EM'>(existing?.audience ?? 'CA_LOP');
-  const [studentIds, setStudentIds] = useState<string[]>([]);
+  const [studentIds, setStudentIds] = useState<string[]>(existing?.draft_student_ids ?? []);
   const [title, setTitle] = useState(existing?.title ?? '');
   const [description, setDescription] = useState(existing?.description ?? '');
   const [date, setDate] = useState(due.date);
   const [time, setTime] = useState(due.time);
   const [allowResubmit, setAllowResubmit] = useState(existing?.allow_resubmit ?? true); // Q4
   const [allowLate, setAllowLate] = useState(existing?.allow_late ?? false); // Q4
+  // Tệp đề chọn thêm (chưa tải lên) và tệp đã đính kèm ở lần trước (chỉ khi sửa bài).
+  const [attach, setAttach] = useState<File[]>([]);
+  const attached = useQuery({
+    queryKey: ['gv-lms-files', assignmentId],
+    enabled: editing,
+    queryFn: () =>
+      rpc<AssignmentFile[]>(supabase, 'list_assignment_files', { p_assignment_id: assignmentId }),
+  });
   const [errors, setErrors] = useState<LmsFormErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -170,14 +198,14 @@ function LmsForm({
   const students = klass.students;
   const hasSubmissions = (existing?.submitted ?? 0) > 0;
   const locked = editing && existing?.status === 'DA_GO';
-  const recipients = editing
+  const recipients = !fullEdit
     ? (existing?.targets ?? 0)
     : audience === 'CA_LOP'
       ? students.length
       : studentIds.length;
 
   const save = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (mode: 'draft' | 'publish') => {
       const values = {
         title,
         description,
@@ -189,7 +217,7 @@ function LmsForm({
       };
       if (!editing)
         return rpc<{ id: string }>(supabase, 'lms_create_assignment', {
-          p_data: createPayload(sessionId, values, allowResubmit, allowLate),
+          p_data: createPayload(sessionId, values, allowResubmit, allowLate, mode === 'draft'),
         });
       const data: Record<string, unknown> = {
         allow_resubmit: allowResubmit,
@@ -201,11 +229,23 @@ function LmsForm({
       }
       const iso = date !== '' && time !== '' ? `${date}T${time}:00+07:00` : undefined;
       if (iso) data.due_at = iso;
-      return rpc<{ id: string }>(supabase, 'lms_update_assignment', {
-        p_id: assignmentId,
-        p_data: data,
-        p_version: existing?.version,
-      });
+      if (isDraft) {
+        // Bản nháp: ô hạn để trống thì xoá hạn; đổi được người nhận.
+        if (!iso) data.due_at = null;
+        data.audience = audience;
+        if (audience === 'CHON_EM') data.student_ids = studentIds;
+      }
+      const updated = await rpc<{ id: string; version: number }>(
+        supabase,
+        'lms_update_assignment',
+        { p_id: assignmentId, p_data: data, p_version: existing?.version },
+      );
+      if (isDraft && mode === 'publish')
+        return rpc<{ id: string }>(supabase, 'lms_publish_assignment', {
+          p_id: assignmentId,
+          p_version: updated.version,
+        });
+      return updated;
     },
   });
   const withdraw = useMutation({
@@ -217,15 +257,10 @@ function LmsForm({
   });
 
   const listPath = `/gv/lop/${classId}/bai-giao`;
-  const back = (
-    <Link className="text-link underline" to={listPath}>
-      Bài đã giao
-    </Link>
-  );
   const classTitle = `${klass.class.subject_name ?? ''} · ${klass.class.code}`.replace(/^ · /, '');
-  const heading = editing ? 'Sửa bài đã giao' : 'Giao bài trên LMS';
+  const heading = isDraft ? 'Sửa bản nháp' : editing ? 'Sửa bài đã giao' : 'Giao bài trên LMS';
 
-  function validate(): boolean {
+  function validate(draft = false): boolean {
     const found = validateLmsForm(
       {
         title,
@@ -237,6 +272,7 @@ function LmsForm({
         hasDefaultDue: editing || next !== null,
       },
       new Date(),
+      draft,
     );
     // Sửa bài đã có em nộp: tiêu đề, mô tả đã khoá nên không báo lỗi các ô đó.
     if (hasSubmissions) {
@@ -248,14 +284,46 @@ function LmsForm({
     return Object.keys(found).length === 0;
   }
 
-  async function onSubmit() {
+  async function onSubmit(mode: 'draft' | 'publish' = 'publish') {
     try {
-      await save.mutateAsync();
+      const saved = await save.mutateAsync(mode);
       setDirty(false);
-      setLeaveTo(listPath);
       setConfirm(null);
       void queryClient.invalidateQueries({ queryKey: ['gv-lms-list', classId] });
-      toast({ tone: 'success', title: editing ? 'Đã lưu bài giao' : 'Đã giao bài' });
+      // Bài đã lưu rồi mới tải tệp đề (cần mã bài). Tải lỗi: bài vẫn có, chuyển sang trang Sửa để đính kèm lại, nói rõ lý do.
+      let attachError: string | null = null;
+      if (attach.length > 0) {
+        try {
+          const prepared = await Promise.all(attach.map(prepareAttachment));
+          await uploadFiles(supabase, {
+            kind: 'DINH_KEM_GV',
+            assignmentId: saved.id,
+            studentId: null,
+            files: prepared,
+          });
+          void queryClient.invalidateQueries({ queryKey: ['gv-lms-files', saved.id] });
+        } catch (e) {
+          attachError = errorOf(e).message;
+        }
+      }
+      if (attachError) {
+        toast({
+          tone: 'danger',
+          title: `Đã lưu bài nhưng chưa đính kèm được tệp: ${attachError}`,
+        });
+        setLeaveTo(`${listPath}/${saved.id}`);
+        return;
+      }
+      setLeaveTo(listPath);
+      toast({
+        tone: 'success',
+        title:
+          mode === 'draft'
+            ? 'Đã lưu nháp'
+            : editing && !isDraft
+              ? 'Đã lưu bài giao'
+              : 'Đã giao bài',
+      });
     } catch (e) {
       setConfirm(null);
       setError(errorOf(e).message);
@@ -288,9 +356,6 @@ function LmsForm({
         title="Rời màn khi chưa lưu?"
         description="Bài giao bạn vừa nhập chưa được lưu. Rời màn thì các thay đổi này mất."
       />
-      <p className="text-caption text-fg-muted">
-        {back} › {heading}
-      </p>
       <div>
         <h1 className="text-h2">{heading}</h1>
         <p className="text-fg-muted">
@@ -345,7 +410,7 @@ function LmsForm({
                   type="radio"
                   name="audience"
                   checked={audience === value}
-                  disabled={editing}
+                  disabled={!fullEdit}
                   onChange={() => mark(setAudience)(value)}
                   className="accent-[var(--action-primary-bg)]"
                 />
@@ -354,7 +419,7 @@ function LmsForm({
             ))}
           </div>
           <p className="text-caption text-fg-muted">{recipients} em sẽ nhận bài.</p>
-          {!editing && audience === 'CHON_EM' && (
+          {fullEdit && audience === 'CHON_EM' && (
             <ul className="mt-1 flex flex-col" aria-label="Chọn em nhận bài">
               {students.map((s) => (
                 <li key={s.student_id}>
@@ -401,7 +466,33 @@ function LmsForm({
           placeholder="Nhập đề bài hoặc dặn dò cho học sinh"
           onChange={(e) => mark(setDescription)(e.target.value)}
         />
-        {/* Đính kèm ảnh/PDF chờ kho tệp (R2 hoãn sang phase sau): ẩn, không hiện ô chưa chạy được (E-23-06). */}
+        {(attached.data?.length ?? 0) > 0 && (
+          <div className="flex flex-col gap-1">
+            <p className="text-caption text-fg-muted">Tệp đề đã đính kèm (bấm để mở)</p>
+            <FileThumbs files={attached.data ?? []} label="Tệp đề" />
+          </div>
+        )}
+        {!hasSubmissions && !locked && (
+          <div className="flex flex-col gap-1">
+            <FileUpload
+              label="Đính kèm tệp đề"
+              available={!save.isPending}
+              onFiles={(f) => {
+                setAttach((cur) => [...cur, ...f]);
+                setDirty(true);
+              }}
+            />
+            {attach.length > 0 && (
+              <p className="text-caption text-fg-muted">
+                Sẽ đính kèm {attach.length} tệp khi bấm {editing ? 'Lưu' : 'Giao'}:{' '}
+                {attach.map((f) => f.name).join(', ')}.{' '}
+                <button type="button" className="text-link underline" onClick={() => setAttach([])}>
+                  Bỏ chọn
+                </button>
+              </p>
+            )}
+          </div>
+        )}
       </section>
 
       <section className="flex flex-col gap-3" aria-label="Hạn nộp và tuỳ chọn">
@@ -462,10 +553,18 @@ function LmsForm({
           variant="primary"
           disabled={locked}
           loading={save.isPending}
-          onClick={() => validate() && (editing ? void onSubmit() : setConfirm('giao'))}
+          onClick={() => validate() && (editing && !isDraft ? void onSubmit() : setConfirm('giao'))}
         >
-          {editing ? 'Lưu' : 'Giao bài'}
+          {editing && !isDraft ? 'Lưu' : 'Giao bài'}
         </Button>
+        {fullEdit && (
+          <Button
+            disabled={locked || save.isPending}
+            onClick={() => validate(true) && void onSubmit('draft')}
+          >
+            Lưu nháp
+          </Button>
+        )}
         <Button variant="text" onClick={() => void navigate(listPath)}>
           Huỷ
         </Button>

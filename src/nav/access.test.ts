@@ -162,3 +162,24 @@ describe('menu CRM theo quyền', () => {
     expect(new Set(entries.map((e) => e.code)).size).toBe(entries.length);
   });
 });
+
+describe('ô «Cơ sở đang xem» (lọc danh sách)', () => {
+  const sale = (selected: string, memberBranchCodes: string[] = []) =>
+    buildAccess(data({ memberBranchCodes }), { roles: ['SALE'], branchCode: 'CS5' }, selected);
+
+  it('người một cơ sở: không lọc, kể cả còn lựa chọn cũ trong phiên', () => {
+    expect(sale('b5').branchFilter).toBeNull();
+    expect(sale('b1').branchFilter).toBeNull();
+  });
+  it('người hai cơ sở: chọn được đúng cơ sở của mình, không có Hội sở', () => {
+    expect(sale('b1', ['CS1', 'CS3']).pickableBranches.map((b) => b.code)).toEqual(['CS1', 'CS5']);
+    expect(sale('b1', ['CS1']).branchFilter).toBe('b1');
+    expect(sale(ALL_BRANCHES, ['CS1']).branchFilter).toBeNull();
+  });
+  it('người thấy mọi cơ sở: lọc theo cơ sở đang chọn', () => {
+    const admin = (selected: string) =>
+      buildAccess(data(), { roles: ['ADMIN'], branchCode: 'CS3' }, selected);
+    expect(admin('b1').branchFilter).toBe('b1');
+    expect(admin(ALL_BRANCHES).branchFilter).toBeNull();
+  });
+});

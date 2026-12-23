@@ -9,8 +9,7 @@ import {
   isWarmPing,
   LOGIN_MESSAGES,
   normalizeLogin,
-  normalizePhone,
-  phoneFallbackEmail,
+  isExternalLoginName,
   toAuthEmail,
 } from './login-rules.ts';
 
@@ -86,6 +85,17 @@ describe('đăng nhập không được: không lộ tài khoản có tồn tạ
   it('tài khoản bị khoá: cùng câu như sai mật khẩu, lý do thật chỉ ghi nhật ký', () => {
     expect(decideLogin('TAI_KHOAN_KHOA', wrong)).toEqual({ outcome: 'SAI', record: 'TAI_KHOAN_KHOA' });
   });
+  it('mật khẩu tạm hết hạn, nhập đúng (hook từ chối 403): báo hết hạn, không trả phiên, không tính lần sai', () => {
+    const hookDenied = { ok: false, status: 403, errorCode: 'unexpected_failure' };
+    expect(decideLogin('HET_HAN_MAT_KHAU_TAM', hookDenied)).toEqual({ outcome: 'HET_HAN_MAT_KHAU_TAM', record: 'LOI' });
+    expect(LOGIN_MESSAGES.HET_HAN_MAT_KHAU_TAM.message).toBe('Mật khẩu tạm đã hết hạn. Liên hệ quản trị viên để đặt lại mật khẩu.');
+  });
+  it('mật khẩu tạm hết hạn mà Auth lỡ trả ok: vẫn không trả phiên', () => {
+    expect(decideLogin('HET_HAN_MAT_KHAU_TAM', okAuth).outcome).toBe('HET_HAN_MAT_KHAU_TAM');
+  });
+  it('mật khẩu tạm hết hạn nhưng nhập SAI mật khẩu: câu «sai» chung, không lộ trạng thái tài khoản', () => {
+    expect(decideLogin('HET_HAN_MAT_KHAU_TAM', wrong)).toEqual({ outcome: 'SAI', record: 'SAI_MAT_KHAU' });
+  });
   it('tài khoản bị khoá nhập đúng mật khẩu: vẫn không trả phiên', () => {
     expect(decideLogin('TAI_KHOAN_KHOA', okAuth)).toEqual({ outcome: 'SAI', record: 'TAI_KHOAN_KHOA' });
   });
@@ -142,22 +152,26 @@ describe('E5: trần độ dài tên đăng nhập', () => {
   });
 });
 
-describe('đăng nhập bằng số điện thoại phụ huynh (DN11)', () => {
-  it('nhận số 10 chữ số bắt đầu bằng 0, bỏ khoảng trắng, chấm, gạch ngang', () => {
-    expect(normalizePhone('0901234567')).toBe('0901234567');
-    expect(normalizePhone(' 090 123.45-67 ')).toBe('0901234567');
+describe('đăng nhập phụ huynh (anh Trường chốt 05/12): mã PH, không phải số điện thoại', () => {
+  it('mã PH (viết thường) đổi thành email nội bộ phụ huynh', () => {
+    expect(toAuthEmail(' ph000212 ')).toBe('ph000212@phuhuynh.hoamatoan.edu.vn');
   });
-  it('không nhận email, mã HS, mã PH, số thiếu hoặc thừa chữ số', () => {
-    expect(normalizePhone('ph000212')).toBeNull();
-    expect(normalizePhone('hs000123')).toBeNull();
-    expect(normalizePhone('a@b.vn')).toBeNull();
-    expect(normalizePhone('090123456')).toBeNull();
-    expect(normalizePhone('09012345678')).toBeNull();
-    expect(normalizePhone('1901234567')).toBeNull();
+  it('số điện thoại không còn được đổi sang mã PH: chỉ là một chuỗi không khớp tài khoản nào', () => {
+    expect(toAuthEmail('0901234567')).toBe('0901234567');
   });
-  it('số chưa có tài khoản đổi ra email nội bộ không tồn tại, không gửi thư được', () => {
-    const email = phoneFallbackEmail('0901234567');
-    expect(email).toBe('sdt0901234567@phuhuynh.hoamatoan.edu.vn');
-    expect(isInternalStudentEmail(email)).toBe(true);
+});
+
+describe('tên đăng nhập HS/PH theo số điện thoại (15/12)', () => {
+  it('HS + số điện thoại đổi ra email nội bộ, có hậu tố khi trùng số', () => {
+    expect(toAuthEmail('hs0968088598')).toBe('hs0968088598@hocsinh.hoamatoan.edu.vn');
+    expect(toAuthEmail('HS0968088598-2')).toBe('hs0968088598-2@hocsinh.hoamatoan.edu.vn');
+    expect(toAuthEmail('PH0978799916-3')).toBe('ph0978799916-3@phuhuynh.hoamatoan.edu.vn');
+  });
+  it('nhận ra dạng HS/PH để tra mã cũ; email và tên nhân viên thì không', () => {
+    expect(isExternalLoginName(' hs000123 ')).toBe(true);
+    expect(isExternalLoginName('PH0978799916-2')).toBe(true);
+    expect(isExternalLoginName('nguyenvana')).toBe(false);
+    expect(isExternalLoginName('a@b.com')).toBe(false);
+    expect(isExternalLoginName('HS12-')).toBe(false);
   });
 });

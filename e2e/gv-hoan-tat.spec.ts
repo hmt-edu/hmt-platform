@@ -3,7 +3,8 @@
 // vì «đủ hết» cần cả chấm nhận xét; hạn là hạn thật của máy chủ). Màn không đổi tình trạng buổi (R-GV-08).
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
-import { DOMAIN, PASSWORD, expectAccessible, loginStaffUntil } from './helpers';
+import { PASSWORD, expectAccessible, loginStaffUntil } from './helpers';
+import { donBuoiCuCuaBai, emailNguoiDayBai, nguoiDayBai } from './nguoi-day-bai';
 
 const DB_URL = process.env.DB_URL ?? '';
 test.skip(!PASSWORD || !DB_URL, 'Cần SEED_PASSWORD và DB_URL (dựng buổi học giả).');
@@ -48,6 +49,8 @@ async function clear(db: pg.Client, project: string) {
 
 // eslint-disable-next-line no-empty-pattern
 test.beforeAll(async ({}, testInfo) => {
+  // Người dạy riêng của bài (R-LOP-08): huỷ buổi còn sống dư từ lần chạy trước trước khi dựng.
+  await donBuoiCuCuaBai();
   const project = testInfo.project.name;
   const code = `${MARK}-${tag(project)}`;
   await withDb(async (db) => {
@@ -58,7 +61,7 @@ test.beforeAll(async ({}, testInfo) => {
       .rows[0]!.id;
     const teacher = (
       await db.query<{ id: string }>('select id from app.user_account where login_name = $1', [
-        `gv.cs5@${DOMAIN}`,
+        emailNguoiDayBai('gv'),
       ])
     ).rows[0]!.id;
     const cls = (
@@ -138,21 +141,23 @@ async function overviewComplete(page: Page, deadline: string) {
 test('GV-09: thiếu điểm danh 1 em: hộp liệt kê em đó, Hoàn tất khoá, Đi tới mở màn điểm danh', async ({
   page,
 }) => {
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
-  await page.goto(`/gv/buoi/${session}`);
-  await page.getByRole('button', { name: 'Kiểm và hoàn tất' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Hoàn tất buổi' });
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
+  await page.goto(`/gv/buoi/${session}/cham-nhan-xet`);
+  await page.getByRole('button', { name: 'Đánh dấu đã xong' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Kiểm và hoàn tất buổi' });
   await expect(dialog).toBeVisible();
   await expectAccessible(page);
-  const missing = dialog.getByRole('list', { name: 'Việc còn thiếu' });
-  const attendance = missing.getByRole('listitem').filter({ hasText: '1 em chưa điểm danh' });
-  await expect(attendance).toContainText('Em giả E2E Chi');
-  await expect(attendance).not.toContainText('Em giả E2E An');
-  // Hai em có mặt chưa chấm nhận xét: mục chấm liệt kê họ, không liệt kê em chưa điểm danh.
-  const grading = missing.getByRole('listitem').filter({ hasText: '2 em có mặt chưa chấm đủ' });
-  await expect(grading).toContainText('Em giả E2E An');
-  await expect(grading).toContainText('Em giả E2E Bình');
-  await expect(dialog.getByRole('button', { name: 'Hoàn tất', exact: true })).toBeDisabled();
+  // Một danh sách bốn mục, không liệt kê tên em (artifact GV09).
+  const items = dialog.getByRole('list', { name: 'Các mục của buổi' });
+  await expect(
+    items.getByRole('listitem').filter({ hasText: '1 em chưa điểm danh' }),
+  ).toBeVisible();
+  await expect(dialog).not.toContainText('Em giả E2E');
+  // Tham số session_done_requires_review đang tắt (migration 110): mục chấm vẫn hiện nhưng không chặn Hoàn tất.
+  await expect(
+    items.getByRole('listitem').filter({ hasText: '2 em có mặt chưa chấm đủ' }),
+  ).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Hoàn tất buổi', exact: true })).toBeDisabled();
   await dialog.getByRole('link', { name: 'Đi tới' }).first().click();
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${session}/diem-danh$`));
   // Màn không đổi tình trạng buổi (R-GV-08).
@@ -170,53 +175,49 @@ test('GV-09: thiếu điểm danh 1 em: hộp liệt kê em đó, Hoàn tất kh
 
 test('GV-09: đủ việc trước hạn: hiện Đúng hạn', async ({ page }) => {
   await overviewComplete(page, new Date(Date.now() + 5 * 3_600_000).toISOString());
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
-  await page.goto(`/gv/buoi/${session}`);
-  await page.getByRole('button', { name: 'Kiểm và hoàn tất' }).click();
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
+  await page.goto(`/gv/buoi/${session}/cham-nhan-xet`);
+  await page.getByRole('button', { name: 'Đánh dấu đã xong' }).click();
   const stamp = page.getByTestId('gv09-stamp');
   await expect(stamp).toHaveText('Đúng hạn');
-  await expect(page.getByRole('link', { name: 'Hoàn tất', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Hoàn tất buổi', exact: true })).toBeVisible();
 });
 
 test('GV-09: đủ việc sau hạn: hiện Trễ hạn (3 giờ 1 phút làm tròn thành 4 giờ)', async ({
   page,
 }) => {
   await overviewComplete(page, new Date(Date.now() - (3 * 3_600_000 + 60_000)).toISOString());
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
-  await page.goto(`/gv/buoi/${session}`);
-  await page.getByRole('button', { name: 'Kiểm và hoàn tất' }).click();
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
+  await page.goto(`/gv/buoi/${session}/cham-nhan-xet`);
+  await page.getByRole('button', { name: 'Đánh dấu đã xong' }).click();
   await expect(page.getByTestId('gv09-stamp')).toHaveText('Trễ hạn 4 giờ');
 });
 
-test('GV2-01: màn Buổi dạy có thẻ tiến độ, dải Còn thiếu, cột Vận hành; điểm danh bấm Lưu mới ghi', async ({
+test('S03: Buổi dạy ghi quá hạn điểm danh, nút «Điểm danh» vào thẳng màn điểm danh; điểm danh tự lưu', async ({
   page,
 }) => {
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${session}`);
-  const cards = page.getByRole('list', { name: 'Tiến độ buổi dạy' }).getByRole('listitem');
-  await expect(cards.filter({ hasText: 'Điểm danh' })).toContainText('2/3');
-  await expect(page.getByText(/Còn thiếu: điểm danh 1 em/)).toBeVisible();
-  const chi = page.getByRole('radiogroup', { name: 'Trạng thái của Em giả E2E Chi' });
-  const present = chi.getByRole('radio', { name: 'Có mặt' });
-  await expect(present).not.toBeChecked();
+  const students = page.getByRole('region', { name: /^Danh sách học sinh/ });
+  await expect(students.getByRole('listitem').filter({ hasText: 'Em giả E2E Chi' })).toContainText(
+    'Chưa điểm danh',
+  );
+  // Buổi hôm qua: quá hạn điểm danh, nút vẫn bấm được.
+  await expect(page.getByText('Quá hạn điểm danh', { exact: true })).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole('button', { name: 'Cả lớp có mặt' }).click();
-  await expect(present).toBeChecked();
-  // Chưa Lưu mà mở hộp kiểm: nhắc là việc còn thiếu tính theo bản đã lưu.
-  await page.getByRole('button', { name: 'Kiểm và hoàn tất' }).click();
-  const check = page.getByRole('dialog', { name: 'Hoàn tất buổi' });
-  await expect(check).toContainText('Còn thay đổi chưa lưu.');
-  // Hộp có hai nút «Đóng» (góc trên và chân hộp): bấm nút nào cũng đóng.
-  await check.getByRole('button', { name: 'Đóng', exact: true }).last().click();
-  await expect(check).toBeHidden();
-  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
-  await expect(page.getByText('Đã lưu điểm danh').first()).toBeVisible();
+  await page.getByRole('link', { name: 'Điểm danh', exact: true }).last().click();
+  await expect(page).toHaveURL(new RegExp(`/gv/buoi/${session}/diem-danh$`));
+  await expect(page.getByText('Đã điểm danh 2/3')).toBeVisible();
+  const present = page
+    .getByRole('radiogroup', { name: 'Trạng thái của Em giả E2E Chi' })
+    .getByRole('radio', { name: 'Có mặt' });
+  await present.click();
+  await expect(page.getByTitle(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
   await page.reload();
   await expect(present).toBeChecked();
-  await expect(cards.filter({ hasText: 'Điểm danh' })).toContainText('3/3');
 });
 
-test('GV2-01: Lưu một lần khi điểm danh là việc cuối còn thiếu: nội dung vừa sửa không bị mất vì buổi Done', async ({
+test('GV2-01: tự lưu khi điểm danh là việc cuối còn thiếu không chốt buổi; bấm «Tiếp: Nhận xét» thì Hoàn thành, nội dung vừa sửa không mất', async ({
   page,
 }) => {
   // Hai em vắng, em Chi chưa điểm danh, nội dung đã có: ghi Vắng cho Chi là đủ việc, buổi Done ngay.
@@ -241,7 +242,7 @@ test('GV2-01: Lưu một lần khi điểm danh là việc cuối còn thiếu: 
       [session],
     );
     await db.query(
-      'insert into app.session_content (session_id, branch_id) select id, branch_id from app.class_session where id = $1 on conflict (session_id) do nothing',
+      "insert into app.session_content (session_id, branch_id, homework_mode) select id, branch_id, 'KHONG_GIAO' from app.class_session where id = $1 on conflict (session_id) do update set homework_mode = 'KHONG_GIAO'",
       [session],
     );
     await db.query(
@@ -252,16 +253,87 @@ test('GV2-01: Lưu một lần khi điểm danh là việc cuối còn thiếu: 
     );
     await db.query('commit');
   });
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
-  await page.goto(`/gv/buoi/${session}`);
-  await page.getByLabel('BTVN giao mới').fill('Bài tập viết cùng lúc điểm danh');
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
+  await page.goto(`/gv/buoi/${session}/diem-danh`);
   await page
     .getByRole('radiogroup', { name: 'Trạng thái của Em giả E2E Chi' })
     .getByRole('radio', { name: 'Vắng có phép' })
     .click();
-  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
-  await expect(page.getByText('Đã lưu điểm danh').first()).toBeVisible();
-  await page.reload();
-  await expect(page.getByLabel('BTVN giao mới')).toHaveValue('Bài tập viết cùng lúc điểm danh');
-  await expect(page.getByText('Buổi đã Done: chỉ xem.')).toBeVisible();
+  // Mig 822 (Chat 09/12 02:48): tự lưu ghi điểm danh, nội dung nhưng KHÔNG chốt buổi.
+  await expect(page.getByTitle(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
+  await page.goto(`/gv/buoi/${session}/noi-dung`);
+  await page
+    .getByRole('radiogroup', { name: 'BTVN của buổi' })
+    .getByRole('radio', { name: 'Giao BTVN', exact: true })
+    .check();
+  const homework = page.getByLabel('Bài tập về nhà giao mới');
+  await homework.fill('Bài tập viết sau điểm danh');
+  await homework.blur();
+  await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
+  await page.goto(`/gv/buoi/${session}`);
+  await expect(page.getByRole('heading', { name: 'Đã điểm danh 3/3' })).toBeVisible();
+  await expect(page.getByText('Buổi đã Hoàn thành.', { exact: true })).toHaveCount(0);
+  // Bấm «Tiếp theo: Nhận xét HS» thì chốt buổi: đủ việc nên Hoàn thành.
+  await page.goto(`/gv/buoi/${session}/noi-dung`);
+  await page.getByRole('button', { name: 'Tiếp theo: Nhận xét HS' }).click();
+  await expect(page).toHaveURL(new RegExp(`/gv/buoi/${session}/cham-nhan-xet`));
+  await page.goto(`/gv/buoi/${session}`);
+  await expect(page.getByText('Buổi đã Hoàn thành.', { exact: true })).toBeVisible();
+  await page.goto(`/gv/buoi/${session}/noi-dung`);
+  await expect(page.getByLabel('Bài tập về nhà giao mới')).toHaveValue(
+    'Bài tập viết sau điểm danh',
+  );
+});
+
+test('E-30-30 + mig 822: tự lưu nội dung không chốt buổi; «Tiếp: Nhận xét» chốt Hoàn thành thì phần chấm khoá', async ({
+  page,
+}) => {
+  // Buổi Đã chốt: hai em có mặt (hai cột điểm danh khớp), một em vắng, đã mở nhận xét, chưa có nội dung. Chỉ còn nội dung.
+  await withDb(async (db) => {
+    await db.query('begin');
+    await db.query("set local session_replication_role = 'replica'");
+    await db.query(
+      `update app.class_session set status_code = 'DA_CHOT', completion_late = null, completion_late_hours = null where id = $1`,
+      [session],
+    );
+    await db.query(
+      `update app.session_attendance a
+          set teacher_status_code = case when s.full_name = 'Em giả E2E Chi' then 'VANG_CO_PHEP' else 'CO_MAT' end,
+              ops_status_code = case when s.full_name = 'Em giả E2E Chi' then 'VANG_CO_PHEP' else 'CO_MAT' end,
+              ops_source = 'GIAO_VIEN'
+         from app.student s where s.id = a.student_id and a.session_id = $1`,
+      [session],
+    );
+    await db.query(
+      `insert into app.session_review_criterion (session_id, branch_id, criterion_id, group_code, name, sort_order)
+       select s.id, s.branch_id, rc.id, rc.group_code, rc.name, rc.sort_order
+         from app.class_session s join app.class c on c.id = s.class_id
+         join lateral app.review_criteria_for_subject(c.subject_code) rc on true where s.id = $1
+       on conflict do nothing`,
+      [session],
+    );
+    await db.query('delete from app.session_content_line where session_id = $1', [session]);
+    await db.query('delete from app.session_content where session_id = $1', [session]);
+    await db.query('commit');
+  });
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
+  await page.goto(`/gv/buoi/${session}/noi-dung`);
+  const line = page.getByLabel('Dòng nội dung 1');
+  await line.fill('Dữ liệu giả: ôn phân số');
+  // Tự lưu khi rời ô.
+  await line.blur();
+  await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
+  await page.goto(`/gv/buoi/${session}`);
+  await expect(page.getByRole('heading', { name: 'Đã điểm danh 3/3' })).toBeVisible();
+  await expect(page.getByText('Buổi đã Hoàn thành.', { exact: true })).toHaveCount(0);
+  // Bấm «Tiếp theo: Nhận xét HS» thì chốt buổi; màn chấm khoá ngay. (R-V2-35 sửa 14/12: buổi thường phải chọn Giao / Không giao.)
+  await page.goto(`/gv/buoi/${session}/noi-dung`);
+  await page
+    .getByRole('radiogroup', { name: 'BTVN của buổi' })
+    .getByRole('radio', { name: 'Không giao BTVN', exact: true })
+    .check();
+  await page.getByRole('button', { name: 'Tiếp theo: Nhận xét HS' }).click();
+  await expect(page).toHaveURL(new RegExp(`/gv/buoi/${session}/cham-nhan-xet`));
+  await expect(page.getByText(/Buổi này đã Hoàn thành hoặc chưa chốt lịch/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Gửi ticket sửa nhận xét' })).toBeVisible();
 });

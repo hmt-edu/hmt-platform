@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   anyDirty,
   buildSaveItems,
+  countByStatus,
+  countGraded,
   countWithStatus,
   draftError,
   initialDraft,
@@ -35,6 +37,12 @@ describe('Chấm BTVN buổi trước (GV-08)', () => {
     expect(initialDraft(row()).status).toBeNull();
   });
 
+  it('em vắng hôm nay: lấy trạng thái máy chủ đặt sẵn (Nộp sau, mig 888)', () => {
+    expect(initialDraft(row({ absent_today: true, default_status: 'NOP_SAU' })).status).toBe(
+      'NOP_SAU',
+    );
+  });
+
   it('kết quả đã lưu thành bản nháp ban đầu', () => {
     const r = row({ result: { status_code: 'DA_CHAM', score: 4, note: 'tốt', version: 2 } });
     expect(initialDraft(r)).toEqual({ status: 'DA_CHAM', score: 4, note: 'tốt' });
@@ -48,7 +56,7 @@ describe('Chấm BTVN buổi trước (GV-08)', () => {
 
   it('lỗi: chưa chọn trạng thái, thiếu điểm', () => {
     expect(draftError({ status: null, score: null, note: '' })).toBe('Chọn một trạng thái.');
-    expect(draftError({ status: 'DA_CHAM', score: null, note: '' })).toBe('Chọn điểm 1–5.');
+    expect(draftError({ status: 'DA_CHAM', score: null, note: '' })).toBe('Chọn điểm.');
     expect(draftError({ status: 'KHONG_LAM', score: null, note: '' })).toBeNull();
   });
 
@@ -84,8 +92,37 @@ describe('Chấm BTVN buổi trước (GV-08)', () => {
     expect(anyDirty(rows, { s1: { status: 'KHONG_LAM', score: null, note: '' } })).toBe(true);
   });
 
-  it('chỉ buổi Đã chốt mới chấm được', () => {
+  it('R-GV-12: em «Không làm» không tính vào «Đã chấm»', () => {
+    const rows = [row(), row({ student_id: 's2' }), row({ student_id: 's3' })];
+    const drafts = {
+      s1: { status: 'DA_CHAM' as const, score: 8, note: '' },
+      s2: { status: 'KHONG_LAM' as const, score: null, note: '' },
+      s3: { status: 'KHONG_LAM' as const, score: null, note: '' },
+    };
+    expect(countByStatus(rows, drafts, 'DA_CHAM')).toBe(1);
+    expect(countByStatus(rows, drafts, 'KHONG_LAM')).toBe(2);
+    expect(countByStatus(rows, { s2: drafts.s2 }, 'DA_CHAM')).toBe(0);
+  });
+
+  it('chỉ buổi Chốt lịch mới chấm được', () => {
     expect(isGradingEditable('DA_CHOT')).toBe(true);
     for (const s of ['NHAP', 'DONE', 'HUY_KHONG_PHI']) expect(isGradingEditable(s)).toBe(false);
+  });
+});
+
+describe('Số «Đã chấm» đầu màn (mig 892)', () => {
+  it('đổi ngay khi chọn trạng thái chốt; Nộp sau và chưa chọn chưa tính; Không áp dụng đặt sẵn tính', () => {
+    const rows = [
+      row({ student_id: 'a' }),
+      row({ student_id: 'b' }),
+      row({ student_id: 'c', absent_at_assignment: true }),
+      row({ student_id: 'd', default_status: 'NOP_SAU' }),
+    ];
+    expect(countGraded(rows, {})).toBe(1);
+    const drafts: Record<string, Draft> = {
+      a: { status: 'DA_CHAM', score: 8, note: '' },
+      b: { status: 'NOP_SAU', score: null, note: '' },
+    };
+    expect(countGraded(rows, drafts)).toBe(2);
   });
 });

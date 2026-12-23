@@ -11,13 +11,37 @@ export const WEEKDAY_LABEL: Record<number, string> = {
 
 export const SESSION_STATUS_LABEL: Record<string, string> = {
   NHAP: 'Nháp',
-  DA_CHOT: 'Đã chốt',
-  DONE: 'Done',
-  HUY_CO_PHI: 'Huỷ có tính phí',
-  HUY_KHONG_PHI: 'Huỷ không tính phí',
+  DA_CHOT: 'Chốt lịch',
+  DONE: 'Hoàn thành',
+  HUY_CO_PHI: 'Huỷ · Không tạo lại',
+  HUY_KHONG_PHI: 'Huỷ · Được tạo lại',
 };
 
 export const timeText = (value: string) => value.slice(0, 5);
+
+/**
+ * Tên hiển thị của lớp, dùng chung cho danh sách, Kanban và trang Học sinh của lớp (Soi UX LOP-01 dòng 16, khung SOI2_LOP01_*):
+ * «Môn Khối Phân loại Trình độ», ví dụ «Toán 9 Cơ bản A». Trước đây ba nơi ba cách gọi («Toán 8 · A», «Toán 8 · cơ bản A», chỉ mã).
+ * Lớp riêng thêm Cơ bản/Nâng cao của lớp riêng (mig 775). Thiếu tên môn thì dùng mã môn; bỏ phần trống. Mã lớp vẫn hiện riêng.
+ */
+export function classDisplayName(c: {
+  subject_name: string | null;
+  subject_code: string;
+  grade_code: string;
+  class_type_name: string | null;
+  private_type_name?: string | null | undefined;
+  level_name: string | null;
+}): string {
+  const grade = c.grade_code.replace(/^K0?/, '');
+  return [
+    `${c.subject_name ?? c.subject_code} ${grade}`.trim(),
+    c.class_type_name,
+    c.private_type_name,
+    c.level_name,
+  ]
+    .filter((x) => x && x.trim())
+    .join(' ');
+}
 
 export type ClassNotes = {
   /** Dòng trên đầu bản ghi (canvas LOP05_*, LOP06_*). */
@@ -81,12 +105,22 @@ export function classNotes(status: string, slotCount: number): ClassNotes {
   }
   if (status === 'DA_DUYET') {
     return {
+      // Soi UX Đào tạo vòng 2 dòng 140: lớp đã duyệt (thường là lớp riêng nạp) chưa có Time Table thì chưa có buổi để điểm danh, trừ giờ.
+      ...(slotCount === 0 && {
+        top: {
+          tone: 'warning' as const,
+          text: 'Lớp đã duyệt nhưng chưa có Time Table nên chưa sinh buổi: chưa điểm danh, chưa trừ giờ được. Bấm Sửa để thêm khung giờ.',
+        },
+      }),
       bottom:
         'Lớp đã duyệt: bấm Sửa để đổi Time Table (giáo viên, lịch học), CSKH phụ trách, sĩ số tối đa, mã lớp cũ, khung chương trình, bài bắt đầu, hình thức học, nhóm lớp. Thay đổi Time Table áp dụng từ ngày chọn, buổi đã diễn ra giữ nguyên.',
     };
   }
   return {};
 }
+
+/** Bảng Time Table chỉ đọc của lớp chưa có khung giờ nào (Soi UX Đào tạo vòng 2 dòng 141). */
+export const NO_TIME_TABLE_TEXT = 'Lớp chưa có Time Table.';
 
 /** Ô Nhóm lớp ở màn xem: chỉ tên nhóm hoặc câu này; hướng dẫn gắn nhóm chỉ ở màn tạo, sửa (A-30-24). */
 export const NO_GROUP_TEXT = 'Chưa thuộc nhóm nào';
@@ -125,7 +159,8 @@ export function recordSlotSummary(
             )
             .join(' · ')
         : 'Chưa có lịch học (chưa có Time Table)',
-    rooms: join(uniq(sorted.map((x) => x.room_name)), '—'),
+    // Soi UX Đào tạo vòng 2 dòng 137: trống để trắng (anh chốt 26/11).
+    rooms: join(uniq(sorted.map((x) => x.room_name)), ''),
     teachers: join(uniq(sorted.map((x) => x.teacher_name)), 'Chưa phân công'),
     assistants: join(uniq(sorted.map((x) => x.assistant_name)), 'Không có'),
   };

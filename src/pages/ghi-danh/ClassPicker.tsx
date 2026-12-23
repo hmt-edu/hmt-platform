@@ -1,7 +1,6 @@
 // Danh sách chọn lớp kèm ngày vào lớp, dùng chung cho BH-08 (dòng đơn) và GD-03 (xếp lớp lẻ). Lớp trùng buổi hiện mờ kèm lý do (khung GD03_trung_gio).
 // Ngày vào lớp: lớp đã có buổi thì chọn một buổi sắp tới; lớp chưa có buổi thì nhập ngày đúng thứ có lịch (máy chủ kiểm lại, R-GD-14).
 import { DateInput } from '../../ui/Inputs';
-import { Select } from '../../ui/Overlays';
 import { cn } from '../../ui/cn';
 import {
   dateKey,
@@ -11,8 +10,8 @@ import {
   keyToDate,
   seatsText,
   startHint,
-  upcomingLabel,
 } from './enrollLogic';
+import { SessionCalendar } from './SessionCalendar';
 import type { MatchingClass } from './enrollTypes';
 
 export type ClassPick = { classId: string | null; date: string };
@@ -42,8 +41,9 @@ export function ClassPicker({
 }) {
   const chosen = classes.find((c) => c.id === value.classId) ?? null;
   return (
-    <div className="flex flex-col gap-2">
-      <ul className="flex max-h-[320px] flex-col gap-1 overflow-auto" aria-label="Lớp phù hợp">
+    // Hộp rộng: danh sách lớp bên trái, lịch buổi của lớp đang chọn bên phải; màn hẹp thì xếp dọc.
+    <div className={cn('grid gap-3', classes.length > 0 && 'md:grid-cols-2')}>
+      <ul className="flex max-h-[360px] flex-col gap-1 overflow-auto" aria-label="Lớp phù hợp">
         {classes.map((c) => {
           const reason = disabledReason(c);
           const on = value.classId === c.id;
@@ -110,15 +110,10 @@ export function ClassPicker({
           {chosen && (
             <div className="flex flex-col gap-1">
               {chosen.has_sessions ? (
-                <Select
-                  label="Ngày vào lớp"
+                <SessionCalendar
+                  sessions={chosen.upcoming}
                   value={value.date}
                   onChange={(date) => onChange({ ...value, date })}
-                  options={chosen.upcoming.map((u) => ({
-                    value: u.date,
-                    label: upcomingLabel(u.date, u.session_no),
-                  }))}
-                  placeholder="Chọn buổi vào lớp"
                 />
               ) : (
                 <>

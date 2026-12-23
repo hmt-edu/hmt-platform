@@ -27,21 +27,26 @@ function paramsOf(scope: FetchedScope, todayKey: string, weekStart: string | und
 
 /**
  * Danh sách: «Tuần này» trang đã tải sẵn nên không gọi. Kanban truyền `kanban`: tự tải cả «Tuần này», kèm buổi Huỷ
- * cho cột «Huỷ» (migration 760).
+ * cho cột «Huỷ» (migration 760). Danh sách trên điện thoại cũng truyền để có chip «Huỷ».
  */
 export function useScopeSessions(
   scope: FetchedScope,
   todayKey: string,
   kanban?: { weekStart: string },
+  classId: string | null = null,
+  /** Tắt hẳn khi trang đã có dữ liệu (máy tính tải một lần cho cả ba kiểu xem). */
+  enabled = true,
 ) {
   const supabase = useDb();
   return useQuery({
-    queryKey: ['gv-schedule-list', scope, todayKey, kanban?.weekStart ?? null],
-    enabled: scope !== 'tuan' || kanban !== undefined,
+    queryKey: ['gv-schedule-list', scope, todayKey, kanban?.weekStart ?? null, classId],
+    enabled: enabled && (scope !== 'tuan' || kanban !== undefined),
     queryFn: () =>
       rpc<MySessionsResult>(supabase, 'teacher_my_sessions', {
         ...paramsOf(scope, todayKey, kanban?.weekStart),
         ...(kanban ? { p_include_cancelled: true } : {}),
+        // Lịch dạy mở từ một lớp (?lop=): máy chủ lọc theo lớp (p_class_id, migration 741), vẫn chỉ buổi của mình.
+        ...(classId ? { p_class_id: classId } : {}),
       }),
   });
 }

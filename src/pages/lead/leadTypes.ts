@@ -9,11 +9,14 @@ export type LeadRow = {
   parent_phone: string;
   student_name: string | null;
   student_birth_year: number | null;
+  school: string | null;
+  need: string | null;
   stage_code: string;
   substage_code: string | null;
   source_type_code: string;
   source_code: string;
   channel_code: string | null;
+  study_mode_code: string | null;
   campaign_id: string | null;
   campaign_name: string | null;
   owner_id: string;
@@ -43,13 +46,17 @@ export type BoardCard = Pick<
   | 'source_type_code'
   | 'source_code'
   | 'channel_code'
+  | 'study_mode_code'
   | 'substage_code'
   | 'owner_id'
   | 'owner_name'
   | 'branch_code'
   | 'next_appointment_at'
   | 'created_at'
->;
+> & {
+  /** Mig 945: lead có cơ hội đang dùng (không thả vào cột C1). */
+  has_opportunity?: boolean;
+};
 
 export type BoardBar = { ok: number; today: number; overdue: number; none: number };
 
@@ -68,7 +75,19 @@ export type GroupCount = {
   l2: string | null;
   count: number;
 };
-export type GroupCounts = { total: number; groups: GroupCount[] };
+/** Nút của cây nhóm lồng do máy chủ dựng (mig 890): `count` cộng ở máy chủ, `key` rỗng = «Chưa có». */
+export type GroupTreeNode = {
+  key: string;
+  label: string | null;
+  count: number;
+  children: GroupTreeNode[];
+};
+export type GroupCounts = {
+  total: number;
+  groups: GroupCount[];
+  /** Cây lồng đúng thứ tự trường truyền vào (có từ mig 890, ở hàm Lead, Cơ hội, Phiếu Test). */
+  tree?: GroupTreeNode[] | undefined;
+};
 
 export type ExportRow = Record<string, string | number | null>;
 export type ExportResult = {

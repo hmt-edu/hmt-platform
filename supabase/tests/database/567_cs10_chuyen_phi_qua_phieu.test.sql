@@ -90,12 +90,13 @@ create temp table cl (key text primary key, id uuid);
 grant all on cl to public;
 create function pg_temp.c(p_key text) returns uuid language sql stable as $$ select id from cl where key = p_key $$;
 create function pg_temp.mon() returns date language sql stable as $$ select (date_trunc('week', current_date) + interval '14 days')::date $$;
-create function pg_temp.mkclass(p_key text, p_max integer) returns void language plpgsql as $$
+-- p_start, p_end: giờ khung (808: tránh trùng giờ giáo viên, lớp thứ hai dạy giờ khác).
+create function pg_temp.mkclass(p_key text, p_max integer, p_start text default '18:00', p_end text default '19:30') returns void language plpgsql as $$
 declare v jsonb;
 begin
   v := app.create_class(jsonb_build_object('branch_id', (select id from app.branch where code = 'CS1'), 'year_code', '2627', 'subject_code', 'TOAN',
     'grade_code', 'K09', 'class_type_code', 'CB', 'level_code', 'A', 'max_students', p_max, 'start_date', pg_temp.mon(), 'total_sessions', 4,
-    'slots', jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', '18:00', 'end_time', '19:30', 'repeat_weeks', 1,
+    'slots', jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', p_start, 'end_time', p_end, 'repeat_weeks', 1,
                                                   'first_date', pg_temp.mon(), 'teacher_id', pg_temp.uid('bm1')))));
   insert into cl values (p_key, (v ->> 'id')::uuid);
   perform app.transition_class((v ->> 'id')::uuid, 'DA_TRINH');
@@ -128,7 +129,7 @@ grant execute on all functions in schema pg_temp to public;
 set local role authenticated;
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
 select pg_temp.mkclass('a', 0);
-select pg_temp.mkclass('q', 1);
+select pg_temp.mkclass('q', 1, '20:00', '21:30');
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 select app.set_manager(pg_temp.uid('sales1'), pg_temp.uid('bm1'));
 select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
@@ -237,6 +238,19 @@ select is((select status_code from app.ticket_task where id = (select (j ->> 'id
 -- Số kỳ vọng tính TRƯỚC khi thực hiện: giờ mua còn lại × giá sau chiết khấu chụp lúc mua (R-GD-16, R-TIEN-28).
 select pg_temp.sudo($$insert into want select pg_temp.fee(pg_temp.d1e())$$);
 select ok((select n from want) > 0, 'Chuẩn bị: số dư quy ra lớn hơn 0');
+
+-- A-1205-03 (migration 791): người duyệt thấy bảng tính Chuyển phí ngay trên màn phiếu (app.preview_fee_transfer_task), tính từ dữ liệu chụp trong phiếu.
+select pg_temp.claims(pg_temp.uid('ke'), 'aal2');
+select is(((app.preview_fee_transfer_task((select (j ->> 'id')::uuid from tt))) ->> 'transfer_value')::numeric, (select n from want)::numeric, 'Bảng tính trên phiếu: Kế toán thấy giá trị chuyển đúng giờ còn × giá sau ưu đãi');
+select is((app.preview_fee_transfer_task((select (j ->> 'id')::uuid from tt))) -> 'error', 'null'::jsonb, 'Bảng tính trên phiếu: tính được thì không có lỗi');
+select ok((app.preview_fee_transfer_task((select (j ->> 'id')::uuid from tt))) ? 'hours_gift_cancelled', 'Bảng tính trên phiếu: có giờ tặng bị huỷ');
+select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
+select is(((app.preview_fee_transfer_task((select (j ->> 'id')::uuid from tt))) ->> 'transfer_value')::numeric, (select n from want)::numeric, 'Bảng tính trên phiếu: Quản lý cơ sở duyệt cũng thấy (không cần quyền Sửa ticket)');
+select is(pg_temp.err($$select app.preview_fee_transfer_task(gen_random_uuid())$$), 'HMT_KHONG_TIM_THAY', 'Bảng tính trên phiếu chặn: phiếu không có');
+select pg_temp.claims(pg_temp.uid('bm5'), 'aal1');
+select is(pg_temp.err($$select app.preview_fee_transfer_task((select (j ->> 'id')::uuid from tt))$$), 'HMT_KHONG_CO_QUYEN', 'Bảng tính trên phiếu chặn: quản lý cơ sở khác không xem phiếu của cơ sở này');
+select is(has_function_privilege('anon', 'app.preview_fee_transfer_task(uuid)', 'execute'), false, 'Bảng tính trên phiếu chặn: người chưa đăng nhập không gọi được');
+select pg_temp.claims(pg_temp.uid('ke'), 'aal2');
 select pg_temp.sudo($$create temp table b0 as select pg_temp.balp(pg_temp.d1par()) as owner, pg_temp.balp(pg_temp.d3par()) as target$$);
 select pg_temp.sudo($$grant all on b0 to public$$);
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');

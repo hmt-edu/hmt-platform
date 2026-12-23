@@ -1,5 +1,5 @@
-// GD-02 Ghi danh (bản ghi, khuôn K06, chỉ đọc; bố cục anh Trường chốt 28/11): một trang cuộn, không tab: ba khối thông tin (Học sinh và phụ huynh; Gói và đơn hàng;
-// Lớp và thời gian), bốn ô số quỹ giờ, dòng xếp lớp, sổ giờ gần nhất. Ô trống hiện «—». Tình trạng đổi bằng nút nghiệp vụ, không bấm trên Stage. Nút Xếp lớp (khi
+// GD-02 Ghi danh (bản ghi, khuôn K06, chỉ đọc; bố cục anh Trường chốt 28/11): một trang cuộn, không tab: ba khối thông tin (Học sinh và phụ huynh; Đăng ký;
+// Thời gian), bốn ô số quỹ giờ, dòng xếp lớp, sổ giờ gần nhất. Ô trống hiện «—». Tình trạng đổi bằng nút nghiệp vụ, không bấm trên Stage. Nút Xếp lớp (khi
 // Chờ xếp lớp), Điều chỉnh giờ (GD-05). Chưa làm: Tạo ticket (CS-04). Giao diện không tính giờ: số do hàm DB trả.
 import { useParams } from 'react-router';
 import { useState, type ReactNode } from 'react';
@@ -11,16 +11,25 @@ import { useAccess } from '../../nav/AccessContext';
 import { DetailField, RecordDetail } from '../../record/Detail';
 import { RecordChatter } from '../../features/chatter/RecordChatter';
 import { Button } from '../../ui/Button';
+import { cn } from '../../ui/cn';
 import { Tag } from '../../ui/Data';
 import { LineTable } from '../../ui/LineTable';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import type { StageStep } from '../../ui/Stage';
 import { AdjustHoursDialog } from './AdjustHoursDialog';
 import { AssignClassDialog } from './AssignClassDialog';
+import { ScheduleOffNotice } from './ScheduleOffNotice';
 import { statusTone } from './enrollConfig';
-import { enrollmentNotice } from './enrollLogic';
-import { useEnrollmentLedger, useEnrollmentRecord, useSameClassPeers } from './useEnrollmentData';
+import { enrollmentNotice, pastClassLabel } from './enrollLogic';
+import {
+  useEnrollmentLedger,
+  useEnrollmentOff,
+  useEnrollmentRecord,
+  useSameClassPeers,
+} from './useEnrollmentData';
 import { FromLink } from '../../layout/FromLink';
+import { maCuHienThi } from '../../lib/maCu';
+import { useLegacyHoldFrom } from './useLegacyHoldFrom';
 
 const END_REASON: Record<string, string> = {
   CHUYEN_LOP: 'Đã chuyển lớp',
@@ -54,6 +63,12 @@ export function EnrollmentRecordPage() {
   const [assigning, setAssigning] = useState(false);
   const [adjusting, setAdjusting] = useState(false);
   useCrumbTail(query.data ? query.data.enrollment.code : null);
+  const off = useEnrollmentOff(id, query.data?.enrollment.student_id);
+  // Mig 990: Bảo lưu nạp từ dữ liệu cũ không có bảo lưu thật (không có hạn) thì hiện ngày bắt đầu theo dữ liệu cũ.
+  const rec = query.data?.enrollment;
+  const legacyHold = useLegacyHoldFrom(
+    rec && rec.status_code === 'BAO_LUU' && !rec.hold_start ? [rec.id] : [],
+  );
 
   if (query.isPending) return <Spinner />;
   if (query.isError) {
@@ -81,11 +96,14 @@ export function EnrollmentRecordPage() {
   );
   const inStages = STEPS.some((s) => s.code === e.status_code);
   const canAssign = e.status_code === 'CHO_XEP_LOP' && access.can('ENROLLMENT', 'SUA');
+  // Người chỉ xem (vd. Kế toán) không xếp lớp (R-GD-06): nói rõ đang chờ ai thay vì để trống.
+  const waitingAssign = e.status_code === 'CHO_XEP_LOP' && !access.can('ENROLLMENT', 'SUA');
   // Điều chỉnh giờ (GD-05, R-GD-04): Ghi danh · Duyệt (Trưởng cơ sở, Admin) hoặc Kế toán · Duyệt (Kế toán).
   const canAdjust = access.can('ENROLLMENT', 'DUYET') || access.can('ACCOUNTING', 'DUYET');
   const notice = enrollmentNotice(e.status_code, hours, {
     holdStart: e.hold_start,
     holdEnd: e.hold_end,
+    legacyHoldFrom: legacyHold.data?.get(e.id),
     refundVoucher: e.refund_voucher_code,
   });
   return (
@@ -118,6 +136,9 @@ export function EnrollmentRecordPage() {
         }
         businessActions={
           <span className="flex flex-wrap items-center gap-2">
+            {waitingAssign && (
+              <span className="text-caption text-fg-label">Chờ vận hành/CSKH xếp lớp</span>
+            )}
             {canAssign && (
               <Button variant="primary" onClick={() => setAssigning(true)}>
                 Xếp lớp
@@ -151,12 +172,13 @@ export function EnrollmentRecordPage() {
       >
         <div className="flex flex-col gap-5">
           <InfoBlock title="Học sinh và phụ huynh">
-            {field('Học sinh', e.student_name)}
-            {field('Mã học sinh', e.student_code)}
-            {field('Phụ huynh', e.parent_name)}
-            {field('Mã phụ huynh', e.parent_code)}
+            {/* Soi UX GD-02 (dòng 33): học sinh, phụ huynh là liên kết sang hồ sơ (thẻ a, mở tab mới được). */}
+            {field('Học sinh', recordLink(`/crm/hoc-sinh/${e.student_id}`, e.student_name))}
+            {field('Mã học sinh', recordLink(`/crm/hoc-sinh/${e.student_id}`, e.student_code))}
+            {field('Phụ huynh', recordLink(`/crm/phu-huynh/${e.parent_id}`, e.parent_name))}
+            {field('Mã phụ huynh', recordLink(`/crm/phu-huynh/${e.parent_id}`, e.parent_code))}
           </InfoBlock>
-          <InfoBlock title="Gói và đơn hàng">
+          <InfoBlock title="Đăng ký">
             {field('Gói', e.package_code)}
             {field('Hình thức học', e.delivery_mode_name)}
             {field(
@@ -167,12 +189,12 @@ export function EnrollmentRecordPage() {
                 </FromLink>
               ) : null,
             )}
-            {e.legacy_ref && field('Mã cũ', e.legacy_ref)}
+            {field('Tình trạng', e.status_name)}
+            {field('Cơ sở', `${e.branch_code} ${e.branch_name}`)}
+            {maCuHienThi(e.legacy_ref) && field('Mã cũ', maCuHienThi(e.legacy_ref))}
           </InfoBlock>
           <div className="flex flex-col gap-1">
-            <InfoBlock title="Lớp và thời gian">
-              {field('Cơ sở', `${e.branch_code} ${e.branch_name}`)}
-              {field('Tình trạng', e.status_name)}
+            <InfoBlock title="Thời gian">
               {field('Ngày ghi danh', formatDate(e.enrolled_on))}
               {field('Ngày bắt đầu', e.start_date ? formatDate(e.start_date) : null)}
             </InfoBlock>
@@ -183,11 +205,22 @@ export function EnrollmentRecordPage() {
                 ? 'Chưa có lớp'
                 : e.expected_end_date
                   ? formatDate(e.expected_end_date)
-                  : '—'}{' '}
+                  : // Soi UX GD-02 dòng 34: còn giờ mà lịch buổi hiện có chưa đủ để tính thì nói rõ, không để «—».
+                    hours.remaining > 0
+                    ? 'chưa tính được (lịch buổi hiện có chưa đủ giờ)'
+                    : '—'}{' '}
               · hạn gói {e.package_deadline ? formatDate(e.package_deadline) : '—'}
             </p>
           </div>
 
+          {off.data && (
+            <ScheduleOffNotice
+              enrollmentId={e.id}
+              startDate={classes.find((c) => c.end_date === null)?.start_date ?? null}
+              reason={off.data.reason}
+              canEdit={access.can('ENROLLMENT', 'SUA')}
+            />
+          )}
           {notice && (
             <Alert tone={notice.tone} title={notice.title}>
               {notice.text}
@@ -197,11 +230,16 @@ export function EnrollmentRecordPage() {
             <h3 className="text-caption font-semibold tracking-wide text-fg-muted uppercase">
               Quỹ giờ
             </h3>
-            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <HourTile label="Giờ cấp" value={formatNumber(hours.granted)} />
-              <HourTile label="Giờ tặng" value={formatNumber(hours.gifted)} />
-              <HourTile label="Đã học" value={formatNumber(hours.used)} />
-              <HourTile label="Còn lại" value={`${formatNumber(hours.remaining)} giờ`} />
+            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+              <HourTile label="Giờ cấp" value={`${formatNumber(hours.granted)} giờ`} />
+              <HourTile label="Giờ tặng" value={`${formatNumber(hours.gifted)} giờ`} />
+              <HourTile label="Đã học" value={`${formatNumber(hours.used)} giờ`} />
+              {/* Mig 980 (Soi UX GD-02 dòng 29): Cấp + Tặng − Học ± Điều chỉnh = Còn lại. Mỗi ô ghi đơn vị «giờ» như ô Còn lại (dòng 34). */}
+              <HourTile
+                label="Điều chỉnh"
+                value={`${(hours.adjusted ?? 0) > 0 ? '+' : ''}${formatNumber(hours.adjusted ?? 0)} giờ`}
+              />
+              <HourTile label="Còn lại" value={`${formatNumber(hours.remaining)} giờ`} highlight />
             </dl>
           </section>
 
@@ -212,7 +250,13 @@ export function EnrollmentRecordPage() {
             >
               Lớp đang học và lịch sử chuyển lớp (dòng xếp lớp)
             </h3>
-            {classes.length === 0 ? (
+            {classes.length === 0 && query.data.past_class ? (
+              // Mig 1029: Hoàn thành, Dừng nạp từ dữ liệu cũ thiếu ngày: không có dòng xếp lớp, chỉ biết lớp đã học (không đoán ngày).
+              <p className="text-body">
+                {pastClassLabel(query.data.past_class.class_code)}{' '}
+                <span className="text-fg-muted">(dữ liệu cũ, không có ngày)</span>
+              </p>
+            ) : classes.length === 0 ? (
               <p className="text-body text-fg-muted">
                 Chưa có dòng xếp lớp. Bấm Xếp lớp để chọn lớp và ngày vào lớp.
               </p>
@@ -231,14 +275,20 @@ export function EnrollmentRecordPage() {
                   <tbody>
                     {classes.map((c) => (
                       <tr key={`${c.class_id}-${c.start_date}`} className="border-t border-border">
-                        <td className="px-3 py-2">{c.class_code}</td>
+                        <td className="px-3 py-2">
+                          {recordLink(`/crm/lop/${c.class_id}`, c.class_code)}
+                        </td>
                         <td className="px-3 py-2">{formatDate(c.start_date)}</td>
                         <td className="px-3 py-2">{c.end_date ? formatDate(c.end_date) : '—'}</td>
                         <td className="px-3 py-2 text-right tabular">
                           {formatNumber(c.studied_hours)}
                         </td>
                         <td className="px-3 py-2">
-                          {c.end_reason ? (END_REASON[c.end_reason] ?? c.end_reason) : 'Đang học'}
+                          {/* Soi UX GD-02 dòng 30: dòng xếp lớp chưa đóng là «Còn trong lớp» (như LOP-03), không trùng chữ
+                              với tình trạng ghi danh «Đang học» / «Đã xếp lớp» ở đầu trang. */}
+                          {c.end_reason
+                            ? (END_REASON[c.end_reason] ?? c.end_reason)
+                            : 'Còn trong lớp'}
                         </td>
                       </tr>
                     ))}
@@ -274,6 +324,7 @@ export function EnrollmentRecordPage() {
       </RecordDetail>
       <AdjustHoursDialog
         enrollmentId={e.id}
+        branchCode={e.branch_code}
         remaining={hours.remaining}
         open={adjusting}
         onClose={() => setAdjusting(false)}
@@ -298,11 +349,21 @@ function InfoBlock({ title, children }: { title: string; children: ReactNode }) 
   );
 }
 
-function HourTile({ label, value }: { label: string; value: string }) {
+function HourTile({
+  label,
+  value,
+  highlight = false,
+}: {
+  label: string;
+  value: string;
+  highlight?: boolean;
+}) {
   return (
     <div className="flex flex-col gap-1 rounded-card border border-border bg-surface p-3">
       <dt className="text-caption font-semibold tracking-wide text-fg-muted uppercase">{label}</dt>
-      <dd className="tabular font-display text-display">{value}</dd>
+      <dd className={cn('tabular font-display text-display', highlight && 'font-bold text-link')}>
+        {value}
+      </dd>
     </div>
   );
 }
@@ -346,5 +407,14 @@ function RecentLedger({ enrollmentId }: { enrollmentId: string }) {
         },
       ]}
     />
+  );
+}
+
+/** Liên kết tới một bản ghi trong trang ghi danh (cùng kiểu với liên kết Đơn hàng). */
+function recordLink(to: string, label: string) {
+  return (
+    <FromLink to={to} className="text-link hover:underline">
+      {label}
+    </FromLink>
   );
 }

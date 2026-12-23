@@ -11,6 +11,8 @@ export type CatalogItem = {
   parent_id: string | null;
   requires_note: boolean;
   applies_to: string[] | null;
+  /** extra.system: mục hệ thống tự gắn; extra.renew_of: loại nguồn Renew (mig 895, 896). Cả hai không hiện ở ô chọn tay. */
+  extra?: { system?: boolean; renew_of?: string; roles?: string[] } | null;
 };
 type Campaign = { id: string; name: string; is_active: boolean };
 
@@ -65,10 +67,20 @@ export const CATALOGS = [
   'ENROLLMENT_STATUS',
   'RENEWAL_LOST_REASON',
   'RECEIVING_ACCOUNT',
+  'OPP_STOP_REASON_GROUP',
+  'OPP_STOP_REASON',
 ];
 const FOREVER = Infinity;
 
 const toOption = (i: CatalogItem) => ({ value: i.code, label: i.name });
+
+/**
+ * Mục chỉ hệ thống gắn, không chọn tay: lý do hệ thống (extra.system, ví dụ «Chuyển tái khai thác», Q-47) và loại nguồn Renew
+ * (extra.renew_of, Q-48: chỉ hàm Tái khai thác gắn). Vẫn có ở bộ lọc (`filterOptions`) và tên hiển thị.
+ */
+export function systemOnly(i: CatalogItem): boolean {
+  return i.extra?.system === true || typeof i.extra?.renew_of === 'string';
+}
 
 /**
  * Các mục dùng được của một danh mục, đúng thứ tự. `keep`: mã đang lưu trên bản ghi cũ; mục này vẫn hiện (kể cả đã Ngừng) để bản ghi cũ
@@ -76,7 +88,9 @@ const toOption = (i: CatalogItem) => ({ value: i.code, label: i.name });
  */
 export function activeOptions(all: CatalogItem[], catalog: string, keep?: string | null) {
   return all
-    .filter((i) => i.catalog_code === catalog && (i.is_active || i.code === keep))
+    .filter(
+      (i) => i.catalog_code === catalog && ((i.is_active && !systemOnly(i)) || i.code === keep),
+    )
     .map(toOption);
 }
 
@@ -123,7 +137,7 @@ export function childOptions(
       (i) =>
         i.catalog_code === catalog &&
         i.parent_id === parent.id &&
-        ((i.is_active && parentUsable) || i.code === keep),
+        ((i.is_active && parentUsable && !systemOnly(i)) || i.code === keep),
     )
     .map(toOption);
 }
@@ -140,13 +154,14 @@ export function usableSources(catalogs: Pick<LeadCatalogs, 'options' | 'children
  * `source_type` = Source, `source` = Channel). `undefined` khi cấp trên chưa chọn gì.
  */
 export function narrowSourceFilter(
-  catalogs: Pick<LeadCatalogs, 'parentCode'>,
+  catalogs: Pick<LeadCatalogs, 'parentCode' | 'renewOf'>,
   base: { value: string; label: string }[],
   conditions: { field: string; value: string | string[] }[],
   level: 'source' | 'channel',
 ) {
   const picked = (key: string) => conditions.filter((c) => c.field === key).flatMap((c) => c.value);
-  const sources = picked('source_type');
+  // Loại «Renew …» dùng chung Channel, Medium của loại gốc (mig 896).
+  const sources = picked('source_type').map((s) => catalogs.renewOf?.(s) ?? s);
   const channels = picked('source');
   const sourceOf = (channel: string | undefined) =>
     catalogs.parentCode('SOURCE', channel, 'SOURCE_TYPE') ?? '';
@@ -183,8 +198,12 @@ export type LeadCatalogs = {
     code: string | null | undefined,
     parentCatalog: string,
   ) => string | undefined;
+  /** Loại nguồn gốc của một loại nguồn «Renew …» (Tái khai thác); loại thường thì undefined. */
+  renewOf?: (code: string) => string | undefined;
   /** Mục này bắt buộc ghi chú khi chọn ("Khác" của lý do huỷ). */
   requiresNote: (catalog: string, code: string | null | undefined) => boolean;
+  /** Vai trò khai cho mục (extra.roles, mig 1035: đội ticket); không khai thì undefined. */
+  rolesOf?: (catalog: string, code: string | null | undefined) => string[] | undefined;
   campaigns: { value: string; label: string }[];
   campaignName: (id: string | null | undefined) => string | undefined;
   ready: boolean;
@@ -200,7 +219,9 @@ export function useLeadCatalogs(): LeadCatalogs {
       const { data, error } = await supabase
         .schema('app')
         .from('catalog_item')
-        .select('id, catalog_code, code, name, is_active, parent_id, requires_note, applies_to')
+        .select(
+          'id, catalog_code, code, name, is_active, parent_id, requires_note, applies_to, extra',
+        )
         .in('catalog_code', CATALOGS)
         .order('sort_order');
       if (error) throw toHmtError(error);
@@ -238,6 +259,9 @@ export function useLeadCatalogs(): LeadCatalogs {
         const parent = item?.parent_id ? byId.get(item.parent_id) : undefined;
         return parent && parent.catalog_code === parentCatalog ? parent.code : undefined;
       },
+      renewOf: (code) => byKey.get(`SOURCE_TYPE|${code}`)?.extra?.renew_of,
+      rolesOf: (catalog, code) =>
+        code ? byKey.get(`${catalog}|${code}`)?.extra?.roles : undefined,
       requiresNote: (catalog, code) =>
         code ? byKey.get(`${catalog}|${code}`)?.requires_note === true : false,
       campaigns: (campaigns.data ?? [])

@@ -12,8 +12,11 @@ export function OptionalSelect({
   disabled,
   invalid,
   requiredEmpty,
+  id,
 }: {
   label: string;
+  /** Gắn với nhãn nhìn thấy của Field (htmlFor). */
+  id?: string | undefined;
   value: string;
   onChange: (value: string) => void;
   options: { value: string; label: string }[];
@@ -25,6 +28,7 @@ export function OptionalSelect({
 }) {
   return (
     <Select
+      id={id}
       label={label}
       value={value === '' ? NONE : value}
       onChange={(v) => onChange(v === NONE ? '' : v)}

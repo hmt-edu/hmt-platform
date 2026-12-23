@@ -90,12 +90,13 @@ create temp table cl (key text primary key, id uuid);
 grant all on cl to public;
 create function pg_temp.c(p_key text) returns uuid language sql stable as $$ select id from cl where key = p_key $$;
 create function pg_temp.mon() returns date language sql stable as $$ select (date_trunc('week', current_date) + interval '14 days')::date $$;
-create function pg_temp.mkclass(p_key text, p_max integer) returns void language plpgsql as $$
+-- p_start, p_end: giờ khung (808: tránh trùng giờ giáo viên, lớp thứ hai dạy giờ khác).
+create function pg_temp.mkclass(p_key text, p_max integer, p_start text default '18:00', p_end text default '19:30') returns void language plpgsql as $$
 declare v jsonb;
 begin
   v := app.create_class(jsonb_build_object('branch_id', (select id from app.branch where code = 'CS1'), 'year_code', '2627', 'subject_code', 'TOAN',
     'grade_code', 'K09', 'class_type_code', 'CB', 'level_code', 'A', 'max_students', p_max, 'start_date', pg_temp.mon(), 'total_sessions', 4,
-    'slots', jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', '18:00', 'end_time', '19:30', 'repeat_weeks', 1,
+    'slots', jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', p_start, 'end_time', p_end, 'repeat_weeks', 1,
                                                   'first_date', pg_temp.mon(), 'teacher_id', pg_temp.uid('bm1')))));
   insert into cl values (p_key, (v ->> 'id')::uuid);
   perform app.transition_class((v ->> 'id')::uuid, 'DA_TRINH');
@@ -128,7 +129,7 @@ grant execute on all functions in schema pg_temp to public;
 set local role authenticated;
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
 select pg_temp.mkclass('a', 0);
-select pg_temp.mkclass('q', 1);
+select pg_temp.mkclass('q', 1, '20:00', '21:30');
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 select app.set_manager(pg_temp.uid('sales1'), pg_temp.uid('bm1'));
 select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
@@ -208,6 +209,11 @@ select is((app.list_receipt_reconciliation() ->> 'count_unmatched')::int, 1, 'TC
 select is((app.list_receipt_reconciliation() ->> 'sum_matched')::bigint + (app.list_receipt_reconciliation() ->> 'sum_unmatched')::bigint, 900000::bigint, 'TC-15: tổng khớp + chưa khớp = tổng thu');
 select is((app.list_receipt_reconciliation('{"matched": "CHUA"}') ->> 'total')::int, 1, 'TC-15: lọc Chưa khớp ra 1 phiếu');
 select is((app.list_receipt_reconciliation('{"matched": "KHOP"}') ->> 'total')::int, 2, 'TC-15: lọc Đã khớp ra 2 phiếu');
+-- Migration 987 (soi KT-05): mỗi dòng có tên người đánh dấu khớp; phiếu chưa khớp thì trống.
+select is((select count(*)::int from jsonb_array_elements(app.list_receipt_reconciliation('{"matched": "KHOP"}') -> 'rows') r where r ->> 'matched_by_name' is not null), 2,
+  'TC-15 (987): phiếu đã khớp có tên người đánh dấu');
+select is((select count(*)::int from jsonb_array_elements(app.list_receipt_reconciliation('{"matched": "CHUA"}') -> 'rows') r where r ->> 'matched_by_name' is null), 1,
+  'TC-15 (987): phiếu chưa khớp không có người đánh dấu');
 select is((app.list_receipt_reconciliation('{"account": "VCB_3456"}') ->> 'total')::int, 2, 'TC-15: lọc theo tài khoản nhận');
 select is((app.list_receipt_reconciliation('{"account": "NONE"}') ->> 'total')::int, 1, 'TC-15: lọc phiếu chưa ghi tài khoản nhận');
 select is((app.list_receipt_reconciliation('{"method": "CHUYEN_KHOAN"}') ->> 'total')::int, 0, 'TC-15: lọc hình thức chuyển khoản: không có');

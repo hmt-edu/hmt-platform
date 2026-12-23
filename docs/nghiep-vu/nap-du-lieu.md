@@ -10,6 +10,137 @@ Luật: `docs/spec/04` mục 14, R-V2-29 đến R-V2-34 (anh Trường chốt 04
 - **Không in dữ liệu cá nhân:** kết quả, thông báo lỗi và nhật ký nạp không có họ tên, SĐT, mã cũ. Mỗi dòng chỉ có số dòng trong file và chữ cái đầu của tên (không dấu, viết hoa), ví dụ `Dòng 12 (N.)`. Lỗi hệ thống lạ chỉ báo mã lỗi, không chép nội dung. (Nhật ký thao tác `audit_log` của từng hồ sơ mới tạo ghi giá trị như mọi hồ sơ khác trong hệ thống; khác với nhật ký nạp.)
 - Nhật ký nạp: `app.import_log` (loại, người nạp, tên file, tổng, số nạp, trùng, lỗi). Admin đọc.
 
+## Người dùng và Lớp theo luật hiện hành (Code C, 08/12/2026, migration 812)
+Anh chốt 08/12 (QUYET-DINH-ANH 16:43, rà 3.1). Kiểm thử: `812_nap_nguoi_dung_lop_luat_moi.test.sql`.
+- **Người dùng** (`app.import_users_resolve`, `app.import_user_create`): tên đăng nhập kiểm cùng dạng ràng buộc DB `^[a-z][a-z0-9._-]{1,39}$` (trước đây bước kiểm lỏng hơn nên xem trước Hợp lệ mà nạp thật lỗi). **Không nạp vai trò ADMIN** (`HMT_NAP_KHONG_NAP_ADMIN`, kiểm sau bước trùng: dòng Admin đã có tài khoản vẫn ra Trùng; chặn lại ở bước tạo). Mã nhân viên cũ `ma_nv` lưu ở cột mới `user_account.legacy_staff_code` (chỉ mục); `legacy_ref` vẫn là tên đăng nhập cũ. Trùng `ma_nv` trong file hoặc với người khác là lỗi. Nhiều cơ sở: cảnh báo liệt kê đủ, cơ sở đầu là chính, các cơ sở còn lại Admin gán tay.
+- **Ngày chốt số dư theo từng cơ sở:** `opening_balance_date` cho ghi đè theo cơ sở (Cài đặt); nạp Lớp đọc theo cơ sở của lớp. (Ghi danh, Số dư đọc theo cơ sở: 3.4.)
+- **Lớp** (`app.import_one_class`): **không nạp lớp đóng** (lớp hết thật; «Đóng» trên Sheet là ngừng tuyển, bộ gom ghi «Đang chạy», Q-127) (`HMT_NAP_LOP_DONG`, ghi vào `import_row_result` để nạp Ghi danh biết); `tinh_trang` chỉ nhận giá trị chuẩn (mở: Đang chạy, Đang học, Hoạt động, Sắp khai giảng, Chưa khai giảng; đóng: Đã đóng, Đóng, Kết thúc, Huỷ; khác: `HMT_NAP_TINH_TRANG_SAI`). Lớp riêng nhận `phan_loai` CB/NC (trống: CB kèm cảnh báo, mig 771). Cột mới không bắt buộc `hinh_thuc` (danh mục STUDY_MODE, trống: Offline; sai: `HMT_NAP_HINH_THUC_SAI`). Buổi đầu sinh từ ngày muộn hơn trong (ngày chốt của cơ sở, ngày khai giảng) (R-LOP-13). Giáo viên ghép theo `legacy_staff_code` = `ma_gv`, không thấy thì mã nhân sự `GV`+`ma_gv` hoặc đúng `ma_gv`. **Lớp riêng để trống `lich_hoc` (mig 927, Chat 22/12):** vẫn tạo lớp ở Đã duyệt, không sinh buổi, cảnh báo «Cần xem: lớp riêng chưa có lịch, xếp lịch tay.» (xếp ở màn Lớp, lưu thời khoá biểu thì tự sinh buổi, đánh số nối tiếp); ghi danh vào lớp đó nạp bình thường. Lớp chung trống lịch vẫn `HMT_NAP_LICH_SAI`. Kiểm thử: `927_nap_lop_rieng_khong_lich.test.sql`.
+- **Chưa làm, chờ Chat chốt cách:** tổng buổi + buổi đã học, đánh số buổi nối tiếp (đụng hàm đánh số và các hàm đọc tiến độ lớp).
+
+## Đánh dấu lỗi rồi nạp tiếp, dòng Hoãn (Code C, 08/12/2026, migration 811)
+Luật R-V2-30 sửa 08/12 (anh chốt, QUYET-DINH-ANH 16:43): **không loại nào chặn cả loại nữa**, kể cả Ghi danh, Số dư. Kiểm thử: `811_nap_danh_dau_loi_nap_tiep.test.sql`.
+- Trạng thái dòng mới `HOAN`: dòng thiếu dòng phụ thuộc, không tính là lỗi của chính nó. Mã lỗi là Hoãn: `HMT_NAP_HOC_SINH_CHUA_CO` (Ghi danh, Số dư, Phiếu test, Điểm danh), `HMT_NAP_LOP_CHUA_CO` (Ghi danh, Buổi học, Điểm danh), `HMT_NAP_CO_HOI_CHUA_CO` (Phiếu test), `HMT_PHU_HUYNH_KHONG_KHOP` (Học sinh). Mọi mã khác là `LOI`.
+- **Lý do Hoãn trỏ dòng gốc:** có mã cũ của dòng gốc (học sinh, lớp) thì tra `app.import_row_result` lần nạp gần nhất: «Hoãn: dòng cần có ở tab Học sinh chưa nạp được (dòng N, lần nạp dd/mm hh:mm: mã lỗi, lý do gốc)…»; chưa từng nạp: «Hoãn: chưa có Học sinh tương ứng. Nạp tab Học sinh trước…». Câu Hoãn **không chứa mã cũ** (mã cũ có thể mang họ tên, SĐT); mã cũ chỉ ở cột `legacy_ref` để tra. Phụ thuộc khoá theo SĐT (phụ huynh của Học sinh, cơ hội của Phiếu test) chỉ nhắc tab cần nạp, vì không lưu SĐT.
+- Kết quả thêm `deferred` (số Hoãn); `mode` chỉ còn `XEM_TRUOC`, `NHAP` (bỏ `CHAN_CA_LOAI`). Báo cáo `errors_by_type` chỉ đếm dòng Lỗi.
+- Bảng `app.import_row_result` (mỗi dòng Lỗi/Hoãn của lần nạp thật: lần nạp, loại, số dòng, mã cũ, trạng thái, mã lỗi, cột, câu lỗi). **Không lưu họ tên, SĐT**: mã cũ chỉ ghi cho Phụ huynh, Học sinh, Lớp, Ghi danh, Số dư; Cơ hội, Phiếu test (khoá SĐT) để trống. Chỉ Admin đọc (RLS ADMIN·XEM); chỉ hàm nạp ghi. Chỉ mục `(kind, legacy_ref, created_at desc)` để tra dòng gốc, `(import_log_id, row_no)` cho danh sách sai một lần nạp. `app.import_log.deferred_count`.
+- Nạp lại chỉ nạp phần còn thiếu: dòng đã nạp ra Trùng (như cũ); dòng Hoãn tự nạp được khi dòng gốc đã có.
+- Hàm nội bộ: `app.import_row_ref` (mã cũ của dòng), `app.import_defer_reason` (câu Hoãn), `app.import_classify_error` (dòng Lỗi/Hoãn), `app.import_write_log` (nhật ký + dòng Lỗi/Hoãn), `app.import_strip_refs`.
+- Giao diện QT-18: bỏ cờ `blockOnError`; ô «Hoãn (nạp sau)» chỉ hiện khi có, nhãn «Hoãn» trong bảng, hộp báo xanh giải thích; file tải về gồm dòng Lỗi, Hoãn, Trùng (`ket_qua` = Hoãn).
+
+## Phụ huynh, Học sinh, Ghi danh, Số dư theo luật hiện hành (Code C, 08/12/2026, migration 813)
+Anh chốt 08/12 (QUYET-DINH-ANH 16:43). Kiểm thử: `813_nap_phhs_ghi_danh_so_du_luat_moi.test.sql`.
+- **Phụ huynh:** cột mới không bắt buộc `email` (chữ thường, đúng dạng như `parent_email_format`; sai: `HMT_EMAIL_SAI`).
+- **Học sinh:** `ngay_sinh` nhận `yyyy-mm-dd` hoặc chỉ năm `yyyy`; chỉ năm thì vẫn nạp, ngày sinh trống, cảnh báo «thiếu ngày sinh». Nạp xong tự nối em trong danh sách em của cơ hội (cùng phụ huynh, tên chuẩn hoá, năm sinh trùng hoặc em chưa có năm sinh): `app.import_link_prospect_student`.
+- **Ghi danh** (`app.import_one_enrollment`, tách `app.import_enrollment_status`, `app.import_enrollment_hold`):
+  - Cột mới `ma_ghi_danh_cu`: mã cũ của ghi danh. Hai ghi danh của một em trong cùng lớp hợp lệ (R-GIO-04). Trống thì mã cũ là `hoc_sinh_ma_cu|ma_lop_cu` như trước.
+  - «Đã xếp lớp» giữ `DA_XEP_LOP` (R-GD-05) và có dòng xếp lớp; chưa có ngày vào lớp thì dòng xếp lớp tính từ ngày chốt của cơ sở.
+  - Bảo lưu: cột mới `bao_luu_den` (bắt buộc để có hạn) và `bao_luu_tu` (trống: ngày chốt). Có hạn thì tạo bảo lưu đang chạy: lý do «Khác», ghi chú «Nạp dữ liệu cũ», trả về Đang học khi hết. Thiếu hạn thì chỉ cảnh báo để lập phiếu bảo lưu tay.
+  - Lớp đóng (mig 812 không nạp): ghi danh của lớp đó nạp ở **Chờ xếp lớp**, không có dòng xếp lớp, vẫn giữ giờ còn lại. Môn lấy từ cột `mon` nếu có. Hệ thống nhận ra lớp đóng nhờ `import_row_result` của lần nạp Lớp (`HMT_NAP_LOP_DONG`). `legacy_enrollment_check.class_id` cho phép trống.
+  - Ghi danh lấy hình thức học theo lớp.
+- **Ngày chốt theo cơ sở:** `add_opening_hours` (dòng Số dư đầu kỳ) và `import_one_balance` (cột `ngay_chot` trống) đọc `opening_balance_date` theo cơ sở. Số dư tính bằng **đồng** (script gom đổi từ nghìn đồng).
+- **Chưa làm (mig 814, chờ anh chốt):** «đơn đầu kỳ» cho ghi danh nạp, để Dừng học, Chuyển phí, Hoàn phí chạy theo luật thường.
+
+## Ghi danh «Dừng» kèm phiếu dừng học; đối soát Dừng, Bảo lưu (Code E, 21/12/2026, migration 922)
+Thẻ 16.4 (PR A + D), Chat chốt 21/12 22:11. Kiểm thử: `922_nap_ghi_danh_dung_hoc.test.sql`.
+- Dòng Ghi danh `tinh_trang_moi` = Dừng nhận hai cột mới: `ngay_dung` (yyyy-mm-dd, bắt buộc đến mig 947; từ mig 947 để trống được, cảnh báo `[DUNG_THIEU_NGAY]`; không trước `ngay_vao_lop`; sai: `HMT_NAP_THIEU_COT`, `HMT_NAP_NGAY_SAI`) và `ly_do_dung` (danh mục Lý do dừng học `STOP_REASON`; trống: «Lý do khác» kèm cảnh báo; không có trong danh mục: `HMT_NAP_LY_DO_DUNG_SAI`). Hai cột bỏ qua ở tình trạng khác.
+- Tạo **phiếu dừng đã duyệt** (`app.enrollment_stop`, `DA_DUYET`, ghi chú «Nạp dữ liệu cũ», không người duyệt, số liệu tiền và giờ bằng 0); ngày dừng cũ lưu ở cột mới `enrollment_stop.legacy_stop_date`. Hàm nội bộ `app.import_enrollment_stop_check`, `app.import_enrollment_stop_create`.
+- **Luật tiền:** ghi danh Dừng **không sinh đơn đầu kỳ**, giờ còn lại ghi sổ **0** (dòng đối chiếu `legacy_enrollment_check` giữ số của file). File còn giờ hoặc `hoc_phi_con_du_dong` > 0 cho dòng Dừng: dòng vẫn nạp, cảnh báo **«Cần xem: …»**, hệ thống không tự xử tiền.
+- Tab DOI_SOAT thêm `so_ghi_danh_dung`, `so_ghi_danh_bao_luu` (đơn vị `ban_ghi`): ghi danh có mã cũ ở tình trạng Dừng, Bảo lưu (`app.import_reconcile_value`).
+
+## Ghi danh «Dừng» không cần lớp (Code E, 22/12/2026, migration 928)
+Chat giao 03:15 22/12 sau lần nạp 16.2 staging (ghi danh Dừng ở lớp cũ đã đóng bị chuyển Chờ xếp lớp kèm giờ còn lại của file). Kiểm thử: `928_nap_dung_khong_can_lop.test.sql`.
+- `app.import_one_enrollment`: tình trạng Dừng thì **không cần lớp**. Lớp cũ đã đóng (không nạp) hay mã lớp không có trong tab Lớp đều nạp ghi danh **Dừng**, giờ còn lại 0, phiếu dừng Đã duyệt, không đơn đầu kỳ, không xếp lớp (luật 922 giữ nguyên; `ngay_dung` không còn bắt buộc từ mig 947).
+- Tình trạng khác giữ luật cũ: lớp đã đóng → Chờ xếp lớp (mig 812); không tìm thấy lớp → `HMT_NAP_LOP_CHUA_CO`.
+- **Sửa dữ liệu đã nạp (Chat chốt phương án A 03:36 22/12):** nạp lại file Ghi danh; dòng **trùng** mã cũ mà file là Dừng, ghi danh trên máy đang Chờ xếp lớp thì `app.import_enrollment_fix_stop` chuyển Dừng: giờ còn lại về 0 (dòng điều chỉnh `CHUYEN_DU_LIEU_CU`), huỷ đơn đầu kỳ (lý do Khác), phiếu dừng Đã duyệt. Chỉ khi `app.import_enrollment_fix_stop_block` trả rỗng: chỉ staging; chưa xếp lớp; không điểm danh, sổ giờ chỉ có dòng đầu kỳ; không bảo lưu, dừng, chuyển lớp, hoàn phí, số dư khách; đơn chỉ là đơn đầu kỳ 0đ chưa thu tiền; dòng file đủ ngày dừng. Thiếu điều kiện: cảnh báo «Cần xem: … chưa sửa (lý do)». Dòng sửa vẫn đếm Trùng, cảnh báo «Đã sửa: …» để đếm ở xem trước.
+
+## Ghi danh học sinh khác cơ sở lớp; Dừng thiếu ngày dừng (Code A, 22/12/2026, migration 947)
+Chat giao 15:06, OK phân tích 15:25 22/12 sau lần nạp staging (~26 em học ở cơ sở khác cơ sở hồ sơ bị chặn; 231 ghi danh Dừng không có ngày dừng trong nguồn). Kiểm thử: `947_nap_ghi_danh_khac_co_so.test.sql`.
+- `app.import_one_enrollment` bỏ chặn `HMT_NAP_KHAC_CO_SO`: học sinh hồ sơ cơ sở A học lớp cơ sở B vẫn nạp. **Ghi danh theo cơ sở lớp** (`enrollment.branch_id` = cơ sở lớp, như `app.move_enrollment_class` khi chuyển cơ sở, R-GD-10); hồ sơ học sinh giữ cơ sở tiếp nhận (R-CRM-28). Dòng xếp lớp, sổ giờ, đơn đầu kỳ, phiếu dừng, dòng đối chiếu `legacy_enrollment_check` theo cơ sở ghi danh. Cảnh báo `[HS_KHAC_CO_SO_LOP]`. Không có lớp (Dừng, lớp đóng không nạp): theo cơ sở học sinh như cũ.
+- Quản trị phạm vi cơ sở (`ADMIN · Tạo` phạm vi `CO_SO`) chỉ nạp ghi danh vào cơ sở mình (cơ sở của ghi danh): `HMT_NAP_NGOAI_CO_SO`.
+- `app.import_enrollment_stop_check`: `ngay_dung` **không còn bắt buộc** (thay luật 922). Trống: phiếu dừng `legacy_stop_date` để trống, cảnh báo `[DUNG_THIEU_NGAY]` (cơ sở điền sau). Có ghi mà sai dạng vẫn `HMT_NAP_NGAY_SAI`. Nhánh sửa Chờ xếp lớp → Dừng (mig 928) theo cùng luật: dòng file thiếu ngày dừng nay được sửa.
+- Báo cáo: M13 (luồng ghi danh) đếm theo cơ sở ghi danh, nên em học khác cơ sở tính cho cơ sở lớp; không báo cáo nào đọc `legacy_stop_date`, ngày dừng trống không đổi số.
+- Lớp nguồn «Đóng» (ngừng tuyển, Q-127): bộ gom ghi «Đang chạy»; ghi danh đã nạp về Chờ xếp lớp được gắn lại khi nạp lại (mig 961). Chưa làm: phiếu tái tục của em học khác cơ sở vẫn chặn `HMT_HOC_SINH_KHAC_CO_SO` (mig 713).
+
+## Nạp lại: gắn lớp cho ghi danh đã về Chờ xếp lớp vì lớp «Đóng» (Code A, 22/12/2026, migration 961)
+Q-127 (anh nói 15:44 22/12): «Đóng» trên Sheet là **ngừng tuyển, lớp vẫn chạy**; hệ thống không quản lý ngừng tuyển (Q-128). Chat 16:00 + 16:02. Kiểm thử: `961_nap_lai_gan_lop_ngung_tuyen.test.sql`.
+- Bộ gom (`Khuon.gs` quy đổi mẫu, `Gom.gs`) quy đổi «Đóng» → «Đang chạy»; chỉ «Đã đóng», «Kết thúc», «Huỷ» là lớp hết thật (không nạp, như hàm nạp mig 927). Đối soát từng dòng (`scripts/doi-soat/tung-dong.ts`) nhóm «Đóng» vào lớp mở. Hàm nạp lớp không đổi.
+- `app.import_one_enrollment_one` (bản mig 947) thêm nhánh nạp lại: dòng **Trùng** mà file là Đang học / Bảo lưu / Đã xếp lớp, ghi danh trên máy Chờ xếp lớp, lớp từng báo `HMT_NAP_LOP_DONG` (`import_row_result`) nay đã nạp (không Huỷ) → `app.import_enrollment_reattach`: tình trạng, ngày vào lớp như file, dòng xếp lớp, bảo lưu (như mig 813), dòng đối chiếu trỏ lớp; giờ còn lại, đơn đầu kỳ giữ nguyên.
+- Chỉ khi `app.import_enrollment_reattach_block` trả rỗng: chỉ staging; Chờ xếp lớp, chưa xếp lớp; người sửa cuối là người nạp (không ai sửa tay); sổ giờ chỉ dòng đầu kỳ, không điểm danh; không bảo lưu, dừng, chuyển lớp, hoàn phí, số dư khách; cơ sở ghi danh trùng cơ sở lớp. Thiếu: «Cần xem: … chưa gắn lại (lý do)». Ghi danh Chờ xếp lớp của lớp chưa từng báo lớp đóng: không đụng. Chạy lại không đổi thêm.
+
+## Dòng xếp lớp đã đóng cho Dừng, Hoàn thành của lớp còn chạy (Code A, 23/12/2026, migration 997)
+Chat giao 00:10 23/12, chọn a và x lúc 00:36. Kiểm thử: `997_xep_lop_da_dong_lop_con_chay.test.sql`.
+- `app.import_one_enrollment_one`: lớp còn chạy (không Đã đóng, không Huỷ), ghi danh Dừng ra lớp ngày dừng (lý do DUNG), Hoàn thành ra lớp ngày dừng của file (KET_THUC). Cần đủ `ngay_vao_lop` và `ngay_dung`; không lấy ngày khai giảng hay ngày kết thúc dự kiến của lớp. Thiếu thì không tạo dòng, cảnh báo [XEP_LOP_THIEU_NGAY]. Ngày ra trước ngày vào: `HMT_NAP_NGAY_SAI`. Sổ giờ, đơn đầu kỳ, phiếu dừng như cũ.
+- `app.build_session_roster`: dòng xếp lớp đã đóng của ghi danh nạp (có mã cũ) ở Dừng, Hoàn thành không vào danh sách buổi, kể cả buổi Nháp nằm giữa ngày vào và ngày ra (lịch tự chốt), vì điểm danh cũ đã nạp riêng.
+- Không đổi: sĩ số lớp đếm dòng đang mở (dòng đã đóng vào nhóm «Đã rời»); báo cáo kinh doanh đếm theo lịch sử ngày vào, ngày ra như mig 966.
+
+## Nạp lớp riêng đã kết thúc (Code A, 22/12/2026, migration 966)
+- Anh yêu cầu đối từng dòng: lớp RIÊNG «Kết thúc», «Đã kết thúc», «Đã đóng» nay nạp (trước đó `HMT_NAP_LOP_DONG`). `app.import_one_class` đặt thẳng Đã đóng (sự kiện Đóng có lý do), không sinh buổi, không cần `lich_hoc`, `so_buoi` được 0 nhưng `so_buoi_da_hoc` phải lớn hơn 0; cột `ngay_ket_thuc` (không bắt buộc) vào ngày kết thúc dự kiến; cảnh báo `[LOP_KET_THUC]`. Lớp chung đã đóng / kết thúc và mọi lớp Huỷ vẫn không nạp.
+- `app.import_one_enrollment_one`: lớp Đã đóng chỉ nhận Dừng, Hoàn thành (`HMT_NAP_LOP_DA_DONG`). Sổ giờ 0, không đơn đầu kỳ; số giờ, tiền của file ở dòng đối chiếu; còn giờ hoặc tiền thì «Cần xem». Dòng xếp lớp đã đóng: Dừng ra lớp ngày dừng (DUNG); Hoàn thành ra lớp ngày dừng hoặc ngày kết thúc lớp (KET_THUC). Thiếu ngày thì không tạo dòng xếp lớp, không lấy ngày chốt: `[DUNG_THIEU_NGAY]` hoặc `[HOAN_THANH_THIEU_NGAY]`. Ngày ra trước ngày vào: `HMT_NAP_NGAY_SAI`.
+- `app.import_enrollment_reattach` (961) đặt lại môn của ghi danh theo lớp được gắn.
+- Mig 971: `app.import_enrollment_reattach_block` chặn gắn lại vào lớp Đã đóng («Cần xem … lớp đã kết thúc»), vì lớp riêng đã kết thúc từng báo `HMT_NAP_LOP_DONG` nên lọt điều kiện nhánh gắn lại của mig 961.
+- Bộ gom (`Gom.gs`): lớp riêng đã kết thúc tính vào `so_lop`, lịch để trống, `so_buoi` trống thì 0. Đối soát từng dòng (`tung-dong.ts`): lịch của lớp riêng đã kết thúc so như ô trống.
+
+## Lớp Toán hai buổi thành lớp Đại số + Hình học trong nhóm lớp (Code A, 22/12/2026, migration 959)
+Q-130 anh OK, Chat giao 16:08 22/12; mã trung gian theo thư Chat 16:06 (migrate.md). Luật R-LOP-14, R-GD-14. Kiểm thử: `959_nap_dai_hinh_nhom_lop.test.sql`.
+- Mã trung gian: `ma_lop_cu` = mã Excel + «-Đ» / «-H» (8A1-Đ, 8A1-H), duy nhất nên không đụng khoá `legacy_ref` của lớp. Lớp không tách giữ mã cũ. Ô tìm lớp so `search_text` (mã + mã cũ) kiểu «chứa», nên gõ mã Excel gốc (8A1) ra cả hai lớp.
+- Tab Lớp, cột `ten_nhom` (không bắt buộc; = mã Excel gốc): `app.import_class_group` tìm hoặc tạo nhóm lớp (cơ sở + khối + tên), `app.create_class` gắn lớp và kiểm R-LOP-14 (`HMT_LOP_NHOM_SAI`, `HMT_LOP_NHOM_TRUNG_MON`). Có `ten_nhom` mà môn không phải Đại số / Hình học: `HMT_NAP_NHOM_SAI`.
+- Tab Ghi danh, cột `ma_lop_cu_2` (không bắt buộc): `ma_lop_cu` là lớp Đại, `ma_lop_cu_2` là lớp Hình (em Mix: hai lớp khác nhóm). `app.import_one_enrollment` rẽ nhánh sang `app.import_one_enrollment_pair`: hai ghi danh, `legacy_ref` = mã ghi danh cũ + `#DAI` / `#HINH`, mỗi ghi danh một quỹ giờ, một dòng sổ giờ đầu kỳ, một đơn đầu kỳ, một dòng đối chiếu (cùng `nguon_dong`). Sai lớp (không phải một Đại, một Hình): `HMT_NAP_DAI_HINH_SAI`, cả dòng không ghi.
+- Chia số: theo thời lượng buổi của hai lớp (`app.import_class_session_hours`, trung bình khung giờ đang dùng; thiếu khung thì chia đều). Phần Hình = tổng × tỉ lệ, cắt bớt (giờ 0,01, tiền đồng); phần Đại = tổng trừ phần Hình (phần lẻ dồn Đại, tổng đúng bằng file). Chia giờ đã học và giờ còn lại; giờ dự kiến Hình = đã học + còn lại của Hình (R-V2-32 đúng ở từng nửa). Nửa nào hết giờ thì học phí dồn nửa kia. `thoi_luong_buoi` mỗi nửa theo khung giờ của lớp đó.
+- Trống `ma_lop_cu_2` (em chỉ học một nửa): một ghi danh, giữ trọn số như cũ (`app.import_one_enrollment_one`, bản mig 947 đổi tên).
+- Nạp lại: Trùng khi cả hai nửa đã có; có một nửa thì nạp nốt nửa kia.
+- Lưu ý cho tab khác: dòng tra ghi danh theo mã ghi danh cũ (Số dư, sửa ngày vào lớp mig 939, cập nhật số dư mig 932) phải dùng mã có `#DAI` / `#HINH`.
+
+## Lớp nạp đánh số buổi nối tiếp (Code C, 08/12/2026, migration 817)
+Anh chốt 08/12 (câu 2), Chat chốt cách làm 17:20. Kiểm thử: `817_nap_lop_danh_so_buoi_noi_tiep.test.sql`.
+- Cột mới `app.class.legacy_sessions_done`: số buổi đã học ở hệ thống cũ (lớp tạo mới: 0). Chỉ nạp dữ liệu ghi, màn Lớp không sửa.
+- Tab Lớp thêm hai cột không bắt buộc: `so_buoi_da_hoc` (trống: 0, đánh số từ 1) và `tong_so_buoi` (nếu có thì phải bằng `so_buoi_da_hoc + so_buoi`; sai: `HMT_NAP_SO_SAI`). `so_buoi` vẫn là số buổi còn lại.
+- `total_sessions` của lớp nạp = tổng khoá (đã học + còn lại). `generate_class_sessions` chỉ sinh `total_sessions − legacy_sessions_done − buổi đã có`; `renumber_class_sessions` đánh số buổi chính từ `legacy_sessions_done + 1`.
+- Cổng Giáo viên: `teacher_class_progress` và `teacher_my_classes` cộng `legacy_sessions_done` vào số buổi đã học.
+- Chưa đổi: `preview_class_end_date` (màn tạo lớp, không dùng cho lớp nạp vì lớp nạp đã duyệt, không sửa tổng số buổi được).
+
+## Nạp cả bộ: lần nạp và đối soát tab DOI_SOAT (Code C, 08/12/2026, migration 816; KHO 3.6a, 3.6b)
+Phần DB. Màn «Nạp cả bộ» (3.6c) chờ khung Design; luồng nạp từng loại không đổi. Kiểm thử: `816_nap_ca_bo_lan_nap_doi_soat.test.sql`.
+- **Thứ tự tab cố định** (`app.import_run_order`): Người dùng → Lớp → Phụ huynh → Học sinh → Ghi danh → Số dư → Cơ hội → Phiếu test. Buổi học, Điểm danh chỉ đối chiếu, không nạp trong cả bộ.
+- **Lần nạp** `app.import_run`: tên file, số dòng mỗi tab (`totals`), tiến độ mỗi tab (`progress`: đã xong, Hợp lệ, Trùng, Lỗi, Hoãn), kết quả đối soát. Chỉ Admin xem (RLS `ADMIN·XEM`). `import_log.run_id` gắn từng lô vào lần nạp.
+- `app.import_run_open(tên file, số dòng mỗi tab)`: mở lần nạp. Cùng người nạp, cùng file, cùng số dòng mà còn lần Đang chạy thì trả lần đó (**tiếp tục lần dở**).
+- `app.import_run_batch(lần nạp, loại, vị trí dòng đầu, các dòng)`: nạp thật một lô; trình duyệt cắt lô theo `import_max_rows`, mỗi lô một giao dịch. Luật: tab trước phải xong (`HMT_NAP_SAI_THU_TU`); lô bắt đầu đúng ở dòng đã xong và không vượt số dòng (`HMT_NAP_LO_SAI`); lần đã xong không nạp thêm (`HMT_NAP_LAN_NAP_DONG`).
+- Người dùng vẫn nạp qua Edge `import-users`; xong mỗi lô gọi `app.import_run_mark` để ghi tiến độ tab Người dùng.
+- `app.import_run_finish`: đóng khi mọi tab đã nạp hết (`HMT_NAP_CHUA_XONG`), trả báo cáo chung. `app.import_run_report`: báo cáo chung theo thứ tự tab. `app.import_run_problems`: danh sách dòng Lỗi, Hoãn của lần nạp, phân trang ở máy chủ, để tải danh sách sai. `app.import_runs_open`: các lần nạp dở.
+- **Tab DOI_SOAT** (khuôn do hệ thống định nghĩa; script gom 3.7 sinh theo đúng khuôn này; file mẫu `docs/van-hanh/mau/HMT5_FILE_MAU_NAP_DU_LIEU_GIA.xlsx` đã có tab, số giả): mỗi dòng một chỉ số của một cơ sở, cột `co_so` (mã cơ sở, ví dụ CS5), `chi_so`, `gia_tri` (số, dấu chấm hoặc phẩy thập phân), `don_vi`.
+
+| chi_so | don_vi | Số hệ thống so với |
+|---|---|---|
+| so_phu_huynh | ban_ghi | phụ huynh có mã cũ (tab 01) |
+| so_hoc_sinh | ban_ghi | học sinh có mã cũ |
+| so_lop | ban_ghi | lớp có mã cũ |
+| so_ghi_danh_dang_hoc | ban_ghi | ghi danh có mã cũ đang ở Đang học |
+| tong_gio_con_lai | gio | tổng sổ giờ của ghi danh có mã cũ (khớp nếu lệch ≤ 0,01 giờ) |
+| tong_cong_no_dong | dong | tổng công nợ đầu kỳ (số dương) |
+| tong_thu_thua_dong | dong | tổng tiền thu thừa đầu kỳ |
+| so_co_hoi | ban_ghi | cơ hội có mã cũ |
+| so_co_hoi_L1 … so_co_hoi_L8 | ban_ghi | cơ hội có mã cũ theo giai đoạn |
+| so_phieu_test | ban_ghi | phiếu test có mã cũ |
+| so_ghi_danh_dung | ban_ghi | ghi danh có mã cũ ở Dừng (mig 922) |
+| so_ghi_danh_bao_luu | ban_ghi | ghi danh có mã cũ ở Bảo lưu (mig 922) |
+
+- `app.import_reconcile(các dòng DOI_SOAT, lần nạp)`: mỗi dòng ra KHOP, LECH (kèm chênh = hệ thống trừ file) hoặc SAI (cơ sở không có, chỉ số không có, đơn vị sai, giá trị không phải số); có lần nạp thì lưu kết quả vào lần nạp. Số hệ thống lấy từ `import_reconciliation_report` (mig 153, 218) và đếm phiếu test có mã cũ. DOI_SOAT_GIO (theo từng em) để sau.
+
+## Cơ hội và Phiếu test theo luật hiện hành (Code C, 08/12/2026, migration 815)
+Anh chốt 08/12 (16:40 câu 6; 16:43 câu 5, 7). Kiểm thử: `815_nap_co_hoi_phieu_test_luat_moi.test.sql`; bài 063 sửa kỳ vọng (không còn lead gốc).
+- **Cơ hội** (`app.import_one_opportunity`, viết lại từ bản đang chạy trong DB, đã gồm vá 616 và 759):
+  - **Không tạo lead gốc**: cơ hội nạp như «tạo trực tiếp» (`lead_id` trống, mig 672), danh sách em chỉ nằm ở cơ hội. Dấu «nạp dữ liệu cũ» là `legacy_ref` cùng một dòng ghi chú «Nạp dữ liệu cũ.» (không ghi mã cũ, vì mã cũ là SĐT). Chưa có cột riêng.
+  - Nhóm con L5, L6 (mig 1044): **giữ nhóm con của file** khi mã có trong danh mục và thuộc đúng giai đoạn, cơ hội chưa có phiếu test (`app.opp_keep_substage_without_test`). Mã trống hoặc sai, hoặc đã có phiếu thật, thì hệ thống đặt (`app.import_opp_refresh_substage`): L5 theo phiếu (R-CRM-15); L6A khi có phiếu chờ chấm mà chưa phiếu nào hoàn thành, còn lại L6B. Nhóm con **L8 do hệ thống đặt** theo tiến độ đơn (mig 789, chưa có đơn là L8A), trừ L8D. Chữ cũ không giữ được vào ghi chú «Nhóm con cũ: …». Nạp Phiếu test xong thì tính lại.
+  - **Loại nguồn**: `nguon_goc` trống hoặc chữ tự do thì suy từ mục cha của nguồn (`app.import_source_type_of`). Tên nguồn trùng ở nhiều loại thì không suy: trống báo `HMT_NGUON_SAI`, chữ tự do về Marketing như 30/11.
+  - **Người phụ trách**: tra theo tên đăng nhập cũ (`legacy_ref`) hoặc tên đăng nhập hiện tại (`username`).
+- **Phiếu test** (`app.import_one_student_test`):
+  - `opportunity_test_state` đếm «Hoàn thành (dữ liệu cũ)» là Hoàn thành (R-V2-31), dùng cho R-CRM-12, R-CRM-14 khi sang L7, L8.
+  - Cột mới không bắt buộc `hinh_thuc_test`, `cap_de` theo danh mục; trống là mục «Không rõ (dữ liệu cũ)» `KHONG_RO` (Ngừng, khoá). Môn trống vẫn là Toán.
+  - Cột mới `gv_cham`: ghép giáo viên chấm theo mã nhân viên cũ (`legacy_staff_code`, mig 812), không thấy thì theo tên đăng nhập; không ghép được thì cảnh báo (`app.import_find_staff`).
+
+## Nối «em» cơ hội với hồ sơ học sinh khi nạp Cơ hội sau Học sinh (Code C, 09/12/2026, migration 820)
+Chat giao 09/12 01:44 (bản đối chiếu file giả của Code A). Kiểm thử: `820_nap_noi_em_co_hoi_sau_hoc_sinh.test.sql`.
+- «Nạp cả bộ» (mig 816) nạp Học sinh trước Cơ hội, nên lượt nạp Học sinh (mig 813) chưa có em nào để nối. Nay `app.import_one_opportunity` tạo xong các em thì gọi `app.import_link_prospect_student` cho mọi học sinh của phụ huynh đó: cùng luật (cùng phụ huynh, tên chuẩn hoá trùng, năm sinh khớp hoặc trống). Nối hai chiều: lượt nạp nào đến sau thì nối. Thứ tự tab của 816 giữ nguyên (Học sinh cần phụ huynh có trước).
+
 ## Hàm
 | Hàm | Việc | Quyền |
 |---|---|---|
@@ -20,13 +151,14 @@ Luật: `docs/spec/04` mục 14, R-V2-29 đến R-V2-34 (anh Trường chốt 04
 ## Phụ huynh (tab `01_PHUHUYNH`)
 Cột: `ma_cu`, `ho_ten`, `sdt`, `sdt_2`, `ho_ten_2` (người thân), `dia_chi`, `co_so`. Cột `nguon_tab`, `nguon_dong` bỏ qua.
 - Bắt buộc: mã cũ, họ tên, SĐT (10 số), cơ sở là mã có thật (CS1 đến CS5). SĐT thứ hai nếu có cũng 10 số; trùng số chính thì coi như không có.
-- **Trùng mã cũ → TRUNG.** **Trùng SĐT hoặc SĐT thứ hai** với hồ sơ có sẵn (số chính hoặc số thứ hai) hoặc dòng trước trong file → TRUNG, bỏ qua, không tự gộp (gộp làm ở màn Gộp trùng).
+- **Trùng mã cũ → TRUNG.** **SĐT 1 của dòng** trùng hồ sơ có sẵn (số chính hoặc số thứ hai của hồ sơ đó) hoặc dòng trước trong file → TRUNG, bỏ qua, không tự gộp (gộp làm ở màn Gộp trùng).
+- **Mig 946 (22/12):** chỉ **SĐT 2 của dòng** trùng hồ sơ khác thì VẪN tạo phụ huynh, cảnh báo `[SDT_2_TRUNG_HO_SO_KHAC]` kèm mã hồ sơ có sẵn để gộp sau (trước đây coi là trùng, mất phụ huynh SĐT 1, học sinh Hoãn). Kiểm thử: `supabase/tests/database/946_nap_ph_hs_trung_sdt2_noi_ma_cu.test.sql`.
 
 ## Học sinh (tab `02_HOCSINH`)
 Cột: `ma_cu`, `ho_ten`, `ngay_sinh` (yyyy-mm-dd), `gioi_tinh` (Nam/Nữ), `sdt_ph`, `truong`, `loai_truong`, `khoi` (1 đến 12), `ghi_chu` (mục tiêu), `co_so`.
 - Bắt buộc: mã cũ, họ tên, ngày sinh (có năm sinh), khối 1 đến 12, SĐT phụ huynh, cơ sở có thật. Giới tính Nam/Nữ nếu có.
-- `sdt_ph` khớp phụ huynh theo SĐT chính hoặc thứ hai. **Không khớp → LOI**, không tự tạo phụ huynh (nạp Phụ huynh trước).
-- **Trùng mã cũ → TRUNG.** Cùng phụ huynh, tên chuẩn hoá và năm sinh với học sinh có sẵn → TRUNG (R-CRM-27).
+- `sdt_ph` khớp phụ huynh theo SĐT chính hoặc thứ hai; có cả hai thì ưu tiên hồ sơ có số chính đúng SĐT (mig 946). **Không khớp → LOI**, không tự tạo phụ huynh (nạp Phụ huynh trước).
+- **Trùng mã cũ → TRUNG.** Cùng phụ huynh, tên chuẩn hoá và năm sinh với học sinh có sẵn (R-CRM-27, sửa mig 946): hồ sơ đó **chưa có mã cũ** → gắn mã cũ của dòng vào, TRUNG kèm cảnh báo `[NOI_HO_SO]` (ghi danh, doanh số sau tìm ra em); hồ sơ **đã có mã cũ khác** → LỖI `HMT_NAP_HS_TRUNG_MA_CU_KHAC`, không trùng êm.
 - Không có cột SĐT học sinh (anh chốt 04/11).
 
 ## Kiểm thử
@@ -60,9 +192,9 @@ Kiểm thử: `supabase/tests/database/060_t4b_nap_nguoi_dung.test.sql` (quyền
 - Kiểm thử: Vitest `importFile.test.ts`; Playwright `e2e/nhap-du-lieu.spec.ts` (nạp Phụ huynh thật; Người dùng chỉ kiểm bước tải file vì Edge Function không chạy ở môi trường kiểm thử).
 ## Cơ hội (tab `05_COHOI`, T4c, migration 072)
 Loại nạp `CO_HOI` của `app.import_records`. Mỗi dòng tạo **ba thứ trong một giao dịch**: phụ huynh (nếu SĐT chưa có), lead gốc (C4, nhóm con C4D "Tạo cơ hội thành công") và cơ hội ở giai đoạn thẳng từ file (bỏ qua luật chuyển giai đoạn; chỉ hàm nạp làm vậy). Cơ hội nạp **riêng được**, không cần hồ sơ học sinh: các em chỉ là chữ trong danh sách em của lead và cơ hội (tối đa 5).
-- Cột: `ma_cu` (SĐT, khoá một SĐT một cơ hội), `ngay_tao` (yyyy-mm-dd), `ho_ten_ph`, `sdt_ph`, `sdt_2`, `danh_sach_em` (cách nhau dấu chấm phẩy), **`nam_sinh`** (năm sinh từng em, cùng thứ tự, tuỳ chọn; **file mẫu hiện chưa có cột này**), `khoi`, `truong`, `dia_chi`, `nhu_cau`, `nguon_goc`, `nguon`, `medium` (tên hoặc mã cũ trong danh mục nguồn ba tầng, ví dụ "Facebook Ads: Inbox"), `co_so`, `nguoi_phu_trach` (tên đăng nhập = `legacy_ref` của tài khoản: nạp Người dùng trước), `nguoi_phu_trach_goc`, `tinh_trang_cu`, `giai_doan` (L1 đến L8), `nhom_con`, `ghi_chu`. Cột `nguon_tab`, `nguon_dong`, `da_la_phu_huynh` bỏ qua.
-- Luật: trùng `ma_cu` thì TRUNG, bỏ qua, không ghi đè. SĐT phụ huynh trùng hồ sơ có sẵn (số chính hoặc số thứ hai) thì **gắn vào phụ huynh đó kèm cảnh báo** (có mã hồ sơ), chưa có thì tạo phụ huynh mới và đánh dấu `opportunity_import = true`. **Ngoại lệ R-CRM-03 CHỈ cho lượt nạp (anh chốt 05/11):** từ L5 trở lên thiếu tên và/hoặc năm sinh em đầu thì **vẫn nạp**, đánh dấu `student_info_missing` ("thiếu thông tin em (dữ liệu cũ)") kèm cảnh báo; năm sinh **không suy từ khối** (để trống, giữ nguyên cột `khoi` ở ghi chú); số dạng năm hoặc chữ "tuổi" trong `nhu_cau`, `ghi_chu` không dùng. Cơ hội có dấu **phải bổ sung tên và năm sinh em đầu trước khi sang bước tiếp theo** (`change_opportunity_stage` báo `HMT_THIEU_THONG_TIN_EM`); **đóng cơ hội** (khách không mua, ngừng chăm sóc: nhóm con L7M đến L7S) **luôn được**, kể cả còn dấu (anh chốt 05/11) **hoặc ghi danh** (chặn khi làm Ghi danh); đủ tên và năm sinh thì dấu tự gỡ. Luật R-CRM-03 giữ nguyên cho cơ hội tạo mới. Cơ hội L7, L8 ghi lý do bỏ qua test `NAP_CU` "Nạp dữ liệu cũ" (danh mục 33, trạng thái Ngừng). Người phụ trách phải cùng cơ sở; tài khoản đã khoá vẫn nhận cơ hội cũ, kèm cảnh báo. Nguồn có kênh thì bắt buộc có `medium`.
-- Ngày tạo cũ ở **cột riêng** `legacy_created_at` của lead và cơ hội; `created_at` vẫn là lúc ghi thật. Mã cũ vào `legacy_ref`.
+- Cột: `ma_cu` (SĐT, khoá một SĐT một cơ hội), `ngay_tao` (yyyy-mm-dd), `ho_ten_ph`, `sdt_ph`, `sdt_2`, `danh_sach_em` (cách nhau dấu chấm phẩy), **`nam_sinh`** (năm sinh từng em, cùng thứ tự, tuỳ chọn; **file mẫu hiện chưa có cột này**), `khoi`, `truong`, `dia_chi`, `nhu_cau`, `nguon_goc`, `nguon`, `medium` (tên hoặc mã cũ trong danh mục nguồn ba tầng, ví dụ "Facebook Ads: Inbox"), `co_so`, **`co_so_goc`** (tuỳ chọn, mig 936: cơ sở gốc trên Sheet, ví dụ ONLINE; ghi vào `legacy_branch_code`. Dòng trùng mã cũ mà cơ hội chưa có cơ sở gốc thì chỉ ghi bổ sung cột này, không đổi gì khác), `nguoi_phu_trach` (tên đăng nhập = `legacy_ref` của tài khoản: nạp Người dùng trước), `nguoi_phu_trach_goc`, `tinh_trang_cu`, `giai_doan` (L1 đến L8), `nhom_con`, `ghi_chu`. Cột `nguon_tab`, `nguon_dong`, `da_la_phu_huynh` bỏ qua.
+- Luật: trùng `ma_cu` thì TRUNG, bỏ qua, không ghi đè. SĐT phụ huynh trùng hồ sơ có sẵn (số chính hoặc số thứ hai) thì **gắn vào phụ huynh đó kèm cảnh báo** (có mã hồ sơ), chưa có thì tạo phụ huynh mới và đánh dấu `opportunity_import = true`. **Ngoại lệ R-CRM-03 CHỈ cho lượt nạp (anh chốt 05/11):** từ L5 trở lên thiếu tên và/hoặc năm sinh em đầu thì **vẫn nạp**, đánh dấu `student_info_missing` ("thiếu thông tin em (dữ liệu cũ)") kèm cảnh báo; năm sinh **không suy từ khối** (để trống, giữ nguyên cột `khoi` ở ghi chú); số dạng năm hoặc chữ "tuổi" trong `nhu_cau`, `ghi_chu` không dùng. Cơ hội có dấu **phải bổ sung tên và năm sinh em đầu trước khi sang bước tiếp theo** (`change_opportunity_stage` báo `HMT_THIEU_THONG_TIN_EM`); **đóng cơ hội** (khách không mua, ngừng chăm sóc: nhóm con L7M đến L7S) **luôn được**, kể cả còn dấu (anh chốt 05/11) **hoặc ghi danh** (chặn khi làm Ghi danh); đủ tên và năm sinh thì dấu tự gỡ. Luật R-CRM-03 giữ nguyên cho cơ hội tạo mới. Cơ hội L7, L8 ghi lý do bỏ qua test `NAP_CU` "Nạp dữ liệu cũ" (danh mục 33, trạng thái Ngừng). Người phụ trách là nhân viên (không phải tài khoản phụ huynh, học sinh); **người của cơ sở khác vẫn nạp, giữ nguyên người phụ trách, kèm cảnh báo «Người phụ trách thuộc cơ sở khác (CSx)»** (mig 1049, Q-157; trước đó là lỗi `HMT_NGUOI_PHU_TRACH_SAI`). «Cùng cơ sở» gồm cơ sở chính và thành viên cơ sở (`app.user_in_branch`). Chỉ lượt nạp: gán, tạo thường vẫn chỉ cho người của đúng cơ sở; không thêm thành viên cơ sở, không mở quyền xem. Tài khoản đã khoá vẫn nhận cơ hội cũ, kèm cảnh báo. Nguồn có kênh thì bắt buộc có `medium`.
+- Ngày tạo cũ ở cột `legacy_created_at` của lead và cơ hội; **từ mig 909 (Q-60) `created_at` của bản ghi nạp là ngày gốc** (0 giờ, giờ Việt Nam), còn `imported_at` giữ giờ nạp thật. Hàm nạp đặt `app.import_created_at` để trigger khung chung nhận ngày gốc (chỉ bảng lead, cơ hội). Migration 909 đã đưa bản ghi nạp trước đó về ngày gốc (`app.q60_dua_created_at_ve_ngay_goc`, chạy lại không đổi gì). Phiếu test, phụ huynh, học sinh chưa đổi. Mã cũ vào `legacy_ref`.
 - Ghi chú gắn cơ hội: ghi chú gốc, "Tình trạng cũ", "Khối", "Người phụ trách gốc" (mỗi phần một dòng).
 - **Báo cáo sau nạp (chỉ số lượng):** kết quả có khoá `summary`: `by_stage` (số cơ hội theo giai đoạn), `missing_student_info` (số dòng đánh dấu thiếu thông tin em), `attached_parent` (số dòng gắn vào phụ huynh có sẵn).
 - **Cách nối Phụ huynh, Học sinh nạp sau (anh chốt 05/11; làm ở lượt nạp Phụ huynh, Học sinh):** (1) **Phụ huynh nối theo số điện thoại**: dòng Phụ huynh gặp phụ huynh `opportunity_import = true` cùng SĐT (chính hoặc thứ hai) thì bổ sung ô trống và mã cũ vào hồ sơ đó, không tạo trùng, không ghi đè. (2) **Em nối theo tên và năm sinh nếu có**: dòng Học sinh khớp phụ huynh theo SĐT, rồi tìm em cùng tên (chuẩn hoá) và cùng năm sinh trong các cơ hội của phụ huynh đó; **nếu em của cơ hội thiếu năm sinh thì nối theo tên** trong các cơ hội của phụ huynh đó. (3) **Khớp mơ hồ** (nhiều em có thể khớp) thì **không tự nối**, liệt kê để anh chọn (kết quả báo số dòng mơ hồ, không in họ tên). Em nối xong thì gắn `student_id` vào dòng em của cơ hội.
@@ -76,7 +208,7 @@ Loại nạp `CO_HOI` của `app.import_records`. Mỗi dòng tạo **ba thứ t
 
 ## Ghi danh: vá và chặn cả loại (Code B, 15/11/2026, migration 150)
 Hàm nạp chung của các loại đào tạo là `app.import_training_records(loại, hàng, nạp thật, tên file)` (loại `LOP`, `GHI_DANH`, `BUOI_HOC`, `DIEM_DANH`). Kiểm thử: `supabase/tests/database/150_nap_ghi_danh_va.test.sql` và `106_...`.
-- **Chặn cả loại ngay trong hàm (R-V2-30):** nạp thật `GHI_DANH` còn một dòng lỗi thì không ghi dòng nào; kết quả `mode = CHAN_CA_LOAI`, `imported = 0`; nhật ký nạp ghi lần này với 0 dòng nạp. Trước đây chỉ nút Nạp ở giao diện bị khoá.
+- ~~**Chặn cả loại ngay trong hàm (R-V2-30):**~~ *(bỏ từ migration 811, xem mục «Đánh dấu lỗi rồi nạp tiếp»)* nạp thật `GHI_DANH` còn một dòng lỗi thì không ghi dòng nào; kết quả `mode = CHAN_CA_LOAI`, `imported = 0`; nhật ký nạp ghi lần này với 0 dòng nạp. Trước đây chỉ nút Nạp ở giao diện bị khoá.
 - `tinh_trang_moi` trống: **Chờ xếp lớp** kèm cảnh báo. "Đã xếp lớp" (có trong danh mục, mã `DA_XEP_LOP`) được **đổi sang trạng thái cuối** vì ghi danh nạp thẳng trạng thái đang học: **Đang học** nếu có `ngay_vao_lop`, không thì **Chờ xếp lớp**, kèm cảnh báo (Chat chốt H1, 15/11).
 - `gio_con_lai` âm: lỗi `HMT_NAP_GIO_AM` (Q-253).
 - `gio_con_lai` bằng 0: vẫn sinh dòng "Số dư đầu kỳ" 0 giờ (Q-177). Ràng buộc sổ giờ nới chỉ cho loại `DAU_KY`; mọi loại dòng khác vẫn cấm 0 giờ.
@@ -102,7 +234,7 @@ Cột `nguon_goc` của script là chữ tự do ("Page T9", "BGĐ"), không ph�
 ## Số dư tiền và Sổ số dư khách hàng (tab `09_SODU`, migration 217, PR Draft)
 Bảng mới `app.customer_balance_entry`: sổ của **phụ huynh**, chỉ thêm dòng (R-TIEN-33), giữ `student_id` ở từng dòng (H4, chờ anh). Số **dương** là tiền thu thừa (`DAU_KY_THU_THUA`), số **âm** là công nợ phải thu đầu kỳ (`DAU_KY_CONG_NO`) (R-V2-32); tiền bằng đồng (file đã nhân 1000). RLS: hiện chỉ Admin đọc; màn khách hàng đọc qua hàm ở cụm Thu chi.
 - Loại `SO_DU`: cột nhận `hoc_sinh_ma_cu`, `cong_no_phai_thu_dong`, `tien_thu_thua_dong`, `ngay_chot` (trống: tham số `opening_balance_date`). Cột khác bỏ qua (giờ nạp ở Ghi danh; `hoc_phi_con_du_dong` đã nằm trong `tien_thu_thua_dong`).
-- Một dòng lỗi chặn cả loại. Học sinh chưa nạp: `HMT_NAP_HOC_SINH_CHUA_CO`; tiền âm hoặc có phần lẻ: `HMT_NAP_TIEN_SAI`. Trùng mã học sinh cũ đã có dòng sổ: TRUNG. Cả hai số bằng 0: không ghi dòng (cảnh báo). Cả hai lớn hơn 0: ghi cả hai kèm cảnh báo.
+- ~~Một dòng lỗi chặn cả loại.~~ *(bỏ từ migration 811)* Học sinh chưa nạp: `HMT_NAP_HOC_SINH_CHUA_CO` (từ 811 là Hoãn); tiền âm hoặc có phần lẻ: `HMT_NAP_TIEN_SAI`. Trùng mã học sinh cũ đã có dòng sổ: TRUNG. Cả hai số bằng 0: không ghi dòng (cảnh báo). Cả hai lớn hơn 0: ghi cả hai kèm cảnh báo.
 - **Q-227:** ngày 17/11 chỉ nạp giờ; loại này có sẵn trên màn Nhập nhưng chỉ nạp khi anh Trường bảo. Phiếu "Thu nợ đầu kỳ" (R-V2-15) chưa làm: thuộc cụm Thu chi.
 
 Báo cáo đối soát (migration 218) thêm hai khoá `debt_total_vnd` (tổng công nợ, số dương) và `credit_total_vnd` (tổng tiền thu thừa), đơn vị đồng. Kiểm thử: `152_nap_so_du.test.sql`.
@@ -121,3 +253,123 @@ Báo cáo đối soát (migration 218) thêm hai khoá `debt_total_vnd` (tổng 
 - **Xử lý (migration 216):** tham số `import_max_rows` mặc định hạ từ 1000 xuống **300 dòng mỗi lần nạp** (khoảng 6 giây ở mức chậm nhất đã đo). File lớn chia nhiều file; nạp lại không ghi đè (dòng đã nạp thành TRUNG). Chỉnh ở Cài đặt (1 đến 5000) nếu staging đo nhanh hơn. Lô 5000 dòng Học sinh chạy quá 10 phút trong một giao dịch dài (thống kê cũ): không dùng lô lớn.
 - **Khuyến nghị khi nạp thật:** mỗi lần nạp tối đa 300 dòng; nạp Phụ huynh xong chờ vài phút (hoặc để hệ thống cập nhật thống kê) rồi mới nạp Học sinh. Loại có luật «một dòng lỗi chặn cả loại» (Lớp, Ghi danh, Số dư) cũng bị giới hạn 300 dòng mỗi lần: chia file theo cơ sở.
 - **Chưa làm:** nạp nặng bằng Edge Function (không bị hạn 8 giây của vai trò) hoặc cắt lô tự động ở giao diện; cần Chat/anh quyết. Chưa đo trên staging: nhờ Tester chạy khối đo trên staging.
+
+### Số đo nạp Cơ hội (PR đo #1710, 23/12/2026; Chat chọn chỉ chia lô nhỏ)
+- Staging vòng nạp 1: lô Cơ hội 50 dòng mất khoảng 9 giây, quá hạn 8 giây của vai trò `authenticated` (CS2, dòng 600). Các tab khác 1 đến 2 giây mỗi lô. Lô 10 chạy ổn.
+- CI (dữ liệu giả, 12 lô 50 liền nhau): 433 đến 473 ms mỗi lô, khoảng 9 ms một dòng, đều nhau. Không chậm dần theo số cơ hội đã có.
+- Phần nặng nhất mỗi dòng: trigger tính lại `search_text` khi chèn em (`prospect_student_refresh_search`), bỏ đi bớt khoảng 29%; `search_text` của cơ hội khoảng 13%; nhật ký cơ hội khoảng 9%. Mọi câu tra cứu (trùng mã cũ, phụ huynh theo SĐT, người phụ trách) dưới 1 ms nhờ chỉ mục.
+- Staging chậm khoảng 20 lần CI (gói Free, CPU chia sẻ, lịch tự chốt chạy cùng lúc). Một dòng Cơ hội nặng khoảng 10 lần dòng tab khác.
+- **Cách làm:** nạp Cơ hội bằng lô nhỏ (10 đến 20 dòng; ước 2 đến 4 giây mỗi lô trên staging). Không sửa hàm nạp (Chat chọn 00:36 23/12, không làm phương án bớt trigger).
+
+## Đơn đầu kỳ cho ghi danh nạp (migration 814, anh chốt 08/12 23:49)
+- **Cột bắt buộc mới ở tab Ghi danh:** `hoc_phi_con_du_dong` (học phí còn dư của ghi danh, đồng; không còn thì ghi 0). Thiếu giá trị: dòng Lỗi `HMT_NAP_THIEU_COT`; âm: `HMT_NAP_TIEN_AM`; còn tiền mà giờ còn lại bằng 0: `HMT_NAP_TIEN_KHONG_GIO`. Không có đường kế toán nhập tay. Tiền này **không** gộp vào `tien_thu_thua_dong` của tab Số dư.
+- **Đơn đầu kỳ** (`app.create_opening_order`, chỉ hàm nạp gọi): mỗi ghi danh còn giờ sinh một đơn `is_opening`, Đã duyệt, mã chung dãy DH của cơ sở, ngày tính giá là ngày chốt số dư của cơ sở. Đơn thu 0 đồng, không có đợt đóng tiền. Một dòng: số giờ = giờ còn lại, `opening_amount` = học phí còn dư; đơn giá, thành tiền của dòng là 0 nên mọi công thức công nợ không thấy nợ. Ghi danh gắn vào dòng này (`order_id`, `order_line_id`). Giờ vẫn chỉ đến từ dòng Số dư đầu kỳ của sổ giờ. Hết giờ và hết tiền thì không sinh đơn.
+- **Chặn** (trigger): đơn đầu kỳ Đã duyệt không trình, duyệt, huỷ được (`HMT_DON_DAU_KY_KHOA`); không lập phiếu thu, ghi khoản tiền vào, phân bổ tiền vào đơn đầu kỳ (`HMT_DON_DAU_KY_KHONG_THU`). Màn đơn ẩn nút Huỷ đơn, Thu tiền, Cho học trước, Dùng số dư.
+- **Hoàn phí, dừng học:** đơn giá đầu kỳ = học phí còn dư ÷ giờ còn lại. Hoàn toàn bộ = học phí còn dư − giờ học sau ngày chốt × đơn giá đầu kỳ − tiền gốc các lần hoàn trước (ngoại lệ R-TIEN-28); hoàn một phần = giờ hoàn × đơn giá đầu kỳ; số dư khi dừng học = giờ mua còn lại × đơn giá đầu kỳ (`app.compute_refund`, `app.compute_stop_balance`).
+- **Hiện ở đâu:** danh sách đơn CRM có lọc nhanh «Loại đơn» (Đơn bán, Đầu kỳ; khoá `is_opening` của `list_orders`, `order_group_counts`, `export_orders`), mã đơn đầu kỳ có nhãn «Đầu kỳ»; chi tiết đơn có trường «Loại đơn» và dòng «Học phí còn dư đầu kỳ». Cổng phụ huynh ẩn đơn đầu kỳ (`ph_hours_orders`, `ph_order`).
+- **Kiểm thử:** `supabase/tests/database/814_nap_don_dau_ky.test.sql`.
+- **Migration 932 (22/12, Q-104): sửa học phí còn dư của ghi danh ĐÃ NẠP.** `app.update_opening_amounts(dòng, ghi thật?)`, chỉ Quản trị (`ADMIN · Tạo`), gọi qua rpc nên dùng được cả bản chính. Dòng `{ma_ghi_danh_cu, hoc_phi_con_du_dong[, row]}`; mỗi dòng sửa `opening_amount` của dòng đơn đầu kỳ (đúng chỗ nạp mới ghi), không đụng giờ, sổ giờ, công nợ, thu thừa. Chỉ nhận: ghi danh có `legacy_ref`; chưa kết thúc (Dừng, Hoàn phí, Chuyển lớp, Hoàn thành bị từ chối); đơn đầu kỳ Đã duyệt 0 đồng, chưa có phiếu thu, khoản tiền vào; sổ giờ chỉ có dòng `DAU_KY` (đã điểm danh trừ giờ, điều chỉnh thì từ chối `HMT_SO_DU_DAU_KY_KHOA`). Số tiền kiểm như khi nạp (`HMT_NAP_THIEU_COT`, `HMT_NAP_TIEN_SAI`, `HMT_NAP_TIEN_AM`; còn tiền mà không có đơn đầu kỳ: `HMT_NAP_TIEN_KHONG_GIO`). Cùng số thì `GIU`, không ghi gì; đổi thì `DOI` và một sự kiện `SUA` trên dòng thời gian đơn (số cũ → số mới). `p_commit = false` là xem trước. Mỗi dòng một giao dịch con. Kết quả không trả mã cũ. Trigger khoá dòng đơn có cờ giao dịch `hmt.opening_fix` chỉ hàm này bật. Kiểm thử: `supabase/tests/database/932_cap_nhat_so_du_dau_ky.test.sql`.
+- **Migration 821 (09/12):** `hoc_phi_con_du_dong` có phần lẻ (không phải số đồng nguyên) thì dòng Lỗi `HMT_NAP_TIEN_SAI`, câu như `app.import_money` (chỉ nêu tên cột); trước đây bị làm tròn im lặng. Kiểm thử: `supabase/tests/database/821_nap_ghi_danh_tien_phan_le.test.sql`.
+- **Migration 939 (22/12): sửa ngày vào lớp của ghi danh ĐÃ NẠP.** `app.update_enrollment_start_dates(dòng, p_dry mặc định true)`, chỉ Quản trị (`ADMIN · Tạo`; phạm vi cơ sở thì chỉ ghi danh cơ sở mình, `HMT_NAP_NGOAI_CO_SO`), qua rpc. Dòng `{ma_ghi_danh_cu, ngay_vao_lop (yyyy-mm-dd)[, row]}`. Sửa `enrollment.start_date`; mọi dòng xếp lớp đang chép ngày này (`enrollment_class.start_date` bằng ngày cũ) đổi theo, mỗi dòng kiểm theo lớp của nó, một dòng bị chặn thì cả ghi danh không đổi; ghi danh đang trống ngày vào lớp thì dòng xếp lớp mang ngày chốt số dư của cơ sở dòng đó (`opening_balance_date`, hàm nạp mig 928 đặt) coi là đang chép, đổi theo; ghi danh không có dòng xếp lớp (Dừng) chỉ đổi ngày ghi danh; kết quả có `class_rows_changed`; rồi tính lại cờ «Lệch lịch» của từng lớp (mig 781). Từ chối: ghi danh đã có điểm danh (`HMT_NGAY_VAO_LOP_DA_DIEM_DANH`); lớp có buổi Đã chốt / Done / Huỷ có tính phí (buổi này cũng dựng danh sách và trừ giờ, mig 102) giữa ngày cũ và ngày mới (`HMT_NGAY_VAO_LOP_QUA_BUOI_CHOT`, danh sách buổi đã dựng theo ngày cũ); ngày mới sau ngày rời lớp (`HMT_NGAY_VAO_SAU_NGAY_ROI`); mã không có (`HMT_NAP_GHI_DANH_CHUA_CO`). Cùng ngày thì `GIU`. Nhật ký chung ghi trường đổi. Ngày vào lớp (dòng xếp lớp) được dùng ở: danh sách điểm danh lúc chốt buổi và giữ chỗ giờ, cờ Lệch lịch, báo cáo HS đang học / sĩ số / thâm niên / bảng lớp, Hồ sơ 360° (lớp gần nhất), tái tục (ngày hết giờ theo lịch thật lúc đọc; phiếu đã sinh giữ ngày đã chụp). Kiểm thử: `supabase/tests/database/939_sua_ngay_vao_lop_ghi_danh_nap.test.sql`.
+
+## Doanh số lịch sử (migration 934, 22/12, Q-116)
+- **Bảng `app.legacy_revenue`**: mỗi dòng file HỌC PHÍ cũ (tab «Lộ trình»: tổng học phí sau ưu đãi, ngày làm lộ trình, loại HS; tab «Tái phí»: số tiền, ngày lên) một dòng: `legacy_ref` (mã dòng cũ, duy nhất), cơ sở, học sinh, `revenue_on`, `amount` (> 0), `sale_kind` `MOI` | `TAI_TUC`, môn, khối chụp lúc nạp. Chỉ cho báo cáo kinh doanh: KHÔNG phải đơn, không sinh ghi danh, giờ, không đụng số dư, công nợ, phiếu thu; không màn bán hàng nào đọc hay sửa. RLS: chỉ Quản trị (`ADMIN · Xem`, theo phạm vi: toàn hệ thống hoặc cơ sở mình) đọc; không ai ghi thẳng. «Dọn dữ liệu một cơ sở»: `XOA`.
+- **`app.import_legacy_revenue(dòng, p_dry mặc định true)`**, chỉ Quản trị (`ADMIN · Tạo`), qua rpc. Dòng `{ma_dong_cu, co_so, hoc_sinh_ma_cu, ngay (yyyy-mm-dd), so_tien_dong, loai (MOI|TAI_TUC), mon?, khoi?, row}`. Luật: học sinh khớp `legacy_ref` đã nạp ở đúng cơ sở `co_so` (`HMT_NAP_HOC_SINH_CHUA_CO`; mã có ở cơ sở khác: `HMT_NAP_KHAC_CO_SO`); quản trị phạm vi cơ sở chỉ nạp cơ sở mình (`HMT_NAP_NGOAI_CO_SO`); ngày phải TRƯỚC ngày cắt của cơ sở, tham số `bc_legacy_cutoff` (mặc định 2026-12-22, ghi đè theo cơ sở: CS4 đặt bằng ngày đơn bán hệ thống đầu tiên) (`HMT_NAP_SAU_NGAY_CAT`); số tiền đồng nguyên > 0 (`HMT_NAP_TIEN_SAI`); ngày (`HMT_NAP_NGAY_SAI`); loại (`HMT_NAP_LOAI_SAI`); môn trong danh mục `SUBJECT` (`HMT_NAP_MON_SAI`); khối: cột `khoi` nếu có, không thì khối của học sinh (`HMT_NAP_KHOI_SAI`). Chạy lại cùng `ma_dong_cu`: số giống hệt `GIU`, khác `DOI` (sửa tại chỗ), không thêm dòng; mã đã nạp cho cơ sở khác thì từ chối `HMT_NAP_TRUNG_MA_CO_SO_KHAC`, không sửa. `p_dry = true` chỉ báo, không ghi. Mỗi dòng một giao dịch con. Kết quả `{dry, total, tao, doi, giu, loi, amount, rows}`, không trả mã cũ.
+- **Báo cáo**: `app.bckd_orders`, `app.bckd_lines` (xem `bao-cao-view.md`) cộng mỗi dòng lịch sử như một đơn bán Đã duyệt một học sinh ở ngày `revenue_on`. Kiểm thử: `supabase/tests/database/934_doanh_so_lich_su.test.sql`.
+- **Migration 942 (22/12, Q-116 (b)): học sinh đang thuộc cơ sở khác.** `app.import_legacy_revenue_one` định nghĩa lại: không có học sinh theo `hoc_sinh_ma_cu` ở cơ sở `co_so` thì tìm ở mọi cơ sở; khớp đúng một em thì nhận, kèm cảnh báo `warnings: [{code: HS_CO_SO_KHAC, message}]`; khớp nhiều em (mã cũ trùng giữa các cơ sở) thì `HMT_NAP_HS_TRUNG_MA_CO_SO_KHAC`. Doanh số vẫn ghi cho cơ sở của dòng, không đổi cơ sở của học sinh; người nạp vẫn phải có phạm vi cơ sở của dòng. Báo cáo (M01, M02, M03, 12 tháng) đã gom theo cơ sở của dòng doanh số nên không đổi; bảng nhân viên và tỉ lệ chốt sau test không cộng dòng lịch sử như cũ. Thay mã lỗi `HMT_NAP_KHAC_CO_SO` của hàm này. Kiểm thử: `supabase/tests/database/942_doanh_so_lich_su_hs_khac_co_so.test.sql`.
+
+## Nút đối soát ở bước «Kết quả» của «Nạp cả bộ» QT-18 (thẻ C-1512-NUT-DOI-SOAT, 15/12/2026)
+Chỉ giao diện, không migration (dùng `app.import_export_check` mig 870, `app.log_export` mig 11). Màn QT-18 chỉ Admin vào được; máy chủ vẫn kiểm `ADMIN·XEM` (xuất) và `ADMIN·XUAT` (nhật ký).
+- **Tải JSON đối soát:** tải `report.reconcile` (kết quả `app.import_reconcile` của lượt nạp vừa rồi: khớp, lệch, sai từng chỉ số). Chỉ số liệu, không dữ liệu cá nhân.
+- **Xuất kiểm tra đối soát:** muối ngẫu nhiên 32 ký tự hex (`crypto.getRandomValues`) mỗi lần bấm; với từng cơ sở trong cột `co_so` của file gọi `import_export_check` loại `COHOI`, `PHIEUTEST` (lấy hết các trang theo `next_after`) và `TONG_KIEM`; tải một file JSON. **Muối hiện MỘT lần trên màn** để người kiểm dùng khi đối chiếu; không lưu, không nằm trong file tải, không vào nhật ký. Ẩn bằng nút «Đã ghi lại, ẩn muối» hoặc khi đóng hộp.
+- **Nhật ký:** mỗi lần xuất ghi `app.export_log` (ai, lúc nào, phân hệ `ADMIN`, `{loai: XUAT_KIEM_TRA_DOI_SOAT, co_so: […]}`, số dòng); không có muối.
+- Kiểm thử: `src/pages/nhap-du-lieu/exportCheck.test.ts` (muối ngẫu nhiên, phân trang, muối không lọt vào kết quả và nhật ký).
+
+## Đối soát từng dòng bằng mã băm (mig 935, việc 16.7)
+
+`app.legacy_row_fingerprints(p_kind, p_branch_code, p_salt, p_after, p_limit)`: chỉ Admin (`ADMIN·XEM`), phạm vi Cơ sở mình thì chỉ cơ sở mình; chỉ chạy khi `app.deployment_env` ghi STAGING hoặc tham số `legacy_fingerprint_enabled` bật (mặc định tắt, để dùng trên bản chính khi nạp thật); muối ≥ 16 ký tự. Mỗi bản ghi nạp (có `legacy_ref`) của cơ sở một dòng `{ref: băm mã cũ, h: {trường: [mã băm chấp nhận]}}`, trang theo `ref` ≤ 500 dòng (`next_after`, `con_nua`). **Không trả giá trị gốc, không trả mã cũ.**
+
+- Mã băm = sha256(`muối|tên trường|giá trị chuẩn hoá`). Chuẩn hoá `app.legacy_canon`: chữ cho danh mục, mã (bỏ dấu, chữ thường, gộp khoảng trắng), họ tên GIỮ DẤU (NFC, chữ thường, gộp khoảng trắng: sai dấu ra LỆCH), lịch học (`thứ HH:MM-HH:MM` thứ ISO, sắp thứ tự, nối «;»), SĐT (0xxxxxxxxx), ngày (yyyy-mm-dd), số (dấu chấm, bỏ số 0 thừa, 6 chữ số lẻ), năm (4 chữ số).
+- Một trường nhiều mã băm chấp nhận: SĐT chính và thứ hai; mục danh mục theo tên, mã, mã cũ; người phụ trách theo tên đăng nhập hoặc mã cũ; cơ sở theo mã hoặc tên. Trống ở hệ thống: mảng rỗng.
+- `hoc_sinh`: ho_ten, nam_sinh, khoi, sdt_ph, ten_ph, co_so. `lop`: mon, khoi, loai (nhom/rieng), phan_loai, si_so_toi_da, trang_thai (mo/dong), so_buoi_da_hoc, ngay_khai_giang, lich_hoc (từ khung giờ đang dùng; ô file sai dạng thì CHƯA SO ĐƯỢC). `ghi_danh`: ma_hs_cu, ma_lop_cu (lớp đang xếp, không có thì mã lớp ở dòng đối chiếu lúc nạp), trang_thai, gio_con_lai (dòng sổ giờ Đầu kỳ), ngay_vao_lop, so_du (đơn đầu kỳ). `co_hoi`: ngay_tao, co_so, nguon_goc, nguon, medium, giai_doan, nhom_con, nguoi_phu_trach, sdt_ph, ten_hs, nam_sinh (các em nối «;»), ngay_chot.
+- Không so: đơn giá ghi danh (file nạp không có cột; CSV ghi ở cột `truong_khong_so`). **`doanh_so` (mig 941):** mỗi dòng `app.legacy_revenue` (mig 934) của cơ sở, `ref` = băm `legacy_ref` (cột `ma_dong_cu`); trường `so_tien` (số), `ngay` (ngày doanh số), `loai` (nhận mã MOI/TAI_TUC và chữ Mới/Tái tục). Script đọc tệp doanh số bằng `--doanh-so <xlsx|csv>` (cột như `app.import_legacy_revenue`); không truyền thì bỏ qua loại này trừ khi chọn rõ trong `--loai`. Lệch có chủ đích sẽ hiện LỆCH: ghi danh Dừng ghi 0 giờ; ghi danh của lớp đóng thành Chờ xếp lớp; nhóm con bị bỏ khi nạp.
+- Lấy dữ liệu: nút «Xuất kiểm tra đối soát» ở QT-18 tải thêm phần `TUNG_DONG` (năm loại, mọi trang; `doanh_so` từ mig 941); môi trường chưa bật thì ghi `TUNG_DONG_LOI` (mã lỗi), phần mig 870 vẫn chạy.
+- So: `HMT_DOI_SOAT_SALT=<muối> node scripts/doi-soat/tung-dong-cli.ts --nap NAP_*.xlsx --db <file xuất>.json --co-so CS5 [--co-hoi <file cơ hội>] [--ra <thư mục>]` → `TUNG_DONG_<cơ sở>.csv` (`ma_cu_bam, loai, ket_qua` KHỚP / LỆCH / CHƯA SO ĐƯỢC / THIẾU TRÊN STAGING / THỪA TRÊN STAGING, `truong_lech`, `truong_chua_so`, `truong_khong_so` chỉ tên trường; màn hình in số dòng theo từng trường). Tên phụ huynh của học sinh ghép từ tab 01_PHUHUYNH theo SĐT.
+- Kiểm thử: pgTAP `935_doi_soat_tung_dong_ma_bam` và Vitest `scripts/doi-soat/tung-dong.test.ts` dùng CÙNG bộ ví dụ chuẩn hoá và mã băm.
+
+### Bổ sung theo LUAT-DOI 1.6 (mig 985, Chat OK 22/12 22:26)
+- `hoc_sinh` thêm: ngay_sinh (đủ ngày), gioi_tinh (mã NAM/NU hoặc chữ Nam/Nữ), truong, ghi_chu (cột goal; thấy nhóm «Năm sinh ước theo khối»).
+- `ghi_danh`: **một dòng mỗi mã ghi danh cũ**; cặp Đại/Hình (mig 959, legacy_ref «…#DAI», «…#HINH») gộp về mã gốc, giờ và tiền **cộng hai nửa** phải bằng file. Thêm: ma_lop_cu_2 (lớp nửa Hình; ma_lop_cu là lớp nửa Đại), trang_thai_2 và ngay_vao_lop_2 (tình trạng, ngày vào lớp của nửa Hình, so với cùng ô file: hai nửa khác nhau thì LỆCH; trang_thai, ngay_vao_lop lấy nửa Đại), gio_du_kien, gio_da_hoc, gio_da_hoc_cu (số đã nạp ở `app.legacy_enrollment_check`), bao_luu_tu, bao_luu_den (`app.enrollment_hold` mới nhất; không có bảo lưu thật thì bao_luu_tu lấy `app.enrollment.legacy_hold_from` của mig 990, đọc qua `to_jsonb` nên chạy được cả khi chưa có cột), gio_con_lai_dung (ghi danh Dừng: giờ còn lại ở dòng đối chiếu `remaining_hours`; giờ trên sổ vẫn so ở gio_con_lai, sổ 0 thì ra LỆCH), ngay_dung (ngày dừng, hoặc ngày ra lớp của lớp đã đóng), ly_do_dung (Dừng thiếu lý do so với «Lý do khác»), mon (cặp Đại/Hình không so môn). **Không có chỗ «bỏ qua» tính KHỚP (Chat 23:05):** ô file trống mà DB cũng trống là khớp; ô file trống mà DB có giá trị hệ thống tự điền (bao_luu_tu, ngay_dung, ngay_vao_lop, ngay_khai_giang, ngay_chot, môn của cặp) ghi CHƯA SO ĐƯỢC; ô trống script thay bằng giá trị hàm nạp tự ghi (gio_da_hoc_cu 0, ly_do_dung KHAC, trang_thai CHO_XEP_LOP, so_buoi_da_hoc 0, phan_loai CB, lịch lớp riêng đã đóng, công nợ/thu thừa 0): khác DB thì LỆCH, giống DB thì CHƯA SO ĐƯỢC. Cột `truong_chua_so` ghi tên trường.
+- Loại mới `phu_huynh` (tab 01_PHUHUYNH): ho_ten, sdt, sdt_2 (trùng SĐT 1 thì so như trống), ho_ten_2, dia_chi, email, co_so.
+- Loại mới `so_du` (tab 09_SODU), khoá = mã HS cũ: cong_no (số dương như file), thu_thua, ngay_chot (trống thì không so). Dòng công nợ và thu thừa đều 0 thì hàm nạp không ghi gì: script bỏ qua.
+- `app.legacy_rows_without_ref(p_branch_code)`: số bản ghi KHÔNG có mã cũ theo bảng (phu_huynh, hoc_sinh, lop, ghi_danh, co_hoi, so_du, doanh_so), cùng luật quyền, phạm vi, môi trường. Phần xuất ghi `KHONG_MA_CU`; script in và coi khác 0 là chưa sạch (chiều ngược: bản ghi trên staging không thuộc file nạp nào).
+- Cách làm cho người rà (mỗi người tự xuất, tự chạy; muối hiện một lần, file tải về máy mình, không đưa lên artifact hay thư): QT-18 «Xuất kiểm tra đối soát» → `HMT_DOI_SOAT_SALT=<muối> node scripts/doi-soat/tung-dong-cli.ts --nap NAP_CSx.xlsx --db <file xuất>.json --co-so CSx --ra DU-LIEU-MIGRATE/DOI-TUNG-DONG-<vòng>` (thêm `--doanh-so <tệp>` khi đối doanh số).
+- Kiểm thử: pgTAP `985_doi_tung_dong_bo_sung`, Vitest `scripts/doi-soat/tung-dong.test.ts` (khối «Mig 985»).
+
+### Cơ hội: em đã nối hồ sơ học sinh (mig 1028, Migrate 10:54 23/12)
+- Nạp học sinh sau cơ hội thì em trong danh sách em được nối với hồ sơ (`app.import_link_prospect_student`), ô tạm họ tên, năm sinh bị xoá. Vòng 5 vì thế ra `ten_hs` LỆCH 215 dòng dù dữ liệu đúng.
+- `app.legacy_fp_co_hoi` nay đọc qua hồ sơ: `ten_hs` lấy họ tên ở hồ sơ khi em đã nối.
+- `nam_sinh` nhận hai chuỗi: chuỗi ô tạm (cũ) và chuỗi đọc qua hồ sơ. Luật nối chỉ nối khi năm sinh trống hoặc trùng, nên file gốc khớp một trong hai.
+- Vẫn chỉ trả mã băm có muối. Quyền, môi trường như mig 935. Script không đổi.
+- Kiểm thử: pgTAP `1028_doi_co_hoi_ten_hs_da_noi`.
+
+## Lần nạp gần nhất theo loại (migration 979, QT-L5, 22/12)
+- `app.list_import_last()`: lần nạp gần nhất của mỗi loại từ `app.import_log` (cả nạp từng loại lẫn nạp cả bộ; nạp cả bộ ghi một dòng mỗi lô nên cộng mọi lô cùng `run_id` và loại thành một lần): thời điểm, số dòng tổng, đã nạp, trùng, lỗi, tên người nạp. Không trả tên tệp (tên tệp có thể chứa tên học sinh).
+- Chỉ người có quyền nạp dữ liệu (ADMIN TAO) gọi được; người khác lỗi `HMT_KHONG_CO_QUYEN`. Chỉ đọc, dùng chỉ mục `import_log_kind_idx`.
+- Màn Nhập dữ liệu thêm cột «Lần nạp gần nhất»: ngày giờ, «đã nạp/tổng dòng · người nạp», hoặc «Chưa nạp»; đang tải hiện «Đang tải…», lỗi hiện «Không tải được».
+- Kiểm thử: `supabase/tests/database/979_nhap_du_lieu_lan_nap_gan_nhat.test.sql`.
+
+## Nạp học sinh không lưu khối (migration 952, Q-124)
+- `app.import_one_student` (bản mig 946): cột `khoi` không bắt buộc và không lưu (khối tính từ năm sinh, mig 950). Có ghi thì vẫn kiểm số 1..12 (`HMT_KHOI_SAI`); khác khối tính từ năm sinh thì cảnh báo dòng, vẫn nạp. Năm sinh vẫn bắt buộc.
+- `app.legacy_fp_hoc_sinh` (bản mig 935): trường `khoi` của mã băm đối soát lấy khối tính từ năm sinh; lệch nghĩa là khối trong file khác khối tính.
+- `app.import_legacy_revenue_one` (bản mig 942): dòng doanh số lịch sử không có cột `khoi` thì chụp khối tính từ năm sinh của em (trước đọc cột `student.grade`, nay không còn ghi). Có cột `khoi` thì vẫn lấy theo file.
+- Màn Nhập: mẫu Học sinh bỏ `khoi` khỏi cột bắt buộc.
+- Kiểm thử: `supabase/tests/database/952_nap_khong_ghi_khoi.test.sql`.
+
+## Mig 990: Bảo lưu có ngày bắt đầu, không có hạn (22/12/2026, vòng nạp 2)
+- Cột `app.enrollment.legacy_hold_from` (date): «bảo lưu từ ngày» theo dữ liệu cũ (cột `bao_luu_tu`), chỉ ghi khi file không có `bao_luu_den`. Không tạo bảo lưu giả, không đoán hạn; không có Tiếp tục học, Gia hạn, tự hết hạn cho tới khi lập phiếu bảo lưu.
+- `app.import_enrollment_hold` (chép bản 968): thiếu hạn thì ghi cột trên và vẫn cảnh báo lập phiếu tay; có hạn thì tạo bảo lưu thật như cũ và xoá cột trên.
+- Màn Ghi danh, Học sinh của lớp, hộp Tạo phiếu đọc cột thẳng từ bảng (RLS `enrollment_read`), một lần gọi mỗi màn: «Bảo lưu từ dd/mm/yyyy · chưa có hạn». Có bảo lưu thật thì dùng ngày của bảo lưu thật.
+- Công cụ đối từng dòng (#1694) so `bao_luu_tu` với `legacy_hold_from` khi không có bảo lưu thật.
+- Kiểm thử: `990_nap_bao_luu_tu_ngay`.
+- **Phương án b (Chat 23:31, nới 00:23 23/12 vì dữ liệu thật không có ngày bắt đầu):** ghi danh Bảo lưu theo dữ liệu cũ (`app.enrollment_is_legacy_hold`: đang Bảo lưu, nạp từ dữ liệu cũ (có `legacy_ref`), chưa có bản ghi bảo lưu nào) được lập phiếu Bảo lưu mới. `enrollment_hold_check_dates`, `apply_enrollment_hold_dates` chép bản 968, chỉ thêm cho trường hợp này: không áp giới hạn lùi ngày; ngày bắt đầu không sau hôm nay; số tháng tối đa tính từ hôm nay; học lại về Đang học; lập xong bỏ `legacy_hold_from`. Mọi ghi danh Bảo lưu khác vẫn bị chặn như 968. Hộp Tạo phiếu điền sẵn ngày bắt đầu cũ nếu có, không thì người lập tự nhập. Màn ghi «Bảo lưu (dữ liệu cũ) · chưa có ngày bắt đầu và ngày học lại. Lập phiếu bảo lưu để bổ sung.»
+
+## Nạp Lớp: ghép giáo viên chỉ theo mã nhân viên cũ (migration 1022, 23/12/2026)
+
+- `app.import_one_class` ghép giáo viên theo `legacy_staff_code` (mã nhân viên cũ, cột `ma_nv` khi nạp Người dùng) bằng cột `ma_gv` của file Lớp.
+  - Đúng một tài khoản mang mã: gắn.
+  - Không ai mang mã: để trống, cảnh báo «Chưa ghép được giáo viên».
+  - Từ hai tài khoản trở lên: không gắn, cảnh báo «Có nhiều tài khoản cùng mã giáo viên cũ».
+- Bỏ nhánh đoán theo mã nhân sự mới (`'GV' || ma_gv`): mã GV mới cấp tuần tự có thể trùng số với mã cũ của người khác.
+- Thứ tự nạp: Người dùng (có `ma_nv`) trước, Lớp sau. Lớp đã nạp (trùng `ma_lop_cu`) bị bỏ qua, nên nạp lại không gắn thêm giáo viên.
+- Kiểm thử: `1022_nap_lop_ghep_gv_chi_theo_ma_cu.test.sql`.
+
+## Ghi danh Hoàn thành, Dừng: «Lớp đã học» (migration 1029, 23/12/2026)
+- Lỗi: ghi danh Hoàn thành hoặc Dừng nạp từ dữ liệu cũ thiếu ngày vào lớp hoặc ngày dừng thì không có dòng xếp lớp (mig 966, 997 không đoán ngày), nên danh sách Ghi danh, hồ sơ ghi danh, tab Học tập của hồ sơ học sinh hiện «chưa có lớp».
+- Sửa (Chat chọn (a) 11:27): hàm phụ `app.enrollment_past_class(id)` trả lớp đã học của ghi danh Hoàn thành, Dừng không còn dòng xếp lớp đang mở. Ưu tiên dòng xếp lớp đã đóng gần nhất; không có thì lấy lớp ghi ở dòng đối chiếu nạp cũ (`app.legacy_enrollment_check.class_id`). `app.enrollment_list` và `app.enrollment_record` trả thêm `past_class`. Giao diện hiện «Lớp đã học: …» chữ mờ; hồ sơ ghi danh thêm «(dữ liệu cũ, không có ngày)».
+- Không thêm cột, không vá hàm nạp: dòng đối chiếu đã giữ lớp của mọi ghi danh nạp, nên ghi danh đã nạp cũng hiện.
+- Không đổi: không tạo dòng xếp lớp, không ghi ngày. Lọc lớp, Group By Lớp vẫn theo lớp đang xếp (nhóm «Chưa có lớp»). Sĩ số, nhóm «Đã rời» của lớp, danh sách buổi, điểm danh, báo cáo không đổi.
+- Quyền: hàm phụ không cấp cho người dùng, chỉ gọi trong hai hàm đọc đã kiểm phạm vi.
+- Kiểm thử: `1029_ghi_danh_lop_da_hoc.test.sql`.
+
+## Nạp Lớp: CSKH phụ trách (migration 1036, 23/12/2026)
+- Tab Lớp nhận cột `ma_cskh`: mã nhân viên cũ (`legacy_staff_code`) hoặc tên đăng nhập (không phân biệt hoa thường) của CSKH phụ trách; gắn `app.class.cskh_id`.
+- Luật: đúng một tài khoản nhân viên khớp thì gắn. Không ai khớp: để trống, cảnh báo «Chưa ghép được CSKH phụ trách». Từ hai tài khoản trở lên (kể cả mã cũ người này trùng tên đăng nhập người khác): không gắn, cảnh báo «Có nhiều tài khoản cùng mã CSKH». Cột trống: không gắn, không cảnh báo. Không đoán.
+- Hàm phụ `app.import_staff_matches(chữ)` (không cấp cho người dùng); vá `app.import_one_class` trên thân đang chạy (sau 1022).
+- Kiểm thử: `1036_nap_lop_cskh_phu_trach.test.sql`.
+
+## Nạp Lớp: giáo viên theo từng thứ (migration 1038, 23/12/2026)
+- Tab Lớp nhận cột không bắt buộc `gv_theo_thu`, dạng `T3=2012; T6=2017; CN=2005` (T2..T7, CN; mã giáo viên cũ). Dùng cho lớp riêng mà mỗi thứ một giáo viên.
+- Luật: khung giờ của thứ có trong cột lấy giáo viên của thứ đó; thứ không ghi dùng `ma_gv` như cũ. Cột trống: như trước.
+- Ghép mã như 1022: chỉ theo `legacy_staff_code`, đúng một tài khoản mới gắn. Không ai hoặc nhiều người: khung đó để trống giáo viên, cảnh báo nêu thứ; không lấy `ma_gv` thay.
+- Chặn cả dòng (`HMT_NAP_GV_THEO_THU_SAI`): sai dạng, một thứ ghi hai lần, thứ không có trong lịch học, lớp có hai khung cùng một thứ.
+- Lớp đã kết thúc hoặc lớp riêng chưa có lịch: bỏ qua cột, cảnh báo. Lớp đã có (trùng mã cũ) không đổi. Luật trùng giờ người dạy R-LOP-08 giữ nguyên.
+- Hàm phụ `app.import_slot_teachers(khung, chữ, giáo viên mặc định)` (không cấp cho người dùng); vá `app.import_one_class` trên thân đang chạy (sau 1036).
+- Kiểm thử: `1038_nap_lop_gv_theo_thu.test.sql`.
+
+## Nạp Cơ hội: giữ nhóm con L5, L6 của file (migration 1044, 23/12/2026)
+- Quyết định: Q-149 đọc lại (Chat 23/12): nhóm con đúng nghĩa của Excel («Huỷ test» giữ L5M, «Đã test chưa có kết quả» giữ L6A). Thay câu 5 của mig 815 cho L5, L6.
+- `app.import_one_opportunity`: L5, L6 giữ mã `nhom_con` của file khi có trong danh mục và thuộc đúng giai đoạn. Mã sai: như cũ (hệ thống tính, chữ vào ghi chú, không chặn). Mã trống: hệ thống tính. L8 không đổi (theo tiến độ đơn, trừ L8D).
+- `app.import_opp_refresh_substage` (chỉ hàm nạp gọi): cơ hội L5, L6 chưa có phiếu test nào mà đang có nhóm con thì giữ (`app.opp_keep_substage_without_test`, không cấp cho người dùng). Nạp phiếu thật sau thì tính như cũ.
+- Không đổi thao tác thật: tạo, nộp, chấm, huỷ phiếu, đổi giai đoạn, gộp trùng (`app.refresh_opportunity_l5_substage`) vẫn theo luật 08/12. Không hồi tố dữ liệu đã nạp.
+- Vá trên thân đang chạy (giữ vá ngày VN của mig 1006). Kiểm thử: `1044_nap_giu_nhom_con_goi.test.sql`, sửa hai bài của `815_nap_co_hoi_phieu_test_luat_moi.test.sql`.

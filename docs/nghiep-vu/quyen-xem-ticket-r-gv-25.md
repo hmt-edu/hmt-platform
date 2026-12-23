@@ -35,7 +35,7 @@ Kiểm thử: `supabase/tests/database/749_gv_xac_nhan_mo_lai_ticket.test.sql`, 
 
 ## Bảng, Kanban, chip lọc ở cổng Giáo viên (C-30-18 GV2-06 b + a, migration 750)
 
-`app.teacher_class_tickets(giới hạn, vị trí, lớp, chip)` thêm tham số `p_filter`: `DANG_MO` (Mới, Đã giao, Đang xử lý, Chờ thông tin), `CHO_THONG_TIN`, `CHO_XAC_NHAN` (Đã xử lý); null = mọi trạng thái; mã khác `HMT_THIEU_THONG_TIN`. Trả thêm `status_counts` (đếm 7 trạng thái trên cả phạm vi, không theo chip) cho Kanban và số trên chip. Mỗi dòng thêm `nature_code`, `session` (buổi của yêu cầu Sửa sau Done) và `can_open` (người tạo, người được giao, Admin mở được chi tiết). Phạm vi dòng giữ như migration 741. Bản ba tham số bỏ (không để hai bản trùng tên). Điện thoại (ảnh Design 30/11 `GV2-06_dt_*`): danh sách thẻ, chip thay Kanban, nút «Tạo yêu cầu» dính đáy.
+`app.teacher_class_tickets(giới hạn, vị trí, lớp, chip)` thêm tham số `p_filter`: `DANG_MO` (Mới, Đã giao, Đang xử lý, Chờ thông tin), `CHO_THONG_TIN`, `CHO_XAC_NHAN` (Đã xử lý); null = mọi trạng thái; mã khác `HMT_THIEU_THONG_TIN`. Trả thêm `status_counts` (đếm 7 trạng thái trên cả phạm vi, không theo chip) cho Kanban và số trên chip. Mỗi dòng thêm `nature_code`, `session` (buổi của yêu cầu Sửa sau Hoàn thành) và `can_open` (người tạo, người được giao, Admin mở được chi tiết). Phạm vi dòng giữ như migration 741. Bản ba tham số bỏ (không để hai bản trùng tên). Điện thoại (ảnh Design 30/11 `GV2-06_dt_*`): danh sách thẻ, chip thay Kanban, nút «Tạo yêu cầu» dính đáy.
 
 Kiểm thử: `supabase/tests/database/750_gv_ticket_loc_trang_thai.test.sql`.
 
@@ -44,9 +44,9 @@ Kiểm thử: `supabase/tests/database/750_gv_ticket_loc_trang_thai.test.sql`.
 Khung `GV2-06_tao_yeu_cau` (Chat chốt 14:50: một migration, CAO).
 
 - Cột `app.ticket.session_id` (ô «Buổi», không bắt buộc; khoá ngoại, chỉ mục một phần). Theo luật #917: `grant select (session_id)` cho authenticated và thêm vào cuối `app.ticket_rows_redacted`.
-- `app.teacher_create_ticket` nhận `session_id`: buổi phải thuộc lớp đã chọn, không Huỷ; chọn buổi mà chưa chọn lớp báo lỗi; lớp vẫn phải là lớp mình được phân công (R-CS-10). Nhóm con Sửa sau Done kiểm như migration 729 và nay hiện trong form.
-- `app.ticket_session_json` (migration 750) đọc cột mới trước, ticket cũ thì lấy buổi của yêu cầu Sửa sau Done. Từ 755 hàm chạy quyền người gọi (RLS của ticket, buổi, yêu cầu sửa áp như mọi truy vấn) và cấp cho authenticated, vì `app.teacher_ticket_detail` chạy quyền người gọi; không thấy ticket thì trả null. `app.teacher_ticket_detail` trả thêm `session`.
-- Bài pgTAP 755 chạy bằng `set local role authenticated` (hàm phụ của bài tạo trước khi đổi vai). Bài 726 đổi theo: form hiện lại nhóm Sửa sau Done (18 nhóm con).
+- `app.teacher_create_ticket` nhận `session_id`: buổi phải thuộc lớp đã chọn, không Huỷ; chọn buổi mà chưa chọn lớp báo lỗi; lớp vẫn phải là lớp mình được phân công (R-CS-10). Nhóm con Sửa sau Hoàn thành kiểm như migration 729 và nay hiện trong form.
+- `app.ticket_session_json` (migration 750) đọc cột mới trước, ticket cũ thì lấy buổi của yêu cầu Sửa sau Hoàn thành. Từ 755 hàm chạy quyền người gọi (RLS của ticket, buổi, yêu cầu sửa áp như mọi truy vấn) và cấp cho authenticated, vì `app.teacher_ticket_detail` chạy quyền người gọi; không thấy ticket thì trả null. `app.teacher_ticket_detail` trả thêm `session`.
+- Bài pgTAP 755 chạy bằng `set local role authenticated` (hàm phụ của bài tạo trước khi đổi vai). Bài 726 đổi theo: form hiện lại nhóm Sửa sau Hoàn thành (18 nhóm con).
 - `app.teacher_ticket_options` trả thêm `default_priority`, `edit_target` của nhóm con (form hiện «Mức độ» chỉ đọc).
 - `app.teacher_ticket_preview(nhóm con)` → `{team_code, team_name, branch_name, priority_code, resolve_hours, resolve_due_at}` cho khối «Sau khi gửi»; hạn tính như `create_ticket` (AS-07), không ghi gì. Chỉ giáo viên, trợ giảng.
 - Ô ảnh đính kèm: chờ R2 (giai đoạn 4).

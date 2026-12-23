@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { ListState } from '../../list/types';
 import {
-  activePreset,
+  nextOpsStatus,
   attendanceFilters,
   boardGroups,
   classGroupLabel,
   isMismatch,
-  presetDateKey,
-  presetRange,
   toggleQuick,
 } from './attendanceLogic';
 import type { BoardRow } from './attendanceTypes';
@@ -35,19 +33,12 @@ const row = (student_id: string, k1: string, k2: string | null = null): BoardRow
   contact_reason_code: null,
   contact_reason_name: null,
   ops_note: null,
+  teacher_note: null,
   k1,
   k2,
 });
 
 describe('màn Điểm danh', () => {
-  it('khoảng ngày chọn nhanh', () => {
-    expect(presetRange('today', '2026-12-01')).toEqual({ from: '2026-12-01', to: '2026-12-01' });
-    expect(presetRange('yesterday', '2026-12-01')).toEqual({
-      from: '2026-11-30',
-      to: '2026-11-30',
-    });
-    expect(presetRange('week', '2026-12-01')).toEqual({ from: '2026-11-25', to: '2026-12-01' });
-  });
   it('nhóm hai cấp giữ thứ tự máy chủ, số đếm lấy của cả bộ lọc', () => {
     const tree = boardGroups(
       [row('a', 'd2', 'L1'), row('b', 'd2', 'L2'), row('c', 'd1', 'L1')],
@@ -101,13 +92,6 @@ const base: ListState = {
 
 describe('thanh công cụ K03 → bộ lọc máy chủ', () => {
   const today = '2026-11-30';
-  it('chip ngày: Hôm nay là mốc sẵn có, Hôm qua và 7 ngày qua là khoảng tự chọn', () => {
-    expect(presetDateKey('today', today)).toBe('today');
-    expect(presetDateKey('yesterday', today)).toBe('range:2026-11-29:2026-11-29');
-    expect(presetDateKey('week', today)).toBe('range:2026-11-24:2026-11-30');
-    expect(activePreset(presetDateKey('week', today), today)).toBe('week');
-    expect(activePreset('range:2026-11-01:2026-11-02', today)).toBeUndefined();
-  });
   it('mốc ngày và điều kiện Filters thành tham số app.attendance_board', () => {
     const f = attendanceFilters(
       {
@@ -168,5 +152,13 @@ describe('Lệch (R-DD-06), cùng định nghĩa với nhãn buổi ở máy ch�
     expect(
       isMismatch({ ...row('a', 'x'), teacher_status_code: 'CO_MAT', ops_status_code: 'CO_MAT' }),
     ).toBe(false);
+  });
+});
+
+describe('Ô Vận hành bỏ chọn (dòng 106, Chat chốt 22/12)', () => {
+  it('bấm lại ô đang chọn thì xoá về trống; bấm ô khác thì đổi', () => {
+    expect(nextOpsStatus('CO_MAT', 'CO_MAT')).toBe('');
+    expect(nextOpsStatus('CO_MAT', 'VANG')).toBe('VANG');
+    expect(nextOpsStatus(null, 'CO_MAT')).toBe('CO_MAT');
   });
 });

@@ -95,8 +95,8 @@ const SCORE = new Intl.NumberFormat('vi-VN', {
 /** Nhãn ngắn của nhóm trên dòng từng em (khung GV2-02_bao_cao_lop). */
 const GROUP_SHORT: Record<string, string> = {
   THAI_DO: 'Thái độ',
-  TIEP_THU: 'Tiếp thu',
-  VAN_DUNG: 'Vận dụng',
+  TIEP_THU: 'Kiến thức',
+  VAN_DUNG: 'Kỹ năng',
 };
 
 /** «Thứ Hai 30/11/2026» từ yyyy-mm-dd (không đổi múi giờ: ngày học là kiểu date). */
@@ -120,7 +120,7 @@ function clean(text: string | null | undefined): string | null {
   return t === '' ? null : t;
 }
 
-/** Nhóm theo thứ tự cố định Thái độ → Tiếp thu → Vận dụng, chỉ nhóm có tiêu chí đang bật ở buổi. */
+/** Nhóm theo thứ tự cố định Thái độ → Kiến thức → Kỹ năng, chỉ nhóm có tiêu chí đang bật ở buổi. */
 function groupCodes(data: SessionExportData): string[] {
   const present = new Set(data.criteria.map((c) => c.group_code));
   const known = GROUP_ORDER.filter((g) => present.has(g));

@@ -1,10 +1,12 @@
 // Cấu hình màn Lead cho khuôn danh sách K1: cột, lọc nhanh, trường lọc nâng cao, trường nhóm (TS-01).
 // Mọi lọc, nhóm làm ở máy chủ nên cấu hình không có hàm `test`/`value` chạy ở trình duyệt.
+import { staffFilterFields, type StaffFilterOptions } from '../../features/assign/useRecordStaff';
 import { formatDate } from '../../lib/format';
 import type { AccessView } from '../../nav/access';
 import { Code, Tag } from '../../ui/Data';
 import type { ListConfig, ListState } from '../../list/types';
 import { appointmentTag, codeAndName, formatPhone } from './leadFormat';
+import { leadOppGroupFields } from './leadGroupFields';
 import type { LeadRow } from './leadTypes';
 import { narrowSourceFilter, type LeadCatalogs } from './useCatalogs';
 import { FromLink } from '../../layout/FromLink';
@@ -22,10 +24,38 @@ export const EMPTY_LEAD_STATE: ListState = {
   datePreset: '',
 };
 
+/** Cột trên bảng → khoá trong kết quả `export_leads`. Thêm cột thì thêm dòng ở đây (có kiểm thử). */
+export const LEAD_EXPORT_KEYS: Record<string, string> = {
+  code: 'code',
+  parent: 'parent_name',
+  phone: 'parent_phone',
+  student: 'student_name',
+  source_type: 'source_type',
+  source: 'source',
+  medium: 'channel',
+  study_mode: 'study_mode',
+  stage: 'stage',
+  reason: 'cancel_reason',
+  substage: 'substage',
+  owner: 'owner',
+  branch: 'branch',
+  next: 'next_appointment_at',
+  created: 'created_at',
+  birth_year: 'student_birth_year',
+  school: 'school',
+  need: 'need',
+  campaign: 'campaign',
+  supporter: 'supporter',
+};
+
 export function buildLeadConfig(
   catalogs: LeadCatalogs,
   access: AccessView,
-  options: { trash?: boolean; importBatches?: { value: string; label: string }[] | undefined } = {},
+  options: {
+    trash?: boolean;
+    importBatches?: { value: string; label: string }[] | undefined;
+    staff?: StaffFilterOptions | undefined;
+  } = {},
 ): ListConfig<LeadRow> {
   const stageLabel = (code: string) => codeAndName(code, catalogs.name('LEAD_STAGE', code));
   const withCode = (catalog: string) =>
@@ -36,7 +66,13 @@ export function buildLeadConfig(
     title: 'Lead',
     searchPlaceholder: 'Tìm tên, SĐT, mã (cả mã cũ)…',
     columns: [
-      { key: 'code', label: 'Mã', locked: true, render: (r) => <Code>{r.code}</Code> },
+      {
+        key: 'code',
+        label: 'Mã',
+        locked: true,
+        sortable: true,
+        render: (r) => <Code>{r.code}</Code>,
+      },
       {
         key: 'parent',
         label: 'Phụ huynh',
@@ -49,7 +85,14 @@ export function buildLeadConfig(
           </FromLink>
         ),
       },
-      { key: 'phone', label: 'SĐT', render: (r) => formatPhone(r.parent_phone) },
+      // Rà dữ liệu thật 23/12: SĐT không gãy dòng.
+      {
+        key: 'phone',
+        label: 'SĐT',
+        render: (r) => (
+          <span className="whitespace-nowrap tabular">{formatPhone(r.parent_phone)}</span>
+        ),
+      },
       {
         key: 'student',
         label: 'Học sinh',
@@ -64,7 +107,12 @@ export function buildLeadConfig(
       {
         key: 'source',
         label: 'Channel',
-        render: (r) => catalogs.name('SOURCE', r.source_code) ?? r.source_code,
+        // Kiểm staging 23/12 (TS dòng 2): «Facebook / Ads» gãy hai dòng ở bộ cột mặc định; tên kênh ngắn, giữ một dòng.
+        render: (r) => (
+          <span className="whitespace-nowrap">
+            {catalogs.name('SOURCE', r.source_code) ?? r.source_code}
+          </span>
+        ),
       },
       {
         key: 'medium',
@@ -78,8 +126,20 @@ export function buildLeadConfig(
           ),
       },
       {
+        key: 'study_mode',
+        defaultVisible: false,
+        label: 'Hình thức học',
+        render: (r) =>
+          r.study_mode_code ? (
+            (catalogs.name('STUDY_MODE', r.study_mode_code) ?? r.study_mode_code)
+          ) : (
+            <span className="text-fg-muted">—</span>
+          ),
+      },
+      {
         key: 'stage',
         label: 'Stage',
+        sortable: true,
         render: (r) =>
           r.record_status === 'DA_GOP' ? (
             <Tag>Đã gộp</Tag>
@@ -143,9 +203,43 @@ export function buildLeadConfig(
         sortable: true,
         render: (r) => formatDate(r.created_at),
       },
+      {
+        key: 'birth_year',
+        label: 'Năm sinh',
+        defaultVisible: false,
+        render: (r) => r.student_birth_year ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'school',
+        label: 'Trường',
+        defaultVisible: false,
+        render: (r) => r.school ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'need',
+        label: 'Nhu cầu',
+        defaultVisible: false,
+        render: (r) => r.need ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'campaign',
+        label: 'Campaign',
+        defaultVisible: false,
+        render: (r) => r.campaign_name ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'supporter',
+        label: 'Sale hỗ trợ',
+        defaultVisible: false,
+        render: (r) => r.supporter_name ?? <span className="text-fg-muted">—</span>,
+      },
     ],
     quickGroups: [
       { key: 'mine', label: 'Của tôi', options: [{ value: 'owner', label: 'Tôi phụ trách' }] },
+      // Soi UX 22/12 (TS-L5 dòng 7): «lead C1 của tôi» từ 8 bấm qua Lọc nâng cao còn 2 bấm.
+      { key: 'stage', label: 'Stage', options: withCode('LEAD_STAGE') },
+      // Soi UX 22/12 (TS-01 dòng 7, phần còn lại): Lọc nhanh «Sale phụ trách» như điều kiện Sale phụ trách của Lọc nâng cao.
+      { key: 'owner', label: 'Sale phụ trách', options: options.staff?.owners ?? [] },
       {
         key: 'appt',
         label: 'Lịch hẹn',
@@ -159,15 +253,23 @@ export function buildLeadConfig(
       {
         key: 'status',
         label: 'Trạng thái bản ghi',
+        // Soi UX TS dòng 10: tick cả hai thì không rõ kết quả (Thùng rác đã gồm Đã gộp). Chỉ chọn một: không chọn là lead Đang dùng.
+        single: true,
         options: [
-          { value: 'merged', label: 'Hiện cả lead đã gộp (chỉ xem, không sửa được)' },
-          { value: 'trash', label: 'Thùng rác', hint: 'chỉ lead Đã gộp và Đã huỷ' },
+          { value: 'active', label: 'Chỉ lead đang dùng', hint: 'như khi không chọn gì' },
+          {
+            value: 'merged',
+            label: 'Gồm cả lead đã gộp',
+            hint: 'lead đã gộp chỉ xem, không sửa được',
+          },
+          { value: 'trash', label: 'Chỉ Thùng rác', hint: 'chỉ lead Đã gộp và Đã huỷ' },
         ],
       },
     ],
     filterFields: [
       { key: 'stage', label: 'Stage', type: 'multi', options: withCode('LEAD_STAGE') },
       { key: 'substage', label: 'Sub-stage', type: 'multi', options: withCode('LEAD_SUBSTAGE') },
+      ...staffFilterFields<LeadRow>(options.staff),
       {
         key: 'source_type',
         label: 'Source',
@@ -197,8 +299,14 @@ export function buildLeadConfig(
           ),
       },
       {
+        key: 'study_mode',
+        label: 'Hình thức học',
+        type: 'multi',
+        options: catalogs.options('STUDY_MODE'),
+      },
+      {
         key: 'campaign',
-        label: 'Chiến dịch',
+        label: 'Campaign',
         type: 'select',
         ops: ['eq'],
         options: catalogs.campaigns,
@@ -231,11 +339,7 @@ export function buildLeadConfig(
         : []),
       { key: 'created', label: 'Ngày tạo', type: 'date' },
     ],
-    groupFields: [
-      { key: 'stage', label: 'Stage', value: (r) => r.stage_code },
-      { key: 'source', label: 'Channel', value: (r) => r.source_code },
-      { key: 'owner', label: 'Sale phụ trách', value: (r) => r.owner_id },
-    ],
+    groupFields: leadOppGroupFields<LeadRow>(),
     dateFields: [{ key: 'created', label: 'Ngày tạo' }],
     views: ['list', 'kanban'],
   };

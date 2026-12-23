@@ -69,7 +69,31 @@ export const EVENT_TEXT: Record<string, string> = {
   CHUYEN_NGUOI_DUYET: 'Chuyển người duyệt',
 };
 
+/** Dòng nhắc cho chính người duyệt bước quản lý (canvas TC17_duyet); người khác thì null để hiện dòng «chờ … duyệt». */
+export function approverHint(canApprove: boolean, canReject: boolean): string | null {
+  if (!canApprove) return null;
+  return `Phiếu chờ bạn duyệt. Kiểm tra rồi bấm Duyệt (chuyển Kế toán)${canReject ? ' hoặc Từ chối' : ''}.`;
+}
+
 /** Nhãn đóng khung theo tình trạng: chỉ phiếu đã duyệt in sạch. */
+/**
+ * Soi UX BH-L1 (dòng 16): chỉ phiếu Đã duyệt mới là «Biên nhận». Trước đó nút và bản in ghi «Phiếu đề nghị thu» (kèm dấu BẢN NHÁP,
+ * CHỜ DUYỆT, ĐÃ HUỶ), để nhân viên không đưa phụ huynh giấy như biên nhận khi Kế toán chưa xác nhận tiền vào.
+ */
+export function receiptPrintLabels(status: ReceiptStatus): {
+  button: string;
+  title: string;
+  subtitle: string;
+} {
+  return status === 'DA_DUYET'
+    ? { button: 'In biên nhận', title: 'BIÊN NHẬN', subtitle: 'Xác nhận đã nhận tiền học phí' }
+    : {
+        button: 'In phiếu đề nghị thu',
+        title: 'PHIẾU ĐỀ NGHỊ THU',
+        subtitle: 'Chưa xác nhận đã nhận tiền',
+      };
+}
+
 export function receiptStamp(status: ReceiptStatus): string | null {
   if (status === 'NHAP') return 'BẢN NHÁP';
   if (status === 'DA_GUI' || status === 'CHO_KE_TOAN') return 'CHỜ DUYỆT';
@@ -105,4 +129,28 @@ export function rejectedByAccountant(
   record: Pick<ReceiptRecord, 'status_code' | 'events'>,
 ): boolean {
   return lastRejection(record)?.event.from_status === 'CHO_KE_TOAN';
+}
+
+/** Soi UX BH dòng 13 (UX-G03, phần Phiếu thu): «Trình quản lý» → «Duyệt (chuyển Kế toán)» → «Duyệt phiếu thu» từng hiện cùng một chỗ,
+ *  bấm đúp là qua luôn bước sau. Người đang xem có nút duyệt thì chỗ đầu hàng là chữ trạng thái, nút duyệt lùi sang phải. Khác: null. */
+export function approveSpotNote(
+  record: Pick<ReceiptRecord, 'status_code' | 'approval_route' | 'is_opening_debt'>,
+  canApprove: boolean,
+): string | null {
+  if (!canApprove) return null;
+  if (record.status_code === 'DA_GUI')
+    return `Đã trình · chờ ${record.approval_route === 'TRUONG_CS' ? 'Trưởng cơ sở' : 'quản lý'} duyệt`;
+  if (record.status_code === 'CHO_KE_TOAN')
+    return record.is_opening_debt
+      ? 'Đã gửi · chờ Kế toán duyệt'
+      : 'Quản lý đã duyệt · chờ Kế toán duyệt';
+  return null;
+}
+
+/** Hộp duyệt: người duyệt cũng là người lập phiếu thì nói rõ (Soi UX BH dòng 13). */
+export function approvingOwnReceipt(
+  record: Pick<ReceiptRecord, 'created_by'>,
+  meId: string | null | undefined,
+): boolean {
+  return !!meId && record.created_by === meId;
 }

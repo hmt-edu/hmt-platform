@@ -16,7 +16,7 @@ const manager = { canApprove: true, isAdmin: false };
 const admin = { canApprove: true, isAdmin: true };
 const viewer = { canApprove: false, isAdmin: false };
 
-describe('nút yêu cầu sửa sau Done (C-30-15, R-GV-23, R-GIO-07)', () => {
+describe('nút yêu cầu sửa sau Hoàn thành (C-30-15, R-GV-23, R-GIO-07)', () => {
   it('điểm danh: Quản lý cơ sở sửa thẳng hoặc từ chối, không có Duyệt', () => {
     expect(editActions(req({}), manager)).toEqual({ correct: true, approve: false, reject: true });
   });

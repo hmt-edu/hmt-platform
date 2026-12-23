@@ -1,6 +1,8 @@
 // GV2-07 Báo cáo của tôi (cổng giáo viên, chỉ đọc; thay GV-16 Giờ dạy của tôi): năm tab Giờ dạy, Đúng hạn, Lớp học, Học sinh, Xuất báo cáo
-// theo canvas GV2 v7. Lọc tháng và lớp; dữ liệu từ app.teacher_report_summary, _classes, _sessions (migration 738) và _students (739).
+// theo canvas GV2 v7. Lọc tháng và lớp; dữ liệu từ app.teacher_report_summary, _classes, _sessions (migration 738) và _students (739);
+// thẻ «Lớp cần chú ý» ở tab Lớp học từ app.teacher_report_content_attention (769).
 // Chỉ buổi của chính mình (giáo viên hoặc trợ giảng), máy chủ kiểm quyền và tính mọi số.
+import { ReportTopCards } from './ReportTopCards';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -11,6 +13,9 @@ import { Alert, Spinner } from '../../ui/Feedback';
 import { Select, Tabs } from '../../ui/Overlays';
 import { downloadText } from '../lead/csv';
 import { dataAsOfText, reportCsv, reportFileName } from './reportExport';
+import { asExtras } from './reportExtrasLogic';
+import { asClassAttention } from './reportAttentionLogic';
+import type { AttentionState } from './reportExtras';
 import { monthTitle, shiftMonth } from './hoursLogic';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
@@ -24,9 +29,18 @@ import {
   type ReportStudent,
   type ReportSummary,
 } from './reportLogic';
+import { asBreakdown } from './reportBreakdownLogic';
 import { ClassesTab, ExportTab, HoursTab, OnTimeTab, StudentsTab } from './reportTabs';
 
 const ALL = 'ALL';
+const MONTHS_BACK = 11; // allow-number: số tháng cũ cho chọn trong ô tháng (hiển thị, một năm gồm tháng này)
+
+/** Các tháng cho ô chọn: tháng sau, tháng này, rồi lùi 11 tháng; tháng đang chọn luôn có mặt. */
+function monthChoices(selected: string, thisMonth: string) {
+  const keys = Array.from({ length: MONTHS_BACK + 2 }, (_, i) => shiftMonth(thisMonth, 1 - i));
+  if (!keys.includes(selected)) keys.push(selected);
+  return keys.map((k) => ({ value: k, label: monthTitle(k) }));
+}
 
 export function TeacherReportPage() {
   const supabase = useDb();
@@ -59,6 +73,36 @@ export function TeacherReportPage() {
     queryKey: ['gv-report-classes', optionFilters],
     queryFn: () => rpc<Page<ReportClass>>(supabase, 'teacher_report_classes', optionFilters),
   });
+  // Ô bổ sung của khung (migration 768): gọi riêng, không vào danh sách lỗi của màn; chưa có hàm thì các ô đó ẩn.
+  const extrasQuery = useQuery({
+    queryKey: ['gv-report-extras', filters],
+    queryFn: () => rpc<unknown>(supabase, 'teacher_report_extras', filters),
+    retry: false,
+  });
+  const extras = extrasQuery.isSuccess ? asExtras(extrasQuery.data) : undefined;
+  // Giờ dạy theo loại buổi, loại lớp (migration 876): gọi riêng; lỗi hoặc chưa có hàm thì các khối đó ẩn.
+  const breakdownQuery = useQuery({
+    queryKey: ['gv-report-hours-breakdown', filters],
+    queryFn: () => rpc<unknown>(supabase, 'teacher_report_hours_breakdown', filters),
+    retry: false,
+    enabled: tab === 'gio-day',
+  });
+  const breakdown = breakdownQuery.isSuccess ? asBreakdown(breakdownQuery.data) : undefined;
+  // Thẻ «Lớp cần chú ý» (migration 769, B-30-36): chỉ tải ở tab Lớp học; lỗi thì báo ngay trong ô kèm «Thử lại», phần còn lại giữ nguyên.
+  const attentionQuery = useQuery({
+    queryKey: ['gv-report-attention', filters],
+    queryFn: () => rpc<unknown>(supabase, 'teacher_report_content_attention', filters),
+    enabled: tab === 'lop-hoc',
+    retry: false,
+  });
+  const attentionData = attentionQuery.isSuccess
+    ? asClassAttention(attentionQuery.data)
+    : undefined;
+  const attention: AttentionState = attentionData
+    ? { status: 'ok', data: attentionData }
+    : attentionQuery.isFetching || attentionQuery.isPending
+      ? { status: 'loading' }
+      : { status: 'error', onRetry: () => void attentionQuery.refetch() };
   const needSessions = tab === 'dung-han' || tab === 'xuat-bao-cao';
   const sessions = useInfiniteQuery({
     queryKey: ['gv-report-sessions', filters],
@@ -139,27 +183,19 @@ export function TeacherReportPage() {
       <p className="text-caption text-fg-muted">
         Chỉ gồm dữ liệu giảng dạy của thầy cô. Báo cáo tổng hợp của cơ sở xem ở Looker Studio.
       </p>
+      {/* Ô chọn tháng ẩn khi in, nên bản in/PDF cần một dòng chữ tháng riêng (Ra soát 13:40). */}
+      <p data-print-month className="hidden text-body font-semibold print:block">
+        {monthTitle(month)}
+      </p>
       <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="secondary"
-          className="print:hidden"
-          onClick={() => changeMonth(shiftMonth(month, -1))}
-        >
-          Tháng trước
-        </Button>
-        <Button variant="secondary" className="print:hidden" onClick={() => changeMonth(thisMonth)}>
-          Tháng này
-        </Button>
-        <Button
-          variant="secondary"
-          className="print:hidden"
-          onClick={() => changeMonth(shiftMonth(month, 1))}
-        >
-          Tháng sau
-        </Button>
-        <p className="text-body text-fg-muted" aria-live="polite">
-          {monthTitle(month)}
-        </p>
+        {/* Artifact GV16: một ô chọn tháng thay ba nút Tháng trước/này/sau. */}
+        <Select
+          label="Tháng"
+          value={month}
+          onChange={changeMonth}
+          className="min-w-44 print:hidden"
+          options={monthChoices(month, thisMonth)}
+        />
         <Select
           label="Lớp"
           value={classId}
@@ -193,6 +229,18 @@ export function TeacherReportPage() {
         <p className="text-caption text-fg-muted print:hidden">
           Muốn xuất tệp đủ dòng: bấm «Xem thêm buổi» tới khi hết danh sách.
         </p>
+      )}
+      {/* UX BC-4: ô bổ sung (migration 768) lỗi thì nói ra, không ẩn lặng lẽ; phần còn lại của màn giữ nguyên. */}
+      {extrasQuery.isError && (
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <p className="text-caption text-fg-muted">
+            Một số ô số liệu bổ sung (biểu đồ theo tuần, Huỷ, Trễ trung bình, Hạn xuất, Tiến bộ
+            nhiều nhất) chưa tải được.
+          </p>
+          <Button size="sm" onClick={() => void extrasQuery.refetch()}>
+            Thử lại
+          </Button>
+        </div>
       )}
     </div>
   );
@@ -233,18 +281,18 @@ export function TeacherReportPage() {
     };
     switch (tab) {
       case 'gio-day':
-        return <HoursTab summary={s} classes={c} />;
+        return <HoursTab summary={s} classes={c} extras={extras} breakdown={breakdown} />;
       case 'dung-han':
         return sessions.isPending ? (
           <Spinner />
         ) : (
-          <OnTimeTab summary={s} sessions={sessionRows} more={more} />
+          <OnTimeTab summary={s} sessions={sessionRows} more={more} extras={extras} />
         );
       case 'lop-hoc':
-        return <ClassesTab classes={c} />;
+        return <ClassesTab classes={c} extras={extras} attention={attention} />;
       case 'hoc-sinh':
         return students.data ? (
-          <StudentsTab students={students.data.rows} total={students.data.total} />
+          <StudentsTab students={students.data.rows} total={students.data.total} extras={extras} />
         ) : (
           <Spinner />
         );
@@ -252,14 +300,20 @@ export function TeacherReportPage() {
         return sessions.isPending ? (
           <Spinner />
         ) : (
-          <ExportTab summary={s} classes={c} sessions={sessionRows} more={more} />
+          <ExportTab summary={s} classes={c} sessions={sessionRows} more={more} extras={extras} />
         );
     }
   })();
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4">
+    <div className="flex flex-col gap-4">
       {header}
+      <ReportTopCards
+        month={month}
+        classId={filters.p_class_id}
+        subject={filters.p_subject_code}
+        summary={summary.data}
+      />
       <Tabs
         label="Báo cáo"
         value={tab}

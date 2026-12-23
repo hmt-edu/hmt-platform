@@ -10,6 +10,9 @@ export type ClassRow = {
   grade_code: string;
   class_type_code: string;
   class_type_name: string | null;
+  /** Mig 775: Cơ bản/Nâng cao của lớp riêng (class_type_code = LR); lớp chung để trống. */
+  private_type_code?: string | null;
+  private_type_name?: string | null;
   level_code: string | null;
   level_name: string | null;
   status_code: string;
@@ -17,6 +20,8 @@ export type ClassRow = {
   operating_status: 'CHUA_KHAI_GIANG' | 'DANG_HOC' | 'DA_KET_THUC' | null;
   max_students: number;
   enrolled: number;
+  /** Số em đang lệch lịch ở lớp (mig 784); bản máy chủ cũ không trả thì thiếu. */
+  schedule_off_count?: number;
   seats_left: number | null;
   start_date: string;
   expected_end_date: string | null;
@@ -78,6 +83,9 @@ export type ClassRecord = Omit<ClassRow, 'enrolled' | 'branch_code' | 'subject_n
   /** Hình thức học của lớp: OFF, ONL, OMO (danh mục CLASS_DELIVERY). */
   delivery_mode_code?: string;
   delivery_mode_name?: string | null;
+  /** Mig 771: Cơ bản/Nâng cao của lớp riêng (class_type_code = LR); lớp chung để trống. */
+  private_type_code?: string | null;
+  private_type_name?: string | null;
   curriculum_ref: string | null;
   start_lesson: string | null;
   cskh_id: string | null;

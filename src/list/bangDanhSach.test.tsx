@@ -1,0 +1,124 @@
+// Lô TS-L4 Soi UX 22/12 (Lead danh sách dòng 2, 3, 4, 6): bảng danh sách cuộn ngang trong khung, tiêu đề dính,
+// phân trang lặp ở chân bảng khi có nhiều trang.
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Table } from '../ui/Data';
+import { ListScreen } from './ListScreen';
+import type { ListConfig, ListState } from './types';
+
+vi.mock('./savedFilters', () => ({ useSavedFilters: () => ({ data: [] }) }));
+afterEach(cleanup);
+
+type Row = { id: string };
+const COLUMNS = Array.from({ length: 14 }, (_, i) => ({
+  key: `c${i}`,
+  header: `Cột ${i}`,
+  cell: (r: Row) => r.id,
+}));
+const BLANK: ListState = {
+  search: '',
+  quick: {},
+  conditions: [],
+  group: [],
+  columns: [],
+  dateField: 'created',
+  datePreset: '',
+};
+const CONFIG: ListConfig<Row> = {
+  screenCode: 'TEST',
+  title: 'Thử',
+  searchPlaceholder: '',
+  columns: [],
+  quickGroups: [],
+  filterFields: [],
+  groupFields: [],
+  dateFields: [],
+  views: ['list'],
+};
+
+describe('bảng danh sách vừa màn', () => {
+  it('bật 14 cột: bảng có bề rộng tối thiểu theo số cột để cuộn ngang, không ép chữ gãy dòng', () => {
+    render(
+      <Table<Row>
+        caption="Lead"
+        columns={COLUMNS}
+        rows={[{ id: 'LD000001' }]}
+        rowKey={(r) => r.id}
+        rowLabel={(r) => r.id}
+        empty={null}
+        fitViewport
+      />,
+    );
+    const table = screen.getByRole('table');
+    expect(table.style.minWidth).toBe(`${14 * 7.5}rem`);
+    // Khung bảng tự cuộn hai chiều (nhận bàn phím) nên hàng tiêu đề dính trên khi cuộn dọc.
+    const frame = screen.getByRole('region', { name: 'Bảng Lead' });
+    expect(frame.className).toContain('overflow-y-auto');
+    expect(frame.querySelector('thead')?.className).toContain('sticky');
+  });
+
+  it('bảng thường (không phải màn danh sách) giữ như cũ', () => {
+    render(
+      <Table<Row>
+        caption="Dòng đơn"
+        columns={COLUMNS}
+        rows={[{ id: 'a' }]}
+        rowKey={(r) => r.id}
+        rowLabel={(r) => r.id}
+        empty={null}
+      />,
+    );
+    expect(screen.getByRole('table').style.minWidth).toBe('');
+  });
+});
+
+describe('phân trang ở chân bảng', () => {
+  const screenWith = (pager: Parameters<typeof ListScreen<Row>>[0]['pager']) => (
+    <ListScreen<Row>
+      config={CONFIG}
+      state={BLANK}
+      onStateChange={() => undefined}
+      view="list"
+      onViewChange={() => undefined}
+      rows={[{ id: 'LD000001' }]}
+      rowKey={(r) => r.id}
+      rowLabel={(r) => r.id}
+      pager={pager}
+    />
+  );
+
+  it('nhiều trang: nút Trang sau có cả ở thanh trên và chân bảng', () => {
+    render(screenWith({ from: 1, to: 50, total: 247, onNext: () => undefined }));
+    expect(screen.getAllByRole('button', { name: 'Trang sau' })).toHaveLength(2);
+  });
+
+  it('một trang: không lặp phân trang ở chân bảng', () => {
+    render(screenWith({ from: 1, to: 1, total: 1 }));
+    expect(screen.getAllByRole('button', { name: 'Trang sau' })).toHaveLength(1);
+  });
+
+  it('Soi UX KH dòng 9: lần tải đầu ô đếm ghi «Đang tải…», không ghi «0–0 / 0»', () => {
+    render(
+      <ListScreen<Row>
+        config={CONFIG}
+        state={BLANK}
+        onStateChange={() => undefined}
+        view="list"
+        onViewChange={() => undefined}
+        rows={[]}
+        rowKey={(r) => r.id}
+        rowLabel={(r) => r.id}
+        loading
+        pager={{ from: 0, to: 0, total: 0 }}
+      />,
+    );
+    expect(screen.queryByText('0–0 / 0')).toBeNull();
+    expect(screen.getAllByText('Đang tải…').length).toBeGreaterThan(0);
+  });
+
+  it('Soi UX TS dòng 66: tải xong mà không có dòng thì ô đếm ghi «0 dòng», không ghi «0–0 / 0»', () => {
+    render(screenWith({ from: 0, to: 0, total: 0 }));
+    expect(screen.queryByText('0–0 / 0')).toBeNull();
+    expect(screen.getAllByText('0 dòng').length).toBeGreaterThan(0);
+  });
+});

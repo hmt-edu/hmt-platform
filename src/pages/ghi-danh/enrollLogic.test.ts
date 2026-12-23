@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  adjustHoursError,
   dateKey,
   enrollmentNotice,
+  scheduleOffReasonText,
   deliveryMismatchWarning,
   defaultStart,
   disabledReason,
@@ -12,7 +14,12 @@ import {
   weekdayLabel,
   parseHours,
 } from './enrollLogic';
-import { EMPTY_ENROLL_STATE, buildEnrollFilters, initialEnrollState } from './enrollFilters';
+import {
+  EMPTY_ENROLL_STATE,
+  OFF_QUICK_VALUE,
+  buildEnrollFilters,
+  initialEnrollState,
+} from './enrollFilters';
 import type { MatchingClass } from './enrollTypes';
 
 const cls: MatchingClass = {
@@ -176,5 +183,59 @@ describe('đường dẫn Hàng chờ xếp lớp cũ (A-27-17)', () => {
       status: ['CHO_XEP_LOP'],
     });
     expect(initialEnrollState(null)).toBe(EMPTY_ENROLL_STATE);
+  });
+});
+
+describe('«Lệch lịch» (D2b)', () => {
+  it('chip nhanh «Lệch lịch» gửi schedule_off = true; không bật thì không gửi', () => {
+    expect(
+      buildEnrollFilters({ ...EMPTY_ENROLL_STATE, quick: { off: [OFF_QUICK_VALUE] } }, []),
+    ).toEqual({ schedule_off: true });
+    expect(buildEnrollFilters(EMPTY_ENROLL_STATE, [])).toEqual({});
+  });
+  it('lý do lệch đọc được; lý do lạ hoặc trống rơi về câu chung', () => {
+    expect(scheduleOffReasonText('HUY_BUOI')).toContain('huỷ');
+    expect(scheduleOffReasonText(null)).toBe('lịch lớp đã đổi');
+    expect(scheduleOffReasonText('KHAC')).toBe('lịch lớp đã đổi');
+  });
+});
+
+describe('Hộp Điều chỉnh giờ kiểm tại ô (Soi UX GD-02 dòng 31, 32)', () => {
+  it('vượt trần mỗi lần thì báo bằng chữ, không lộ tên tham số', () => {
+    const msg = adjustHoursError(100, false, 39.5, 20);
+    expect(msg).toContain('Tối đa 20 giờ mỗi lần');
+    expect(msg).not.toContain('hours_adjust');
+  });
+  it('trừ quá quỹ còn thì chặn (quỹ không âm)', () => {
+    expect(adjustHoursError(10, true, 3, 20)).toContain('tối đa 3 giờ');
+    expect(adjustHoursError(3, true, 3, 20)).toBeNull();
+  });
+  it('hợp lệ, hoặc chưa đọc được trần thì để máy chủ kiểm', () => {
+    expect(adjustHoursError(5, false, 0, 20)).toBeNull();
+    expect(adjustHoursError(100, false, 0, null)).toBeNull();
+    expect(adjustHoursError(null, true, 0, 20)).toBeNull();
+  });
+});
+
+describe('Bảo lưu theo dữ liệu cũ, chưa có hạn (mig 990)', () => {
+  const hours = { granted: 30, gifted: 0, remaining: 18 };
+  it('không có bảo lưu thật: hiện ngày bắt đầu của dữ liệu cũ, nói rõ chưa có ngày học lại', () => {
+    expect(enrollmentNotice('BAO_LUU', hours, { legacyHoldFrom: '2026-11-02' })?.title).toBe(
+      'Bảo lưu (dữ liệu cũ) từ 02/11/2026 · chưa có ngày học lại. Lập phiếu bảo lưu để bổ sung.',
+    );
+  });
+  it('dữ liệu cũ không có ngày (Chat 00:23): chữ chốt', () => {
+    expect(enrollmentNotice('BAO_LUU', hours, { legacyHoldFrom: null })?.title).toBe(
+      'Bảo lưu (dữ liệu cũ) · chưa có ngày bắt đầu và ngày học lại. Lập phiếu bảo lưu để bổ sung.',
+    );
+  });
+  it('có bảo lưu thật: dùng ngày của bảo lưu thật', () => {
+    expect(
+      enrollmentNotice('BAO_LUU', hours, {
+        holdStart: '2026-12-01',
+        holdEnd: '2027-03-01',
+        legacyHoldFrom: '2026-11-02',
+      })?.title,
+    ).toBe('Đang bảo lưu 01/12/2026 đến 01/03/2027.');
   });
 });

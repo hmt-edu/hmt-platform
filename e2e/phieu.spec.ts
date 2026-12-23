@@ -35,10 +35,6 @@ const completeButton = (page: Page) =>
   page.getByRole('button', { name: 'Hoàn thành', exact: true }).last();
 const toastText = (page: Page, text: string | RegExp) => page.getByText(text).first();
 const dialogOf = (page: Page, name: string | RegExp) => page.getByRole('dialog', { name });
-const actionMenu = async (page: Page, item: string | RegExp) => {
-  await page.getByRole('button', { name: 'Hành động', exact: true }).click();
-  await page.getByRole('menuitem', { name: item }).click();
-};
 /** Mở ô chọn rồi chọn mục đầu tiên (danh mục thật, tên có thể đổi). */
 async function pickFirst(page: Page, combobox: Locator) {
   await expect(async () => {
@@ -131,7 +127,7 @@ test('Lịch: tháng có phiếu, bấm vào hiện khung chi tiết và nút M�
   await login(page, setup.account);
   await page.goto('/crm/phieu-kiem-tra');
   await page.getByPlaceholder(/Tìm tên, SĐT, mã/).fill(setup.mark);
-  await page.getByRole('button', { name: 'Calendar', exact: true }).click();
+  await page.getByRole('button', { name: 'Lịch', exact: true }).click();
   await page.getByRole('button', { name: 'Tháng', exact: true }).click();
   await page
     .getByRole('button', { name: new RegExp(seeded.student.edit) })
@@ -162,7 +158,8 @@ test('Trang phiếu Chờ giáo viên chấm: thanh trạng thái chỉ đọc, 
   await expect(page.getByRole('button', { name: 'Học sinh 1' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Cơ hội gốc 1' })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Lead gốc 1' })).toBeEnabled();
-  await expect(completeButton(page)).toBeDisabled();
+  // HMT-13: chưa có điểm thì nút Hoàn thành báo lý do khi bấm, không khoá cứng (lô C4).
+  await expect(completeButton(page)).toHaveAttribute('data-blocked', 'true');
   await expect(page.getByRole('button', { name: 'Gợi ý lớp' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Nhập kết quả' }).click();
   const dialog = dialogOf(page, 'Nhập kết quả');
@@ -193,9 +190,10 @@ test('Nhập kết quả thay giáo viên rồi Hoàn thành; sau đó lùi về
     'aria-current',
     'step',
   );
-  await expect(page.getByRole('button', { name: 'Gợi ý lớp' })).toBeDisabled();
+  // «Gợi ý lớp» chưa có tính năng nên không hiện (lô C4 Soi UX 22/12).
+  await expect(page.getByRole('button', { name: 'Gợi ý lớp' })).toHaveCount(0);
   // Lùi từ Hoàn thành về Nháp: bắt lý do.
-  await actionMenu(page, /Lùi về Nháp/);
+  await page.getByRole('button', { name: 'Lùi về Nháp', exact: true }).click();
   const back = dialogOf(page, 'Đưa về Nháp');
   await expect(back.getByRole('button', { name: 'Đưa về Nháp' })).toBeDisabled();
   await back.getByLabel(/^Lý do/).fill('Nhập nhầm điểm');
@@ -226,7 +224,8 @@ test('Phiếu Nháp: Đổi lịch, Sửa phòng và tên đề, Huỷ chọn l�
   await expect(toastText(page, 'Đã lưu.')).toBeVisible();
   await expect(page.getByText('Toán 9 cơ bản – đề 2').first()).toBeVisible();
   // Huỷ bắt chọn lý do.
-  await actionMenu(page, 'Huỷ phiếu');
+  await expect(page.getByRole('button', { name: 'Hành động', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Huỷ phiếu', exact: true }).click();
   const cancel = page.getByRole('alertdialog', { name: 'Huỷ phiếu Test' });
   await expect(cancel.getByRole('button', { name: 'Huỷ phiếu' })).toBeDisabled();
   await pickFirst(page, cancel.getByRole('combobox', { name: 'Lý do' }));
@@ -249,19 +248,17 @@ test('Phiếu Nháp: Đổi lịch, Sửa phòng và tên đề, Huỷ chọn l�
   );
 });
 
-test('Từ trang phiếu: nút "Lịch hẹn" mở danh sách lịch của phiếu (chip Phiếu), mã phiếu là liên kết', async ({
+test('Từ trang phiếu: nút "Lịch hẹn" mở hộp lịch của phiếu ngay trên trang', async ({
   page,
 }, testInfo) => {
   const setup = setupOf(testInfo.project.name);
   await openTest(page, setup.account, seeded.test.edit.id);
   await page.getByRole('button', { name: /^Lịch hẹn \d+$/ }).click();
-  await expect(page).toHaveURL(/\/crm\/lich-hen\?phieu=/);
-  await expect(
-    page.getByText(new RegExp(`^Phiếu: ${seeded.test.edit.code}`)).first(),
-  ).toBeVisible();
-  await expect(page.getByRole('link', { name: seeded.test.edit.code }).first()).toBeVisible();
-  await page.getByRole('button', { name: /^Bỏ điều kiện: Phiếu: PKT/ }).click();
-  await expect(page).toHaveURL(/\/crm\/lich-hen$/);
+  const dialog = page.getByRole('dialog', { name: `Lịch hẹn của ${seeded.test.edit.code}` });
+  await expect(dialog).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/crm/phieu-kiem-tra/${seeded.test.edit.id}$`));
+  await dialog.getByRole('button', { name: 'Đóng' }).last().click();
+  await expect(dialog).toHaveCount(0);
 });
 
 test('Trang Cơ hội: mã phiếu bấm được, nút "Kiểm tra" mở thẳng phiếu, hộp chặn L7 có nút Mở phiếu', async ({
@@ -271,7 +268,7 @@ test('Trang Cơ hội: mã phiếu bấm được, nút "Kiểm tra" mở thẳn
   await login(page, setup.account);
   await page.goto(`/crm/co-hoi/${seeded.opportunity.kanban.id}`);
   await expect(page.getByRole('heading', { level: 1, name: 'Cơ hội' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Tạo lịch Test' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Tạo phiếu Test' })).toBeEnabled();
   // Còn phiếu dang dở: chặn L7, nút Mở phiếu mở trang phiếu.
   await page
     .getByRole('navigation', { name: 'Giai đoạn' })
@@ -292,16 +289,17 @@ test('Tạo phiếu từ cơ hội: chọn đủ ô, giờ nhắc tự điền, 
   const setup = setupOf(testInfo.project.name);
   await login(page, setup.account);
   await page.goto(`/crm/co-hoi/${seeded.opportunity.fresh.id}`);
-  await page.getByRole('button', { name: 'Tạo lịch Test' }).click();
+  await page.getByRole('button', { name: 'Tạo phiếu Test' }).click();
   const dialog = dialogOf(page, 'Tạo phiếu Test');
   await expect(dialog.getByRole('combobox', { name: 'Học sinh' })).toContainText(
     seeded.student.fresh,
   );
   await expect(dialog.getByRole('button', { name: 'Tạo phiếu' })).toBeDisabled();
-  await pickFirst(page, dialog.getByRole('combobox', { name: 'Lớp' }));
+  await pickFirst(page, dialog.getByRole('combobox', { name: 'Khối' }));
   await pickFirst(page, dialog.getByRole('combobox', { name: 'Môn' }));
-  await pickFirst(page, dialog.getByRole('combobox', { name: 'Hình thức test' }));
-  await pickFirst(page, dialog.getByRole('combobox', { name: 'Cấp độ đề' }));
+  // Soi UX TS dòng 34: Hình thức, Cấp độ ít lựa chọn nên bấm một chạm.
+  await dialog.getByRole('group', { name: 'Hình thức test' }).getByRole('button').first().click();
+  await dialog.getByRole('group', { name: 'Cấp độ đề' }).getByRole('button').first().click();
   await dialog.getByLabel('Đề test').fill('Toán cơ bản – đề 1');
   await pickChip(dialog, 'Ngày kia');
   await pickChip(dialog, '17:00');

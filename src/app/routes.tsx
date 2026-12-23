@@ -1,4 +1,6 @@
+import { DEBT_PATH } from '../nav/teacherNav';
 import { Navigate, type RouteObject } from 'react-router';
+import { LmsHiddenRedirect } from '../pages/gv/LmsHiddenRedirect';
 import { parseAppEnv } from '../lib/env';
 import { NotFoundView, RouteErrorPage } from '../pages/common/StatePages';
 import { NoPortalPage, RequirePortal, RootRedirect } from './guards';
@@ -7,7 +9,10 @@ import { lazyScreen } from './lazyScreen';
 // Tách gói tải theo cổng và theo màn: vào cổng nào chỉ tải khung của cổng đó, mở màn nào chỉ tải màn đó.
 const CrmShell = lazyScreen(() => import('../layout/CrmShell'), 'CrmShell');
 const TeacherShell = lazyScreen(() => import('../layout/TeacherShell'), 'TeacherShell');
-const SessionPage = lazyScreen(() => import('../pages/gv/SessionPage'), 'SessionPage');
+const SessionOverviewPage = lazyScreen(
+  () => import('../pages/gv/SessionOverviewPage'),
+  'SessionOverviewPage',
+);
 const SessionContentPage = lazyScreen(
   () => import('../pages/gv/SessionContentPage'),
   'SessionContentPage',
@@ -76,6 +81,11 @@ const AttendancePage = lazyScreen(
 const HomeworkGradingPage = lazyScreen(
   () => import('../pages/gv/HomeworkGradingPage'),
   'HomeworkGradingPage',
+);
+// Bước 6 buổi dạy «Gửi phụ huynh» (Chat 15:25 15/12): tải riêng, thư viện xuất tệp chỉ tải khi bấm.
+const ParentReportPage = lazyScreen(
+  () => import('../pages/gv/ParentReportPage'),
+  'ParentReportPage',
 );
 const ReviewGradingPage = lazyScreen(
   () => import('../pages/gv/ReviewGradingPage'),
@@ -254,6 +264,16 @@ const TeachingHoursPage = lazyScreen(
   'TeachingHoursPage',
 );
 const OverviewPage = lazyScreen(() => import('../pages/bao-cao/OverviewPage'), 'OverviewPage');
+// Báo cáo Khối Kinh doanh (14.1): khung riêng theo bản mẫu thay khung CRM, hai màn Tầng 1 và Tầng 2.
+const ReportShell = lazyScreen(() => import('../pages/bao-cao-kd/ReportShell'), 'ReportShell');
+const CompanyOverviewPage = lazyScreen(
+  () => import('../pages/bao-cao-kd/ReportPages'),
+  'CompanyOverviewPage',
+);
+const BranchDetailPage = lazyScreen(
+  () => import('../pages/bao-cao-kd/ReportPages'),
+  'BranchDetailPage',
+);
 const PermissionMatrixPage = lazyScreen(
   () => import('../pages/ma-tran/PermissionMatrixPage'),
   'PermissionMatrixPage',
@@ -282,6 +302,10 @@ const FeatureFlagsPage = lazyScreen(
   'FeatureFlagsPage',
 );
 const SettingsPage = lazyScreen(() => import('../pages/tham-so/SettingsPage'), 'SettingsPage');
+const SalesTargetPage = lazyScreen(
+  () => import('../pages/muc-tieu/SalesTargetPage'),
+  'SalesTargetPage',
+);
 const PackageRecordPage = lazyScreen(
   () => import('../pages/goi-ban/PackageRecordPage'),
   'PackageRecordPage',
@@ -337,11 +361,11 @@ const StudentRecordPage = lazyScreen(
 );
 const TestListPage = lazyScreen(() => import('../pages/phieu/TestListPage'), 'TestListPage');
 const TestRecordPage = lazyScreen(() => import('../pages/phieu/TestRecordPage'), 'TestRecordPage');
-const AppointmentListPage = lazyScreen(
-  () => import('../pages/lich-hen/AppointmentListPage'),
-  'AppointmentListPage',
-);
 const LeadRecordPage = lazyScreen(() => import('../pages/lead/LeadRecordPage'), 'LeadRecordPage');
+const HomeworkToGradePage = lazyScreen(
+  () => import('../pages/gv/HomeworkToGradePage'),
+  'HomeworkToGradePage',
+);
 const TestGradingPage = lazyScreen(() => import('../pages/gv/TestGradingPage'), 'TestGradingPage');
 const TeacherClassesPage = lazyScreen(
   () => import('../pages/gv/TeacherClassesPage'),
@@ -359,26 +383,13 @@ const TeacherStudentPage = lazyScreen(
   () => import('../pages/gv/TeacherStudentPage'),
   'TeacherStudentPage',
 );
-const ExpiringListPage = lazyScreen(
-  () => import('../pages/sap-het-gio/ExpiringListPage'),
-  'ExpiringListPage',
+const TeacherNotificationsPage = lazyScreen(
+  () => import('../pages/gv/TeacherNotificationsPage'),
+  'TeacherNotificationsPage',
 );
-const LmsGradingListPage = lazyScreen(
-  () => import('../pages/gv/LmsGradingListPage'),
-  'LmsGradingListPage',
-);
-const LmsGradingPage = lazyScreen(() => import('../pages/gv/LmsGradingPage'), 'LmsGradingPage');
 const TeacherTicketsPage = lazyScreen(
   () => import('../pages/gv/TeacherTicketsPage'),
   'TeacherTicketsPage',
-);
-const LmsAssignmentsPage = lazyScreen(
-  () => import('../pages/gv/LmsAssignmentsPage'),
-  'LmsAssignmentsPage',
-);
-const LmsAssignmentFormPage = lazyScreen(
-  () => import('../pages/gv/LmsAssignmentFormPage'),
-  'LmsAssignmentFormPage',
 );
 const TeacherTicketDetailPage = lazyScreen(
   () => import('../pages/gv/TeacherTicketDetailPage'),
@@ -387,6 +398,10 @@ const TeacherTicketDetailPage = lazyScreen(
 const TeacherTicketCreatePage = lazyScreen(
   () => import('../pages/gv/TeacherTicketCreatePage'),
   'TeacherTicketCreatePage',
+);
+const ExpiringListPage = lazyScreen(
+  () => import('../pages/sap-het-gio/ExpiringListPage'),
+  'ExpiringListPage',
 );
 const TeacherLichPage = lazyScreen(() => import('../pages/gv/TeacherLichPage'), 'TeacherLichPage');
 const ParentHomePage = lazyScreen(() => import('../pages/ph/ParentHomePage'), 'ParentHomePage');
@@ -483,6 +498,34 @@ export const routes: RouteObject[] = [
         : []),
       // Trang kiểm tra kết nối (bước 1), không nằm trong menu.
       { path: 'trang-thai', element: <HomePage /> },
+      // Báo cáo Khối Kinh doanh: vẫn trong cổng CRM (cùng đăng nhập), khung riêng theo bản mẫu (Q-91).
+      // Quyền từng màn (BC_KD_TONG_QUAN, BC_KD_CO_SO) kiểm trong ReportShell và trong app.report_business.
+      {
+        path: 'crm/bao-cao-kd',
+        element: (
+          <RequirePortal portal="crm">
+            <ReportShell />
+          </RequirePortal>
+        ),
+        children: [
+          {
+            path: 'tong-quan',
+            element: (
+              <GatedCrmEntry slug="bao-cao-kd/tong-quan">
+                <CompanyOverviewPage />
+              </GatedCrmEntry>
+            ),
+          },
+          {
+            path: 'co-so',
+            element: (
+              <GatedCrmEntry slug="bao-cao-kd/co-so">
+                <BranchDetailPage />
+              </GatedCrmEntry>
+            ),
+          },
+        ],
+      },
       {
         path: 'crm',
         element: (
@@ -1077,6 +1120,14 @@ export const routes: RouteObject[] = [
             ),
           },
           {
+            path: 'cau-hinh/muc-tieu-thang',
+            element: (
+              <GatedCrmEntry slug="cau-hinh/muc-tieu-thang">
+                <SalesTargetPage />
+              </GatedCrmEntry>
+            ),
+          },
+          {
             path: 'quan-tri/tham-so',
             element: (
               <GatedCrmEntry slug="quan-tri/tham-so">
@@ -1117,13 +1168,15 @@ export const routes: RouteObject[] = [
             ),
           },
           {
-            path: 'cau-hinh/chien-dich',
+            path: 'chien-dich',
             element: (
-              <GatedCrmEntry slug="cau-hinh/chien-dich">
+              <GatedCrmEntry slug="chien-dich">
                 <CampaignPage />
               </GatedCrmEntry>
             ),
           },
+          // Đường cũ (trước Soi UX 2, 23/12): giữ cho dấu trang cũ.
+          { path: 'cau-hinh/chien-dich', element: <Navigate to="/crm/chien-dich" replace /> },
           {
             path: 'bao-cao/tong-quan',
             element: (
@@ -1180,14 +1233,8 @@ export const routes: RouteObject[] = [
               </GatedCrmEntry>
             ),
           },
-          {
-            path: 'lich-hen',
-            element: (
-              <GatedCrmEntry slug="lich-hen">
-                <AppointmentListPage />
-              </GatedCrmEntry>
-            ),
-          },
+          // Màn danh sách Lịch hẹn đã bỏ (anh yêu cầu 01/12); đường cũ gõ tay hoặc đã lưu về «Việc của tôi».
+          { path: 'lich-hen', element: <Navigate to="/crm/viec-cua-toi" replace /> },
           {
             path: 'lop',
             element: (
@@ -1282,31 +1329,28 @@ export const routes: RouteObject[] = [
           { index: true, element: <TeacherTodayPage /> },
           { path: 'huong-dan/:slug?', element: <GuidePage /> },
           { path: 'lich', element: <TeacherLichPage /> },
-          { path: 'bao-cao', element: <TeacherReportPage /> },
           // Đường dẫn cũ (dấu trang, tài liệu đã gửi) chuyển sang đường dẫn mới của BA Cổng Giáo viên mục 4.
           { path: 'lich-day', element: <Navigate to="/gv/lich" replace /> },
+          { path: 'viec-can-lam', element: <Navigate to={DEBT_PATH} replace /> },
+          { path: 'bao-cao', element: <TeacherReportPage /> },
           { path: 'gio-day', element: <Navigate to="/gv/bao-cao" replace /> },
-          { path: 'viec-can-lam', element: <Navigate to="/gv/lich?loc=viec-con-no" replace /> },
           { path: 'ticket', element: <Navigate to="/gv/ho-tro" replace /> },
           { path: 'ticket/tao', element: <Navigate to="/gv/ho-tro/tao" replace /> },
           { path: 'lop', element: <TeacherClassesPage /> },
           { path: 'lop/:classId', element: <TeacherClassPage /> },
-          { path: 'lop/:classId/bai-giao', element: <LmsAssignmentsPage /> },
-          { path: 'lop/:classId/bai-giao/moi', element: <LmsAssignmentFormPage /> },
-          { path: 'lop/:classId/bai-giao/:assignmentId', element: <LmsAssignmentFormPage /> },
+          // Bài LMS (Giao bài, Bài đã giao, Chấm bài) tạm ẩn theo canvas GV11 (Chat 13/12): chuyển về Chi tiết lớp, mã giữ nguyên.
           { path: 'lop/:classId/hoc-sinh/:studentId', element: <TeacherStudentPage /> },
-          { path: 'phieu-test/:testId', element: <TestGradingPage /> },
+          { path: 'lop/:classId/bai-giao/*', element: <LmsHiddenRedirect /> },
+          { path: 'thong-bao', element: <TeacherNotificationsPage /> },
           { path: 'ho-tro', element: <TeacherTicketsPage /> },
-          { path: 'lop/:classId/bai-giao/:assignmentId/cham', element: <LmsGradingListPage /> },
-          {
-            path: 'lop/:classId/bai-giao/:assignmentId/cham/:studentId',
-            element: <LmsGradingPage />,
-          },
           { path: 'ho-tro/tao', element: <TeacherTicketCreatePage /> },
           { path: 'ho-tro/:ticketId', element: <TeacherTicketDetailPage /> },
-          { path: 'buoi/:sessionId', element: <SessionPage /> },
+          { path: 'bai-can-cham', element: <HomeworkToGradePage /> },
+          { path: 'phieu-test/:testId', element: <TestGradingPage /> },
+          { path: 'buoi/:sessionId', element: <SessionOverviewPage /> },
           { path: 'buoi/:sessionId/noi-dung', element: <SessionContentPage /> },
           { path: 'buoi/:sessionId/cham-btvn', element: <HomeworkGradingPage /> },
+          { path: 'buoi/:sessionId/gui-phu-huynh', element: <ParentReportPage /> },
           { path: 'buoi/:sessionId/cham-nhan-xet', element: <ReviewGradingPage /> },
           { path: 'buoi/:sessionId/cham-kiem-tra', element: <ExamGradingPage /> },
           { path: 'buoi/:id/diem-danh', element: <TeacherAttendancePage /> },

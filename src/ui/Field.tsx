@@ -15,6 +15,8 @@ const INPUT_FRAME =
 
 /** Ô nhập một dòng. */
 export const INPUT_CLASS = `${INPUT_FRAME} h-control w-full text-body`;
+/** Ô nhập trong ô bảng (khung MT01): cùng kiểu ô một dòng, chưa đặt bề rộng; màn tự thêm lớp rộng (w-20, w-36). */
+export const INPUT_CELL_CLASS = `${INPUT_FRAME} h-control text-body`;
 /** Ô nhập lớn (khuôn K11 các trang đăng nhập, P1): cao 44px, chữ 14px, lề 12px. */
 export const INPUT_LG_CLASS = `${INPUT_FRAME.replace('px-2.5', 'px-3').replace('aria-[invalid=true]:border-2', 'aria-[invalid=true]:border')} h-11 w-full text-[14px]`;
 /** Ô nhập nhiều dòng (cao tối thiểu 72px). */
@@ -247,6 +249,23 @@ export function TextAreaField({
     <Field label={label} help={help} error={error} required={required}>
       {(field) => <textarea {...input} {...field} className={TEXTAREA_CLASS} />}
     </Field>
+  );
+}
+
+/** Nút tròn: chọn đúng một trong nhóm (cùng `name`). Cùng cỡ, cùng kiểu chữ với ô tick. */
+export function Radio({
+  label,
+  ...input
+}: { label: ReactNode } & Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'className'>) {
+  return (
+    <label className="flex min-h-control cursor-pointer items-center gap-2 text-body max-md:min-h-target">
+      <input
+        {...input}
+        type="radio"
+        className="focus-ring size-4 shrink-0 accent-[var(--action-primary-bg)]"
+      />
+      {label}
+    </label>
   );
 }
 

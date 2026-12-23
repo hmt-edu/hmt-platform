@@ -5,7 +5,7 @@ import {
   cellKey,
   changesOf,
   countForRole,
-  describeChange,
+  hiddenChanges,
   isLockedCell,
   NO_SCOPE,
   scopeAt,
@@ -71,25 +71,8 @@ describe('QT-05 ma trận quyền', () => {
     expect(isLockedCell('ADMIN', 'ADMIN')).toBe(false);
     expect(isLockedCell('SALES', 'LEAD')).toBe(false);
   });
-  it('câu mô tả thay đổi trong lịch sử', () => {
-    const names = {
-      role: () => 'CSKH',
-      module: () => 'Ticket',
-      action: () => 'Giao việc',
-      scope: (c: string | null) => (c ? 'Cơ sở mình' : 'Không có'),
-    };
-    expect(
-      describeChange(
-        {
-          version_no: 9,
-          role_code: 'CSKH',
-          module_code: 'TICKET',
-          action_code: 'GIAO_VIEC',
-          from_scope: null,
-          to_scope: 'CO_SO',
-        },
-        names,
-      ),
-    ).toBe('CSKH: Ticket · Giao việc, Không có → Cơ sở mình');
+  it('báo số ô còn lại khi lịch sử chưa tải hết', () => {
+    expect(hiddenChanges({ changed_count: 57 }, 50)).toBe(7);
+    expect(hiddenChanges({ changed_count: 2 }, 2)).toBe(0);
   });
 });

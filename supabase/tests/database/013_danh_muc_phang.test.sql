@@ -23,15 +23,19 @@ $$;
 
 -- Giá trị đúng spec 06.
 select is(pg_temp.codes('PACKAGE_TYPE'), array['LC', 'VIP', 'VNN', 'KR', 'DV', 'TL'], 'Spec 06 #8: Loại gói LC, VIP, VNN, KR, DV, TL');
-select is(pg_temp.names('TEST_MODE'), array['Offline', 'Online'], 'Spec 06 #14: Hình thức test Offline, Online');
-select is(pg_temp.names('TEST_LEVEL'), array['Cơ bản', 'Nâng cao'], 'Spec 06 #15: Cấp độ đề test Cơ bản, Nâng cao');
+-- Mục «Không rõ (dữ liệu cũ)» (mig 815, Ngừng) chỉ phiếu nạp mang: so các mục đang dùng.
+select is((select array_agg(name order by sort_order) from app.catalog_item where catalog_code = 'TEST_MODE' and is_active), array['Offline', 'Online'],
+          'Spec 06 #14: Hình thức test Offline, Online (mục đang dùng)');
+-- Mục «Không rõ (dữ liệu cũ)» (mig 815, Ngừng) chỉ phiếu nạp mang: so các mục đang dùng.
+select is((select array_agg(name order by sort_order) from app.catalog_item where catalog_code = 'TEST_LEVEL' and is_active), array['Cơ bản', 'Nâng cao'],
+          'Spec 06 #15: Cấp độ đề test Cơ bản, Nâng cao (mục đang dùng)');
 select is(pg_temp.names('ATTENDANCE_CONTACT_REASON'),
           array['Không nghe máy', 'Đã nhắc vào lớp', 'Đã vào lớp', 'Xin nghỉ học', 'Khác'], 'Spec 06 #17: Lý do liên hệ khi điểm danh');
 select is(pg_temp.names('COMPLAINT_SEVERITY'), array['Thấp', 'Trung bình', 'Cao', 'Nghiêm trọng'], 'Spec 06 #21: Mức độ khiếu nại');
 select is(pg_temp.names('TICKET_CHANNEL'), array['Gọi điện', 'Zalo', 'Trực tiếp', 'Email', 'Giáo viên báo', 'Khác', 'Phụ huynh không đồng ý', 'Cổng phụ huynh'], 'Spec 06 #22: Kênh tiếp nhận ticket');
 select is(pg_temp.names('SESSION_CANCEL_REASON'),
-          array['Nghỉ lễ đột xuất', 'Giáo viên nghỉ', 'Sự cố cơ sở vật chất', 'Thời tiết', 'Ốm', 'Việc gia đình', 'Thi ở trường', 'Khác'],
-          'Spec 06 #23: Lý do huỷ buổi (trung tâm rồi học sinh)');
+          array['Nghỉ lễ đột xuất', 'Giáo viên nghỉ', 'Sự cố cơ sở vật chất', 'Thời tiết', 'Khác', 'Ốm', 'Việc gia đình', 'Thi ở trường', 'Khác'],
+          'Spec 06 #23: Lý do huỷ buổi (trung tâm rồi học sinh; «Khác» của trung tâm thêm ở mig 973)');
 select is(pg_temp.names('REJECT_REASON'),
           array['Thiếu thông tin', 'Sai số tiền', 'Sai chứng từ', 'Không đúng chính sách', 'Khác', 'Không xếp được lịch'], 'Spec 06 #24: Lý do từ chối (thêm Không xếp được lịch cho yêu cầu buổi, migration 139)');
 select is(pg_temp.names('HOURS_ADJUST_REASON'),
@@ -39,7 +43,8 @@ select is(pg_temp.names('HOURS_ADJUST_REASON'),
           'Spec 06 #25: Lý do điều chỉnh giờ');
 select is(pg_temp.names('PAYMENT_METHOD'), array['Tiền mặt', 'Chuyển khoản', 'Quẹt thẻ'], 'Spec 06 #26: Hình thức thu tiền');
 select is(pg_temp.names('RENEWAL_LOST_REASON'),
-          array['Học phí', 'Chất lượng', 'Lịch học', 'Chuyển nhà', 'Học nơi khác', 'Đủ mục tiêu', 'Khác'], 'Spec 06 #28: Lý do không tái tục');
+          -- Mig 918: thêm lý do hệ thống «Học sinh dừng học» (extra.system, không chọn tay) cho lịch đối soát tái tục.
+          array['Học phí', 'Chất lượng', 'Lịch học', 'Chuyển nhà', 'Học nơi khác', 'Đủ mục tiêu', 'Khác', 'Học sinh dừng học'], 'Spec 06 #28: Lý do không tái tục');
 select is(pg_temp.names('REVERSAL_REASON'),
           array['Nhập sai số tiền', 'Trùng phiếu', 'Sai đơn hoặc sai khách', 'Khác'], 'Spec 06 #31: Lý do đảo khoản tiền');
 select is(pg_temp.names('ACCOUNT_LOCK_REASON'),

@@ -10,7 +10,7 @@ import { Spinner, StateView } from '../../ui/Feedback';
 import { ConfirmDialog } from '../../ui/Dialogs';
 import { LineTable, type LineColumn } from '../../ui/LineTable';
 import { useToast } from '../../ui/toastContext';
-import { enabledCount, isEnabled, shortName, type FeatureModule } from './featureLogic';
+import { detailOf, enabledCount, isEnabled, shortName, type FeatureModule } from './featureLogic';
 import {
   setFeature,
   useFeatureFlags,
@@ -43,7 +43,9 @@ export function FeatureFlagsPage() {
       cell: (m) => (
         <div className="flex flex-col">
           <span className="font-semibold">{shortName(m.name)}</span>
-          <span className="text-caption text-fg-muted">{m.name}</span>
+          {detailOf(m.name) && (
+            <span className="text-caption text-fg-muted">{detailOf(m.name)}</span>
+          )}
         </div>
       ),
     },
@@ -83,7 +85,7 @@ export function FeatureFlagsPage() {
     <PageFrame>
       <PageHeader
         title="Công tắc tính năng"
-        description="Bật từng phân hệ cho từng cơ sở (chạy CS5 trước). Chưa có công tắc nghĩa là Tắt. Hàm nghiệp vụ trong DB cũng kiểm công tắc này."
+        description="Bật từng phân hệ cho từng cơ sở (chạy CS5 trước). Chưa có công tắc nghĩa là Tắt. Tắt thì nhân viên cơ sở đó không thấy và không làm được việc của phân hệ."
       />
       <section
         aria-label="Công tắc theo phân hệ và cơ sở"

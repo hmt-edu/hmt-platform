@@ -7,9 +7,7 @@ import {
   exporterText,
   noScoreText,
   numbersText,
-  partText,
   reviewChangeTag,
-  type ExamRow,
 } from './studentDashboardData';
 
 describe('chữ của bảng số hồ sơ học sinh', () => {
@@ -38,26 +36,6 @@ describe('chữ của bảng số hồ sơ học sinh', () => {
   });
 });
 
-// Dữ liệu giả.
-const row: ExamRow = {
-  session_id: 's1',
-  session_no: 4,
-  session_date: '2026-11-05',
-  scope_text: 'Bài giả',
-  max_score: 10,
-  entry_mode: 'NHOM',
-  max_memory: 3,
-  max_understand: 4,
-  max_apply: 3,
-  attendance_code: 'CO_MAT',
-  score: { total: 7, memory: 2.5, understand: 3, apply: null },
-  class_avg: 7.4,
-  diff: -0.4,
-  rank: 2,
-  graded_count: 3,
-  comment: null,
-};
-
 describe('chữ của tab Bài kiểm tra', () => {
   it('examNumber và diffTag', () => {
     expect([examNumber(7), examNumber(7.25), examNumber(null)]).toEqual(['7,0', '7,25', '—']);
@@ -66,14 +44,15 @@ describe('chữ của tab Bài kiểm tra', () => {
     expect(diffTag(0)?.text).toBe('Bằng lớp');
     expect(diffTag(null)).toBeNull();
   });
-  it('partText: theo 3 nhóm hoặc nhập điểm tổng; ô trống không phải 0', () => {
-    expect(partText(row, 'memory')).toBe('2,5/3');
-    expect(partText(row, 'apply')).toBe('—');
-    expect(partText({ ...row, entry_mode: 'TONG' }, 'memory')).toBe('Nhập điểm tổng');
-  });
   it('noScoreText: vắng khác chưa chấm', () => {
     expect(noScoreText({ attendance_code: 'VANG_CO_PHEP' })).toBe('Vắng, không có điểm');
     expect(noScoreText({ attendance_code: 'CO_MAT' })).toBe('Chưa chấm');
+    expect(noScoreText({ attendance_code: 'CO_MAT', exam_status_code: 'KIEM_TRA_BU' })).toBe(
+      'Kiểm tra bù',
+    );
+    expect(noScoreText({ attendance_code: 'VANG_CO_PHEP', exam_status_code: 'DA_LAM' })).toBe(
+      'Chưa chấm',
+    );
   });
   it('binLabel theo khung', () => {
     const bins = [

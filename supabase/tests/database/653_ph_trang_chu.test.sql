@@ -60,7 +60,7 @@ $$);
 select pg_temp.sudo($$update app.ticket set status_code = 'DA_DONG', closed_at = now(), resolved_at = now(), resolution = 'Xong' where code = 'DN-F653-3'$$);
 
 
--- Nhận xét mới (mức chặt): em Một có 3 buổi: (a) Done, đã gửi PH → đếm; (b) Done, nháp chưa gửi → không đếm; (c) chưa Done, đã gửi → không đếm.
+-- Nhận xét mới (mức chặt): em Một có 3 buổi: (a) Done, đã gửi PH → đếm; (b) Done, chưa gửi → đếm (D-1205-07); (c) chưa Done, đã gửi → không đếm.
 select pg_temp.sudo($$
   insert into app.class (code, branch_id, year_code, subject_code, grade_code, class_type_code, level_code, start_date, total_sessions)
   select 'LOP653', b.id, '2627', 'TOAN', 'K08', 'CB', 'A', current_date - 30, 10 from app.branch b where b.code = 'CS1';
@@ -82,7 +82,7 @@ select is(jsonb_array_length(app.ph_home() -> 'attention'), 2, 'PH-01: việc c�
 select ok(not exists (select 1 from jsonb_array_elements(app.ph_home() -> 'attention') a where a ->> 'title' like '%F653-9' or a ->> 'title' like '%F653-3'), 'Luật quyền riêng: không lộ ticket nhà khác, ticket đã đóng');
 select is((select min((a ->> 'step')::int) from jsonb_array_elements(app.ph_home() -> 'attention') a), 1, 'PH-01: ticket Mới ở bước 1');
 select is((select max((a ->> 'step')::int) from jsonb_array_elements(app.ph_home() -> 'attention') a), 3, 'PH-01: ticket Đã xử lý ở bước 3');
-select is((select (c ->> 'new_reviews')::int from jsonb_array_elements(app.ph_home() -> 'children') c where c ->> 'full_name' = 'Em 653 Một'), 1, 'PH-01: nhận xét mới chỉ đếm buổi Done đã gửi phụ huynh (nháp, buổi chưa Done không đếm)');
+select is((select (c ->> 'new_reviews')::int from jsonb_array_elements(app.ph_home() -> 'children') c where c ->> 'full_name' = 'Em 653 Một'), 2, 'PH-01, D-1205-07: nhận xét mới đếm mọi buổi Done có nội dung, không cần cờ đã gửi (buổi chưa Done không đếm)');
 select is((select c #>> '{last_session,class_code}' from jsonb_array_elements(app.ph_home() -> 'children') c where c ->> 'full_name' = 'Em 653 Một'), 'LOP653', 'PH-01: buổi gần nhất là buổi Done');
 select ok(not (app.ph_home() #> '{children,0}' ? 'branch_id'), 'PH-01: không lộ cột nội bộ của học sinh');
 reset role;
@@ -92,6 +92,18 @@ select pg_temp.claims(pg_temp.uid('ph2'));
 set local role authenticated;
 select is(jsonb_array_length(app.ph_home() -> 'children'), 1, 'Luật quyền riêng: phụ huynh khác chỉ thấy con của mình');
 select is(app.ph_home() #>> '{children,0,full_name}', 'Em 653 Ba', 'Luật quyền riêng: đúng con của mình');
+reset role;
+
+-- ===== PH-01 «giờ còn» (anh chốt 06/12, C-1205-12): chỉ cộng ghi danh ĐANG HỌC của con, không cộng ghi danh đã dừng, bảo lưu, hoàn thành =====
+select pg_temp.sudo($$insert into app.enrollment (code, student_id, parent_id, branch_id, subject_code, status_code)
+  select v.code, st.id, st.parent_id, st.branch_id, 'TOAN', v.st
+    from app.student st, (values ('GD653A', 'DANG_HOC'), ('GD653B', 'DUNG'), ('GD653C', 'BAO_LUU'), ('GD653D', 'HOAN_THANH')) v (code, st) where st.code = 'HS653003'$$);
+select pg_temp.sudo($$insert into app.hour_ledger (enrollment_id, branch_id, entry_type, hours)
+  select e.id, e.branch_id, 'CAP_MUA', v.h from app.enrollment e join (values ('GD653A', 10), ('GD653B', 5), ('GD653C', 7), ('GD653D', 3)) v (code, h) on v.code = e.code$$);
+select pg_temp.claims(pg_temp.uid('ph2'));
+set local role authenticated;
+select is((app.ph_home() #>> '{children,0,hours_left}')::numeric, 10::numeric, 'PH-01 giờ còn: chỉ cộng ghi danh Đang học (10), không cộng ghi danh đã dừng, bảo lưu, hoàn thành');
+select is((app.ph_hours_orders(pg_temp.sid('HS653003')) ->> 'hours_left')::numeric, 10::numeric, 'PH-03 giờ còn: cùng một nguồn với PH-01, chỉ ghi danh Đang học');
 reset role;
 
 -- ===== Công tắc Học tập tắt: không hiện con =====

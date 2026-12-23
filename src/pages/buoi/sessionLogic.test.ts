@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { optionsAppliesTo, type CatalogItem } from '../lead/useCatalogs';
 import {
+  CANCEL_APPLIES_TO,
   EMPTY_ABSENT_STATE,
   EMPTY_SESSION_STATE,
   buildAbsentFilters,
   buildSessionFilters,
-  cancelReasonOptions,
   classLabel,
   deadlineLabel,
   moveArgsOf,
+  canSubmitMove,
   sessionNoLabel,
   sessionSortParam,
   ymd,
@@ -93,10 +95,27 @@ describe('BUOI-12, BUOI-04, BUOI-05', () => {
     expect(deadlineLabel(-30)).toBe('Quá hạn 30 phút');
     expect(deadlineLabel(59)).toBe('Còn 59 phút');
   });
-  it('lý do huỷ chia theo bên huỷ', () => {
-    const all = [{ value: 'TT_THOI_TIET' }, { value: 'HS_OM' }, { value: 'HS_KHAC' }];
-    expect(cancelReasonOptions(all, 'TT')).toEqual([{ value: 'TT_THOI_TIET' }]);
-    expect(cancelReasonOptions(all, 'HS').map((o) => o.value)).toEqual(['HS_OM', 'HS_KHAC']);
+  it('973: lý do huỷ chia theo cột applies_to, không theo tiền tố mã', () => {
+    const item = (code: string, applies: string[]): CatalogItem => ({
+      id: code,
+      catalog_code: 'SESSION_CANCEL_REASON',
+      code,
+      name: code,
+      is_active: true,
+      parent_id: null,
+      requires_note: false,
+      applies_to: applies,
+    });
+    const all = [
+      item('TT_THOI_TIET', ['TRUNG_TAM']),
+      item('TT_KHAC', ['TRUNG_TAM']),
+      item('MAT_NUOC', ['TRUNG_TAM']),
+      item('HS_OM', ['HOC_SINH']),
+    ];
+    const codes = (who: 'TT' | 'HS') =>
+      optionsAppliesTo(all, 'SESSION_CANCEL_REASON', CANCEL_APPLIES_TO[who]).map((o) => o.value);
+    expect(codes('TT')).toEqual(['TT_THOI_TIET', 'TT_KHAC', 'MAT_NUOC']);
+    expect(codes('HS')).toEqual(['HS_OM']);
   });
   it('đối số dời buổi cần giờ kết thúc sau giờ bắt đầu', () => {
     expect(moveArgsOf('2026-10-20', '18:00', '19:30', null)).toEqual({
@@ -114,12 +133,12 @@ describe('doneModeLabel', () => {
   it('ghi cách hoàn tất, người bấm, lý do (R-GIO-09, R-GIO-12)', () => {
     expect(
       doneModeLabel({ done_mode: 'HANG_LOAT', done_by_name: 'Giả A', done_reason: 'Chốt tháng' }),
-    ).toBe('Done hàng loạt · Giả A · Lý do: Chốt tháng');
+    ).toBe('Hoàn thành hàng loạt · Giả A · Lý do: Chốt tháng');
     expect(doneModeLabel({ done_mode: 'TU_DONG', done_by_name: null, done_reason: null })).toBe(
       'Tự động',
     );
   });
-  it('buổi Done cũ chưa ghi cách hoàn tất thì không hiện', () => {
+  it('buổi Hoàn thành cũ chưa ghi cách hoàn tất thì không hiện', () => {
     expect(doneModeLabel({ done_mode: null, done_by_name: null, done_reason: null })).toBeNull();
   });
 });
@@ -160,5 +179,22 @@ describe('BUOI-01 lọc nhanh «Chưa hoàn tất»', () => {
   it('không đổi chế độ thì giữ nguyên trạng thái', () => {
     const next = { ...EMPTY_SESSION_STATE, search: 'T9' };
     expect(adjustPendingMode(EMPTY_SESSION_STATE, next)).toBe(next);
+  });
+});
+
+describe('BUOI-05 nút Xác nhận của hộp Dời buổi (mig 944, Soi UX 22/12)', () => {
+  const ok = { validArgs: true, teacherClashes: 0, pastDate: false, unchanged: false };
+  it('bấm được khi có thay đổi hợp lệ', () => {
+    expect(canSubmitMove(ok)).toBe(true);
+  });
+  it('khoá khi ngày đã qua', () => {
+    expect(canSubmitMove({ ...ok, pastDate: true })).toBe(false);
+  });
+  it('khoá khi không đổi gì', () => {
+    expect(canSubmitMove({ ...ok, unchanged: true })).toBe(false);
+  });
+  it('khoá khi trùng giờ người dạy hoặc giờ chưa hợp lệ', () => {
+    expect(canSubmitMove({ ...ok, teacherClashes: 1 })).toBe(false);
+    expect(canSubmitMove({ ...ok, validArgs: false })).toBe(false);
   });
 });

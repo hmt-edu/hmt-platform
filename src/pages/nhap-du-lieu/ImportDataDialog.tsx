@@ -34,8 +34,9 @@ const STATUS_TEXT: Record<ImportRowStatus, string> = {
   HOP_LE: 'Hợp lệ',
   TRUNG: 'Trùng',
   LOI: 'Lỗi',
+  HOAN: 'Hoãn',
 };
-const STATUS_TONE = { HOP_LE: 'success', TRUNG: 'warning', LOI: 'danger' } as const;
+const STATUS_TONE = { HOP_LE: 'success', TRUNG: 'warning', LOI: 'danger', HOAN: 'info' } as const;
 
 export function ImportDataDialog(props: {
   config: ImportKindConfig;
@@ -124,10 +125,7 @@ function ImportForm({
   const canNext =
     step === 0
       ? file !== null && built !== null && built.missing.length === 0 && !overLimit
-      : result !== undefined &&
-        result.imported > 0 &&
-        !preview.isFetching &&
-        !(config.blockOnError && result.errors > 0);
+      : result !== undefined && result.imported > 0 && !preview.isFetching;
   const shownRows = (result?.rows ?? []).filter((r) => shown === 'ALL' || r.status === shown);
   const pageRows = shownRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
@@ -274,7 +272,7 @@ function ImportForm({
                   setPage(1);
                 }}
               />
-              {file && result.errors + result.duplicates > 0 && (
+              {file && result.errors + (result.deferred ?? 0) + result.duplicates > 0 && (
                 <div>
                   <Button
                     icon="download"
@@ -285,14 +283,16 @@ function ImportForm({
                       )
                     }
                   >
-                    Tải dòng lỗi và trùng ({result.errors + result.duplicates})
+                    Tải dòng lỗi, hoãn và trùng (
+                    {result.errors + (result.deferred ?? 0) + result.duplicates})
                   </Button>
                 </div>
               )}
-              {config.blockOnError && result.errors > 0 && (
-                <Alert tone="danger">
-                  Còn <b>{result.errors}</b> dòng lỗi. Loại này không nạp từng phần: sửa file cho
-                  hết lỗi rồi chọn lại, thì mới nạp được.
+              {(result.deferred ?? 0) > 0 && (
+                <Alert tone="info">
+                  <b>{result.deferred}</b> dòng Hoãn: thiếu dòng mà nó cần (học sinh, lớp, phụ huynh
+                  hoặc cơ hội chưa nạp hay bị lỗi). Các dòng khác vẫn nạp; nạp xong phần thiếu thì
+                  nạp lại file này, dòng đã nạp sẽ ra Trùng.
                 </Alert>
               )}
               {result.summary && <SummaryBlock summary={result.summary} />}
@@ -356,18 +356,22 @@ function Tiles({
   shown: Shown;
   onShown: (s: Shown) => void;
 }) {
-  // Khung QT18_xem_truoc: bốn ô «Tất cả dòng», «Hợp lệ», «Trùng (bỏ qua)», «Lỗi (bỏ qua)».
+  // Khung QT18_xem_truoc: bốn ô «Tất cả dòng», «Hợp lệ», «Trùng (bỏ qua)», «Lỗi (bỏ qua)»; ô «Hoãn» (mig 811, anh chốt 08/12) chỉ hiện khi có.
   const items: { status: Shown; count: number; label: string }[] = [
     { status: 'ALL', count: result.total, label: 'Tất cả dòng' },
     { status: 'HOP_LE', count: result.imported, label: 'Hợp lệ' },
     { status: 'TRUNG', count: result.duplicates, label: 'Trùng (bỏ qua)' },
     { status: 'LOI', count: result.errors, label: 'Lỗi (bỏ qua)' },
+    ...((result.deferred ?? 0) > 0
+      ? [{ status: 'HOAN' as const, count: result.deferred ?? 0, label: 'Hoãn (nạp sau)' }]
+      : []),
   ];
   const style = {
     ALL: 'bg-surface-subtle text-fg',
     HOP_LE: 'bg-success-subtle text-on-success-subtle',
     TRUNG: 'bg-warning-subtle text-on-warning-subtle',
     LOI: 'bg-danger-subtle text-on-danger-subtle',
+    HOAN: 'bg-info-subtle text-on-info-subtle',
   };
   return (
     <div className="flex gap-2">
@@ -463,7 +467,13 @@ function ResultBody({
       <p>
         <b className="tabular">{result.imported}</b> dòng đã nạp,{' '}
         <b className="tabular">{result.duplicates}</b> dòng trùng bỏ qua,{' '}
-        <b className="tabular">{result.errors}</b> dòng lỗi (tổng {result.total} dòng).
+        <b className="tabular">{result.errors}</b> dòng lỗi
+        {(result.deferred ?? 0) > 0 && (
+          <>
+            , <b className="tabular">{result.deferred}</b> dòng hoãn
+          </>
+        )}{' '}
+        (tổng {result.total} dòng).
       </p>
       {result.summary && <SummaryBlock summary={result.summary} />}
       {passwords.length > 0 && (
@@ -493,7 +503,7 @@ function ResultBody({
               downloadText(`dong-loi-${file.name}`, errorRowsCsv(file.table, config, result))
             }
           >
-            Tải dòng lỗi và trùng ({problems.length})
+            Tải dòng lỗi, hoãn và trùng ({problems.length})
           </Button>
           <p className="mt-1 text-caption text-fg-muted">
             File giữ nguyên các cột của file gốc, thêm cột ket_qua và ly_do. Sửa rồi nạp lại: dòng

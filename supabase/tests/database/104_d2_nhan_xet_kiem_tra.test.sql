@@ -123,6 +123,7 @@ select app.set_attendance_teacher(pg_temp.s('p', 3), jsonb_build_array(jsonb_bui
 
 -- Q-231 (migration 107): buổi thường (buổi 1) có một dòng nội dung buổi để Done được; buổi Kiểm tra không cần.
 select pg_temp.sudo($$insert into app.session_content_line (session_id, branch_id, sort_order, line_text) select id, branch_id, 1, 'Nội dung buổi giả' from app.class_session where id = pg_temp.s('p', 1)$$);
+select pg_temp.sudo($$insert into app.session_content (session_id, branch_id, homework_mode) select id, branch_id, 'KHONG_GIAO' from app.class_session where id = pg_temp.s('p', 1) on conflict (session_id) do update set homework_mode = 'KHONG_GIAO'$$); -- mig 873: buổi thường chọn Không giao BTVN
 
 -- ================= Dữ liệu nạp sẵn (R-V2-19, R-V2-39) =================
 select is(pg_temp.rc_count('TOAN'), 9, 'Toán có đúng 9 tiêu chí: 3 Thái độ chung + 3 Tiếp thu + 3 Vận dụng (R-V2-19)');
@@ -135,9 +136,10 @@ select is((select count(*)::int from app.review_criterion where is_active and su
 select is((select string_agg(name, ' | ' order by sort_order) from app.review_criterion where subject_set = 'MON_PHU'),
           'Ghi nhớ kiến thức | Hiểu bản chất | Nhận biết dạng bài | Làm bài vận dụng | Tư duy lập luận | Trình bày chính xác', 'Tên 6 tiêu chí môn phụ đúng thứ tự (Q-189)');
 -- Từ migration 503 mô tả có phiên bản (bộ Thái độ nằm ở cả hai bản): đếm cặp (tiêu chí, mức) khác nhau.
-select is((select count(distinct (criterion_id, level))::int from app.review_level_desc), 75, 'Mỗi tiêu chí (15) có mô tả đủ 5 mức (Q-190)');
+-- Từ migration 810 (rubric mới 08/12): thêm 6 tiêu chí dùng chung, tổng 21 tiêu chí (cũ và mới) đều có đủ 5 mức.
+select is((select count(distinct (criterion_id, level))::int from app.review_level_desc), 105, 'Mỗi tiêu chí (15 cũ + 6 mới) có mô tả đủ 5 mức (Q-190)');
 select is((select d.description from app.review_level_desc d join app.review_criterion rc on rc.id = d.criterion_id where rc.code = 'TOAN_GHI_NHO' and d.level = 3 and d.version_id = (select id from app.review_rubric_version where subject_set = 'TOAN' and version_no = 1)), 'Nhớ kiến thức cơ bản', 'Tiêu chí Toán "Ghi nhớ công thức" dùng mô tả của "Ghi nhớ kiến thức" (Q-190)');
-select is((select count(*)::int from app.review_hint), 42, 'Biểu hiện gợi ý: 7 môn phụ × 6 tiêu chí (Q-189)');
+select is((select count(*)::int from app.review_hint), 102, 'Biểu hiện gợi ý: 7 môn phụ × 6 tiêu chí cũ (Q-189) + 10 môn × 6 tiêu chí mới (810)');
 select is((select h.hint from app.review_hint h join app.review_criterion rc on rc.id = h.criterion_id where rc.code = 'VD_LAM_BAI' and h.subject_code = 'HOA'), 'Giải bài tập, cân bằng, tính toán', 'Gợi ý theo môn hiện dưới tiêu chí (Q-189)');
 select is((select count(*)::int from app.parent_phrase), 24, 'Có 24 mẫu câu: 2 loại buổi × 4 mức × 3 câu (R-V2-39, Q-190)');
 select is((select count(distinct (kind, level))::int from app.parent_phrase), 8, 'Mẫu câu phủ đủ 2 loại × 4 mức (R-V2-39)');
@@ -152,10 +154,10 @@ select is(pg_temp.err($$select app.open_session_review(pg_temp.s('p', 1))$$), 'H
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 select is(app.open_session_review(pg_temp.s('p', 1)), 9, 'Đúng: mở nhận xét chụp 9 tiêu chí của môn (R-V2-19)');
 select is(jsonb_array_length(app.session_review_sheet(pg_temp.s('p', 1))), 9, 'Màn chấm lấy đủ 9 tiêu chí trong một lần gọi');
-select is(app.session_review_sheet(pg_temp.s('p', 1)) -> 0 -> 'levels' ->> 4, 'Tập trung cao, tự ghi chép ý quan trọng', 'Màn chấm có mô tả mức 5 của tiêu chí (Q-190)');
+select is(app.session_review_sheet(pg_temp.s('p', 1)) -> 0 -> 'levels' ->> 4, 'Tập trung cả ở phần khó, tự ghi lại ý chính', 'Màn chấm có mô tả mức 5 của tiêu chí theo rubric đang dùng (Q-190, 810)');
 -- CH-07 (migration 503): sửa mô tả sau khi buổi đã mở nhận xét KHÔNG đổi buổi đó (buổi giữ bản chụp lúc mở).
 select pg_temp.sudo($$update app.review_level_desc set description = 'Mô tả đã sửa sau' where level = 5 and criterion_id = (select id from app.review_criterion where code = 'TD_TAP_TRUNG')$$);
-select is(app.session_review_sheet(pg_temp.s('p', 1)) -> 0 -> 'levels' ->> 4, 'Tập trung cao, tự ghi chép ý quan trọng', 'CH-07: buổi đã mở giữ mô tả cũ sau khi rubric được sửa');
+select is(app.session_review_sheet(pg_temp.s('p', 1)) -> 0 -> 'levels' ->> 4, 'Tập trung cả ở phần khó, tự ghi lại ý chính', 'CH-07: buổi đã mở giữ mô tả cũ sau khi rubric được sửa');
 select is(app.open_session_review(pg_temp.s('p', 1)), 9, 'Mở lại không nhân đôi tiêu chí');
 select is(pg_temp.err($$select app.open_session_review(pg_temp.s('p', 2))$$), 'HMT_SAI_LOAI_BUOI', 'Chặn: buổi kiểm tra không dùng 9 tiêu chí (R-V2-20)');
 select is(pg_temp.err($$select app.set_review_scores(pg_temp.s('p', 1), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'criterion_id', (select id from app.review_criterion where code = 'TD_TAP_TRUNG'), 'state', 'DA_DANH_GIA', 'score', 6)))$$),
@@ -179,9 +181,12 @@ select is(app.set_review_all_class(pg_temp.s('p', 1), (select id from app.review
 select is((select score::int from app.session_review_score sc join app.session_attendance sa on sa.id = sc.attendance_id
             where sa.session_id = pg_temp.s('p', 1) and sa.student_id = pg_temp.st(1) limit 1), 3, 'Nút Cả lớp dùng mức mặc định 3 từ Cài đặt (review_all_class_level)');
 select is(pg_temp.session_pending_reason(pg_temp.s('p', 1)), 'Còn 14 ô nhận xét chưa đánh giá.', 'Còn 14 ô sau khi chấm 1 tiêu chí cho cả lớp');
--- "Chưa đủ căn cứ" là một lựa chọn đã xử lý; "Chưa đánh giá" thì chưa.
-select app.set_review_scores(pg_temp.s('p', 1), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'criterion_id', (select id from app.review_criterion where code = 'TD_TU_GIAC'), 'state', 'CHUA_DU_CAN_CU')));
-select is(pg_temp.session_pending_reason(pg_temp.s('p', 1)), 'Còn 13 ô nhận xét chưa đánh giá.', 'Chưa đủ căn cứ tính là đã xử lý ô đó');
+-- Migration 819 (anh Trường 08/12/2026): bỏ «Chưa đủ căn cứ», giáo viên phải chọn mức 1–5; «Chưa đánh giá» (bỏ chọn) vẫn ghi được.
+select is(pg_temp.err($$select app.set_review_scores(pg_temp.s('p', 1), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'criterion_id', (select id from app.review_criterion where code = 'TD_TU_GIAC'), 'state', 'CHUA_DU_CAN_CU')))$$),
+          'HMT_NHAN_XET_PHAI_CHON_MUC', 'Chặn: không còn lựa chọn Chưa đủ căn cứ, phải chọn mức 1–5 (mig 819)');
+select is(app.set_review_scores(pg_temp.s('p', 1), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'criterion_id', (select id from app.review_criterion where code = 'TD_TU_GIAC'), 'state', 'CHUA_DANH_GIA'))), 1,
+          'Đúng: bỏ chọn một ô về Chưa đánh giá vẫn lưu được (mig 819)');
+select is(pg_temp.session_pending_reason(pg_temp.s('p', 1)), 'Còn 14 ô nhận xét chưa đánh giá.', 'Ô bỏ chọn vẫn là chưa đánh giá');
 -- Chấm các tiêu chí còn lại bằng nút Cả lớp rồi sửa em khác biệt.
 select app.set_review_all_class(pg_temp.s('p', 1), rc.criterion_id) from app.session_review_criterion rc where rc.session_id = pg_temp.s('p', 1) and rc.enabled;
 -- Em 1: tiêu chí Chủ động 5, còn lại 3 (Tự giác vừa bị Cả lớp ghi đè thành 3): 7×3 + 5 = 26 → 26 ÷ 8 = 3,25.
@@ -257,17 +262,9 @@ select is(app.enrollment_hours_balance(pg_temp.e('a')), 7.00::numeric, 'Buổi k
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
 select app.set_exam_config(pg_temp.s('p', 3), 'Giữa kỳ', 10, 'NHOM', 3, 4, 3);
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
-select is(pg_temp.err($$select app.set_exam_scores(pg_temp.s('p', 3), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'memory', 4, 'understand', 4, 'apply', 2)))$$), 'HMT_DIEM_VUOT_TOI_DA', 'Chặn: điểm một nhóm vượt tối đa của nhóm');
-select is(pg_temp.err($$select app.set_exam_scores(pg_temp.s('p', 3), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'memory', 3, 'understand', 4)))$$), 'HMT_DIEM_KHONG_HOP_LE', 'Chặn: thiếu điểm một nhóm có đề');
-select app.set_exam_scores(pg_temp.s('p', 3), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'memory', 3, 'understand', 3, 'apply', 2)));
-select is((select total_score from app.exam_score es join app.session_attendance sa on sa.id = es.attendance_id where sa.session_id = pg_temp.s('p', 3) and sa.student_id = pg_temp.st(1)), 8.00::numeric, 'Điểm tổng tự cộng từ ba nhóm: 3 + 3 + 2 (R-V2-20)');
--- Từ migration 130 (F4) buổi đã có điểm chấm thì không đổi cấu hình; ca này kiểm riêng luật nhóm không có đề nên bỏ cờ Đã chấm của điểm giả trước khi đặt lại (bảng không cho xoá).
-select pg_temp.sudo($$update app.exam_score set graded = false where session_id = pg_temp.s('p', 3)$$);
-select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
-select app.set_exam_config(pg_temp.s('p', 3), 'Giữa kỳ', 10, 'NHOM', 5, 5, 0);
-select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
-select app.set_exam_scores(pg_temp.s('p', 3), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'memory', 4, 'understand', 3)));
-select is((select total_score from app.exam_score es join app.session_attendance sa on sa.id = es.attendance_id where sa.session_id = pg_temp.s('p', 3) and sa.student_id = pg_temp.st(1)), 7.00::numeric, 'Nhóm không có đề (tối đa 0) bỏ qua, tổng 4 + 3 = 7');
+select is(pg_temp.err($$select app.set_exam_scores(pg_temp.s('p', 3), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'memory', 3, 'understand', 4, 'apply', 2)))$$), 'HMT_DIEM_KHONG_HOP_LE', 'Chặn: bỏ nhập theo 3 nhóm, phải gửi điểm tổng (mig 905, Q-58)');
+select app.set_exam_scores(pg_temp.s('p', 3), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'total', 7)));
+select is((select total_score from app.exam_score es join app.session_attendance sa on sa.id = es.attendance_id where sa.session_id = pg_temp.s('p', 3) and sa.student_id = pg_temp.st(1)), 7.00::numeric, 'Buổi đặt Theo 3 nhóm trước đây vẫn chấm được bằng điểm tổng');
 -- Sửa điểm sau Done (R-V2-20 mục 5).
 select is(pg_temp.err($$select app.correct_exam_score_after_done(pg_temp.s('p', 2), pg_temp.st(1), '{"total": 9}', 'SUA_SAI_DANH_SACH_DIEM_DANH')$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: giáo viên không sửa điểm kiểm tra sau Done');
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
@@ -283,9 +280,12 @@ select is((select es.correction_reason_code from app.exam_score es join app.sess
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
 select is(pg_temp.session_pending_reason(pg_temp.s('p', 3)), 'Giáo viên chưa chấm điểm kiểm tra 1 em.', 'Bật: buổi kiểm tra còn em chưa chấm thì chưa Done (Q-198)');
 select pg_temp.sudo($$update app.setting_def set value = 'false' where key = 'session_done_requires_review'$$);
-select is(pg_temp.session_pending_reason(pg_temp.s('p', 3)), null, 'Tắt: đã điểm danh xong thì Done được dù chưa chấm điểm (Q-198)');
+select is(pg_temp.session_pending_reason(pg_temp.s('p', 3)), 'Giáo viên chưa chấm điểm kiểm tra 1 em.', 'Tắt: buổi Kiểm tra vẫn đòi đủ điểm (Q-59, mig 907)');
+select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
+select app.set_exam_scores(pg_temp.s('p', 3), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(2), 'total', 6)));
+select is(pg_temp.session_pending_reason(pg_temp.s('p', 3)), null, 'Tắt: chấm đủ điểm thì Done được');
 select pg_temp.sudo($$select app.mark_session_done(pg_temp.s('p', 3))$$);
-select is((select status_code from app.class_session where id = pg_temp.s('p', 3)), 'DONE', 'Tắt: buổi Done không cần nhận xét hay điểm (Q-198)');
+select is((select status_code from app.class_session where id = pg_temp.s('p', 3)), 'DONE', 'Tắt: buổi Kiểm tra Done khi đủ điểm, không cần nhận xét (Q-59, Q-198)');
 select is(app.enrollment_hours_balance(pg_temp.e('b')), 5.50::numeric, 'Tắt: giờ vẫn trừ như bình thường: 10 − 3 × 1,5 (Q-198, R-GIO-01)');
 select pg_temp.sudo($$update app.setting_def set value = 'true' where key = 'session_done_requires_review'$$);
 select * from finish();

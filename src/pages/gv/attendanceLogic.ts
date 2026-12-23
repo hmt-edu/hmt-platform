@@ -3,6 +3,14 @@
 
 export type AttendanceStatus = { code: string; name: string };
 
+/** Lý do đi muộn, vắng (danh mục, mig 904); `requires_note`: mục bắt buộc ghi chú («Khác», R-HT-04). */
+export type AttendanceReason = { code: string; name: string; requires_note: boolean };
+
+/** Chỉ em Đi muộn hoặc Vắng mới có lý do (R-DD-08): có trạng thái và không phải Có mặt. Máy chủ kiểm lại. */
+export function allowsReason(status: string | null): boolean {
+  return status !== null && status !== 'CO_MAT';
+}
+
 export type AttendanceStudent = {
   student_id: string;
   student_code: string;
@@ -13,6 +21,13 @@ export type AttendanceStudent = {
   /** Trạng thái phía vận hành: giáo viên chỉ xem (R-DD-05). */
   ops_status_code: string | null;
   has_review: boolean;
+  /** «Ghi chú gửi giáo viên» của vận hành: giáo viên chỉ xem (S05, R-DD-05; mig 872). */
+  ops_visible_note?: string | null;
+  /** Ghi chú của giáo viên cho em trong buổi: giáo viên sửa (mig 872). */
+  teacher_note?: string | null;
+  /** Lý do đi muộn, vắng giáo viên đã chọn; tên đi kèm để mục đã Ngừng vẫn hiện đúng (mig 904). */
+  teacher_reason_code?: string | null;
+  teacher_reason_name?: string | null;
 };
 
 export type AttendanceSheet = {
@@ -30,9 +45,70 @@ export type AttendanceSheet = {
     level_name: string | null;
   };
   statuses: AttendanceStatus[];
+  /** Lý do còn dùng để chọn; máy chủ chưa trả khoá này thì màn chỉ có ô ghi chú như trước. */
+  reasons?: AttendanceReason[];
+  /** Giờ gần nhất vận hành tự tích ô điểm danh trong buổi; null khi chưa tích ô nào. */
+  ops_synced_at?: string | null;
   listed: boolean;
+  /** Số em bị loại khỏi buổi lúc chốt, theo lý do (R-GIO-03); máy chủ chưa trả khoá này thì coi như rỗng. */
+  excluded?: AttendanceExcluded[];
   students: AttendanceStudent[];
 };
+
+/**
+ * Chip xanh cạnh tên em ở danh sách Buổi dạy (artifact S03 dòng 5 «Xin nghỉ ốm (phụ huynh báo)»; Chat 23:30 15/12): chỉ hiện khi
+ * vận hành đã ghi em Vắng có phép (R-DD-05, giáo viên chỉ xem). Chữ là «Ghi chú gửi giáo viên» của vận hành (mig 872); vận hành
+ * chưa ghi chú thì dùng tên trạng thái. Không dùng lý do liên hệ phụ huynh: giáo viên không được thấy (R-GV-13).
+ * Giáo viên cũng đã tích Vắng có phép mà vận hành không ghi chú thì không hiện chip này: chip trạng thái của giáo viên đã ghi đúng
+ * chữ đó, hiện thêm là hai chip «Vắng có phép» trùng nhau (Tester 10:09 18/12).
+ */
+export function opsExcusedText(
+  student: Pick<AttendanceStudent, 'ops_status_code' | 'ops_visible_note' | 'teacher_status_code'>,
+  statuses: AttendanceStatus[],
+): string | null {
+  if (student.ops_status_code !== 'VANG_CO_PHEP') return null;
+  const note = student.ops_visible_note?.trim();
+  if (note) return note;
+  if (student.teacher_status_code === student.ops_status_code) return null;
+  return statuses.find((x) => x.code === student.ops_status_code)?.name ?? null;
+}
+
+export type AttendanceExcluded = { reason_code: string; count: number };
+
+/** Câu «vì sao» của từng lý do bị loại (mã của app.session_attendance.excluded_reason, mig 304; luật lõi R-GIO-03). */
+const EXCLUDED_TEXT: Record<string, (n: number) => string> = {
+  HET_GIO: (n) => `${n} học sinh đã hết giờ học.`,
+  BAO_LUU: (n) => `${n} học sinh đang bảo lưu.`,
+  KET_THUC: (n) => `${n} học sinh đã kết thúc khoá.`,
+  CHUA_TOI_NGAY_VAO: (n) => `${n} học sinh chưa tới ngày vào lớp.`,
+};
+
+export type EmptySheetNotice = { title: string; lines: string[] };
+
+/**
+ * Buổi đã chốt mà không còn em nào để điểm danh (anh Trường 09:14, 09:47; Chat 09:48 15/12): trả lời đủ ba câu của giáo viên: có chuyện
+ * gì, vì sao (số em theo từng lý do), giờ làm gì. Phân biệt lớp chưa ai ghi danh với lớp có em nhưng mọi em bị loại. Không cho hoàn
+ * tất buổi 0 em (anh chốt 09:47): Vận hành huỷ buổi và xếp học lại.
+ */
+export function emptySheetNotice(excluded: AttendanceExcluded[] | undefined): EmptySheetNotice {
+  const rows = (excluded ?? []).filter((x) => x.count > 0);
+  if (rows.length === 0) {
+    return {
+      title: 'Lớp chưa có học sinh ghi danh',
+      lines: ['Liên hệ Vận hành để thêm học sinh vào lớp.'],
+    };
+  }
+  return {
+    title: 'Không có học sinh nào điểm danh được cho buổi này',
+    lines: [
+      ...rows.map(
+        (x) =>
+          EXCLUDED_TEXT[x.reason_code]?.(x.count) ?? `${x.count} học sinh không có trong buổi này.`,
+      ),
+      'Buổi này cần Vận hành xử lý: huỷ buổi và xếp học lại. Liên hệ Vận hành cơ sở.',
+    ],
+  };
+}
 
 export type AttendanceConflict = {
   student_id: string;
@@ -69,12 +145,19 @@ export function countMarked(students: AttendanceStudent[], draft: Draft): number
   return students.filter((s) => effectiveStatus(s, draft) !== null).length;
 }
 
-/** Nút "Còn lại: Có mặt": đặt mọi em còn trống thành `code`. Em đã có trạng thái giữ nguyên. */
+/** Nút "Cả lớp có mặt" (R-GV-20): đặt mọi em còn trống thành `code`. Em đã có trạng thái giữ nguyên. */
 export function fillRemaining(students: AttendanceStudent[], draft: Draft, code: string): Draft {
   let next = draft;
   for (const s of students) {
     if (effectiveStatus(s, next) === null) next = setDraft(next, s, code);
   }
+  return next;
+}
+
+/** «↺ Làm lại» (artifact S05): đưa mọi em về «chưa điểm danh»; em chưa có trạng thái giữ nguyên. */
+export function clearAll(students: AttendanceStudent[], draft: Draft): Draft {
+  let next = draft;
+  for (const s of students) next = setDraft(next, s, null);
   return next;
 }
 
@@ -130,25 +213,5 @@ export function sheetTitle(session: AttendanceSheet['session']): string {
 /** "24/10 18:00–19:30". */
 export function sheetWhen(session: AttendanceSheet['session']): string {
   const [, m, d] = session.session_date.split('-');
-  return `${d}/${m} ${session.start_time}–${session.end_time}`;
-}
-
-/**
- * Dòng tóm tắt sau khi lưu điểm danh (khung GV05_buoc_tiep): «Có mặt 3 · Vắng có phép 1».
- * Đếm theo trạng thái hiệu lực (có tính bản nháp), theo thứ tự danh mục; bỏ trạng thái không em nào.
- */
-export function summarizeStatuses(
-  students: AttendanceStudent[],
-  statuses: { code: string; name: string }[],
-  draft: Draft,
-): string {
-  const counts = new Map<string, number>();
-  for (const s of students) {
-    const code = effectiveStatus(s, draft);
-    if (code !== null) counts.set(code, (counts.get(code) ?? 0) + 1);
-  }
-  return statuses
-    .filter((st) => (counts.get(st.code) ?? 0) > 0)
-    .map((st) => `${st.name} ${counts.get(st.code)}`)
-    .join(' · ');
+  return `${d}/${m} ${session.start_time.slice(0, 5)}–${session.end_time.slice(0, 5)}`;
 }

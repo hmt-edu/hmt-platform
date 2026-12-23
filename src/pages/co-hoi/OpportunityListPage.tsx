@@ -3,35 +3,70 @@
 // Nút Tạo mở trang tạo cơ hội trực tiếp (R-CRM-01; tạo từ lead là TS-06). Chưa có Nhập (P3f). Kéo thẻ Kanban chỉ đi tới (R-CRM-02), L6 do hệ thống
 // chuyển (R-CRM-13); thả vào cột hợp lệ mở hộp TS-09.
 import { useNavigateFrom } from '../../layout/crumbTrail';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedSort,
+  useRememberedView,
+} from '../../list/listMemory';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { AssignDialog } from '../../features/assign/AssignDialog';
+import { assignRecords } from '../../features/assign/assignApi';
+import { assignSummary } from '../../features/assign/assignStage';
 import { KanbanBoard } from '../../list/Kanban';
 import { forwardOnlyRule } from '../../list/kanbanLogic';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState, ViewMode } from '../../list/types';
+import { useStaffFilterOptions } from '../../features/assign/useRecordStaff';
+import { groupDateLevelsParam } from '../../list/state';
+import type { ListState } from '../../list/types';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
-import { formatDateTime } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
+import { branchAwareEmpty } from '../../nav/branchEmpty';
 import { useAccess } from '../../nav/AccessContext';
+import { useBranchSelection } from '../../nav/useBranchSelection';
+import { withViewBranch } from '../../nav/viewBranch';
 import { Button } from '../../ui/Button';
 import { BulkActionBar, Code, Tag, type SortState } from '../../ui/Data';
 import { Avatar, Spinner } from '../../ui/Feedback';
 import { useToast } from '../../ui/toastContext';
-import { downloadText, toCsv } from '../lead/csv';
-import { buildLeadGroupTree } from '../lead/leadGroups';
-import { GROUP_FIELD_OF, buildLeadFilters } from '../lead/leadFilters';
+import { downloadText, toCsv, visibleCsvColumns } from '../lead/csv';
+import { buildLeadGroupTree, collectGroupRows } from '../lead/leadGroups';
+import {
+  GROUP_FIELD_OF,
+  buildLeadFilters,
+  type LeadFilters,
+  leadGroupFilter,
+  mergeLeadFilters,
+} from '../lead/leadFilters';
 import { appointmentTag, codeAndName, formatPhone } from '../lead/leadFormat';
 import { useLeafRows } from '../lead/useLeadData';
 import { useLeadCatalogs } from '../lead/useCatalogs';
-import { EMPTY_OPP_STATE, buildOppConfig, directFilter, oppTitle } from './oppConfig';
+import {
+  EMPTY_OPP_STATE,
+  INITIAL_OPP_STATE,
+  LOST_LABEL,
+  careEmptyHint,
+  careFilter,
+  withCare,
+  buildOppConfig,
+  OPP_EXPORT_KEYS,
+  oppExportRow,
+  directFilter,
+  oppTitle,
+  substageShort,
+} from './oppConfig';
 import { OPP_STAGE_ORDER, SYSTEM_STAGE } from './oppStage';
 import type { OppBoardCard, OppBoardColumn, OpportunityRow } from './oppTypes';
 import { StageMoveHost } from './StageMoveHost';
+import { renewToast } from './oppCare';
+import { RenewDialog } from './RenewDialog';
 import {
-  assignOpportunities,
   exportOpportunities,
+  renewOpportunities,
   useOppBoard,
   useOppGroupCounts,
   useOppPage,
@@ -40,7 +75,7 @@ import {
 import { FromLink } from '../../layout/FromLink';
 
 const NOTE =
-  'Cơ hội chỉ đi tới, không lùi. L6 do hệ thống chuyển khi phiếu Test Hoàn thành; L8 chọn tay sau khi đã thu tiền. Kéo thẻ vào cột phía trước thì hiện hộp chuyển giai đoạn.';
+  'Cơ hội chỉ đi tới, không lùi. L6 do hệ thống chuyển khi phiếu Test Hoàn thành; Nhóm con L8 do hệ thống đặt theo đơn hàng. Kéo thẻ vào cột phía trước thì hiện hộp chuyển giai đoạn.';
 
 const BAR_SEGMENTS = [
   { key: 'upcoming', label: 'Sắp tới', tone: 'success' },
@@ -48,29 +83,6 @@ const BAR_SEGMENTS = [
   { key: 'overdue', label: 'Quá hạn', tone: 'danger' },
   { key: 'none', label: 'Chưa có lịch', tone: 'neutral' },
 ] as const;
-
-const EXPORT_COLUMNS = [
-  { key: 'code', label: 'Mã' },
-  { key: 'lead', label: 'Lead gốc' },
-  { key: 'parent_name', label: 'Phụ huynh' },
-  { key: 'parent_phone', label: 'SĐT' },
-  { key: 'student_name', label: 'Học sinh' },
-  { key: 'student_birth_year', label: 'Năm sinh' },
-  { key: 'school', label: 'Trường' },
-  { key: 'need', label: 'Nhu cầu' },
-  { key: 'source_type', label: 'Source' },
-  { key: 'source', label: 'Channel' },
-  { key: 'channel', label: 'Medium' },
-  { key: 'campaign', label: 'Chiến dịch' },
-  { key: 'stage', label: 'Stage' },
-  { key: 'substage', label: 'Sub-stage' },
-  { key: 'owner', label: 'Sale phụ trách' },
-  { key: 'supporter', label: 'Người hỗ trợ' },
-  { key: 'branch', label: 'Cơ sở' },
-  { key: 'next_appointment_at', label: 'Lịch hẹn kế tiếp' },
-  { key: 'created_at', label: 'Ngày tạo' },
-  { key: 'record_status', label: 'Trạng thái' },
-];
 
 /** Sắp xếp: các kiểu máy chủ hỗ trợ (mới nhất, cũ nhất, lịch hẹn gần nhất, tên học sinh A-Z); khác thì mặc định. */
 function sortParam(sort: SortState): string | undefined {
@@ -91,40 +103,58 @@ export function OpportunityListPage() {
   const pageSize = useIntSetting('list_page_size_default');
   const maxPage = useIntSetting('list_page_size_max');
   const cardsPerColumn = useIntSetting('kanban_cards_per_column');
+  const groupMaxLevels = useIntSetting('list_group_by_max_levels');
 
   // Mở từ nút "Cơ hội" của trang Lead: chỉ cơ hội của lead đó (bỏ chip thì về danh sách chung).
   const [params, setParams] = useSearchParams();
   const parentLead = params.get('lead');
   const parentCode = params.get('ma') ?? '';
-  const [state, setState] = useState<ListState>(EMPTY_OPP_STATE);
-  const [view, setView] = useState<ViewMode>('list');
-  const [sort, setSort] = useState<SortState>(null);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [selectedInfo, setSelectedInfo] = useState<Map<string, { code: string; branch: string }>>(
-    new Map(),
+  const careDefault = parentLead ? 'all' : 'active';
+  const [state, setRawState] = useRememberedListState(() =>
+    withCare(parentLead ? EMPTY_OPP_STATE : INITIAL_OPP_STATE, careDefault),
   );
-  const [paging, setPaging] = useState({ key: '', page: 0, more: 0 });
+  const setState = (next: ListState) => setRawState(withCare(next, careDefault));
+  const [view, setView] = useRememberedView('list');
+  const [sort, setSort] = useRememberedSort();
+  // Đổi ô «Cơ sở đang xem» thì bỏ chọn hết.
+  const { selected, setSelected, selectedInfo, setSelectedInfo } = useBranchSelection<{
+    code: string;
+    branch: string;
+  }>(access.branchFilter);
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0, more: 0 }, isPlainObject);
   const [assignOpen, setAssignOpen] = useState(false);
+  const [renewOpen, setRenewOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [tick, setTick] = useState(0);
   const [moving, setMoving] = useState<{ id: string; to: string } | null>(null);
 
   const debouncedSearch = useDebounced(state.search);
+  // Cơ hội của một Lead (mở từ bản ghi Lead) không lọc theo ô «Cơ sở đang xem».
+  const viewBranch = parentLead ? null : access.branchFilter;
   const filters = useMemo(
-    () => ({
-      ...buildLeadFilters({ ...state, search: debouncedSearch }),
-      ...(parentLead ? { lead_id: parentLead } : {}),
-      ...directFilter(state),
-    }),
-    [state, debouncedSearch, parentLead],
+    () =>
+      withViewBranch<LeadFilters>(
+        {
+          ...buildLeadFilters({ ...state, search: debouncedSearch }),
+          ...(parentLead ? { lead_id: parentLead } : {}),
+          ...directFilter(state),
+          ...careFilter(state),
+        },
+        viewBranch,
+      ),
+    [state, debouncedSearch, parentLead, viewBranch],
   );
   const filtersKey = JSON.stringify(filters);
   // Số ở lựa chọn «Tạo trực tiếp»: tổng của chính danh sách khi thêm lọc đó (chỉ cần số đếm nên lấy một dòng).
   const direct = useOppPage({ ...filters, direct_only: true }, undefined, 0, 1, true);
   const directTotal = direct.isPlaceholderData ? undefined : direct.data?.total;
+  const staff = useStaffFilterOptions('OPPORTUNITY');
   const config = useMemo(
-    () => buildOppConfig(catalogs, access, directTotal),
-    [catalogs, access, directTotal],
+    () => ({
+      ...buildOppConfig(catalogs, access, directTotal, staff),
+      maxGroupLevels: groupMaxLevels ?? undefined,
+    }),
+    [catalogs, access, directTotal, staff, groupMaxLevels],
   );
   const sortValue = sortParam(sort);
   const groupFields = state.group.flatMap((k) => (GROUP_FIELD_OF[k] ? [GROUP_FIELD_OF[k]] : []));
@@ -143,11 +173,15 @@ export function OpportunityListPage() {
     pageSize,
     view === 'list' && !grouped,
   );
-  const counts = useOppGroupCounts(filters, groupFields, view === 'list');
+  const dateLevels = useMemo(() => groupDateLevelsParam(config, state), [config, state]);
+  const counts = useOppGroupCounts(filters, groupFields, view === 'list', dateLevels);
   const cardLimit =
     cardsPerColumn === null
       ? null
-      : Math.min(cardsPerColumn * (moreCards + 1), maxPage ?? cardsPerColumn);
+      : // Rà dữ liệu thật 23/12: «Xem thêm» nạp thẳng tới trần một cột (list_page_size_max), không 20 thẻ mỗi lần.
+        moreCards > 0
+        ? (maxPage ?? cardsPerColumn)
+        : Math.min(cardsPerColumn, maxPage ?? cardsPerColumn);
   const board = useOppBoard(filters, cardLimit, view === 'kanban');
   const leaves = useLeafRows<OpportunityRow>(
     filters,
@@ -156,27 +190,28 @@ export function OpportunityListPage() {
     `${filtersKey}|${sortValue}|${tick}`,
     (message) => toast({ tone: 'danger', title: message }),
     'list_opportunities',
+    undefined,
+    mergeLeadFilters,
   );
 
   const grouping = useMemo(
     () =>
       grouped && counts.data
-        ? buildLeadGroupTree<OpportunityRow>(counts.data, groupFields, leaves.leaves, (key, spec) =>
-            leaves.more(key, spec.filters),
+        ? buildLeadGroupTree<OpportunityRow>(
+            counts.data,
+            groupFields,
+            leaves.leaves,
+            (key, spec) => leaves.more(key, spec.filters),
+            leadGroupFilter(dateLevels),
           )
         : null,
     // groupFields suy ra từ state.group; leaves.more đổi theo bộ lọc.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [grouped, counts.data, state.group, leaves.leaves, leaves.more],
+    [grouped, counts.data, state.group, dateLevels, leaves.leaves, leaves.more],
   );
 
   const listRows: OpportunityRow[] = useMemo(
-    () =>
-      grouping
-        ? grouping.tree
-            .flatMap((g) => (g.children.length > 0 ? g.children : [g]))
-            .flatMap((g) => g.rows)
-        : (list.data?.rows ?? []),
+    () => (grouping ? collectGroupRows(grouping.tree) : (list.data?.rows ?? [])),
     [grouping, list.data],
   );
 
@@ -207,16 +242,12 @@ export function OpportunityListPage() {
     if (exporting) return;
     setExporting(true);
     try {
-      const result = await exportOpportunities(supabase, filters);
-      const rows = result.rows.map((r) => ({
-        ...r,
-        next_appointment_at: r.next_appointment_at
-          ? formatDateTime(String(r.next_appointment_at))
-          : '',
-        created_at: formatDateTime(String(r.created_at)),
-        record_status: r.record_status === 'DA_GOP' ? 'Đã gộp' : 'Đang dùng',
-      }));
-      downloadText(`co-hoi-${vnDayBounds().dateKey}.csv`, toCsv(rows, EXPORT_COLUMNS));
+      const result = await exportOpportunities(supabase, filters, sortValue);
+      const rows = result.rows.map(oppExportRow);
+      downloadText(
+        `co-hoi-${vnDayBounds().dateKey}.csv`,
+        toCsv(rows, visibleCsvColumns(config, state, OPP_EXPORT_KEYS)),
+      );
       toast(
         result.truncated
           ? {
@@ -259,10 +290,20 @@ export function OpportunityListPage() {
   const canCreate = access.can('OPPORTUNITY', 'TAO');
   const canAssign = access.can('OPPORTUNITY', 'GIAO_VIEC');
   const canEdit = access.can('OPPORTUNITY', 'SUA');
+  // Tái khai thác hàng loạt (mig 896, Q-48): cần quyền Sửa và Tạo cơ hội; dòng không qua luật máy chủ bỏ qua, báo lý do.
+  const canRenew = canEdit && canCreate;
+
+  async function renewSelected(ownerId: string | null) {
+    const result = await renewOpportunities(supabase, [...selected], ownerId);
+    select(new Set());
+    refresh();
+    toast(renewToast(result));
+  }
 
   return (
     <>
       <ListScreen
+        belowToolbar={<ViewBranchChip branchId={viewBranch} />}
         config={config}
         state={state}
         onStateChange={setState}
@@ -303,7 +344,12 @@ export function OpportunityListPage() {
         onRefresh={refresh}
         pager={
           view === 'kanban'
-            ? { from: shownCards === 0 ? 0 : 1, to: shownCards, total: boardTotal }
+            ? {
+                from: shownCards === 0 ? 0 : 1,
+                to: shownCards,
+                total: boardTotal,
+                cards: true as const,
+              }
             : grouped
               ? undefined
               : {
@@ -328,13 +374,21 @@ export function OpportunityListPage() {
                   Assign
                 </Button>
               )}
+              {canRenew && <Button onClick={() => setRenewOpen(true)}>Tái khai thác</Button>}
             </BulkActionBar>
           ) : undefined
         }
-        emptyMessage={{
-          title: 'Chưa có cơ hội',
-          hint: 'Bấm Tạo, hoặc tạo cơ hội từ trang Lead.',
-        }}
+        filteredHint={careEmptyHint(state)}
+        emptyMessage={branchAwareEmpty(
+          {
+            title: 'Chưa có cơ hội',
+            hint: 'Bấm Tạo, hoặc tạo cơ hội từ trang Lead.',
+          },
+          'cơ hội',
+          access.branchFilter,
+          access.pickableBranches,
+          access.setSelectedBranch,
+        )}
         parent={
           parentLead
             ? {
@@ -351,7 +405,7 @@ export function OpportunityListPage() {
           const spec = grouping?.specs.get(key);
           if (spec) leaves.toggle(key, spec.filters, open);
         }}
-        rowMuted={(r) => r.record_status === 'DA_GOP'}
+        rowMuted={(r) => r.record_status === 'DA_GOP' || r.care_status === 'lost'}
         onRowClick={(r) => openFrom(`/crm/co-hoi/${r.id}`)}
         kanban={
           board.isPending ? (
@@ -392,8 +446,22 @@ export function OpportunityListPage() {
               }}
               onBlocked={(reason) => toast({ tone: 'warning', title: reason })}
               onLoadMore={() => setPaging({ ...current, more: moreCards + 1 })}
-              note={NOTE}
-              renderCard={(c) => <OppCard card={c} catalogs={catalogs} />}
+              loadCap={maxPage}
+              onOpenColumn={(code) => {
+                // Cột quá trần: mở danh sách lọc sẵn Stage này (danh sách có phân trang đủ).
+                setState({ ...state, quick: { ...state.quick, stage: [code] } });
+                setView('list');
+              }}
+              note={boardTotal === 0 ? (careEmptyHint(state) ?? NOTE) : NOTE}
+              renderCard={(c) => (
+                <OppCard
+                  card={c}
+                  catalogs={catalogs}
+                  stageCode={
+                    board.data?.find((col) => col.rows.some((r) => r.id === c.id))?.stage_code
+                  }
+                />
+              )}
             />
           )
         }
@@ -413,6 +481,14 @@ export function OpportunityListPage() {
           onOpenTest={(testId) => openFrom(`/crm/phieu-kiem-tra/${testId}`)}
         />
       )}
+      <RenewDialog
+        open={renewOpen}
+        onOpenChange={setRenewOpen}
+        codes={selectedCodes}
+        branchCodes={selectedBranches}
+        canAssign={canAssign}
+        onRenew={renewSelected}
+      />
       <AssignDialog
         open={assignOpen}
         onOpenChange={setAssignOpen}
@@ -420,23 +496,27 @@ export function OpportunityListPage() {
         noun="cơ hội"
         codes={selectedCodes}
         branchCodes={selectedBranches}
-        onAssign={async (ownerId, ownerName) => {
-          const n = await assignOpportunities(supabase, [...selected], ownerId);
+        onAssign={async (ownerId, ownerName, stage) => {
+          const r = await assignRecords(supabase, 'OPPORTUNITY', [...selected], ownerId, stage);
           select(new Set());
           refresh();
-          toast({ title: `Đã giao ${n} cơ hội cho ${ownerName}.` });
+          if (r.skipped.length === 0) toast({ title: assignSummary('cơ hội', ownerName, r) });
+          return r;
         }}
       />
     </>
   );
 }
 
-function OppCard({
+export function OppCard({
   card,
   catalogs,
+  stageCode,
 }: {
   card: OppBoardCard;
-  catalogs: ReturnType<typeof useLeadCatalogs>;
+  catalogs: Pick<ReturnType<typeof useLeadCatalogs>, 'name'>;
+  /** Cột Stage chứa thẻ: chip Sub-stage bỏ phần lặp tên Stage. */
+  stageCode?: string | undefined;
 }) {
   const tag = appointmentTag(card.next_appointment_at);
   const source = [
@@ -455,17 +535,37 @@ function OppCard({
         {formatPhone(card.parent_phone)} · {card.branch_code}
       </p>
       {source && <p className="text-caption text-fg-muted">{source}</p>}
-      {card.substage_code && (
+      {card.care_status === 'lost' && (
         <span>
-          <Tag tone="brand">
-            {codeAndName(card.substage_code, catalogs.name('OPP_SUBSTAGE', card.substage_code))}
+          <Tag tone="warning">{LOST_LABEL}</Tag>
+        </span>
+      )}
+      {/* Rà dữ liệu thật 23/12 (Soi UX TS dòng 65): chip Sub-stage dài («L4A Tiềm năng, cần gửi thêm thông tin») tràn mép thẻ.
+          Thẻ đã nằm trong cột Stage nên bỏ phần lặp tên Stage, chip gập dòng trong thẻ, rê chuột thấy đủ tên. */}
+      {card.substage_code && (
+        <span
+          className="flex min-w-0"
+          title={codeAndName(card.substage_code, catalogs.name('OPP_SUBSTAGE', card.substage_code))}
+        >
+          <Tag tone="brand" wrap>
+            {substageShort(
+              card.substage_code,
+              catalogs.name('OPP_SUBSTAGE', card.substage_code),
+              stageCode ? catalogs.name('OPP_STAGE', stageCode) : undefined,
+            )}
           </Tag>
         </span>
       )}
+      {/* Chưa có lịch là bình thường, không gắn chip (mọi thẻ đều có thì chip mất tác dụng báo hiệu); chỉ hiện lịch sắp tới,
+          hôm nay, quá hạn. */}
       <div className="flex items-center justify-between gap-2">
-        <Tag tone={tag.tone} dot>
-          {tag.label}
-        </Tag>
+        {card.next_appointment_at ? (
+          <Tag tone={tag.tone} dot>
+            {tag.label}
+          </Tag>
+        ) : (
+          <span />
+        )}
         {card.owner_name && <Avatar name={card.owner_name} />}
       </div>
     </div>

@@ -9,7 +9,7 @@ import {
   exportStatusText,
   lateAmountText,
   lateSessions,
-  lateStagesText,
+  lateStageCell,
   pctText,
   scoreText,
   sessionText,
@@ -37,7 +37,7 @@ export type ExportData = {
 function hoursLines({ summary, classes }: ExportData): Line[] {
   const h = summary.hours;
   return [
-    ['Lớp', 'Buổi Done', 'Giờ dạy', 'Dạy thay'],
+    ['Lớp', 'Buổi Hoàn thành', 'Giờ dạy', 'Dạy thay'],
     ...classes.map((c) => [c.class_code, c.sessions, hoursText(c.hours), c.substitute ?? '—']),
     ['Tổng', h.sessions, hoursText(h.hours), h.substitute ?? '—'],
   ];
@@ -56,7 +56,7 @@ function onTimeLines({ summary, sessions }: ExportData): Line[] {
     ...lateSessions(sessions).map((s) => [
       dayText(s.session_date),
       sessionText(s),
-      lateStagesText(s) || '—',
+      lateStageCell(s),
       lateAmountText(s.late_hours),
     ]),
   ];
@@ -64,7 +64,7 @@ function onTimeLines({ summary, sessions }: ExportData): Line[] {
 
 function classLines({ classes }: ExportData): Line[] {
   return [
-    ['Lớp', 'Chuyên cần', 'Làm BTVN', 'Điểm BTVN TB', 'Thái độ', 'Tiếp thu', 'Vận dụng'],
+    ['Lớp', 'Chuyên cần', 'Làm BTVN', 'Điểm BTVN TB', 'Thái độ', 'Kiến thức', 'Kỹ năng'],
     ...classes.map((c) => [
       c.class_code,
       pctText(c.attendance.rate),

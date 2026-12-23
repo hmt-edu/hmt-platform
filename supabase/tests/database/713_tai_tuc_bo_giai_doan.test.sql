@@ -10,7 +10,7 @@ select is((select count(distinct p.code)::int from app.catalog_item s join app.c
 select is((select count(*)::int from app.catalog_item where catalog_code = 'UPSALE_SUBSTAGE' and is_active), 34, 'Đủ 34 giai đoạn con (L1 3, L2 4, L3 5, L4 5, L5 7, L6 4, L7 3, L8 3)');
 select is((select array_agg(name order by code) from app.catalog_item where catalog_code = 'UPSALE_SUBSTAGE' and code like 'L8%'),
           array['Chờ lên đơn', 'Đã lên đơn, chờ duyệt', 'Đơn đã duyệt'], 'R-GD-13: L8 của phiếu tái tục theo tiến độ đơn');
-select is((select name from app.catalog_item where catalog_code = 'OPP_SUBSTAGE' and code = 'L8A'), 'PH đặt cọc', 'Cơ hội giữ nguyên L8 theo tiền');
+select is((select name from app.catalog_item where catalog_code = 'OPP_SUBSTAGE' and code = 'L8A'), 'Chưa lên đơn', 'Cơ hội đổi L8 sang tiến độ đơn (C-1205-02, migration 789); tái tục dùng danh mục riêng');
 select is(array[app.upsale_is_closed('L5', 'L5A'), app.upsale_is_closed('L8', 'L8C'), app.upsale_is_closed('L8', 'L8A'),
                 app.upsale_is_closed('L8', 'L8B'), app.upsale_is_closed('L7', 'L7D'), app.upsale_is_closed('L8', null)],
           array[true, true, false, false, false, false], 'Kết thúc: chỉ L5 và L8C');

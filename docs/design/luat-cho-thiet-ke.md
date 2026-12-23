@@ -83,12 +83,12 @@ Thanh trạng thái đặt trên đầu bản ghi. Bước nào chỉ đi tới 
 | Phiếu thu | Nháp · Đã trình · Chờ kế toán (quản lý đã duyệt) · Đã duyệt · Từ chối · Huỷ | **Hai bước (R-TIEN-01):** quản lý trực tiếp của người lập duyệt trước (Trưởng cơ sở lập thì tự duyệt bước này; **Admin duyệt thay được**, kể cả cả hai bước và phiếu mình lập, có nhật ký (26/11, R-HT-01); quản lý vắng thì Admin cũng có thể "Chuyển người duyệt" sang người khác đủ điều kiện), rồi KT duyệt từng phiếu. Người duyệt chốt lúc trình, đổi quản lý sau không đổi (R-HT-06). Quản lý từ chối thì về Nháp kèm lý do. Kế toán từ chối thì về Nháp kèm lý do; người lập sửa rồi Trình, phiếu **đi lại từ bước quản lý** (người duyệt chốt lại lúc trình), không nhảy thẳng tới KT; lịch sử giữ cả lần từ chối cũ; Trưởng cơ sở lập vẫn tự duyệt bước quản lý (TD14). Khoản tiền vào chỉ sinh khi KT duyệt |
 | Khoản tiền vào | Tự sinh khi duyệt phiếu thu; khoản đảo là một dòng âm trỏ về khoản gốc | Chỉ KT đảo; chặn đảo hai lần (R-TIEN-26) |
 | Phiếu chi | Nháp · Đã duyệt · Đã chi (tạm, chốt ở giai đoạn 2) | KT lập, từ ticket hoàn tiền đã duyệt |
-| Ghi danh | Chờ xếp lớp · Đang học · Bảo lưu · Hoàn thành · Chuyển lớp · Dừng · Hoàn phí | Thành Đang học khi có buổi Done đầu tiên (R-GD-05) |
+| Ghi danh | Chờ xếp lớp · Đang học · Bảo lưu · Hoàn thành · Chuyển lớp · Dừng · Hoàn phí | Thành Đang học khi có buổi Hoàn thành đầu tiên (R-GD-05) |
 | Dòng xếp lớp | Đang học · Đã rời; có ngày vào, ngày rời | Một ghi danh có nhiều dòng (Toán khối 7+: một dòng lớp Đại, một dòng lớp Hình) |
 | Phiếu tái tục | L1 Chờ tái tục … L7 Dự thu · L8 Hoàn thành tái tục (tên đầy đủ lấy từ danh mục) | Tự sinh khi giờ còn ≤ 10 hoặc ngày hết giờ dự kiến còn ≤ 30 ngày. Có cờ rủi ro khi vắng ≥ 3 buổi (R-GD-13) |
 | Lớp: bước duyệt | Nháp → Đã trình → Đã xác nhận → Đã duyệt → Đã đóng; nhánh Từ chối (về Nháp được) và Huỷ; Đã trình và Đã xác nhận có thêm đường "Đưa về Nháp"; Đã duyệt huỷ được khi chưa có buổi Hoàn thành | CS soạn, trình; BM xác nhận và duyệt (R-LOP-01, 02). Chỉ sửa thông tin ở Nháp, Từ chối; riêng Time Table sửa được ở Đã trình, Đã xác nhận, Đã duyệt (R-LOP-02) |
 | Lớp: vận hành | Trường riêng với bước duyệt, tính tự động, không sửa tay, chỉ có giá trị từ lớp Đã duyệt: Chưa khai giảng · Đang học · Đã kết thúc; trước Đã duyệt hiện "—" (R-LOP-05) | |
-| Buổi học | Nháp → Đã chốt → Done; nhánh Huỷ có tính phí, Huỷ không tính phí | Đã chốt thì có danh sách. Tự chốt trước giờ học (R-GIO-05). Tự Done khi GV hoàn tất (R-GIO-06); chưa Done thì hiện lý do |
+| Buổi học | Nháp → Chốt lịch → Hoàn thành; nhánh Huỷ · Không tạo lại (có tính phí), Huỷ · Được tạo lại (không tính phí) | Chốt lịch thì có danh sách. Tự chốt trước giờ học (R-GIO-05). Tự Hoàn thành khi GV hoàn tất (R-GIO-06); chưa Hoàn thành thì hiện lý do |
 | Loại buổi | Chính · Củng cố (trừ giờ) · Học bù · Học bổ trợ (không trừ giờ) | R-BUOI-01 |
 | Yêu cầu buổi (bù, củng cố, bổ trợ) | Chờ duyệt · Đã duyệt · Từ chối | **Chỉ BM duyệt**; CS xem |
 | Ticket đề nghị | Mới → Đang xử lý → Chờ duyệt → Đã duyệt → Đang thực hiện → Hoàn thành; nhánh Từ chối (bắt buộc lý do), Khách huỷ | R-CS-05 |
@@ -133,7 +133,7 @@ Thanh trạng thái đặt trên đầu bản ghi. Bước nào chỉ đi tới 
 ### Ghi danh, xếp lớp, quỹ giờ
 - **Mỗi dòng đơn sinh một ghi danh, một quỹ giờ.**
   - Ghi danh có các dòng xếp lớp.
-  - Buổi Done ở lớp nào cũng trừ cùng một quỹ (R-GD-01, 02).
+  - Buổi Hoàn thành ở lớp nào cũng trừ cùng một quỹ (R-GD-01, 02).
 - **Toán từ khối 7 tách hai lớp, Đại số và Hình học.**
   - Phụ huynh mua tổng giờ Toán, không có giờ Đại, giờ Hình riêng.
   - Khi xếp lớp, gợi ý một lớp DAI và một lớp HINH; chỉ xếp một lớp thì cảnh báo, không chặn.
@@ -146,12 +146,12 @@ Thanh trạng thái đặt trên đầu bản ghi. Bước nào chỉ đi tới 
 - **Thời khoá biểu:** mỗi thứ có thể nhiều khung giờ; mỗi khung có giờ, giáo viên, trợ giảng, phòng.
   - Trùng phòng thì **cảnh báo, không chặn** (R-LOP-08). Trùng giáo viên (cùng ngày, cùng giờ, ở cấp buổi thật) cũng chỉ cảnh báo, không chặn; lớp luân phiên không bị coi là trùng (23/10).
 - **Duyệt lớp** bắt buộc có thời khoá biểu. Duyệt xong **tự sinh buổi**; hộp thoại duyệt hiện trước số buổi và ngày kết thúc dự kiến, đã bỏ ngày nghỉ lễ (R-LOP-03, 09).
-- **Đóng lớp** bị chặn khi còn em còn giờ: liệt kê tên các em. **Huỷ lớp** bị chặn khi đã có buổi Done (R-LOP-04).
+- **Đóng lớp** bị chặn khi còn em còn giờ: liệt kê tên các em. **Huỷ lớp** bị chặn khi đã có buổi Hoàn thành (R-LOP-04).
 - **Khung chương trình** bắt buộc với lớp chung, tuỳ chọn với lớp riêng. Lớp có "bài bắt đầu" (R-LOP-07).
 - **Đổi giáo viên cả lớp:** sinh lại các buổi chưa diễn ra. Đổi giáo viên một buổi là dạy thay; giờ dạy tính cho người dạy thật.
 
 ### Buổi học, danh sách, điểm danh
-- **Có tên trong danh sách và buổi Done thì trừ giờ**, dù em có mặt, đi muộn hay vắng (R-GIO-01).
+- **Có tên trong danh sách và buổi Hoàn thành thì trừ giờ**, dù em có mặt, đi muộn hay vắng (R-GIO-01).
 - **Em không vào danh sách** khi: chưa tới ngày vào lớp, đang bảo lưu, đã dừng, không đủ giờ (trừ khi đang trong hạn mức cho học trước).
   - Bản ghi buổi có mục "Không vào danh sách" kèm lý do từng em.
 - **Mỗi em một dòng điểm danh mỗi buổi** (R-GIO-04).
@@ -166,7 +166,7 @@ Thanh trạng thái đặt trên đầu bản ghi. Bước nào chỉ đi tới 
   - Trung tâm huỷ: không tính phí, tự thêm một buổi vào cuối lịch và dời nhãn bài.
   - Học sinh huỷ buổi lớp riêng: người huỷ tự chọn "có tính phí" (không bù) hoặc "không tính phí" (xếp buổi bù), bắt buộc lý do (R-BUOI-06, 07).
 - **Học thử:** miễn phí, là tư cách của em trong một buổi, không phải loại buổi (R-GD-11).
-- **Sửa điểm danh sau khi buổi Done** (anh chốt 11/10):
+- **Sửa điểm danh sau khi buổi Hoàn thành** (anh chốt 11/10):
   - Chỉ BM được sửa, bắt buộc lý do.
   - Đổi giữa các trạng thái đi học không đổi giờ.
   - Thêm hoặc bớt em khỏi danh sách thì thêm dòng điều chỉnh sổ giờ.
@@ -289,7 +289,7 @@ Tự đăng xuất khi không dùng: nhân viên 60 phút; giáo viên, trợ gi
 ## 9. Cập nhật 12/10/2026: quyết định trong lúc vẽ P5
 File luật đầy đủ mới nhất là `04-luat-nghiep-vu.md` (các dòng đánh dấu **(12/10)**); danh mục và tham số ở `HMT_DANH_MUC_VA_THAM_SO.md`. Khi kiểm (P6), dùng hai file này làm chuẩn. Những điểm thấy trên giao diện:
 - **Mã:** lead `LD000123`, cơ hội `CO000123`, phiếu kiểm tra `PKT000123`, ghi danh `GD000123`, phiếu tái tục `TT000123`, khoản tiền vào `KTV-CS1-2610-0221`, gói `LC-TOAN-K09` (không chứa hình thức).
-- **Ghi danh** có thêm trạng thái **Đã xếp lớp** (có lớp, chưa có buổi Done).
+- **Ghi danh** có thêm trạng thái **Đã xếp lớp** (có lớp, chưa có buổi Hoàn thành).
 - **Lead** đổi giai đoạn tự do; C4D do hệ thống gắn. **Phiếu tái tục** L1–L8, L5 = Không tái tục (bắt buộc lý do).
 - **Đơn, phiếu thu** bị từ chối thì về Nháp, sửa, trình lại. **Điều khoản thanh toán** sinh lịch đóng tiền từng đợt.
 - **Giờ tặng tính vào trần 20%** (giờ tặng ÷ giờ mua); quà tặng tài liệu, dịch vụ không tính.

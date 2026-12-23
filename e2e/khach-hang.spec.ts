@@ -64,7 +64,9 @@ test('KH-01 → KH-02: tìm phụ huynh theo SĐT, mở bản ghi, thấy hai co
   await enterAs(page, 'truongcs.cs5');
   await page.goto('/crm/phu-huynh');
   await expect(page.getByRole('heading', { level: 1, name: 'Phụ huynh' })).toBeVisible();
-  await page.getByPlaceholder('Tìm tên, số điện thoại, mã…').fill(phone(testInfo.project.name));
+  await page
+    .getByPlaceholder('Tìm tên, tên con, số điện thoại, mã…')
+    .fill(phone(testInfo.project.name));
   await page
     .getByRole('link', { name: `Phụ huynh E2EKH ${suffix(testInfo.project.name)}` })
     .first()
@@ -124,7 +126,9 @@ test('KH-03, KH-06: nhân viên Sale sửa phụ huynh và học sinh; số đi�
   const sfx = suffix(testInfo.project.name);
   await enterAs(page, 'sale.cs5');
   await page.goto('/crm/phu-huynh');
-  await page.getByPlaceholder('Tìm tên, số điện thoại, mã…').fill(phone(testInfo.project.name));
+  await page
+    .getByPlaceholder('Tìm tên, tên con, số điện thoại, mã…')
+    .fill(phone(testInfo.project.name));
   await page
     .getByRole('link', { name: `Phụ huynh E2EKH ${sfx}` })
     .first()
@@ -139,7 +143,7 @@ test('KH-03, KH-06: nhân viên Sale sửa phụ huynh và học sinh; số đi�
   await expect(page.getByText('Số 9 phố Mẫu').first()).toBeVisible();
 
   await page.getByRole('tab', { name: 'Các con' }).click();
-  await page.getByRole('button', { name: `Em E2EKH ${sfx} 1` }).click();
+  await page.getByRole('link', { name: `Em E2EKH ${sfx} 1` }).click();
   await page.getByRole('button', { name: 'Sửa', exact: true }).click();
   await page.getByLabel('Trường học', { exact: true }).fill('THCS Mẫu E2E');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
@@ -148,31 +152,36 @@ test('KH-03, KH-06: nhân viên Sale sửa phụ huynh và học sinh; số đi�
 
 // Quyền đọc từng vai: tab của hồ sơ phụ huynh mở được, đủ cột, không báo lỗi tải.
 for (const account of ['sale.cs5', 'cskh.cs5']) {
-  test(`KH-02: ${account} mở các tab Đơn hàng, Phiếu thu, Tài chính`, async ({
+  test(`KH-02: ${account} mở tab Tài chính (gộp Đơn hàng, Phiếu thu)`, async ({
     page,
   }, testInfo) => {
     const sfx = suffix(testInfo.project.name);
     await enterAs(page, account);
     await page.goto('/crm/phu-huynh');
-    await page.getByPlaceholder('Tìm tên, số điện thoại, mã…').fill(phone(testInfo.project.name));
+    await page
+      .getByPlaceholder('Tìm tên, tên con, số điện thoại, mã…')
+      .fill(phone(testInfo.project.name));
     await page
       .getByRole('link', { name: `Phụ huynh E2EKH ${sfx}` })
       .first()
       .click();
-    await page.getByRole('tab', { name: 'Đơn hàng' }).click();
-    await expect(page.getByText('Chưa có đơn hàng.')).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'Đã đóng (đ)' })).toBeVisible();
-    await page.getByRole('tab', { name: 'Phiếu thu' }).click();
-    await expect(page.getByText('Chưa có phiếu thu.')).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'Người nhận tiền' })).toBeVisible();
+    // Khung SOI2_KH02_tai_chinh: không còn tab Đơn hàng, Phiếu thu riêng; tab Tài chính có cả hai bảng.
+    await expect(page.getByRole('tab', { name: 'Đơn hàng' })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'Phiếu thu' })).toHaveCount(0);
     await page.getByRole('tab', { name: 'Tài chính' }).click();
+    await expect(page.getByText('Chưa có đơn hàng.')).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Đã thu (đ)' })).toBeVisible();
+    await expect(page.getByText('Chưa có phiếu thu.')).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Hình thức' })).toBeVisible();
     await expect(page.getByText('Chưa có ghi danh.')).toBeVisible();
     await expect(page.getByText(/Không tải được/)).toHaveCount(0);
     await expectAccessible(page);
   });
 }
 
-test('KH-05: Admin thấy khối tài khoản app và mở hộp cấp tài khoản', async ({ page }, testInfo) => {
+test('KH-05: Admin thấy khối tài khoản app; em chưa ghi danh thì nút Cấp mờ, nêu lý do', async ({
+  page,
+}, testInfo) => {
   const name = `Em E2EKH ${suffix(testInfo.project.name)} 2`;
   await enterAsAdmin(page, 'quantri.cs5');
   await page.goto('/crm/hoc-sinh');
@@ -183,7 +192,43 @@ test('KH-05: Admin thấy khối tài khoản app và mở hộp cấp tài kho�
   const issue = page.getByRole('button', { name: 'Cấp tài khoản', exact: true });
   await expect(issue).toHaveCount(2);
   await expect(page.getByRole('button', { name: 'Khoá tài khoản' })).toHaveCount(0);
+  // KH 12 (mig 1053): em chưa có ghi danh đang hiệu lực thì nút mờ; bấm ra hộp nêu lý do, không mở hộp cấp.
+  await expect(issue.first()).toHaveAttribute('data-blocked', 'true');
   await issue.first().click();
-  await expect(page.getByText(/CHỈ HIỆN MỘT LẦN/)).toBeVisible();
-  await page.getByRole('button', { name: 'Huỷ' }).click();
+  const blocked = page.getByRole('alertdialog', { name: 'Chưa cấp được tài khoản app' });
+  await expect(blocked.getByText(/chưa có ghi danh đang hiệu lực/)).toBeVisible();
+  await expect(page.getByText(/CHỈ HIỆN MỘT LẦN/)).toHaveCount(0);
+});
+
+// Kiểm staging 22/12: hộp Ghi nhận liên hệ có nhãn nhìn thấy cho Kênh, Kết quả; lưu xong dòng thời gian chuyển sang «Liên hệ» để thấy ngay dòng vừa lưu.
+test('KH-02: Ghi nhận liên hệ có nhãn Kênh, Kết quả; lưu xong mở bộ lọc Liên hệ', async ({
+  page,
+}, testInfo) => {
+  const sfx = suffix(testInfo.project.name);
+  await enterAs(page, 'sale.cs5');
+  await page.goto('/crm/phu-huynh');
+  await page
+    .getByPlaceholder('Tìm tên, tên con, số điện thoại, mã…')
+    .fill(phone(testInfo.project.name));
+  await page
+    .getByRole('link', { name: `Phụ huynh E2EKH ${sfx}` })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'Ghi nhận liên hệ' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Ghi nhận liên hệ' });
+  await expect(dialog.getByText('Kênh', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Kết quả', { exact: true })).toBeVisible();
+  await dialog.getByLabel('Kênh', { exact: true }).click();
+  await page.getByRole('option', { name: 'Zalo' }).click();
+  await dialog.getByLabel('Kết quả', { exact: true }).click();
+  await page.getByRole('option').nth(1).click();
+  const body = `Nhắc lịch học Toán E2E ${sfx} ${Date.now()}`;
+  await dialog.getByLabel('Nội dung').fill(body);
+  await dialog.getByRole('button', { name: 'Lưu liên hệ' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Liên hệ', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByText(body)).toBeVisible();
 });

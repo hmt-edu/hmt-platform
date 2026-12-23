@@ -19,4 +19,22 @@ describe('Chatter: dòng thời gian mặc định tab «Ghi chú» (F-26-02)', 
       'false',
     );
   });
+
+  it('màn chỉ đọc truyền initialFilter="all" (phiếu tái tục, A-1205-06): «Tất cả» chọn sẵn, «Ghi chú» không', () => {
+    render(
+      <Chatter
+        status="ready"
+        entries={[]}
+        initialFilter="all"
+        onSend={vi.fn()}
+        searchPeople={vi.fn().mockResolvedValue([])}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Tất cả' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Ghi chú' }).getAttribute('aria-pressed')).toBe(
+      'false',
+    );
+  });
 });

@@ -13,7 +13,7 @@ describe('giờ dạy của tôi (GV-16)', () => {
     expect(hoursText(1.5)).toBe('1,5');
     expect(hoursText(0)).toBe('0');
   });
-  it('lateText: đúng hạn, trễ hạn kèm giờ, chưa ghi nhận (buổi Done trước khi có dấu)', () => {
+  it('lateText: đúng hạn, trễ hạn kèm giờ, chưa ghi nhận (buổi Hoàn thành trước khi có dấu)', () => {
     expect(lateText({ late: false, late_hours: 0 })).toBe('Đúng hạn');
     expect(lateText({ late: true, late_hours: 2.5 })).toBe('Trễ hạn 2,5 giờ');
     expect(lateText({ late: null, late_hours: null })).toBe('Chưa ghi nhận');

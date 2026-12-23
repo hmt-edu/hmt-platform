@@ -2,6 +2,7 @@
 // đợt trong số ngày cho phép; bên dưới là các đợt đã chạy. Luật anh Trường chốt 19/11 23:17: chỉ em đang học và đã có khối; lớp 12 tốt nghiệp; em
 // bảo lưu, đã dừng học, tiềm năng bỏ qua; nhật ký từng em. Danh sách xem trước phân trang ở máy chủ (khuôn K03); hộp xác nhận K08.
 import { useMemo, useState } from 'react';
+import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
 import { Button } from '../../ui/Button';
 import { ListScreen } from '../../list/ListScreen';
 import type { ListConfig, ListState } from '../../list/types';
@@ -13,12 +14,22 @@ import { BulkActionBar, Code, Table, Tag } from '../../ui/Data';
 import { ConfirmDialog } from '../../ui/Dialogs';
 import { StateView } from '../../ui/Feedback';
 import { useToast } from '../../ui/toastContext';
-import { afterExclusion, buildPromotionFilters, newGradeText } from './gradePromotionLogic';
+import {
+  PROMOTION_GROUP_FIELD_OF,
+  afterExclusion,
+  buildPromotionFilters,
+  newGradeText,
+  promotionGroupFilter,
+} from './gradePromotionLogic';
+import { buildLeadGroupTree } from '../lead/leadGroups';
+import { useLeafRows } from '../lead/useLeadData';
+import { RunPromotionDialog, type ExcludedStudent } from './RunPromotionDialog';
 import type { PromotionBatch, PromotionRow } from './gradePromotionTypes';
 import {
   runPromotion,
   undoPromotion,
   usePromotionBatches,
+  usePromotionGroupCounts,
   usePromotionPreview,
   useRefreshPromotion,
 } from './useGradePromotionData';
@@ -41,11 +52,11 @@ export function GradePromotionPage() {
   const pageSize = useIntSetting('list_page_size_default');
   const canRun = access.can('ADMIN', 'SUA');
 
-  const [state, setState] = useState<ListState>(EMPTY_STATE);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_STATE);
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // Em loại trừ khỏi đợt: id → em đó có tốt nghiệp không (để tính lại số em sau khi loại trừ).
-  const [excluded, setExcluded] = useState<Map<string, boolean>>(new Map());
+  const [excluded, setExcluded] = useState<Map<string, ExcludedStudent>>(new Map());
   const [confirming, setConfirming] = useState(false);
   const [undoing, setUndoing] = useState<PromotionBatch | null>(null);
   const [busy, setBusy] = useState(false);
@@ -60,10 +71,41 @@ export function GradePromotionPage() {
   const page = paging.key === pagingKey ? paging.page : 0;
   const setPage = (next: number) => setPaging({ key: pagingKey, page: next });
 
-  const preview = usePromotionPreview(filters, page * (pageSize ?? 0), pageSize);
+  // Group By ở máy chủ (Soi UX Đào tạo dòng 78, mig 1004): số đếm từ grade_promotion_group_counts, dòng tải khi mở nhóm lá (preview_grade_promotion).
+  const groupFields = state.group.flatMap((k) =>
+    PROMOTION_GROUP_FIELD_OF[k] ? [PROMOTION_GROUP_FIELD_OF[k]] : [],
+  );
+  const grouped = groupFields.length > 0;
+  const [tick, setTick] = useState(0);
+  const preview = usePromotionPreview(filters, page * (pageSize ?? 0), grouped ? null : pageSize);
+  const counts = usePromotionGroupCounts(filters, groupFields);
+  const leaves = useLeafRows<PromotionRow>(
+    filters,
+    null,
+    pageSize,
+    `${pagingKey}|${tick}`,
+    (message) => toast({ tone: 'danger', title: message }),
+    'preview_grade_promotion',
+  );
+  const grouping = useMemo(
+    () =>
+      grouped && counts.data
+        ? buildLeadGroupTree<PromotionRow>(
+            counts.data,
+            groupFields,
+            leaves.leaves,
+            (key, spec) => leaves.more(key, spec.filters),
+            promotionGroupFilter,
+          )
+        : null,
+    // groupFields suy ra từ state.group; leaves.more đổi theo bộ lọc.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [grouped, counts.data, state.group, leaves.leaves, leaves.more],
+  );
+  const query = grouped ? counts : preview;
   const batches = usePromotionBatches();
   const rows = preview.data?.rows ?? [];
-  const total = preview.data?.total ?? 0;
+  const total = grouped ? (counts.data?.total ?? 0) : (preview.data?.total ?? 0);
 
   const branchFilter = useMemo(
     () => ({ branch_id: typeof filters.branch_id === 'string' ? filters.branch_id : undefined }),
@@ -76,7 +118,7 @@ export function GradePromotionPage() {
     1,
   );
   const summary = scope.data;
-  const excludedGraduating = [...excluded.values()].filter(Boolean).length;
+  const excludedGraduating = [...excluded.values()].filter((e) => e.graduating).length;
   const after = summary
     ? afterExclusion(summary, { count: excluded.size, graduating: excludedGraduating })
     : null;
@@ -119,7 +161,10 @@ export function GradePromotionPage() {
           options: access.allBranches.map((b) => ({ value: b.id, label: `${b.code} ${b.name}` })),
         },
       ],
-      groupFields: [],
+      groupFields: [
+        { key: 'branch', label: 'Cơ sở', value: (r) => r.branch_code },
+        { key: 'old_grade', label: 'Khối hiện tại', value: (r) => String(r.old_grade) },
+      ],
       dateFields: [],
       views: ['list'],
     }),
@@ -130,19 +175,19 @@ export function GradePromotionPage() {
     const next = new Map(excluded);
     for (const r of rows) {
       if (!selected.has(r.student_id)) continue;
-      if (on) next.set(r.student_id, r.new_grade === null);
+      if (on)
+        next.set(r.student_id, { graduating: r.new_grade === null, branchCode: r.branch_code });
       else next.delete(r.student_id);
     }
     setExcluded(next);
     setSelected(new Set());
   }
 
-  async function run() {
+  async function run(branchId: string, expectedCount: number) {
     setBusy(true);
     setError(null);
     try {
-      const scopeFilters = branchFilter.branch_id ? { branch_id: branchFilter.branch_id } : {};
-      const result = await runPromotion(supabase, scopeFilters, [...excluded.keys()]);
+      const result = await runPromotion(supabase, branchId, [...excluded.keys()], expectedCount);
       setConfirming(false);
       setExcluded(new Map());
       setSelected(new Set());
@@ -186,9 +231,14 @@ export function GradePromotionPage() {
         rows={rows}
         rowKey={(r) => r.student_id}
         rowLabel={(r) => `${r.code} ${r.full_name}`}
-        loading={preview.isPending || preview.isPlaceholderData}
-        error={preview.isError ? errorOf(preview.error).message : null}
-        onRetry={() => void preview.refetch()}
+        loading={query.isPending || query.isPlaceholderData}
+        error={query.isError ? errorOf(query.error).message : null}
+        onRetry={() => void query.refetch()}
+        groupTree={grouping?.tree}
+        onGroupToggle={(key, open) => {
+          const spec = grouping?.specs.get(key);
+          if (spec) leaves.toggle(key, spec.filters, open);
+        }}
         actions={
           canRun
             ? [
@@ -203,7 +253,10 @@ export function GradePromotionPage() {
               ]
             : []
         }
-        onRefresh={() => refresh()}
+        onRefresh={() => {
+          setTick((t) => t + 1);
+          void refresh();
+        }}
         selected={canRun ? selected : undefined}
         onSelectedChange={canRun ? setSelected : undefined}
         bulk={
@@ -214,15 +267,19 @@ export function GradePromotionPage() {
             </BulkActionBar>
           ) : undefined
         }
-        pager={{
-          from: total === 0 ? 0 : page * (pageSize ?? 0) + 1,
-          to: page * (pageSize ?? 0) + rows.length,
-          total,
-          ...(page > 0 ? { onPrev: () => setPage(page - 1) } : {}),
-          ...(page * (pageSize ?? 0) + rows.length < total
-            ? { onNext: () => setPage(page + 1) }
-            : {}),
-        }}
+        pager={
+          grouped
+            ? undefined
+            : {
+                from: total === 0 ? 0 : page * (pageSize ?? 0) + 1,
+                to: page * (pageSize ?? 0) + rows.length,
+                total,
+                ...(page > 0 ? { onPrev: () => setPage(page - 1) } : {}),
+                ...(page * (pageSize ?? 0) + rows.length < total
+                  ? { onNext: () => setPage(page + 1) }
+                  : {}),
+              }
+        }
         sort={null}
         onSortChange={() => undefined}
         emptyMessage={{
@@ -291,21 +348,16 @@ export function GradePromotionPage() {
           />
         )}
       </section>
-      <ConfirmDialog
+      <RunPromotionDialog
+        key={confirming ? 'mo' : 'dong'}
         open={confirming}
         onOpenChange={setConfirming}
-        title="Xác nhận lên khối đầu năm học"
-        summary={[
-          { label: 'Phạm vi', value: branchFilter.branch_id ? 'Cơ sở đã lọc' : 'Mọi cơ sở' },
-          { label: 'Lên một khối', value: String(after?.promoting ?? 0) },
-          { label: 'Tốt nghiệp (lớp 12)', value: String(after?.graduating ?? 0) },
-          { label: 'Loại trừ', value: String(excluded.size) },
-        ]}
-        description="Mỗi học sinh lên một khối; lớp 12 chuyển sang tốt nghiệp. Hoàn tác cả đợt được trong số ngày cho phép."
-        confirmLabel="Lên khối"
+        branches={access.teachingBranches}
+        defaultBranchId={branchFilter.branch_id}
+        excluded={excluded}
         busy={busy}
         error={error}
-        onConfirm={() => void run()}
+        onConfirm={(branchId, expectedCount) => void run(branchId, expectedCount)}
       />
       <ConfirmDialog
         open={undoing !== null}

@@ -30,6 +30,22 @@ async function openRecord(page: Page, account: string, id: string) {
   await expect(page.getByRole('heading', { level: 1, name: 'Cơ hội' })).toBeVisible();
 }
 
+/**
+ * Gõ dấu của dự án vào ô tìm và CHỜ máy chủ nhận điều kiện tìm (ô tìm chờ người dùng gõ xong mới gửi).
+ * Lỗi 15.2 trên CI (22/12): bật Group By ngay sau khi gõ thì lần đếm nhóm đầu chưa có điều kiện tìm, đếm cả cơ hội «Của tôi» do bài khác
+ * tạo (ví dụ một cơ hội L8); bài bấm mở nhóm đó, rồi nhóm biến mất khi điều kiện tìm có hiệu lực, Playwright chờ nút đã mất tới hết giờ.
+ */
+async function searchMark(page: Page, mark: string) {
+  const applied = page.waitForResponse(
+    (r) =>
+      r.url().includes('/rpc/') &&
+      r.request().method() === 'POST' &&
+      (r.request().postData() ?? '').includes(`"q":"${mark}"`),
+  );
+  await page.getByPlaceholder(/Tìm tên, SĐT, mã/).fill(mark);
+  await applied;
+}
+
 const stageBar = (page: Page) => page.getByRole('navigation', { name: 'Giai đoạn' });
 const toastText = (page: Page, text: string | RegExp) => page.getByText(text).first();
 const dialogOf = (page: Page, name: string | RegExp) => page.getByRole('dialog', { name });
@@ -41,7 +57,7 @@ test('Danh sách: có Tạo, không Nhập; có Group By, Kanban; bấm dòng m�
   await login(page, setup.account);
   await page.goto('/crm/co-hoi');
   await expect(page.getByRole('heading', { level: 1, name: 'Cơ hội' })).toBeVisible();
-  await page.getByPlaceholder(/Tìm tên, SĐT, mã/).fill(setup.mark);
+  await searchMark(page, setup.mark);
   const list = isPhone(page)
     ? page.getByRole('list', { name: 'Cơ hội' })
     : page.getByRole('table', { name: 'Cơ hội' });
@@ -56,6 +72,142 @@ test('Danh sách: có Tạo, không Nhập; có Group By, Kanban; bấm dòng m�
   await expect(page).toHaveURL(new RegExp(`/crm/co-hoi/${seeded.opportunity.fresh.id}$`));
 });
 
+test('Group By: chọn tới số cấp của tham số, nhãn Cấp 1/2/3, trường ngày có ô mức gom (Tháng mặc định)', async ({
+  page,
+}, testInfo) => {
+  const setup = setupOf(testInfo.project.name);
+  await login(page, setup.account);
+  await page.goto('/crm/co-hoi');
+  await expect(page.getByRole('heading', { level: 1, name: 'Cơ hội' })).toBeVisible();
+  await page.getByRole('button', { name: 'Group By' }).click();
+  const pick = (name: RegExp) => page.getByRole('button', { name }).last();
+  await pick(/^Stage/).click();
+  await pick(/^Sale phụ trách/).click();
+  await pick(/^Ngày tạo/).click();
+  await expect(page.getByText('Cấp 1')).toBeVisible();
+  await expect(page.getByText('Cấp 2')).toBeVisible();
+  await expect(page.getByText('Cấp 3')).toBeVisible();
+  await expect(page.getByText(/Đã đủ \d+ cấp\. Bỏ một trường để chọn trường khác/)).toBeVisible();
+  await expect(page.getByText('Thứ tự nhóm: Stage › Sale phụ trách › Ngày tạo')).toBeVisible();
+  // Trường ngày đã chọn: ô mức gom, mặc định Tháng. Bỏ ba trường định danh: không có trong danh sách.
+  await expect(page.getByRole('combobox', { name: /Mức gom của Ngày tạo/ })).toContainText('Tháng');
+  await expect(page.getByRole('button', { name: /Tên phụ huynh|SĐT|Tên học sinh/ })).toHaveCount(0);
+  await expectAccessible(page);
+  // Bấm lại để bỏ: cấp sau dồn lên.
+  await pick(/^Stage/).click();
+  await expect(page.getByText('Cấp 3')).toHaveCount(0);
+});
+
+test('Group By 3 tầng: mở từng tầng, số mỗi tầng bằng tổng các nhóm con; Kanban rồi quay lại vẫn đủ cấp', async ({
+  page,
+}, testInfo) => {
+  const setup = setupOf(testInfo.project.name);
+  await login(page, setup.account);
+  await page.goto('/crm/co-hoi');
+  await expect(page.getByRole('heading', { level: 1, name: 'Cơ hội' })).toBeVisible();
+  await searchMark(page, setup.mark);
+  await page.getByRole('button', { name: 'Group By', exact: true }).click();
+  const pick = (name: RegExp) => page.getByRole('button', { name }).last();
+  await pick(/^Stage/).click();
+  await pick(/^Sale phụ trách/).click();
+  await pick(/^Cơ sở/).click();
+  // Điện thoại: lựa chọn nằm trong bản nháp tới khi bấm «Áp dụng» (Escape bỏ bản nháp); máy tính áp ngay.
+  if (isPhone(page)) await page.getByRole('button', { name: 'Áp dụng', exact: true }).click();
+  else await page.keyboard.press('Escape');
+  const groups = page.locator('button[aria-expanded]').filter({ hasText: /\(\d+\)/ });
+  await expect(groups.first()).toBeVisible();
+  // Mở nhóm cấp 1 (nếu đang đóng) rồi chụp một lần: [toạ độ ngang, số đếm] của mọi nút nhóm đang hiện.
+  if ((await groups.first().getAttribute('aria-expanded')) === 'false')
+    await groups.first().click();
+  await expect.poll(() => groups.count()).toBeGreaterThan(1);
+  const snapshot = async () =>
+    Promise.all(
+      (await groups.all()).map(async (g) => ({
+        x: (await g.boundingBox())?.x ?? 0,
+        n: Number(/\((\d+)\)/.exec((await g.textContent()) ?? '')?.[1]),
+      })),
+    );
+  const nodes = await snapshot();
+  // Con trực tiếp của một nút thụt vào hơn nút đó: số đếm (do máy chủ đếm) của các con cộng lại bằng số của nút cha.
+  let checked = 0;
+  nodes.forEach((parent, index) => {
+    const childX = nodes[index + 1]?.x;
+    if (childX === undefined || childX <= parent.x) return;
+    let sum = 0;
+    for (let j = index + 1; j < nodes.length && (nodes[j]?.x ?? 0) > parent.x; j += 1) {
+      if (nodes[j]?.x === childX) sum += nodes[j]?.n ?? 0;
+    }
+    expect(sum).toBe(parent.n);
+    checked += 1;
+  });
+  expect(checked).toBeGreaterThan(0);
+  await expectAccessible(page);
+  // Kanban: ẩn chip Group By, có dòng nhắc, vẫn giữ lựa chọn; quay lại Danh sách thì chip hiện lại, đủ cấp.
+  const groupChip = page.getByRole('button', { name: /Bỏ điều kiện: Group By/ });
+  await expect(groupChip).toBeVisible();
+  await page.getByRole('button', { name: 'Kanban' }).click();
+  await expect(page.getByText('Group By chỉ áp cho danh sách')).toBeVisible();
+  await expect(groupChip).toHaveCount(0);
+  await page.getByRole('button', { name: 'Danh sách' }).click();
+  await expect(groupChip).toBeVisible();
+  await page.getByRole('button', { name: 'Group By', exact: true }).click();
+  await expect(page.getByText('Cấp 3')).toBeVisible();
+});
+
+test('15.2: lọc + Group By, mở cơ hội, quay về bằng đường dẫn «Cơ hội» (điện thoại: nút Back) thì còn bộ lọc; bấm menu thì về mặc định', async ({
+  page,
+}, testInfo) => {
+  const setup = setupOf(testInfo.project.name);
+  await login(page, setup.account);
+  await page.goto('/crm/co-hoi');
+  await expect(page.getByRole('heading', { level: 1, name: 'Cơ hội' })).toBeVisible();
+  const searchBox = page.getByPlaceholder(/Tìm tên, SĐT, mã/);
+  await searchMark(page, setup.mark);
+  await page.getByRole('button', { name: 'Group By', exact: true }).click();
+  await page
+    .getByRole('button', { name: /^Stage/ })
+    .last()
+    .click();
+  if (isPhone(page)) await page.getByRole('button', { name: 'Áp dụng', exact: true }).click();
+  else await page.keyboard.press('Escape');
+  const groupChip = page.getByRole('button', { name: /Bỏ điều kiện: Group By/ });
+  await expect(groupChip).toBeVisible();
+  // Mở mọi nhóm đang đóng để thấy dòng cơ hội.
+  const closed = page.locator('button[aria-expanded="false"]').filter({ hasText: /\(\d+\)/ });
+  await expect(
+    page
+      .locator('button[aria-expanded]')
+      .filter({ hasText: /\(\d+\)/ })
+      .first(),
+  ).toBeVisible();
+  while ((await closed.count()) > 0) await closed.first().click();
+  await page.getByRole('link', { name: 'Em Mới' }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/crm/co-hoi/${seeded.opportunity.fresh.id}$`));
+
+  if (isPhone(page)) await page.goBack();
+  else
+    await page
+      .getByRole('navigation', { name: 'Đường dẫn' })
+      .getByRole('link', { name: 'Cơ hội', exact: true })
+      .click();
+  await expect(page).toHaveURL(/\/crm\/co-hoi$/);
+  await expect(searchBox).toHaveValue(setup.mark);
+  await expect(groupChip).toBeVisible();
+
+  // Từ trang cơ hội bấm mục «Cơ hội» trên thanh bên (máy tính): về mặc định, như Odoo.
+  if (isPhone(page)) return;
+  // Nhóm đang mở không được nhớ: mở lại để thấy dòng.
+  while ((await closed.count()) > 0) await closed.first().click();
+  await page.getByRole('link', { name: 'Em Mới' }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/crm/co-hoi/${seeded.opportunity.fresh.id}$`));
+  await page
+    .getByRole('navigation', { name: 'Menu CRM' })
+    .getByRole('link', { name: 'Cơ hội', exact: true })
+    .click();
+  await expect(searchBox).toHaveValue('');
+  await expect(groupChip).toHaveCount(0);
+});
+
 test('Tạo cơ hội trực tiếp: chặn ô trống; lưu xong mở cơ hội L1 không có lead gốc', async ({
   page,
 }, testInfo) => {
@@ -66,7 +218,7 @@ test('Tạo cơ hội trực tiếp: chặn ô trống; lưu xong mở cơ hội
   await expect(page).toHaveURL(/\/crm\/co-hoi\/moi$/);
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.getByText('Nhập họ tên phụ huynh.')).toBeVisible();
-  await expect(page.getByText('Chọn source.')).toBeVisible();
+  await expect(page.getByText('Chọn Source.', { exact: true })).toBeVisible();
 
   const name = `Chị ${setup.mark} tructiep`;
   const phone = `09${String(Date.now()).slice(-7)}${isPhone(page) ? '1' : '0'}`;
@@ -98,7 +250,7 @@ test('Tạo cơ hội trực tiếp: chặn ô trống; lưu xong mở cơ hội
 
   // Lọc nhanh «Tạo trực tiếp» (E-27-14): số đếm là tổng của danh sách; tick vào thì chỉ còn cơ hội không qua lead.
   await page.goto('/crm/co-hoi');
-  await page.getByPlaceholder(/Tìm tên, SĐT, mã/).fill(setup.mark);
+  await searchMark(page, setup.mark);
   const list = isPhone(page)
     ? page.getByRole('list', { name: 'Cơ hội' })
     : page.getByRole('table', { name: 'Cơ hội' });
@@ -117,7 +269,7 @@ test('Kanban: đủ tám cột L1 đến L8, cơ hội đúng cột', async ({ p
   const setup = setupOf(testInfo.project.name);
   await login(page, setup.account);
   await page.goto('/crm/co-hoi');
-  await page.getByPlaceholder(/Tìm tên, SĐT, mã/).fill(setup.mark);
+  await searchMark(page, setup.mark);
   await page.getByRole('button', { name: 'Kanban', exact: true }).click();
   for (const stage of ['L1', 'L5', 'L6', 'L8']) {
     await expect(page.getByRole('heading', { name: new RegExp(`^${stage} `) })).toBeVisible();
@@ -149,7 +301,7 @@ test('Trang Cơ hội: thanh giai đoạn, sáu nút liên kết, nút chưa dù
   // Tạo đơn hàng (UI-O4, R-CRM-16): cơ hội L5 chưa tạo được nên nút mờ; có cả trên điện thoại (B-27-09).
   await expect(page.getByRole('button', { name: 'Tạo đơn hàng' })).toBeDisabled();
   // Cơ hội ở L5 và người dùng có quyền tạo phiếu: nút dùng được (P3e-2).
-  await expect(page.getByRole('button', { name: 'Tạo lịch Test' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Tạo phiếu Test' })).toBeEnabled();
   await expect(page.getByRole('button', { name: /^Đính kèm \(\d+\)$/ })).toHaveCount(0);
   // Nhóm con L5 do hệ thống gắn: ô khoá.
   await expect(page.getByLabel('Sub-stage')).toHaveAttribute('readonly', '');
@@ -233,14 +385,15 @@ test('R-CRM-14, 16: bỏ qua test bắt lý do; L8 bắt nhóm con và xác nh�
     'aria-current',
     'step',
   );
-  // L8: lý do bỏ qua (chưa có phiếu), nhóm con, xác nhận.
+  // L8: lý do bỏ qua (chưa có phiếu), xác nhận (nhóm con do hệ thống đặt).
   await stageBar(page).getByRole('button', { name: /^L8/ }).click();
   const l8 = dialogOf(page, /Chuyển sang L8/);
   await expect(l8.getByText(/^Chuyển L8 không hoàn tác được\./)).toBeVisible();
   await expect(l8.getByRole('button', { name: 'Chuyển L8' })).toBeDisabled();
   await pickOption(page, l8.getByRole('combobox', { name: 'Lý do bỏ qua test' }), /^Lý do khác$/);
   await l8.getByLabel(/^Ghi chú/).fill('Đã test ở trung tâm khác');
-  await pickOption(page, l8.getByRole('combobox', { name: 'Sub-stage' }), /L8A/);
+  // Không còn ô chọn nhóm con: hệ thống đặt L8A (anh chốt 05/12); vẫn phải tích xác nhận mới chuyển được.
+  await expect(l8.getByRole('combobox', { name: 'Sub-stage' })).toHaveCount(0);
   await expect(l8.getByRole('button', { name: 'Chuyển L8' })).toBeDisabled();
   await l8.getByRole('checkbox').check();
   await l8.getByRole('button', { name: 'Chuyển L8' }).click();
@@ -265,7 +418,7 @@ test('Sửa thông tin học sinh rồi Lưu; Huỷ không lưu', async ({ page 
   await expect(page.getByText('THCS Thử nghiệm').first()).toBeVisible();
 });
 
-test('Lịch hẹn của cơ hội: tạo từ trang Cơ hội, nút "Lịch hẹn" mở danh sách đã lọc; Lịch hẹn tạo được gắn cơ hội', async ({
+test('Lịch hẹn của cơ hội: tạo từ trang Cơ hội, nút "Lịch hẹn" mở hộp lịch của cơ hội; Lịch hẹn tạo được gắn cơ hội', async ({
   page,
 }, testInfo) => {
   const setup = setupOf(testInfo.project.name);
@@ -280,16 +433,13 @@ test('Lịch hẹn của cơ hội: tạo từ trang Cơ hội, nút "Lịch h�
   await expect(toastText(page, 'Đã tạo lịch hẹn.')).toBeVisible();
   await expect(page.getByText(`Hẹn cơ hội ${setup.mark}`).first()).toBeVisible();
   await page.getByRole('button', { name: 'Lịch hẹn 1' }).click();
-  await expect(page).toHaveURL(/\/crm\/lich-hen\?co-hoi=/);
-  await expect(
-    page.getByText(new RegExp(`^Cơ hội: ${seeded.opportunity.fresh.code}`)).first(),
-  ).toBeVisible();
-  await expect(page.getByText(`Hẹn cơ hội ${setup.mark}`).first()).toBeVisible();
-  // Bỏ chip: về danh sách chung.
-  await page.getByRole('button', { name: /^Bỏ điều kiện: Cơ hội: CO/ }).click();
-  await expect(page).toHaveURL(/\/crm\/lich-hen$/);
-  // Tạo ở màn Lịch hẹn: ô "Gắn với" chọn được cơ hội.
-  await page.getByRole('button', { name: 'Tạo', exact: true }).click();
+  const list = dialogOf(page, `Lịch hẹn của ${seeded.opportunity.fresh.code}`);
+  await expect(list.getByText(`Hẹn cơ hội ${setup.mark}`).first()).toBeVisible();
+  await list.getByRole('button', { name: 'Đóng' }).last().click();
+  await expect(list).toHaveCount(0);
+  // Tạo ở «Việc của tôi»: ô "Gắn với" chọn được cơ hội.
+  await page.goto('/crm/viec-cua-toi');
+  await page.getByRole('button', { name: 'Tạo lịch hẹn', exact: true }).click();
   const create = dialogOf(page, 'Tạo lịch hẹn');
   await create.getByRole('combobox', { name: /Gắn với/ }).click();
   await page.getByPlaceholder('Gõ để tìm (không cần dấu)').fill(seeded.opportunity.skip.code);
@@ -327,15 +477,25 @@ test('Luật 26/10: nút "Tạo cơ hội" ở trang Lead mờ (kèm lý do) khi
   await login(page, setup.account);
   await page.goto(`/crm/lead/${seeded.lonelyLeadId}`);
   await expect(page.getByRole('heading', { level: 1, name: 'Lead' })).toBeVisible();
+  // HMT-13 (lô C4 Soi UX 22/12): nút bị chặn vẫn bấm được, bấm thì hộp nêu lý do và nút đi tới C4C.
   const create = page.getByRole('button', { name: 'Tạo cơ hội' });
-  await expect(create).toBeDisabled();
-  await expect(create).toHaveAttribute('title', /C4C.*Đủ điều kiện tạo cơ hội/);
+  await expect(create).toHaveAttribute('data-blocked', 'true');
+  await create.click();
+  const blocked = page.getByRole('alertdialog', { name: 'Chưa tạo được cơ hội' });
+  await expect(blocked.getByText(/C4C.*Đủ điều kiện tạo cơ hội/)).toBeVisible();
+  await expect(blocked.getByRole('button', { name: 'Chuyển sang C4C' })).toBeVisible();
+  await blocked.getByRole('button', { name: 'Đã hiểu' }).click();
   await setStage('C4', 'C4B');
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Tạo cơ hội' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Tạo cơ hội' })).toHaveAttribute(
+    'data-blocked',
+    'true',
+  );
   await setStage('C4', 'C4C');
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Tạo cơ hội' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Tạo cơ hội' })).not.toHaveAttribute(
+    'data-blocked',
+  );
 });
 
 test('Tạo cơ hội từ lead: hộp xác nhận; tạo xong mở cơ hội L1; tạo lần hai có cảnh báo và mở cơ hội cũ', async ({
@@ -469,4 +629,53 @@ test('Cơ hội hiện ghi chú của lead gốc kèm nhãn "Từ Lead LD…"; g
   await chatter.getByRole('button', { name: 'Gửi ghi chú' }).click();
   await expect(chatter.getByText(`Tư vấn ${setup.mark}`)).toBeVisible();
   await expect(chatter.getByText(/Từ Lead LD\d+/)).toHaveCount(1);
+});
+
+// Soi UX 22/12 (TS-L6 dòng 33): thanh L1–L8 không vừa 1568px, phải cuộn ngang mới thấy L6–L8.
+test('Thanh giai đoạn L1–L8 co vừa khung, thấy đủ tám bước không cuộn ngang', async ({
+  page,
+}, testInfo) => {
+  test.skip(isPhone(page), 'Điện thoại: thanh giai đoạn theo khuôn điện thoại.');
+  const setup = setupOf(testInfo.project.name);
+  await openRecord(page, setup.account, seeded.opportunity.fresh.id);
+  const bar = stageBar(page);
+  const box = await bar.boundingBox();
+  for (const code of ['L1', 'L8']) {
+    const step = await bar.getByRole('button', { name: new RegExp(`^${code}`) }).boundingBox();
+    expect(step).not.toBeNull();
+    expect((step?.x ?? 0) >= (box?.x ?? 0) - 1).toBe(true);
+    expect((step?.x ?? 0) + (step?.width ?? 0) <= (box?.x ?? 0) + (box?.width ?? 0) + 1).toBe(true);
+  }
+});
+
+// Soi UX 22/12 (TS-L6 dòng 38): «Chăm sóc lại» hiện đúng chỗ nút «Dừng chăm sóc» vừa bấm và chạy luôn không hỏi.
+test('Chăm sóc lại hỏi lại trước khi mở: Quay lại thì vẫn dừng, xác nhận thì mở lại', async ({
+  page,
+}, testInfo) => {
+  const setup = setupOf(testInfo.project.name);
+  await openRecord(page, setup.account, seeded.opportunity.skip.id);
+  await page.getByRole('button', { name: 'Dừng chăm sóc', exact: true }).click();
+  const stop = dialogOf(page, 'Dừng chăm sóc');
+  for (const label of ['Nhóm lý do', 'Lý do dừng chăm sóc']) {
+    await stop.getByRole('combobox', { name: label }).first().click();
+    await page.getByRole('option').first().click();
+  }
+  await stop.getByRole('button', { name: 'Dừng chăm sóc', exact: true }).click();
+  const resume = page.getByRole('button', { name: 'Chăm sóc lại', exact: true });
+  await expect(resume).toBeVisible();
+
+  await resume.click();
+  const ask = page.getByRole('alertdialog', { name: 'Chăm sóc lại cơ hội?' });
+  await expect(ask.getByText(/Khác Tái khai thác/)).toBeVisible();
+  await ask
+    .getByRole('button', { name: /Quay lại|Huỷ/ })
+    .first()
+    .click();
+  await expect(ask).toHaveCount(0);
+  await expect(resume).toBeVisible();
+
+  await resume.click();
+  await ask.getByRole('button', { name: 'Chăm sóc lại', exact: true }).click();
+  await expect(toastText(page, /^Đã chăm sóc lại /)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Dừng chăm sóc', exact: true })).toBeVisible();
 });

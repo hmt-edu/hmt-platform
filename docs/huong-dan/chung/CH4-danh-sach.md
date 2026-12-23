@@ -52,7 +52,7 @@ screens: [K03]
 
 ## Favorites và Save to Favorites (lưu bộ lọc)
 1. Đặt các bộ lọc như trên.
-2. Ở hàng chip bấm **Save to Favorites** (hộp «Lưu bộ lọc hiện tại»), nhập «Tên bộ lọc». Người có quyền còn thấy ô «Dùng cho mọi người» để chia sẻ (bộ đã chia sẻ hiện nhãn «Dùng chung»).
+2. Ở hàng chip bấm **Save to Favorites** (trong menu Favorites cũng có nút cùng tên; chưa có điều kiện nào thì nút mờ), nhập «Tên bộ lọc». Người có quyền còn thấy ô «Dùng cho mọi người» để chia sẻ (bộ đã chia sẻ hiện nhãn «Dùng chung»).
    [ẢNH: danh-sach-luu-bo-loc]
 3. Dùng lại: bấm **Favorites**, hộp «Bộ lọc của tôi» liệt kê bộ đã lưu; bấm tên để áp dụng.
    [ẢNH: danh-sach-favorites]
@@ -65,7 +65,7 @@ screens: [K03]
    [ẢNH: danh-sach-chon-cot]
 
 ## Đổi kiểu xem: Danh sách, Kanban, Calendar
-Chỉ ở màn có nhiều kiểu (ví dụ Cơ hội). Bấm tên kiểu ở nhóm «Kiểu xem». Kanban: mỗi cột là một giai đoạn, kéo thẻ sang cột kế **chỉ đi được khi luật cho phép**, đi sai có thông báo lý do. Calendar: xem theo tuần, tháng, ngày; bấm một mục để mở bản ghi.
+Chỉ ở màn có nhiều kiểu (ví dụ Cơ hội). Bấm tên kiểu ở nhóm «Kiểu xem». **Group By** chỉ áp cho danh sách: sang Kanban hoặc Calendar thì chip Group By tạm ẩn, về danh sách hiện lại. Kanban: mỗi cột là một giai đoạn, kéo thẻ sang cột kế **chỉ đi được khi luật cho phép**, đi sai có thông báo lý do. Calendar: xem theo tuần, tháng, ngày; bấm một mục để mở bản ghi.
 [ẢNH: chuyen-kanban], [ẢNH: chuyen-calendar]
 
 ## Phân trang

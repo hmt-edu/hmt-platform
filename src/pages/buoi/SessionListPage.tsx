@@ -1,13 +1,21 @@
 // BUOI-01 Buổi học (danh sách, khuôn K03): nối với session_list. Mặc định lọc hôm nay. Lọc, sắp xếp, phân trang làm ở máy chủ. Bấm dòng mở BUOI-02.
 // Chưa có bộ lọc theo giáo viên, lớp riêng (chỉ tìm theo mã lớp): thêm khi có ô chọn giáo viên dùng chung.
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedSort,
+  useRememberedView,
+} from '../../list/listMemory';
 import { useSearchParams } from 'react-router';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState, ViewMode } from '../../list/types';
+import type { ListState } from '../../list/types';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useAccess } from '../../nav/AccessContext';
-import type { SortState } from '../../ui/Data';
+import { withViewBranch } from '../../nav/viewBranch';
 import { buildLeadGroupTree } from '../lead/leadGroups';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { useLeafRows } from '../lead/useLeadData';
@@ -30,6 +38,7 @@ import type { SessionRow } from './sessionTypes';
 import { useClassRecord } from '../lop/useClassData';
 import { useRefreshSessions, useSessionGroupCounts, useSessionPage } from './useSessionData';
 import { useNavigateFrom } from '../../layout/crumbTrail';
+import { CREATE_REQUEST_LABEL, requestCreateItems } from '../yeu-cau-buoi/createMenu';
 
 // Đường dẫn cũ /crm/buoi-chua-done chuyển về đây với ?loc=chua-hoan-tat. Đổi tham số thì dựng lại màn để bộ lọc theo đúng đường dẫn.
 export function SessionListPage() {
@@ -56,23 +65,29 @@ function SessionList({ classId, startPending }: { classId: string | null; startP
   const pageSize = useIntSetting('list_page_size_default');
   // Từ nút «Buổi học» ở trang Lớp (LOP-02): ?lop=<id> lọc theo lớp đó, bỏ mốc «hôm nay», có nút quay lại lớp.
   const classRecord = useClassRecord(classId ?? undefined).data;
-  const [state, setStateRaw] = useState<ListState>(() => {
+  const [state, setStateRaw] = useRememberedListState(() => {
     const base = classId ? { ...EMPTY_SESSION_STATE, datePreset: '' } : EMPTY_SESSION_STATE;
     return startPending ? withPendingFilter(base) : base;
   });
   const setState = (next: ListState) => setStateRaw((prev) => adjustPendingMode(prev, next));
   const pending = isPendingMode(state);
-  const [view, setView] = useState<ViewMode>('list');
-  const [sort, setSort] = useState<SortState>(null);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [view, setView] = useRememberedView('list');
+  const [sort, setSort] = useRememberedSort();
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
 
   const debouncedSearch = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách; mở buổi của một lớp thì theo lớp đó, không thu hẹp thêm.
+  const viewBranch = classId ? null : access.branchFilter;
   const filters = useMemo(
-    () => ({
-      ...buildSessionFilters({ ...state, search: debouncedSearch }, statusCodes),
-      ...(classId ? { class_id: classId } : {}),
-    }),
-    [state, debouncedSearch, statusCodes, classId],
+    () =>
+      withViewBranch(
+        {
+          ...buildSessionFilters({ ...state, search: debouncedSearch }, statusCodes),
+          ...(classId ? { class_id: classId } : {}),
+        },
+        viewBranch,
+      ),
+    [state, debouncedSearch, statusCodes, classId, viewBranch],
   );
   const sortValue = sessionSortParam(sort);
   const pagingKey = `${JSON.stringify(filters)}|${sortValue}`;
@@ -135,6 +150,7 @@ function SessionList({ classId, startPending }: { classId: string | null; startP
     <>
       <ListScreen
         {...bulkDone.listProps}
+        belowToolbar={<ViewBranchChip branchId={viewBranch} />}
         config={config}
         state={state}
         onStateChange={setState}
@@ -147,8 +163,20 @@ function SessionList({ classId, startPending }: { classId: string | null; startP
         error={active.isError ? errorOf(active.error).message : null}
         onRetry={() => void active.refetch()}
         onRefresh={() => refreshData()}
-        actions={
-          classId
+        actions={[
+          // Soi UX 2 (SOI2_YC01_tu_buoi_hoc): «Tạo yêu cầu» học bù, củng cố, bổ trợ ngay từ Buổi học; đang lọc theo lớp thì mở biểu mẫu
+          // của lớp đó. Cùng điều kiện với menu Hành động ở hồ sơ lớp: quyền tạo yêu cầu buổi và phân hệ YEU_CAU_BUOI bật.
+          ...(access.can('SESSION', 'TAO') && access.featureOn('YEU_CAU_BUOI')
+            ? [
+                {
+                  label: CREATE_REQUEST_LABEL,
+                  primary: true,
+                  onClick: () => undefined,
+                  menu: requestCreateItems(openFrom, classId ?? undefined),
+                },
+              ]
+            : []),
+          ...(classId
             ? [
                 {
                   label: `Quay lại lớp ${classRecord?.code ?? ''}`.trim(),
@@ -156,8 +184,8 @@ function SessionList({ classId, startPending }: { classId: string | null; startP
                   onClick: () => openFrom(`/crm/lop/${classId}`),
                 },
               ]
-            : []
-        }
+            : []),
+        ]}
         onRowClick={(r) => openFrom(`/crm/buoi-hoc/${r.id}`)}
         pager={{
           from: total === 0 ? 0 : page * (pageSize ?? 0) + 1,

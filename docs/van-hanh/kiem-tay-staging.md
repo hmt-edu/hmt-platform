@@ -38,7 +38,7 @@ Tên gọi chung dưới đây: **Phụ huynh A**, **Em A** là hồ sơ giả c
 | **LOP-02** Lớp (bản ghi), `/crm/lop/:id` | `cskh.cs5` | Bấm lớp vừa tạo. | Thanh duyệt, thông tin, thời khoá biểu, danh sách học sinh (dòng xếp lớp), các buổi. | [ ] |
 | **LOP-05** Trình, xác nhận, duyệt lớp | `cskh.cs5` rồi `truongcs.cs5` | CSKH bấm **Trình**; đăng nhập Trưởng cơ sở, bấm **Xác nhận** rồi **Duyệt**. Thử Duyệt khi chưa có thời khoá biểu. | Duyệt khi thiếu thời khoá biểu bị chặn kèm lý do. Duyệt xong lớp «Đã duyệt» và **tự sinh các buổi** (có xem trước số buổi). | [ ] |
 | **LOP-08** Lịch tuần cơ sở, `/crm/lich-tuan` | `truongcs.cs5` | Mở lịch tuần; chuyển xem theo phòng, theo giáo viên. | Thấy buổi của lớp vừa duyệt; trùng phòng hoặc trùng giáo viên chỉ **cảnh báo, không chặn**. | [ ] |
-| **LOP-06** Đóng, huỷ lớp | `truongcs.cs5` | Ở một lớp thử (không dùng lớp đang chạy cả đường), bấm Đóng hoặc Huỷ khi còn học sinh còn giờ hoặc đã có buổi Done. | Bị chặn và **liệt kê lý do** (tên em còn giờ; buổi đã Done). Lớp thử không có em thì đóng/huỷ được. | [ ] |
+| **LOP-06** Đóng, huỷ lớp | `truongcs.cs5` | Ở một lớp thử (không dùng lớp đang chạy cả đường), bấm Đóng hoặc Huỷ khi còn học sinh còn giờ hoặc đã có buổi Hoàn thành. | Bị chặn và **liệt kê lý do** (tên em còn giờ; buổi đã Hoàn thành). Lớp thử không có em thì đóng/huỷ được. | [ ] |
 
 ### Cụm 3 · Ghi danh (6 màn): từ đơn đến xếp lớp
 | Màn | Tài khoản | Các bước | Kết quả mong đợi | Tick |
@@ -53,13 +53,13 @@ Tên gọi chung dưới đây: **Phụ huynh A**, **Em A** là hồ sơ giả c
 ### Cụm 4 · Buổi (7 màn)
 | Màn | Tài khoản | Các bước | Kết quả mong đợi | Tick |
 |---|---|---|---|---|
-| **BUOI-01** Buổi học (danh sách), `/crm/buoi-hoc` | `cskh.cs5` | Mở; mặc định ngày hôm nay; lọc ngày, lớp, giáo viên, tình trạng. | Buổi chưa Done kèm lý do; lọc đúng. | [ ] |
-| **BUOI-02** Buổi học (bản ghi), `/crm/buoi-hoc/:id` | `cskh.cs5` | Bấm một buổi. | Thanh Nháp → Đã chốt → Done và nhánh huỷ; loại buổi; danh sách em; em không vào danh sách có lý do; hai cột điểm danh (vận hành, giáo viên chính thức). | [ ] |
+| **BUOI-01** Buổi học (danh sách), `/crm/buoi-hoc` | `cskh.cs5` | Mở; mặc định ngày hôm nay; lọc ngày, lớp, giáo viên, tình trạng. | Buổi chưa Hoàn thành kèm lý do; lọc đúng. | [ ] |
+| **BUOI-02** Buổi học (bản ghi), `/crm/buoi-hoc/:id` | `cskh.cs5` | Bấm một buổi. | Thanh Nháp → Chốt lịch → Hoàn thành và nhánh huỷ; loại buổi; danh sách em; em không vào danh sách có lý do; hai cột điểm danh (vận hành, giáo viên chính thức). | [ ] |
 | **BUOI-03** Điểm danh vận hành, `/crm/diem-danh/buoi/:id` | `cskh.cs5` | Từ BUOI-02 mở điểm danh vận hành; ghi trạng thái và **lý do liên hệ** (Không nghe máy, Đã nhắc…); Lưu. Thử cả điện thoại. | Lưu được; ô «giáo viên quyết định chính thức» chỉ xem. | [ ] |
 | **BUOI-11** Điểm danh trong ngày, `/crm/diem-danh-trong-ngay` | `cskh.cs5` | Mở; xem em chưa tới hoặc vắng; ghi lý do liên hệ hàng loạt. | Chỉ buổi hôm nay; ghi lý do được, mở buổi được. | [ ] |
 | **BUOI-04** Huỷ buổi | `truongcs.cs5` | Ở BUOI-02 của một buổi **chưa diễn ra** bấm Huỷ buổi: thử «trung tâm huỷ» và «học sinh huỷ lớp riêng». | Trung tâm huỷ: không tính phí, tự thêm buổi cuối, dời bài. Lớp riêng: bắt buộc lý do và chọn có/không tính phí. | [ ] |
 | **BUOI-05** Dời một buổi | `truongcs.cs5` | Ở BUOI-02 của buổi chưa diễn ra bấm Dời; đổi ngày, giờ, phòng. | Trùng phòng hoặc trùng giáo viên chỉ **cảnh báo, không chặn**; xác nhận được. | [ ] |
-| **BUOI-12** Buổi chưa Done, `/crm/buoi-chua-done` | `truongcs.cs5` | Mở; xem buổi kẹt ở Đã chốt. | Mỗi dòng có lý do kẹt; có «Nhắc giáo viên» và «Mở buổi»; giáo viên sắp trễ hạn được đánh dấu. | [ ] |
+| **BUOI-12** Buổi chưa Hoàn thành, `/crm/buoi-chua-done` | `truongcs.cs5` | Mở; xem buổi kẹt ở Chốt lịch. | Mỗi dòng có lý do kẹt; có «Nhắc giáo viên» và «Mở buổi»; giáo viên sắp trễ hạn được đánh dấu. | [ ] |
 
 ### Cụm 5 · Thu tiền (2 màn)
 | Màn | Tài khoản | Các bước | Kết quả mong đợi | Tick |
@@ -75,6 +75,6 @@ Tên gọi chung dưới đây: **Phụ huynh A**, **Em A** là hồ sơ giả c
 | **GV-08** Chấm BTVN của buổi trước, `/gv/buoi/:id/cham-btvn` | `gv.cs5` | Mở chấm BTVN; chọn trạng thái từng em; thử «Nộp sau» cho bài cũ. | Năm trạng thái (Đã chấm, Làm chưa xong, Không làm, Nộp sau, Không áp dụng); cập nhật bài «Nộp sau» **không mở lại buổi cũ**; buổi trước không giao BTVN thì có chữ báo. | [ ] |
 
 ## Kết thúc
-- Đóng buổi: giáo viên lưu đủ các mục thì buổi sang **Done** (kiểm ở BUOI-02: dấu Đúng hạn hoặc Trễ hạn, chỉ ghi một lần).
+- Đóng buổi: giáo viên lưu đủ các mục thì buổi sang **Hoàn thành** (kiểm ở BUOI-02: dấu Đúng hạn hoặc Trễ hạn, chỉ ghi một lần).
 - Đếm: 4 + 6 + 6 + 7 + 2 + 3 = **28 màn**. Tất cả tick thì cụm LÕI đạt phần kiểm tay.
 - Gặp lỗi: ghi mã màn (ví dụ GD-03), bước đang làm, thấy gì (kèm ảnh), gửi Chat; không sửa tay trong cơ sở dữ liệu.

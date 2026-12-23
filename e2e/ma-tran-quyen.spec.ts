@@ -34,7 +34,7 @@ async function open(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'Ma trận quyền' })).toBeVisible();
   await page
     .getByRole('navigation', { name: 'Vai trò' })
-    .getByRole('button', { name: /PARENT/ })
+    .getByRole('button', { name: /^Phụ huynh/ })
     .click();
 }
 
@@ -72,6 +72,13 @@ test('Sửa một ô, lưu thành phiên bản mới; trả về như cũ bằng
   await expect(page.getByRole('region', { name: 'Lịch sử thay đổi quyền' })).toContainText(
     'e2e thử ma trận',
   );
+  // Lịch sử có bảng từng ô: vai trò, phân hệ, hành động, từ, sang.
+  await expect(
+    page
+      .getByRole('region', { name: 'Lịch sử thay đổi quyền' })
+      .getByRole('row', { name: /Lead Xem Không có Cơ sở mình/ })
+      .first(),
+  ).toBeVisible();
   // Trả về như cũ.
   await page.getByRole('button', { name: 'Sửa' }).click();
   await cell(page).selectOption({ label: 'Không có' });
@@ -85,7 +92,7 @@ test('Mở từ QT-04 với ?vai-tro=: chọn sẵn đúng vai trò', async ({ p
   await page.goto('/crm/quan-tri/ma-tran-quyen?vai-tro=TEACHER');
   await expect(page.getByRole('heading', { level: 1, name: 'Ma trận quyền' })).toBeVisible();
   await expect(
-    page.getByRole('navigation', { name: 'Vai trò' }).getByRole('button', { name: /TEACHER/ }),
+    page.getByRole('navigation', { name: 'Vai trò' }).getByRole('button', { name: /^Giáo viên/ }),
   ).toHaveAttribute('aria-current', 'true');
   await expect(page.getByRole('heading', { level: 2, name: 'Giáo viên' })).toBeVisible();
 });

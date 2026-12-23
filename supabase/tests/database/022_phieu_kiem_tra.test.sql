@@ -231,8 +231,8 @@ select is(pg_temp.err($$select app.start_student_test(pg_temp.tid('PKT000001'))$
 select is(pg_temp.err($$select app.reschedule_student_test(pg_temp.tid('PKT000001'), now() + interval '7 days')$$), 'HMT_PHIEU_TRANG_THAI_SAI', 'Chỉ phiếu Nháp mới đổi lịch');
 select is(pg_temp.err($$select app.submit_student_test(pg_temp.tid('PKT000001'))$$), null, 'Nộp bài: Đang test → Chờ giáo viên chấm');
 select is((select array[stage_code, substage_code] from app.opportunity where code = 'CO000003'), array['L6', 'L6A'], 'R-CRM-13 (04/11): đã làm bài, chờ chấm → cơ hội lên L6A');
-select is(pg_temp.err($$select app.complete_student_test(pg_temp.tid('PKT000001'))$$), 'HMT_THIEU_KET_QUA', 'Hoàn thành thiếu điểm, nhận xét: bị chặn');
-select ok((select pg_temp.msg($$select app.complete_student_test(pg_temp.tid('PKT000001'))$$)) like '%điểm%nhận xét%', 'Câu lỗi nêu rõ thiếu ô nào');
+select is(pg_temp.err($$select app.complete_student_test(pg_temp.tid('PKT000001'))$$), 'HMT_THIEU_KET_QUA', 'Hoàn thành thiếu điểm: bị chặn');
+select ok((select pg_temp.msg($$select app.complete_student_test(pg_temp.tid('PKT000001'))$$)) like '%còn thiếu điểm.', 'Câu lỗi nêu rõ thiếu điểm (mig 779: không đòi ô khác)');
 select is(pg_temp.err($$select app.enter_test_result(pg_temp.tid('PKT000001'), 7.25, 'x')$$), 'HMT_DIEM_SAI', 'R-CRM-10: điểm tối đa một chữ số thập phân');
 select is(pg_temp.err($$select app.enter_test_result(pg_temp.tid('PKT000001'), 11, 'x')$$), 'HMT_DIEM_SAI', 'R-CRM-10: điểm không quá 10');
 select is(pg_temp.err($$select app.enter_test_result(pg_temp.tid('PKT000001'), -1, 'x')$$), 'HMT_DIEM_SAI', 'R-CRM-10: điểm không âm');
@@ -240,7 +240,7 @@ select is(pg_temp.err($$select app.enter_test_result(pg_temp.tid('PKT000001'), 7
 select is(pg_temp.err($$select app.enter_test_result(pg_temp.tid('PKT000001'), 7.5, 'Làm tốt', 'A', 'CB')$$), null, 'Nhập kết quả (người phụ trách nhập thay giáo viên chấm)');
 select is((select array[result_on_behalf::text, result_entered_by::text, score::text] from app.student_test where code = 'PKT000001'),
           array['true', pg_temp.uid('sales1')::text, '7.5'], 'R-CRM-11: ghi "nhập thay" và người nhập');
-select is(pg_temp.err($$select app.complete_student_test(pg_temp.tid('PKT000001'))$$), null, 'Hoàn thành phiếu khi đủ giáo viên chấm, điểm, nhận xét');
+select is(pg_temp.err($$select app.complete_student_test(pg_temp.tid('PKT000001'))$$), null, 'Hoàn thành phiếu khi đã có điểm');
 select is((select array[stage_code, substage_code] from app.opportunity where code = 'CO000003'), array['L6', 'L6B'], 'R-CRM-13: phiếu Hoàn thành thì cơ hội chuyển L6B');
 select ok((select completed_at is not null from app.student_test where code = 'PKT000001'), 'Ghi giờ hoàn thành');
 select is(pg_temp.err($$select app.complete_student_test(pg_temp.tid('PKT000001'))$$), 'HMT_PHIEU_TRANG_THAI_SAI', 'Chặn: hoàn thành hai lần');

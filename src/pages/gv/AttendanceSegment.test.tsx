@@ -21,7 +21,7 @@ describe('AttendanceSegment', () => {
     );
     const radios = screen.getAllByRole('radio');
     expect(radios.map((r) => r.getAttribute('aria-label'))).toEqual(statuses.map((s) => s.name));
-    expect(radios.map((r) => r.textContent)).toEqual(['Có', 'Muộn', 'PPhép', 'Vắng']);
+    expect(radios.map((r) => r.textContent)).toEqual(['Có', 'Muộn', 'Phép', 'Vắng']);
     expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual([
       'false',
       'true',

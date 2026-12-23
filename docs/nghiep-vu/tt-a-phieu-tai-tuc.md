@@ -79,12 +79,12 @@ Phần này thay các câu ở trên về «chỉ L6», «một đơn đang số
 
 - `app.upsale_live(các phiếu)`: giờ còn, ngày hết giờ dự kiến tính một lượt; bản ghi, danh sách, bộ lọc Campaign, sắp xếp, Group By dùng chung. `upsale_ticket_live` gọi lại hàm này. Màn Đối chiếu vẫn theo cột đã ghi.
 - Dòng danh sách, Kanban, bản ghi trả thêm `parent_name`, `subject_code`, `last_contact` (`app.upsale_row_extra`).
-- `get_upsale_ticket`: mỗi ghi danh có `subject_code`, `expected_end_date` (trừ lần lượt theo R-GIO-04); `last_review` = nhận xét giáo viên gần nhất ở buổi đã Done mà người xem được thấy. `list_upsale_orders` trả `paid_amount`.
+- `get_upsale_ticket`: mỗi ghi danh có `subject_code`, `expected_end_date` (trừ lần lượt theo R-GIO-04); `last_review` = nhận xét giáo viên gần nhất ở buổi đã Hoàn thành mà người xem được thấy. `list_upsale_orders` trả `paid_amount`.
 
 ## Cập nhật 28/11/2026 (migration 712, C-27-18)
 
 - `create_order_from_upsale_ticket`, `create_order_from_quotation` (báo giá của phiếu): chỉ khi phiếu ở L8, không giới hạn số đơn (lỗi `HMT_PHIEU_CHUA_O_L8`, R-GD-13). `actions` chỉ có `tao_don` ở L8; `tao_bao_gia` mọi giai đoạn.
-- Ngày dự kiến hết giờ theo lịch buổi thật: `app.class_schedule` (buổi từ hôm nay, Nháp hoặc Đã chốt, loại buổi trừ giờ). Dùng cho `upsale_live`, `upsale_candidates`, `app.enrollment_expected_end` (trang Ghi danh, ghi danh trên phiếu).
+- Ngày dự kiến hết giờ theo lịch buổi thật: `app.class_schedule` (buổi từ hôm nay, Nháp hoặc Chốt lịch, loại buổi trừ giờ). Dùng cho `upsale_live`, `upsale_candidates`, `app.enrollment_expected_end` (trang Ghi danh, ghi danh trên phiếu).
 - Chưa có lớp, hết giờ, hoặc lịch đã sinh không đủ học hết số giờ còn: để trống.
 - Tab Tái tục ở hồ sơ phụ huynh, học sinh trả giờ còn, ngày hết giờ tính lúc đọc.
 
@@ -96,3 +96,20 @@ Phần này thay các câu ở trên về «chỉ L6», «một đơn đang số
 - L8 theo tiến độ đơn (20d): `app.upsale_l8_substage` (không đơn còn sống L8A, mọi đơn đã duyệt L8C, còn lại L8B); trigger `sales_order_upsale_l8` gọi `app.upsale_sync_l8` trong cùng giao dịch, chỉ đi tới, ghi «Hệ thống chuyển L8B» hoặc L8C.
 - Dữ liệu cũ: giai đoạn con rỗng hoặc sai thì lấy con đầu; L5 theo lý do cũ (HOC_PHI L5A, LICH_HOC L5B, CHUYEN_NHA L5C, CHAT_LUONG L5D, DU_MUC_TIEU L5E, HOC_NOI_KHAC L5F, còn lại L5G); L8 cũ thành L8C, giữ đóng (29/11). L7 còn L7A đến L7C.
 - `list_orders`, `order_group_counts` nhận bộ lọc `upsale_ticket_id` (đơn của một phiếu).
+
+## A-1205-06 · «Quay xe» L5 → L6 giữ lý do (migration 800, RS-1205-04 mục 5)
+- `app.change_upsale_stage` (chép bản 713, chỉ thêm hai luật): **rời L5 «Không tái tục» bắt buộc ghi chú** (lỗi `HMT_THIEU_GHI_CHU`, giao diện khoá nút tới khi nhập); và **dòng nhật ký đổi giai đoạn nhiều dòng**: giai đoạn con cũ → mới, lý do không tái tục (khi vào L5), khi rời L5 thì ghi lại lý do và ghi chú lúc không tái tục (phiếu vẫn bỏ hai trường này), rồi ghi chú vừa nhập.
+- Dòng thời gian của phiếu tái tục mở sẵn «Tất cả» (Chatter có prop tuỳ chọn `initialFilter`, các màn khác vẫn mở «Ghi chú»), mỗi dòng nhật ký hiện thành một hàng.
+- Kiểm thử: `707_tai_tuc_bao_gia_don.test.sql` (thêm 6 bài: chặn thiếu ghi chú, ghi chú trống, nhật ký vào L5 và quay xe); fixture ở 707, 717 đang đi thẳng từ L5 sang L8 nay có ghi chú.
+
+## Mig 983: lọc «Đang mở», Môn theo lớp (Soi UX CSKH Lô 9, 22/12/2026)
+- `app.upsale_filtered` (chép bản 710): khoá lọc `open` = true chỉ lấy phiếu chưa kết thúc (`closed_at` rỗng, định nghĩa của mig 713: L5 và L8C có `closed_at`). Dùng chung cho danh sách, Kanban, Group By.
+- `app.upsale_enrollments` (chép bản 712): Môn lấy theo lớp trước, ghi danh sau, để bản ghi phiếu khớp dòng danh sách (`app.upsale_row_extra`, mig 710).
+- Giao diện TT-01: cột Phụ huynh, Môn, Liên hệ gần nhất hiện dữ liệu có sẵn từ mig 710 (trước đây luôn «—»); lọc nhanh «Tình trạng: Đang mở».
+- Kiểm thử: `983_tai_tuc_dang_mo_mon_theo_lop`.
+
+## Mig 1042: hết giờ dự kiến của phiếu khi lịch chưa đủ (Soi UX CSKH vòng hai, 23/12/2026)
+- `app.upsale_live` (vá thân bản 863): lịch buổi đã sinh đủ giờ còn thì lấy ngày buổi đó; chưa đủ thì ước tính theo Time Table của lớp (`app.class_timetable_end`, như mig 980); không có cả hai thì trống. Dùng cho danh sách TT-01, Kanban, hồ sơ TT-02, lọc và nhóm theo tháng (Campaign).
+- Đợt quét sinh phiếu (`app.upsale_candidates`, ngưỡng `upsale_days_left_threshold`) **không đổi**: vẫn chỉ theo lịch buổi thật (Chat chọn phương án chỉ đọc, 13:33).
+- Giao diện: còn 0 giờ thì ô «Hết giờ dự kiến» ghi «Đã hết giờ» thay ô trống.
+- Kiểm thử: `1042_tai_tuc_het_gio_cong_no_sdt`.

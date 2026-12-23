@@ -1,14 +1,21 @@
 // GD-01 Ghi danh (danh sách, khuôn K03): nối với enrollment_list. Lọc, sắp xếp, phân trang làm ở máy chủ; chỉ giữ trang đang xem. Không có nút Tạo (ghi danh sinh từ dòng
 // đơn khi tiền vào đủ cọc, R-GD-01). Bấm mã hoặc dòng để mở GD-02; dòng Chờ xếp lớp có nút «Xếp lớp» mở GD-03.
 import { useMemo, useState } from 'react';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedSort,
+  useRememberedView,
+} from '../../list/listMemory';
 import { useSearchParams } from 'react-router';
 
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState, ViewMode } from '../../list/types';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useAccess } from '../../nav/AccessContext';
-import type { SortState } from '../../ui/Data';
+import { withViewBranch } from '../../nav/viewBranch';
 import { buildLeadGroupTree } from '../lead/leadGroups';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { useLeafRows } from '../lead/useLeadData';
@@ -25,6 +32,7 @@ import {
 import type { EnrollmentRow } from './enrollTypes';
 import {
   useEnrollmentGroupCounts,
+  useEnrollmentOffCount,
   useEnrollmentPage,
   useRefreshEnrollments,
 } from './useEnrollmentData';
@@ -36,30 +44,53 @@ export function EnrollmentListPage() {
   const refreshData = useRefreshEnrollments();
   const catalogs = useLeadCatalogs();
   const [assigning, setAssigning] = useState<string | null>(null);
+  const offCount = useEnrollmentOffCount();
   const config = useMemo(
     () =>
       buildEnrollConfig(
         catalogs,
         access,
         access.can('ENROLLMENT', 'SUA') ? (r) => setAssigning(r.id) : undefined,
+        offCount.data,
       ),
-    [catalogs, access],
+    [catalogs, access, offCount.data],
   );
   const statusCodes = useMemo(
     () => catalogs.filterOptions('ENROLLMENT_STATUS').map((o) => o.value),
     [catalogs],
   );
   const pageSize = useIntSetting('list_page_size_default');
-  const [searchParams] = useSearchParams();
-  const [state, setState] = useState<ListState>(() => initialEnrollState(searchParams.get('loc')));
-  const [view, setView] = useState<ViewMode>('list');
-  const [sort, setSort] = useState<SortState>(null);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [searchParams, setSearchParams] = useSearchParams();
+  const parentOrder = searchParams.get('don');
+  const parentCode = searchParams.get('ma') ?? '';
+  // «Xếp thêm» từ Học sinh của lớp (Soi UX LOP-03): lớp đích và cơ sở của lớp đi theo đường dẫn.
+  const targetClass = parentOrder ? null : searchParams.get('lop');
+  const targetClassCode = searchParams.get('ma-lop') ?? '';
+  const targetBranch = targetClass ? searchParams.get('co-so') : null;
+  const [state, setState] = useRememberedListState(() =>
+    initialEnrollState(searchParams.get('loc')),
+  );
+  const [view, setView] = useRememberedView('list');
+  const [sort, setSort] = useRememberedSort();
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
 
   const debouncedSearch = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách; mở từ một đơn thì theo đơn đó, không thu hẹp thêm.
+  // Mở từ «Xếp thêm» của một lớp thì phạm vi là cơ sở của lớp đó.
+  const viewBranch = parentOrder ? null : (targetBranch ?? access.branchFilter);
   const filters = useMemo(
-    () => buildEnrollFilters({ ...state, search: debouncedSearch }, statusCodes),
-    [state, debouncedSearch, statusCodes],
+    () =>
+      withViewBranch(
+        {
+          ...buildEnrollFilters({ ...state, search: debouncedSearch }, statusCodes),
+          // Mở từ nút số đếm «Ghi danh» của đơn hoặc phiếu thu: chỉ ghi danh của đơn đó; bỏ chip thì về danh sách chung.
+          ...(parentOrder ? { order_id: parentOrder } : {}),
+          // «Xếp thêm» (mig 957): chỉ ghi danh xếp được vào lớp đó theo môn, khối (cùng luật hộp Xếp lớp).
+          ...(targetClass ? { fits_class_id: targetClass } : {}),
+        },
+        viewBranch,
+      ),
+    [state, debouncedSearch, statusCodes, parentOrder, targetClass, viewBranch],
   );
   const sortValue = enrollSortParam(sort);
   const pagingKey = `${JSON.stringify(filters)}|${sortValue}`;
@@ -112,6 +143,26 @@ export function EnrollmentListPage() {
   return (
     <>
       <ListScreen
+        belowToolbar={<ViewBranchChip branchId={viewBranch} />}
+        parent={
+          targetClass
+            ? {
+                entityLabel: 'Lớp',
+                code: targetClassCode,
+                childLabel: 'Xếp thêm',
+                onOpenParent: () => openFrom(`/crm/lop/${targetClass}/hoc-sinh`),
+                onClear: () => setSearchParams({}),
+              }
+            : parentOrder
+              ? {
+                  entityLabel: 'Đơn hàng',
+                  code: parentCode,
+                  childLabel: 'Ghi danh',
+                  onOpenParent: () => openFrom(`/crm/don-hang/${parentOrder}`),
+                  onClear: () => setSearchParams({}),
+                }
+              : undefined
+        }
         config={config}
         state={state}
         onStateChange={setState}
@@ -146,7 +197,11 @@ export function EnrollmentListPage() {
           hint: 'Ghi danh sinh từ dòng đơn khi tiền đã vào đủ cọc tối thiểu (mỗi dòng đơn một ghi danh). Danh sách này không có nút Tạo.',
         }}
       />
-      <AssignClassDialog enrollmentId={assigning} onClose={() => setAssigning(null)} />
+      <AssignClassDialog
+        enrollmentId={assigning}
+        targetClassId={targetClass}
+        onClose={() => setAssigning(null)}
+      />
     </>
   );
 }

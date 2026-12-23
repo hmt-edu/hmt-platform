@@ -16,7 +16,7 @@ Cách làm như `doi-chieu-ui-nhom-a-tuyen-sinh-qt.md`: so chữ khung canvas v�
 | TC-07 Bản in phiếu thu | «Tiền về các dòng đơn», «Khổ giấy» | **gần đúng** |
 | TC-10 Phiếu chi (danh sách) | không thiếu chữ | khớp |
 | TC-11 Phiếu chi (bản ghi) | «Thông tin phiếu và bảng tính hoàn», «Số tiền hoàn (tự tính, khoá)», «Ngày chi dự kiến», «Còn lại sau khi trừ giờ đã học», «Trình kế toán duyệt.» | **gần đúng**: có «Số tiền hoàn», thiếu bốn nhãn còn lại |
-| TC-17 Quản lý duyệt phiếu thu | như TC-02: «Dồn trước», «Thành tiền (đ)», «Admin không duyệt ở bước quản lý.», «Phiếu chờ bạn duyệt. Kiểm tra rồi bấm Duyệt…» | **gần đúng** |
+| TC-17 Quản lý duyệt phiếu thu | (08/12) đã đủ cột bảng chia tiền, «Dồn trước», «Tài khoản nhận», dòng nhắc người duyệt. «Admin không duyệt ở bước quản lý.» KHÔNG làm: trái R-HT-01 (26/11, Admin duyệt được việc tiền), làm theo luật | khớp (chưa so ảnh) |
 | GD-05 Điều chỉnh giờ | «Trừ buổi», «Nhóm đề nghị» (như GD-02) | **gần đúng** |
 | TT-02 Phiếu tái tục (bản ghi) | «Lần liên hệ gần nhất», «Đã mua gần nhất», «Chưa có lịch sử liên hệ.», «Chưa có báo giá hay đơn tái tục. Tạo từ các nút phía trên.» | **gần đúng**: thiếu hai nhãn và hai câu trạng thái trống |
 | TT-03 Tạo phiếu tái tục | «Đối chiếu theo tháng», «Đổi tháng bằng bộ lọc Campaign. Cơ sở: tất cả.» | **gần đúng** |

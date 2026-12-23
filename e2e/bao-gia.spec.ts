@@ -34,7 +34,7 @@ async function openQuotes(page: Page, account: string, mark: string) {
   await expect(page.getByRole('heading', { level: 1, name: 'Báo giá' })).toBeVisible();
   await page.getByRole('searchbox').fill(mark);
   // Tìm kiếm chờ một nhịp rồi mới gọi máy chủ: đợi tới khi chỉ còn bốn báo giá của dự án.
-  await expect(page.getByText('1–5 / 5')).toBeVisible();
+  await expect(page.getByText('1–5 / 5', { exact: true })).toBeVisible();
 }
 
 function list(page: Page) {
@@ -77,12 +77,12 @@ test('Tìm theo mã và lọc nhanh Tình trạng', async ({ page }, testInfo) =
   const setup = setupOf(testInfo.project.name);
   await openQuotes(page, setup.sale, setup.mark);
   await page.getByRole('searchbox').fill(seeded.code.rejected);
-  await expect(page.getByText('1–1 / 1')).toBeVisible();
+  await expect(page.getByText('1–1 / 1', { exact: true })).toBeVisible();
   await expect(list(page).getByText(seeded.parent.rejected)).toBeVisible();
   await page.getByRole('searchbox').fill(setup.mark);
-  await expect(page.getByText('1–5 / 5')).toBeVisible();
+  await expect(page.getByText('1–5 / 5', { exact: true })).toBeVisible();
   await pickFilters(page, ['Nháp']);
-  await expect(page.getByText('1–1 / 1')).toBeVisible();
+  await expect(page.getByText('1–1 / 1', { exact: true })).toBeVisible();
   await expect(list(page).getByText(seeded.code.draft)).toBeVisible();
 });
 
@@ -92,16 +92,16 @@ test('Lọc nhanh Đã chuyển đơn: chỉ báo giá đã lên đơn; Đã g�
   const setup = setupOf(testInfo.project.name);
   await openQuotes(page, setup.sale, setup.mark);
   await pickFilters(page, ['Đã chuyển đơn']);
-  await expect(page.getByText('1–1 / 1')).toBeVisible();
+  await expect(page.getByText('1–1 / 1', { exact: true })).toBeVisible();
   await expect(list(page).getByText(seeded.code.converted)).toBeVisible();
   await expect(list(page).getByText(seeded.code.sent)).toHaveCount(0);
   // Đã gửi chỉ gồm báo giá chưa chuyển hết (Đ243): Đã gửi và Quá hạn, không có báo giá đã chuyển đơn.
   await pickFilters(page, ['Đã gửi'], ['Đã chuyển đơn']);
-  await expect(page.getByText('1–2 / 2')).toBeVisible();
+  await expect(page.getByText('1–2 / 2', { exact: true })).toBeVisible();
   await expect(list(page).getByText(seeded.code.converted)).toHaveCount(0);
   // Chọn thêm Đã chuyển đơn: nối bằng HOẶC, đủ ba báo giá.
   await pickFilters(page, ['Đã chuyển đơn']);
-  await expect(page.getByText('1–3 / 3')).toBeVisible();
+  await expect(page.getByText('1–3 / 3', { exact: true })).toBeVisible();
   await expect(list(page).getByText(seeded.code.converted)).toBeVisible();
 });
 
@@ -132,7 +132,7 @@ test('Công tắc Bán hàng: CS1 chưa bật thì không có mục Báo giá v�
 async function openRecord(page: Page, account: string, mark: string, code: string) {
   await openQuotes(page, account, mark);
   await page.getByRole('searchbox').fill(code);
-  await expect(page.getByText('1–1 / 1')).toBeVisible();
+  await expect(page.getByText('1–1 / 1', { exact: true })).toBeVisible();
   await list(page).getByRole('link', { name: code }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Báo giá' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: code })).toBeVisible();
@@ -381,7 +381,6 @@ test('BH-02 sửa Nháp: lưới K06c, thiếu số lượng báo lỗi theo khu
     'Hình thức',
     'Số lượng',
     'Đơn vị',
-    'Giờ tặng',
     'Đơn giá',
     'Loại ưu đãi',
     '%',
@@ -419,11 +418,12 @@ test('BH-02 sửa Nháp: ô tìm sản phẩm, thêm dòng mới (chọn em, gó
   await page.getByRole('combobox', { name: 'Học sinh dòng 3' }).click();
   await page.getByRole('option', { name: /Em Nháp Một/ }).click();
   await page.getByRole('button', { name: 'Gói dòng 3' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Tìm sản phẩm' });
+  const dialog = page.getByRole('dialog', { name: 'Chọn sản phẩm' });
   await expect(dialog.getByText(/gõ không dấu vẫn tìm được/)).toBeVisible();
   await pickProduct(page, 'LC-TOAN-K09');
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Gói dòng 3' })).toContainText('LC-TOAN-K09');
+  // Ô Gói chỉ hiện TÊN sản phẩm, không hiện mã (anh 22:42 01/12).
+  await expect(page.getByRole('button', { name: 'Gói dòng 3' })).toHaveText('Lớp chung Toán 9');
   await page.getByLabel('Số lượng dòng 3').fill('3');
   // Bỏ thay đổi: về bản đã lưu (hai dòng).
   await page.getByRole('button', { name: 'Huỷ', exact: true }).click();
@@ -493,7 +493,8 @@ test('BH-02 sửa Nháp: chính sách chiết khấu, Tổng chiết khấu, T�
   await expectAccessible(page);
   await dialog.getByLabel(/Giảm khi đóng lộ trình/).check();
   await dialog.getByRole('button', { name: 'Áp dụng' }).click();
-  await expect(row1.getByText(/5% \(áp đúng mức\)/)).toBeVisible();
+  // Chip áp đúng mức ghi tên kèm mức một lần (Soi UX BH dòng 6), «áp đúng mức» ở chữ rê chuột.
+  await expect(row1.getByText('Giảm khi đóng lộ trình 5%')).toBeVisible();
   // Cột % của bảng Sửa (BH02_sua) là Tổng chiết khấu máy chủ trả.
   await expect(row1.getByText('5%', { exact: true })).toBeVisible();
   await expect(page.getByText('5.280.000 đ')).toBeVisible();
@@ -511,16 +512,11 @@ test('BH-02 sửa Nháp: chính sách chiết khấu, Tổng chiết khấu, T�
   await expect(capBox).toBeVisible();
   await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toBeEnabled();
   await expect(row1.getByText('25%', { exact: true })).toBeVisible();
-  // Chữ đơn vị của ô Số lượng không đè lên ô Giờ tặng; hai ô cùng hàng, cùng cao.
-  const qty = await page.getByLabel('Số lượng dòng 1').boundingBox();
-  const gift = await page.getByLabel('Giờ tặng dòng 1').boundingBox();
-  const unit = await row1.getByText('giờ', { exact: true }).first().boundingBox();
-  expect(qty && gift && unit).toBeTruthy();
-  if (qty && gift && unit) {
-    expect(unit.x + unit.width).toBeLessThanOrEqual(gift.x);
-    expect(Math.abs(qty.y - gift.y)).toBeLessThanOrEqual(1);
-    expect(Math.abs(qty.height - gift.height)).toBeLessThanOrEqual(1);
-  }
+  // Cột «Giờ tặng» đã bỏ (anh 22:42 01/12): ô giờ tặng nằm trong chip chính sách tặng giờ ở ô ưu đãi.
+  await expect(page.getByRole('columnheader', { name: 'Giờ tặng' })).toHaveCount(0);
+  await expect(
+    row1.locator('span', { hasText: /^Tặng giờ học/ }).getByLabel('Giờ tặng dòng 1'),
+  ).toHaveValue('4');
   // Lưu rồi xem lại: chiết khấu và giờ tặng hiện ở bản xem.
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.getByText('Đã lưu báo giá.').first()).toBeVisible();
@@ -567,14 +563,16 @@ test('BH-02 sửa Nháp: thêm quà tặng qua chính sách quà tặng; vượt
   const total = page.locator('p', { hasText: 'Tổng cộng báo giá' });
   await expect(total).toContainText('5.280.000 đ');
   await page.getByRole('button', { name: 'Thêm quà tặng' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Chọn chính sách quà tặng' });
-  await expect(dialog.getByText(/không tính vào trần ưu đãi/)).toBeVisible();
+  const dialog = page.getByRole('dialog', { name: 'Thêm quà tặng' });
+  await expect(dialog.getByText(/Quà không tính vào trần ưu đãi/)).toBeVisible();
+  await dialog.getByRole('tab', { name: 'Tài liệu, dịch vụ' }).click();
   await expectAccessible(page);
   await dialog.getByRole('button', { name: /Tặng bộ tài liệu Toán/ }).click();
-  // Dòng quà đánh số tiếp theo dòng gói; chưa chọn em thì ghi "Chọn học sinh để thêm quà".
+  // Dòng quà đánh số tiếp theo dòng gói. Ô Gói chỉ hiện TÊN, không mã, không chữ «Quà tặng» thừa (anh 22:42 01/12).
   const gift = page.getByRole('rowgroup', { name: 'Dòng 3' });
-  await expect(gift.getByText('Quà tặng', { exact: true })).toBeVisible();
-  await expect(gift.getByText('TL-MATOAN')).toBeVisible();
+  await expect(gift.getByText('Bộ tài liệu Toán', { exact: true })).toBeVisible();
+  await expect(gift.getByText('Quà tặng', { exact: true })).toHaveCount(0);
+  await expect(gift.getByText('TL-MATOAN')).toHaveCount(0);
   // Dòng quà không có giờ tặng: ô Giờ tặng để trống (không có ô nhập, không ghi 0).
   await expect(page.getByLabel('Giờ tặng dòng 3')).toHaveCount(0);
   // R-TIEN-35: dòng quà cũng mặc định em đầu.
@@ -593,10 +591,10 @@ test('BH-02 sửa Nháp: thêm quà tặng qua chính sách quà tặng; vượt
   // Thêm dòng gói mới sau khi đã có quà: dòng gói đứng trước dòng quà.
   await page.getByRole('button', { name: 'Thêm dòng' }).click();
   await expect(
-    page.getByRole('rowgroup', { name: 'Dòng 3' }).getByText('Tìm sản phẩm'),
+    page.getByRole('rowgroup', { name: 'Dòng 3' }).getByText('Chọn sản phẩm'),
   ).toBeVisible();
   await expect(
-    page.getByRole('rowgroup', { name: 'Dòng 4' }).getByText('Quà tặng', { exact: true }),
+    page.getByRole('rowgroup', { name: 'Dòng 4' }).getByText('Bộ tài liệu Toán', { exact: true }),
   ).toBeVisible();
   await page
     .getByRole('rowgroup', { name: 'Dòng 3' })
@@ -720,7 +718,7 @@ test('Tạo báo giá: nút nằm ở bản ghi cơ hội (máy tính), ẩn tr�
   await expect(page.getByRole('heading', { level: 1, name: 'Cơ hội' })).toBeVisible();
   await page.goto('/crm/bao-gia');
   await page.getByRole('searchbox').fill(setup.mark);
-  await expect(page.getByText('1–5 / 5')).toBeVisible();
+  await expect(page.getByText('1–5 / 5', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Tạo', exact: true })).toHaveCount(0);
 });
 
@@ -736,7 +734,6 @@ test('Tạo báo giá: nhập dòng, Lưu mới cấp mã và tạo báo giá Nh
     'Hình thức',
     'Số lượng',
     'Đơn vị',
-    'Giờ tặng',
     'Đơn giá',
     'Ưu đãi',
     'Tổng %',

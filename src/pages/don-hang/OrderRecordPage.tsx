@@ -4,7 +4,7 @@
 // các PR sau. Giao diện KHÔNG tính tiền (R-TIEN-13): mọi con số do get_order trả. Đọc không bị chặn khi tắt Bán hàng (Đ181); Trình, Huỷ cần
 // Bán hàng đang bật (Đ173), máy chủ kiểm lại. Điện thoại: sửa và trình Nháp được (B-27-09), ẩn Huỷ (Đ248).
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import type { FieldFormat } from '../../features/chatter/entries';
 import { RecordChatter } from '../../features/chatter/RecordChatter';
 import { useNavigateFrom } from '../../layout/crumbTrail';
@@ -29,10 +29,13 @@ import { useToast } from '../../ui/toastContext';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { quantityText } from '../bao-gia/quoteRecord';
 import { percentText } from '../bao-gia/quotePreview';
+import { percentChipText } from '../bao-gia/quoteRecord';
 import { formatPhone } from '../lead/leadFormat';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import {
   approverLine,
+  approvingOwnOrder,
+  submittedNote,
   waitingApproverName,
   submitBlockOf,
   canCancelOrder,
@@ -41,28 +44,31 @@ import {
   errorLineNumbers,
   lastRejection,
   orderSteps,
+  orderTrail,
 } from './orderRecord';
 import type { OrderInstallment, OrderLine, OrderRecord } from './orderTypes';
 import {
   cancelOrder,
   editOrder,
+  setOrderDeposit,
   submitOrder,
+  isOrderId,
   useOrder,
   useOrderEditOptions,
+  useOrderIdByCode,
   useRefreshOrder,
 } from './useOrderData';
 import { OrderEditLines } from './OrderEditLines';
 import { PayLaterDialog } from './PayLaterDialog';
 import { useOrderPayLater } from './usePayLater';
 import { UseBalanceDialog } from './UseBalanceDialog';
-import { ProductSearch } from '../bao-gia/ProductSearch';
-import { useOpportunityStudents } from '../bao-gia/useQuoteData';
+import { QuoteLineEditor } from '../bao-gia/QuoteLineEditor';
+import { flexibleLimitIssues, type EditRow, type RowIssue } from '../bao-gia/quoteEdit';
 import { orderEventEntries, reasonLine } from './orderEventEntries';
 import {
-  type AddedLine,
   type LineDraft,
   type OrderDraft,
-  addedError,
+  addedRowsError,
   flexibleLimitError,
   allRemoved,
   buildEdits,
@@ -71,6 +77,18 @@ import {
   lineError,
 } from './orderEdit';
 import { ApproveOrderDialog, RejectOrderDialog } from './OrderApproveDialogs';
+import { DepositFields } from './DepositFields';
+import {
+  NO_PICK,
+  currentDeposit,
+  depositAmountError,
+  depositDaysError,
+  depositTermOf,
+  isEmptyPick,
+  pickOf,
+  samePick,
+  type DepositPick,
+} from './orderDeposit';
 import { giftValueText } from '../bao-gia/quoteRecord';
 import {
   capPercentText,
@@ -82,11 +100,13 @@ import {
 import { CreateReceiptDialog } from '../phieu-thu/CreateReceiptDialog';
 import { suggestedReceiptAmount } from '../phieu-thu/suggestedAmount';
 import { ChooseClassDialog, type ChooseClassTarget } from '../ghi-danh/ChooseClassDialog';
+import { orderEnrollmentSmartItem, useOrderEnrollments } from '../ghi-danh/orderEnrollments';
 import { setOrderLineClass, useOrderLineClasses } from '../ghi-danh/useEnrollmentData';
-import { mergeLineClasses, type PendingClass } from './pendingClasses';
+import { mergeLineClasses, type PendingClass, renumberPending } from './pendingClasses';
 import { useOrderPayment, useReceiptPage } from '../phieu-thu/useReceiptData';
 import { termLabel } from '../dieu-khoan/termLogic';
 import { FromLink } from '../../layout/FromLink';
+import { maCuHienThi } from '../../lib/maCu';
 
 const ORDER_CHANGE_FORMAT = { labels: {} } satisfies FieldFormat;
 
@@ -101,6 +121,11 @@ const STATUS_TONE: Record<string, TagTone> = {
 export function OrderRecordPage() {
   const { id } = useParams<{ id: string }>();
   const query = useOrder(id);
+  // Gõ mã đơn (DH-…) trên địa chỉ: tra mã thành id rồi chuyển sang địa chỉ chuẩn; không thấy thì rơi xuống «Không tìm thấy đơn hàng».
+  const byCode = id !== undefined && !isOrderId(id);
+  const resolved = useOrderIdByCode(id);
+  if (byCode && resolved.isPending) return <Spinner label="Đang tìm đơn hàng…" />;
+  if (byCode && resolved.data) return <Navigate to={`/crm/don-hang/${resolved.data}`} replace />;
   if (query.isPending) return <Spinner label="Đang tải đơn hàng…" />;
   if (query.isError) {
     const error = query.error;
@@ -137,8 +162,13 @@ export function OrderRecordPage() {
 
 function OrderView({ record }: { record: OrderRecord }) {
   const openFrom = useNavigateFrom();
+  const navigate = useNavigate();
+  // Cơ hội, Phụ huynh mở từ đơn: đường dẫn luôn giữ Bán hàng / Đơn hàng / mã đơn.
+  const relatedState = { from: orderTrail(record) };
+  const openRelated = (to: string) => void navigate(to, { state: relatedState });
   const [tab, setTab] = useState('lines');
   const access = useAccess();
+  const enrollments = useOrderEnrollments(record.id, access.can('ENROLLMENT', 'XEM'));
   const catalogs = useLeadCatalogs();
   const supabase = useDb();
   const { claims } = useAuth();
@@ -147,6 +177,8 @@ function OrderView({ record }: { record: OrderRecord }) {
   // BH-08: mã lớp và ngày vào lớp của từng dòng; hộp Chọn lớp mở từ bảng Sửa.
   const lineClassQuery = useOrderLineClasses(record.id);
   const [classTarget, setClassTarget] = useState<ChooseClassTarget | null>(null);
+  // Hộp đang mở cho dòng mới thêm (chưa có số dòng): giữ khoá của dòng; null là dòng đã có.
+  const [addedIssues, setAddedIssues] = useState<RowIssue[]>([]);
   // Khung BH-08: lớp chọn trong lúc Sửa đơn chỉ nằm ở bản đang sửa (null = bỏ chọn lớp), lưu khi bấm Lưu đơn; huỷ Sửa thì bỏ.
   const [pendingClasses, setPendingClasses] = useState<Record<number, PendingClass>>({});
   const lineClasses = mergeLineClasses(lineClassQuery.data ?? [], pendingClasses);
@@ -170,9 +202,11 @@ function OrderView({ record }: { record: OrderRecord }) {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+  const [classSaveError, setClassSaveError] = useState<string | null>(null);
   const [draft, setDraft] = useState<OrderDraft | null>(null);
   const [confirmUnedited, setConfirmUnedited] = useState(false);
-  const editOptions = useOrderEditOptions(editing);
+  // Đọc cả khi xem: cần biết điều khoản của đơn có phải loại cọc để hiện tiền cọc, hạn phần còn lại.
+  const editOptions = useOrderEditOptions(true);
   const cap = useIntSetting('discount_total_cap_percent');
   const depositMin = useIntSetting('deposit_min_amount'); // tiền cọc tối thiểu để sinh ghi danh (R-GD-01)
   const paymentQuery = useOrderPayment(record.status_code === 'DA_DUYET' ? record.id : undefined);
@@ -181,8 +215,14 @@ function OrderView({ record }: { record: OrderRecord }) {
   const onlyReceiptId = receiptCount === 1 ? (receiptsQuery.data?.rows[0]?.id ?? null) : null;
   // Đơn đã chuyển phí: không còn phải thu, không nhận thêm tiền (máy chủ chặn lại).
   const feeTransferred = Boolean(record.fee_transferred_at);
+  // Đơn đầu kỳ (migration 814): không thu tiền, không huỷ; máy chủ chặn lại.
+  const isOpening = Boolean(record.is_opening);
   const canCreateReceipt =
-    access.can('RECEIPT', 'TAO') && access.featureOn('BAN_HANG') && !phone && !feeTransferred;
+    access.can('RECEIPT', 'TAO') &&
+    access.featureOn('BAN_HANG') &&
+    !phone &&
+    !feeTransferred &&
+    !isOpening;
   // BH-09 (R-GD-12): quản lý cơ sở (Đơn hàng · Duyệt) bật hoặc tắt «cho học trước» trên đơn đã duyệt; bật chỉ khi chưa thu tiền. Máy chủ kiểm lại, cờ tham số tắt mặc định.
   const payLaterQuery = useOrderPayLater(record.status_code === 'DA_DUYET' ? record.id : undefined);
   const payLaterOn = payLaterQuery.data === true;
@@ -192,6 +232,7 @@ function OrderView({ record }: { record: OrderRecord }) {
     access.featureOn('BAN_HANG') &&
     !phone &&
     !feeTransferred &&
+    !isOpening &&
     (payLaterOn || (paymentQuery.data !== undefined && paymentQuery.data.paid === 0));
   // TC-16: Kế toán (Kế toán · Duyệt; Admin không có, R-HT-01) cấn số dư của phụ huynh vào đơn Đã duyệt còn thu. Máy chủ kiểm quyền, cờ, số tiền.
   const [balanceOpen, setBalanceOpen] = useState(false);
@@ -201,6 +242,7 @@ function OrderView({ record }: { record: OrderRecord }) {
     access.can('ACCOUNTING', 'DUYET') &&
     !phone &&
     !feeTransferred &&
+    !isOpening &&
     orderRemaining > 0;
   const [cancelBusy, setCancelBusy] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
@@ -213,6 +255,7 @@ function OrderView({ record }: { record: OrderRecord }) {
   const rejection = lastRejection(record);
   // Q-77: MỘT dòng cạnh nút Trình thay cho hai khối cũ; bị chặn thì nút mờ.
   const approverText = approverLine(record, (claims?.userId ?? '') === record.created_by);
+  const ownSubmittedNote = submittedNote(record, claims?.userId);
   const submitBlocked = submitBlockOf(record) !== null;
   // Dòng thời gian bên phải (Q-48, Q-51): sự kiện của đơn, mỗi lần lưu một mục.
   const eventEntries = orderEventEntries(record.events, catalogs.name);
@@ -224,14 +267,16 @@ function OrderView({ record }: { record: OrderRecord }) {
     edit: access.can('SALES_ORDER', 'SUA'),
     featureOn,
   });
-  const canCancel = canCancelOrder(record, {
-    userId: claims?.userId ?? '',
-    canCancel: access.can('SALES_ORDER', 'HUY'),
-    featureOn,
-    // Người duyệt thay khi vắng (Admin): máy chủ chốt, ở đây chỉ đoán theo quyền Quản trị để hiện mục.
-    approvesInstead: access.can('ADMIN', 'XEM'),
-    phone,
-  });
+  const canCancel =
+    !isOpening &&
+    canCancelOrder(record, {
+      userId: claims?.userId ?? '',
+      canCancel: access.can('SALES_ORDER', 'HUY'),
+      featureOn,
+      // Người duyệt thay khi vắng (Admin): máy chủ chốt, ở đây chỉ đoán theo quyền Quản trị để hiện mục.
+      approvesInstead: access.can('ADMIN', 'XEM'),
+      phone,
+    });
   // Canvas BH05_huy_chan: đơn đã có phiếu thu hoặc còn ghi danh (cho học trước) thì «Huỷ đơn» mờ, nêu lý do và mời tạo ticket hoàn tiền (CS-05).
   const cancelBlock = record.cancel_block ?? null;
   const cancelBlockedText =
@@ -286,24 +331,37 @@ function OrderView({ record }: { record: OrderRecord }) {
 
   // Đơn Nháp sửa được khi người xem có quyền Sửa (can_submit cùng điều kiện quyền, trạng thái, công tắc), cả trên điện thoại (B-27-09).
   const canEdit = record.status_code === 'NHAP' && record.can_submit;
-  // Em của cơ hội để chọn cho dòng mới thêm khi sửa (Q-67); đơn không sinh từ cơ hội thì không thêm dòng được.
-  const students = useOpportunityStudents(
-    record.opportunity_id ?? '',
-    editing && record.opportunity_id !== null,
-  );
   const fixedPolicyIds = new Set(
     (editOptions.data?.policies ?? []).filter((p) => p.fixed_value).map((p) => p.id),
   );
   const initialTermId =
     (editOptions.data?.terms ?? []).find((t) => t.name === record.payment_term_name)?.id ?? '';
+  // Tiền cọc, hạn phần còn lại riêng (migration 780). pickDraft null = chưa đụng tới ô nào.
+  const terms = editOptions.data?.terms ?? [];
+  const shownTermId = editing && draft ? draft.termId : initialTermId;
+  const depositTerm = depositTermOf(terms, shownTermId);
+  const initialPick = pickOf(record.installments, depositTermOf(terms, initialTermId));
+  const [pickDraft, setPickDraft] = useState<DepositPick | null>(null);
+  const basePick = shownTermId === initialTermId ? initialPick : NO_PICK;
+  const pick = depositTerm ? (pickDraft ?? basePick) : NO_PICK;
+  const depositInvalid =
+    depositTerm !== null &&
+    (depositAmountError(pick.amount, depositMin) !== null ||
+      depositDaysError(pick.days, depositTerm) !== null);
+  const depositChanged = editing && !samePick(pick, basePick);
+  const shownDeposit = depositTermOf(terms, initialTermId)
+    ? currentDeposit(record.installments)
+    : null;
   const todayKey = vnDayBounds().dateKey; // Ngày hôm nay theo giờ Việt Nam (R-HT-07), không theo UTC hay múi giờ máy
   const edited = editedSinceRejection(record);
 
   function startEdit() {
     setEditError(null);
+    setClassSaveError(null);
     // Dải đỏ «Chưa trình được» là lỗi của lần trình trước; sửa đơn là để khắc phục nó nên bỏ dải khi bắt đầu sửa (T2-04).
     setSubmitError(null);
     setDraft(draftOf(record, initialTermId, fixedPolicyIds));
+    setPickDraft(null);
     setEditing(true);
     setTab('lines');
   }
@@ -313,46 +371,8 @@ function OrderView({ record }: { record: OrderRecord }) {
         ? { ...prev, lines: { ...prev.lines, [lineNo]: { ...prev.lines[lineNo]!, ...patch } } }
         : prev,
     );
-  const patchAdded = (key: string, patch: Partial<AddedLine>) =>
-    setDraft((prev) =>
-      prev
-        ? { ...prev, added: prev.added.map((a) => (a.key === key ? { ...a, ...patch } : a)) }
-        : prev,
-    );
-  const removeAdded = (key: string) =>
-    setDraft((prev) => (prev ? { ...prev, added: prev.added.filter((a) => a.key !== key) } : prev));
-  function addPackage(pkg: {
-    id: string;
-    code: string;
-    name: string;
-    package_type_code: string;
-    prices: Record<string, number>;
-  }) {
-    const modes = Object.keys(pkg.prices);
-    const only = students.data?.length === 1 ? (students.data[0]?.id ?? '') : '';
-    setDraft((prev) =>
-      prev
-        ? {
-            ...prev,
-            added: [
-              ...prev.added,
-              {
-                key: `new-${Date.now()}-${prev.added.length}`,
-                studentId: only,
-                packageId: pkg.id,
-                packageCode: pkg.code,
-                packageName: pkg.name,
-                packageTypeCode: pkg.package_type_code,
-                discounts: [],
-                mode: modes[0] ?? '',
-                modes,
-                quantity: null,
-              },
-            ],
-          }
-        : prev,
-    );
-  }
+  const setAddedRows = (rows: EditRow[]) =>
+    setDraft((prev) => (prev ? { ...prev, added: rows } : prev));
   // Vượt hạn mức Ưu đãi linh hoạt: nút Lưu mờ (Q-151), chữ đỏ ở chip của dòng.
   const limitBlocked =
     draft !== null &&
@@ -360,36 +380,71 @@ function OrderView({ record }: { record: OrderRecord }) {
       (l) =>
         !l.removed && flexibleLimitError(l.discounts, editOptions.data?.policies ?? []) !== null,
     ) ||
-      draft.added.some(
-        (a) => flexibleLimitError(a.discounts, editOptions.data?.policies ?? []) !== null,
-      ));
+      flexibleLimitIssues(draft.added, editOptions.data?.policies ?? []).length > 0);
   const draftInvalid =
     draft !== null &&
     (Object.values(draft.lines).some((l) => lineError(l) !== null) ||
-      draft.added.some((a) => addedError(a) !== null) ||
+      addedRowsError(draft.added) !== null ||
       limitBlocked ||
+      depositInvalid ||
       allRemoved(draft));
   const classesChanged = Object.keys(pendingClasses).length > 0;
   const dirty =
     draft !== null &&
-    (hasChanges(record.lines, draft, initialTermId, fixedPolicyIds) || classesChanged);
+    (hasChanges(record.lines, draft, initialTermId, fixedPolicyIds) ||
+      classesChanged ||
+      depositChanged);
 
   async function saveEdit() {
     if (!draft || saving || draftInvalid) return;
     setSaving(true);
     setEditError(null);
+    let linesSaved = false;
+    let restoreFailed = false;
     try {
       const edits = buildEdits(record.lines, draft, fixedPolicyIds);
       const termChanged = draft.termId !== initialTermId && draft.termId !== '';
-      if (edits.length === 0 && !termChanged && !classesChanged) {
+      // Đổi điều khoản thì máy chủ tự bỏ số riêng cũ.
+      const beforePick = termChanged ? NO_PICK : initialPick;
+      const pickChanged = !samePick(pick, beforePick);
+      if (edits.length === 0 && !termChanged && !classesChanged && !pickChanged) {
         setEditing(false);
         return;
       }
+      // Bỏ số riêng cũ TRƯỚC khi lưu dòng: nếu không, tổng mới thấp hơn cọc cũ sẽ bị máy chủ chặn.
+      const cleared = pickChanged && !isEmptyPick(beforePick);
+      if (cleared) await setOrderDeposit(supabase, record.id, null, null);
       if (edits.length > 0 || termChanged) {
-        await editOrder(supabase, record.id, edits, termChanged ? draft.termId : null);
+        try {
+          await editOrder(supabase, record.id, edits, termChanged ? draft.termId : null);
+        } catch (e) {
+          // Dòng không lưu được thì trả lại số riêng vừa bỏ. Trả lại cũng lỗi thì số riêng đã mất: phải tải lại đơn và báo.
+          if (cleared)
+            await setOrderDeposit(supabase, record.id, beforePick.amount, beforePick.days).catch(
+              () => {
+                restoreFailed = true;
+                linesSaved = true;
+              },
+            );
+          throw e;
+        }
+        linesSaved = true;
+      }
+      if (cleared) linesSaved = true;
+      if (pickChanged && !isEmptyPick(pick)) {
+        await setOrderDeposit(supabase, record.id, pick.amount, pick.days);
+        linesSaved = true;
       }
       // Lớp, ngày vào lớp của từng dòng (BH-08) lưu cùng lúc bấm Lưu đơn, sau khi dòng đơn đã lưu.
-      for (const [lineNo, pick] of Object.entries(pendingClasses)) {
+      const removed = new Set(
+        edits.flatMap((e) => ('line_no' in e && e.remove ? [e.line_no] : [])),
+      );
+      const picks = renumberPending(
+        pendingClasses,
+        record.lines.map((l) => l.line_no),
+        removed,
+      );
+      for (const [lineNo, pick] of Object.entries(picks)) {
         await setOrderLineClass(supabase, record.id, Number(lineNo), pick.classId, pick.date);
       }
       setPendingClasses({});
@@ -402,7 +457,22 @@ function OrderView({ record }: { record: OrderRecord }) {
       toast({ title: 'Đã lưu đơn.' });
     } catch (e) {
       // Lỗi nghiệp vụ (HMT_*) hiện thẳng câu tiếng Việt của máy chủ, giữ nguyên bản đang sửa.
-      setEditError(errorOf(e).message);
+      if (!linesSaved) {
+        setEditError(errorOf(e).message);
+        return;
+      }
+      // Dòng đơn đã lưu, chỉ lớp lỗi: không giữ bản đang sửa, vì bấm Lưu lần nữa sẽ gửi lại các sửa dòng đã áp (thêm trùng, bỏ nhầm dòng).
+      setClassSaveError(
+        restoreFailed
+          ? `${errorOf(e).message} Tiền cọc, hạn riêng cũ đã bị bỏ và chưa đặt lại được: lịch đóng tiền đang theo điều khoản.`
+          : errorOf(e).message,
+      );
+      setPendingClasses({});
+      void lineClassQuery.refetch();
+      await refresh();
+      setSubmitError(null);
+      setEditing(false);
+      setDraft(null);
     } finally {
       setSaving(false);
     }
@@ -470,22 +540,26 @@ function OrderView({ record }: { record: OrderRecord }) {
       header: 'Hình thức',
       cell: (l: OrderLine) => (l.line_kind === 'GIFT' ? '—' : modeName(l.delivery_mode_code)),
     },
-    // Mã lớp, Ngày vào lớp (BH-08): do hộp Chọn lớp ghi vào dòng đơn Nháp; chưa chọn thì "—" (ghi danh sẽ Chờ xếp lớp).
+    // Lớp và ngày vào lớp (BH-08) hai cột riêng; chưa chọn thì "—" (ghi danh sẽ Chờ xếp lớp).
     {
       key: 'class',
-      header: 'Mã lớp',
-      cell: (l: OrderLine) =>
-        lineClasses[l.line_no]?.class_code ?? <span className="text-fg-muted">—</span>,
+      header: 'Lớp',
+      cell: (l: OrderLine) => {
+        const picked = lineClasses[l.line_no];
+        return picked ? <span>{picked.class_code}</span> : <span className="text-fg-muted">—</span>;
+      },
     },
     {
-      key: 'start',
+      key: 'class-date',
       header: 'Ngày vào lớp',
-      cell: (l: OrderLine) =>
-        lineClasses[l.line_no] ? (
-          formatDate(lineClasses[l.line_no]?.enrol_start_date)
+      cell: (l: OrderLine) => {
+        const picked = lineClasses[l.line_no];
+        return picked ? (
+          <span className="tabular">{formatDate(picked.enrol_start_date)}</span>
         ) : (
           <span className="text-fg-muted">—</span>
-        ),
+        );
+      },
     },
     {
       key: 'quantity',
@@ -518,7 +592,7 @@ function OrderView({ record }: { record: OrderRecord }) {
                 d.kind === 'GIFT_HOURS'
                   ? // Khung BH05_nhap_xem: chip giờ tặng ghi số giờ và % quy ra (máy chủ trả gift_percent): "Tên (2 giờ) 8,3%".
                     `${d.policy_name} (${percentText(d.applied_value)} giờ) ${percentText(roundOne(l.gift_percent))}%`
-                  : `${d.policy_name} ${percentText(d.applied_value)}%`,
+                  : percentChipText(d.policy_name, d.applied_value),
               );
         return chips.length === 0 ? (
           '—'
@@ -552,7 +626,17 @@ function OrderView({ record }: { record: OrderRecord }) {
       key: 'total',
       align: 'right',
       header: 'Thành tiền',
-      cell: (l: OrderLine) => <span className="tabular">{formatNumber(l.line_total)}</span>,
+      cell: (l: OrderLine) => (
+        <>
+          <span className="tabular">{formatNumber(l.line_total)}</span>
+          {l.opening_amount != null ? (
+            <p className="text-caption text-fg-muted">
+              Học phí còn dư đầu kỳ:{' '}
+              <span className="tabular">{formatNumber(l.opening_amount)}</span>
+            </p>
+          ) : null}
+        </>
+      ),
     },
   ];
 
@@ -589,20 +673,8 @@ function OrderView({ record }: { record: OrderRecord }) {
             branchId={record.branch_id}
             today={todayKey}
             stale={dirty}
-            students={students.data ?? []}
-            addControl={
-              record.opportunity_id && (
-                <ProductSearch
-                  opportunityId={record.opportunity_id}
-                  onPick={addPackage}
-                  trigger={<Button icon="plus">Thêm dòng</Button>}
-                />
-              )
-            }
-            onChangeAdded={patchAdded}
-            onRemoveAdded={removeAdded}
             lineClasses={lineClasses}
-            onPickClass={(l) =>
+            onPickClass={(l) => {
               setClassTarget({
                 orderId: record.id,
                 lineNo: l.line_no,
@@ -617,9 +689,32 @@ function OrderView({ record }: { record: OrderRecord }) {
                       date: lineClasses[l.line_no]?.enrol_start_date ?? '',
                     }
                   : null,
-              })
-            }
+              });
+            }}
           />
+          {record.opportunity_id && (
+            <section className="flex min-w-0 flex-col gap-1">
+              <h3 className="text-caption font-semibold tracking-wide text-fg-muted uppercase">
+                Dòng thêm mới
+              </h3>
+              <QuoteLineEditor
+                opportunityId={record.opportunity_id}
+                rows={draft.added}
+                onRowsChange={setAddedRows}
+                issues={addedIssues}
+                onIssuesChange={setAddedIssues}
+                saveError={null}
+                saving={saving}
+                layout="tao"
+                totalLabel="Tổng cộng dòng thêm mới"
+                allowGift={false}
+              />
+              <p className="text-caption text-fg-muted">
+                Chưa thấy học sinh? Thêm học sinh ở cơ hội. Lớp và ngày vào lớp chọn ở dòng sau khi
+                Lưu.
+              </p>
+            </section>
+          )}
           {capNote}
         </>
       )}
@@ -788,6 +883,10 @@ function OrderView({ record }: { record: OrderRecord }) {
             )}
             {record.status_code === 'DA_TRINH' && (record.can_approve || record.can_reject) && (
               <span className="flex flex-wrap items-center gap-2">
+                {/* Soi UX BH dòng 13: người lập vừa trình (có quyền duyệt thay) thấy chữ trạng thái ở chỗ nút Trình cũ, nút Duyệt lùi sang phải. */}
+                {ownSubmittedNote && (
+                  <span className="text-caption text-fg-label">{ownSubmittedNote}</span>
+                )}
                 {record.can_approve && (
                   <Button variant="primary" onClick={() => setApproveOpen(true)}>
                     Duyệt
@@ -818,7 +917,7 @@ function OrderView({ record }: { record: OrderRecord }) {
             icon: 'recruit',
             count: record.opportunity_id ? 1 : 0,
             ...(record.opportunity_id
-              ? { onOpen: () => openFrom(`/crm/co-hoi/${record.opportunity_id ?? ''}`) }
+              ? { onOpen: () => openRelated(`/crm/co-hoi/${record.opportunity_id ?? ''}`) }
               : { unavailable: 'Đơn này không sinh từ cơ hội', onOpen: () => undefined }),
           },
           {
@@ -826,8 +925,8 @@ function OrderView({ record }: { record: OrderRecord }) {
             label: 'Phụ huynh',
             icon: 'user',
             count: 1,
-            unavailable: 'Có khi làm màn Khách hàng',
-            onOpen: () => undefined,
+            hidden: !access.can('PARENT', 'XEM'),
+            onOpen: () => openRelated(`/crm/phu-huynh/${record.parent_id}`),
           },
           {
             key: 'bao-gia',
@@ -852,16 +951,13 @@ function OrderView({ record }: { record: OrderRecord }) {
                   : `/crm/phieu-thu?don=${record.id}&ma=${encodeURIComponent(record.code)}`,
               ),
           },
-          {
-            key: 'ghi-danh',
-            label: 'Ghi danh',
-            icon: 'classes',
-            count: 0,
-            // Kế toán không có quyền xem Ghi danh thì ẩn nút, không hiện «0» sai.
-            hidden: !access.can('ENROLLMENT', 'XEM'),
-            unavailable: 'Làm ở phân hệ sau',
-            onOpen: () => undefined,
-          },
+          orderEnrollmentSmartItem({
+            orderId: record.id,
+            orderCode: record.code,
+            canView: access.can('ENROLLMENT', 'XEM'),
+            data: enrollments.data,
+            open: openFrom,
+          }),
         ]}
         aside={
           <RecordChatter
@@ -920,6 +1016,11 @@ function OrderView({ record }: { record: OrderRecord }) {
               Đơn đã duyệt và khoá: sửa sau này đi qua xếp lớp, chuyển lớp trên ghi danh.
             </Notice>
           )}
+          {classSaveError && (
+            <Notice tone="danger" title="Chưa lưu được hết thay đổi">
+              {classSaveError} Xem lại đơn (lớp, tiền cọc), bấm Sửa đơn để nhập lại phần chưa lưu.
+            </Notice>
+          )}
           {submitError && (
             <Notice tone="danger" title="Chưa trình được">
               {submitError.message}
@@ -935,27 +1036,13 @@ function OrderView({ record }: { record: OrderRecord }) {
               Mỗi học sinh cần họ tên và năm sinh trước khi trình. Bổ sung ở cơ hội rồi quay lại.
             </Notice>
           )}
-          <section className="flex min-w-0 flex-col">
-            <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
-              Thông tin chung
-            </h3>
-            <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
+          {/* D4 (anh duyệt 02/12): bốn khối có tiêu đề, hai cột thẳng hàng (như hồ sơ học sinh), hẹp thì một cột. Không thêm trường. */}
+          <div className="grid grid-cols-1 gap-x-8 gap-y-4 lg:grid-cols-2">
+            <section className="flex min-w-0 flex-col">
+              <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
+                Khách hàng
+              </h3>
               <dl className="flex min-w-0 flex-col">
-                <DetailField
-                  label="Mã đơn"
-                  hint="cấp khi tạo, không sửa"
-                  mode="view"
-                  value={
-                    <>
-                      {record.code}
-                      {record.legacy_ref && (
-                        <span className="ml-2 text-caption text-fg-muted">
-                          mã cũ {record.legacy_ref}
-                        </span>
-                      )}
-                    </>
-                  }
-                />
                 <DetailField label="Phụ huynh" mode="view" value={record.parent_name} />
                 <DetailField label="Mã phụ huynh" mode="view" value={record.parent_code} />
                 <DetailField label="SĐT" mode="view" value={formatPhone(record.parent_phone)} />
@@ -964,12 +1051,13 @@ function OrderView({ record }: { record: OrderRecord }) {
                     label="Cơ hội"
                     mode="view"
                     value={
-                      <FromLink
+                      <Link
                         to={`/crm/co-hoi/${record.opportunity_id}`}
+                        state={relatedState}
                         className="font-medium text-link hover:underline"
                       >
                         {record.opportunity_code}
-                      </FromLink>
+                      </Link>
                     }
                   />
                 )}
@@ -988,7 +1076,27 @@ function OrderView({ record }: { record: OrderRecord }) {
                   />
                 )}
               </dl>
+            </section>
+            <section className="flex min-w-0 flex-col">
+              <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
+                Đơn và trạng thái
+              </h3>
               <dl className="flex min-w-0 flex-col">
+                <DetailField
+                  label="Mã đơn"
+                  hint="cấp khi tạo, không sửa"
+                  mode="view"
+                  value={
+                    <>
+                      {record.code}
+                      {maCuHienThi(record.legacy_ref) && (
+                        <span className="ml-2 text-caption text-fg-muted">
+                          mã cũ {maCuHienThi(record.legacy_ref)}
+                        </span>
+                      )}
+                    </>
+                  }
+                />
                 <DetailField
                   label="Tình trạng"
                   mode="view"
@@ -1002,16 +1110,20 @@ function OrderView({ record }: { record: OrderRecord }) {
                     </Tag>
                   }
                 />
+                {record.is_opening ? (
+                  <DetailField
+                    label="Loại đơn"
+                    mode="view"
+                    value={<Tag tone="neutral">Đầu kỳ</Tag>}
+                  />
+                ) : null}
                 <DetailField label="Ngày lập" mode="view" value={formatDate(record.created_at)} />
               </dl>
-            </div>
-          </section>
-          {/* Canvas BH05 (9933): khối «Người xử lý và cơ sở» tách riêng khỏi «Thông tin chung» và «Thanh toán». */}
-          <section className="flex min-w-0 flex-col">
-            <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
-              Người xử lý và cơ sở
-            </h3>
-            <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
+            </section>
+            <section className="flex min-w-0 flex-col">
+              <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
+                Người xử lý và cơ sở
+              </h3>
               <dl className="flex min-w-0 flex-col">
                 <DetailField label="Người lập" mode="view" value={record.created_by_name ?? ''} />
                 <DetailField
@@ -1036,13 +1148,11 @@ function OrderView({ record }: { record: OrderRecord }) {
                   value={branchName ? `${record.branch_code} ${branchName}` : record.branch_code}
                 />
               </dl>
-            </div>
-          </section>
-          <section className="flex min-w-0 flex-col">
-            <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
-              Thanh toán
-            </h3>
-            <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
+            </section>
+            <section className="flex min-w-0 flex-col">
+              <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
+                Thanh toán
+              </h3>
               <dl className="flex min-w-0 flex-col">
                 <DetailField
                   label="Điều khoản thanh toán"
@@ -1054,7 +1164,10 @@ function OrderView({ record }: { record: OrderRecord }) {
                       label="Kiểu thanh toán"
                       value={draft?.termId ?? ''}
                       placeholder="Chọn điều khoản"
-                      onChange={(v) => setDraft((prev) => (prev ? { ...prev, termId: v } : prev))}
+                      onChange={(v) => {
+                        setPickDraft(null);
+                        setDraft((prev) => (prev ? { ...prev, termId: v } : prev));
+                      }}
                       options={(editOptions.data?.terms ?? []).map((t) => ({
                         value: t.id,
                         label: termLabel(t),
@@ -1063,9 +1176,31 @@ function OrderView({ record }: { record: OrderRecord }) {
                     />
                   }
                 />
+                {editing && depositTerm && (
+                  <DepositFields
+                    term={depositTerm}
+                    value={pick}
+                    min={depositMin}
+                    onChange={setPickDraft}
+                  />
+                )}
+                {!editing && shownDeposit && (
+                  <>
+                    <DetailField
+                      label="Tiền cọc"
+                      mode="view"
+                      value={formatMoney(shownDeposit.amount)}
+                    />
+                    <DetailField
+                      label="Hạn phần còn lại"
+                      mode="view"
+                      value={`${shownDeposit.days} ngày sau khi duyệt`}
+                    />
+                  </>
+                )}
               </dl>
-            </div>
-          </section>
+            </section>
+          </div>
           <Tabs
             label="Nội dung đơn"
             value={tab}
@@ -1096,7 +1231,7 @@ function OrderView({ record }: { record: OrderRecord }) {
       <ChooseClassDialog
         target={classTarget}
         onClose={() => setClassTarget(null)}
-        onPicked={(lineNo, pick, chosen) =>
+        onPicked={(lineNo, pick, chosen) => {
           setPendingClasses((cur) => ({
             ...cur,
             [lineNo]: {
@@ -1104,8 +1239,8 @@ function OrderView({ record }: { record: OrderRecord }) {
               date: pick.classId ? pick.date : null,
               classCode: chosen?.code ?? null,
             },
-          }))
-        }
+          }));
+        }}
         onSaved={() => {
           void lineClassQuery.refetch();
           void refresh();
@@ -1130,7 +1265,9 @@ function OrderView({ record }: { record: OrderRecord }) {
         }}
       />
       <ApproveOrderDialog
+        deposit={shownDeposit}
         record={record}
+        approvingOwn={approvingOwnOrder(record, claims?.userId)}
         open={approveOpen}
         onOpenChange={setApproveOpen}
         onReject={() => {

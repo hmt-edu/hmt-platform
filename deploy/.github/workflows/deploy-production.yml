@@ -195,7 +195,7 @@ jobs:
             echo "::error::Thiếu secret PROD_DB_URL."
             exit 1
           fi
-          supabase db push --db-url "$PROD_DB_URL" --yes
+          supabase db push --db-url "$PROD_DB_URL" --include-all --yes
           echo "- Migration: xong lúc $(date -u '+%Y-%m-%d %H:%M:%S') UTC" >> "$GITHUB_STEP_SUMMARY"
 
   functions:

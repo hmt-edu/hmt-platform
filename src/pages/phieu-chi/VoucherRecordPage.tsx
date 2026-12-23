@@ -335,6 +335,7 @@ function VoucherView({ record }: { record: VoucherRecord }) {
         noteLabel="Ghi chú chi"
         notePlaceholder="Ghi chú thêm (không bắt buộc)"
         confirmLabel="Ghi nhận đã chi"
+        tone="primary"
         cancelLabel="Quay lại"
         busy={busy}
         error={error}

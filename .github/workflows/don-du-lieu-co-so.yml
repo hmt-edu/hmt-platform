@@ -1,0 +1,92 @@
+# DỌN DỮ LIỆU CƠ SỞ trên STAGING (mig 852, 853; Chat duyệt 14/12/2026; mig 962: một hoặc nhiều cơ sở trong một lượt, 22/12/2026). Chỉ chạy khi bấm "Run workflow" (workflow_dispatch).
+# Chỉ dùng secret STAGING_DB_URL (không bao giờ hmt-prod; repo này không có khoá prod). Hàm trong DB còn tự chặn nếu không có dòng STAGING.
+# Hai bước: che_do=xem_truoc (đếm, chạy thử xoá rồi huỷ, in mã xác nhận) rồi che_do=chay_that với ma_xac_nhan.
+# Log Actions của repo PUBLIC là công khai: chỉ in mã bảng và số dòng. Biên bản (JSON) lưu thành artifact của lượt chạy.
+# Gọi: gh workflow run don-du-lieu-co-so.yml -f co_so=CS1,CS2,CS4,CS5 -f che_do=xem_truoc
+#      gh workflow run don-du-lieu-co-so.yml -f co_so=CS1,CS2,CS4,CS5 -f che_do=chay_that -f ma_xac_nhan=DON-CS1-CS2-CS4-CS5-yyyymmdd
+# Nhiều cơ sở: một giao dịch, dòng trỏ chéo giữa các cơ sở trong danh sách xoá cùng. Cơ sở cấm dọn (CS9, app.purge_protected_branch) bị từ chối.
+name: Dọn dữ liệu cơ sở (staging)
+
+on:
+  workflow_dispatch:
+    inputs:
+      co_so:
+        description: 'Mã cơ sở cần dọn, nhiều cơ sở cách nhau bằng dấu phẩy (ví dụ CS4 hoặc CS1,CS2,CS4,CS5)'
+        required: true
+        type: string
+      che_do:
+        description: 'xem_truoc hoặc chay_that'
+        required: true
+        type: choice
+        options: [xem_truoc, chay_that]
+      ma_xac_nhan:
+        description: 'Chỉ cho chay_that: mã in ở bước xem trước (DON-<các mã cơ sở nối bằng gạch>-<yyyymmdd>)'
+        required: false
+        type: string
+
+# Không chạy cùng lúc với triển khai hay kiểm staging.
+concurrency:
+  group: staging
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  don:
+    name: don-du-lieu-co-so
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: staging
+    steps:
+      - name: Dọn
+        env:
+          STAGING_DB_URL: ${{ secrets.STAGING_DB_URL }}
+          CO_SO: ${{ inputs.co_so }}
+          CHE_DO: ${{ inputs.che_do }}
+          MA_XAC_NHAN: ${{ inputs.ma_xac_nhan }}
+          RUN_ID: ${{ github.run_id }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          set -eu
+          if [ -z "$STAGING_DB_URL" ]; then echo "::error::Thiếu secret STAGING_DB_URL."; exit 1; fi
+          host="$(printf '%s' "$STAGING_DB_URL" | sed -E 's#^[a-z]+://[^@]*@([^:/?]+).*#\1#')"
+          user="$(printf '%s' "$STAGING_DB_URL" | sed -E 's#^[a-z]+://([^:@]*).*#\1#')"
+          [ -z "$host" ] || echo "::add-mask::$host"
+          [ -z "$user" ] || echo "::add-mask::$user"
+          # Chỉ nhận mã cơ sở và mã xác nhận đúng dạng (chống chèn lệnh).
+          case "$CO_SO" in (*[!A-Za-z0-9_,]*|"") echo "::error::Mã cơ sở không hợp lệ."; exit 1;; esac
+          case "$MA_XAC_NHAN" in (*[!A-Za-z0-9_-]*) echo "::error::Mã xác nhận không hợp lệ."; exit 1;; esac
+          by="actions-${RUN_ID}-${ACTOR}"
+          mkdir -p bien-ban
+          if [ "$CHE_DO" = "xem_truoc" ]; then
+            fn="app.purge_branches_preview(:'co_so', :'by')"
+          elif [ "$CHE_DO" = "chay_that" ]; then
+            fn="app.purge_branches_run(:'co_so', :'ma', :'by')"
+          else
+            echo "::error::che_do phải là xem_truoc hoặc chay_that."; exit 1
+          fi
+          echo "select ${fn}::text;" | psql "$STAGING_DB_URL" -X -v ON_ERROR_STOP=1 -q -A -t \
+            -v co_so="$CO_SO" -v ma="$MA_XAC_NHAN" -v by="$by" > bien-ban/ket-qua.json
+          # In số dòng từng bảng (chỉ mã bảng và số) để đọc trong log.
+          python3 - <<'PY'
+          import json
+          d = json.load(open('bien-ban/ket-qua.json'))
+          print('Cơ sở:', d.get('branch'), '| tổng số dòng:', d.get('total_rows'))
+          if 'delete_check' in d:
+              print('Chạy thử xoá:', d['delete_check'])
+              print('Mã xác nhận:', d['confirm_code'])
+              print('Bảng có branch_id chưa phân loại:', d.get('unclassified'))
+              if d.get('blocker'):
+                  print('Vướng khoá ngoại:', d['blocker'])
+          for t in d.get('tables', []):
+              if t['rows']:
+                  print(f"  {t['table']}: {t['rows']}")
+          PY
+
+      - name: Lưu biên bản
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bien-ban-don-du-lieu
+          path: bien-ban/
+          if-no-files-found: ignore

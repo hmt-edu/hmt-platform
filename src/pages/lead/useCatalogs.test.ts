@@ -201,10 +201,48 @@ describe('bộ lọc Source → Channel → Medium (A-30-26)', () => {
     expect(values(narrowSourceFilter(catalogs, channels, rows, 'source') ?? [])).toEqual(['COLD']);
     expect(values(narrowSourceFilter(catalogs, mediums, rows, 'channel') ?? [])).toEqual(['BUY']);
   });
+  it('Source «Renew …» (Tái khai thác) thì Channel, Medium theo loại gốc', () => {
+    const renew = {
+      ...catalogs,
+      renewOf: (code: string) => (code === 'RENEW_MK' ? 'MK' : undefined),
+    };
+    const rows = [cond('source_type', 'RENEW_MK')];
+    expect(values(narrowSourceFilter(renew, channels, rows, 'source') ?? [])).toEqual([
+      'WEB',
+      'FB',
+    ]);
+    expect(values(narrowSourceFilter(renew, mediums, rows, 'channel') ?? [])).toEqual(['INBOX']);
+  });
   it('chọn Channel thì Medium theo Channel; Channel không có Medium thì rỗng', () => {
     const pick = (code: string) =>
       values(narrowSourceFilter(catalogs, mediums, [cond('source', code)], 'channel') ?? []);
     expect(pick('FB')).toEqual(['INBOX']);
     expect(pick('WEB')).toEqual([]);
+  });
+});
+
+describe('Mục hệ thống không hiện ở ô chọn tay (V4-LOI-01: nhóm lý do «Hệ thống»)', () => {
+  const groups: CatalogItem[] = [
+    item('g1', 'OPP_STOP_REASON_GROUP', 'HOC_PHI', null),
+    { ...item('g2', 'OPP_STOP_REASON_GROUP', 'HE_THONG', null), extra: { system: true } },
+  ];
+  it('ô Nhóm lý do của hộp Dừng chăm sóc không có «Hệ thống»', () => {
+    expect(values(activeOptions(groups, 'OPP_STOP_REASON_GROUP'))).toEqual(['HOC_PHI']);
+  });
+  it('bộ lọc danh sách vẫn lọc được theo nhóm «Hệ thống»', () => {
+    expect(values(filterOptions(groups, 'OPP_STOP_REASON_GROUP'))).toContain('HE_THONG');
+  });
+});
+
+describe('Lý do hệ thống của tái tục không chọn tay (mig 918, Tester 17:03 21/12)', () => {
+  const reasons: CatalogItem[] = [
+    item('r1', 'RENEWAL_LOST_REASON', 'HOC_PHI', null),
+    { ...item('r2', 'RENEWAL_LOST_REASON', 'DUNG_HOC', null), extra: { system: true } },
+  ];
+  it('ô chọn lý do không tái tục không có «Học sinh dừng học»', () => {
+    expect(values(activeOptions(reasons, 'RENEWAL_LOST_REASON'))).toEqual(['HOC_PHI']);
+  });
+  it('bộ lọc vẫn có mục hệ thống để xem phiếu cũ', () => {
+    expect(values(filterOptions(reasons, 'RENEWAL_LOST_REASON'))).toContain('DUNG_HOC');
   });
 });

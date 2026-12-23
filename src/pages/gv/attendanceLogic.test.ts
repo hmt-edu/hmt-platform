@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildEntries,
+  clearAll,
   countMarked,
+  opsExcusedText,
   effectiveStatus,
+  emptySheetNotice,
   fillRemaining,
   isAbsent,
   needsAbsenceConfirm,
@@ -10,7 +13,6 @@ import {
   setDraft,
   sheetTitle,
   sheetWhen,
-  summarizeStatuses,
   type AttendanceStudent,
 } from './attendanceLogic';
 
@@ -42,12 +44,17 @@ describe('GV-05: bản nháp điểm danh', () => {
     expect(effectiveStatus(students[0]!, {})).toBe('CO_MAT');
     expect(effectiveStatus(students[0]!, { '1': null })).toBeNull();
   });
-  it('"Còn lại: Có mặt" chỉ đặt em còn trống, giữ em đã có trạng thái', () => {
+  it('"Cả lớp có mặt" chỉ đặt em còn trống, giữ em đã có trạng thái', () => {
     expect(fillRemaining(students, {}, 'CO_MAT')).toEqual({ '2': 'CO_MAT', '4': 'CO_MAT' });
     expect(fillRemaining(students, { '2': 'VANG_KHONG_PHEP' }, 'CO_MAT')).toEqual({
       '2': 'VANG_KHONG_PHEP',
       '4': 'CO_MAT',
     });
+  });
+  it('«Làm lại» đưa mọi em đã có trạng thái (kể cả bản nháp) về chưa điểm danh', () => {
+    expect(clearAll(students, {})).toEqual({ '1': null, '3': null });
+    expect(clearAll(students, { '2': 'CO_MAT' })).toEqual({ '1': null, '3': null });
+    expect(countMarked(students, clearAll(students, { '4': 'DI_MUON' }))).toBe(0);
   });
   it('danh sách gửi máy chủ chỉ gồm ô đã đổi, kèm giờ ghi lúc mở màn; xoá ô gửi chuỗi rỗng', () => {
     const base = { '1': '2026-11-10T08:00:01Z', '2': null };
@@ -120,19 +127,106 @@ describe('GV-05: chữ hiển thị', () => {
   });
 });
 
-describe('GV-05: dòng tóm tắt sau khi lưu (GV05_buoc_tiep)', () => {
+describe('emptySheetNotice: buổi đã chốt không còn em nào để điểm danh (anh Trường 09:14 15/12)', () => {
+  it('lớp chưa ai ghi danh: báo chưa có học sinh ghi danh', () => {
+    expect(emptySheetNotice([])).toEqual({
+      title: 'Lớp chưa có học sinh ghi danh',
+      lines: ['Liên hệ Vận hành để thêm học sinh vào lớp.'],
+    });
+    expect(emptySheetNotice(undefined).title).toBe('Lớp chưa có học sinh ghi danh');
+  });
+
+  it('mọi em bị loại vì hết giờ: có chuyện gì, vì sao kèm số em, giờ làm gì (Chat 09:48)', () => {
+    expect(emptySheetNotice([{ reason_code: 'HET_GIO', count: 3 }])).toEqual({
+      title: 'Không có học sinh nào điểm danh được cho buổi này',
+      lines: [
+        '3 học sinh đã hết giờ học.',
+        'Buổi này cần Vận hành xử lý: huỷ buổi và xếp học lại. Liên hệ Vận hành cơ sở.',
+      ],
+    });
+  });
+
+  it('nhiều lý do: mỗi nhóm một câu; mã lạ vẫn có câu chung', () => {
+    expect(
+      emptySheetNotice([
+        { reason_code: 'BAO_LUU', count: 1 },
+        { reason_code: 'HET_GIO', count: 2 },
+        { reason_code: 'KET_THUC', count: 1 },
+        { reason_code: 'CHUA_TOI_NGAY_VAO', count: 1 },
+        { reason_code: 'MA_MOI', count: 2 },
+      ]).lines,
+    ).toEqual([
+      '1 học sinh đang bảo lưu.',
+      '2 học sinh đã hết giờ học.',
+      '1 học sinh đã kết thúc khoá.',
+      '1 học sinh chưa tới ngày vào lớp.',
+      '2 học sinh không có trong buổi này.',
+      'Buổi này cần Vận hành xử lý: huỷ buổi và xếp học lại. Liên hệ Vận hành cơ sở.',
+    ]);
+  });
+});
+
+describe('chip xanh «vắng có phép» ở danh sách Buổi dạy (artifact S03, R-DD-05)', () => {
   const statuses = [
     { code: 'CO_MAT', name: 'Có mặt' },
-    { code: 'DI_MUON', name: 'Đi muộn' },
     { code: 'VANG_CO_PHEP', name: 'Vắng có phép' },
   ];
-  it('đếm theo từng trạng thái theo thứ tự danh mục, bỏ trạng thái không em nào', () => {
-    expect(summarizeStatuses(students, statuses, {})).toBe('Có mặt 1 · Vắng có phép 1');
+  it('vận hành ghi vắng có phép kèm ghi chú gửi giáo viên: chip là ghi chú', () => {
+    expect(
+      opsExcusedText(
+        {
+          ops_status_code: 'VANG_CO_PHEP',
+          ops_visible_note: ' Nghỉ giả ',
+          teacher_status_code: null,
+        },
+        statuses,
+      ),
+    ).toBe('Nghỉ giả');
   });
-  it('tính cả bản nháp; chưa em nào được điểm danh thì chuỗi rỗng', () => {
-    expect(summarizeStatuses(students, statuses, { '2': 'CO_MAT' })).toBe(
-      'Có mặt 2 · Vắng có phép 1',
-    );
-    expect(summarizeStatuses([mk('9', null)], statuses, {})).toBe('');
+  it('vắng có phép chưa có ghi chú: chip là tên trạng thái', () => {
+    expect(
+      opsExcusedText(
+        { ops_status_code: 'VANG_CO_PHEP', ops_visible_note: null, teacher_status_code: null },
+        statuses,
+      ),
+    ).toBe('Vắng có phép');
+  });
+  it('giáo viên cũng tích vắng có phép, vận hành không ghi chú: không hiện chip trùng', () => {
+    expect(
+      opsExcusedText(
+        {
+          ops_status_code: 'VANG_CO_PHEP',
+          ops_visible_note: null,
+          teacher_status_code: 'VANG_CO_PHEP',
+        },
+        statuses,
+      ),
+    ).toBeNull();
+  });
+  it('giáo viên cũng tích vắng có phép, vận hành có ghi chú: vẫn hiện ghi chú', () => {
+    expect(
+      opsExcusedText(
+        {
+          ops_status_code: 'VANG_CO_PHEP',
+          ops_visible_note: 'Ốm',
+          teacher_status_code: 'VANG_CO_PHEP',
+        },
+        statuses,
+      ),
+    ).toBe('Ốm');
+  });
+  it('vận hành chưa ghi hoặc ghi trạng thái khác: không có chip', () => {
+    expect(
+      opsExcusedText(
+        { ops_status_code: null, ops_visible_note: 'x', teacher_status_code: null },
+        statuses,
+      ),
+    ).toBeNull();
+    expect(
+      opsExcusedText(
+        { ops_status_code: 'CO_MAT', ops_visible_note: 'x', teacher_status_code: null },
+        statuses,
+      ),
+    ).toBeNull();
   });
 });

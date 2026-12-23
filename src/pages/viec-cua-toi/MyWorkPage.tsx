@@ -14,6 +14,7 @@ import { Tabs } from '../../ui/Overlays';
 import { PageFrame, PageHeader } from '../../ui/PageHeader';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { MyWorkWeek } from './MyWorkWeek';
+import { WorkAppointmentDialog } from './WorkAppointmentDialog';
 import { URGENCY_GROUPS, cardTag, cardTitle, dueText, itemLink } from './workLogic';
 import type { WorkCard, WorkPage } from './workTypes';
 
@@ -111,6 +112,18 @@ export function MyWorkPage() {
         const out = new URLSearchParams(prev);
         if (next === 'week') out.set('xem', 'tuan');
         else out.delete('xem');
+        return out;
+      },
+      { replace: true },
+    );
+
+  const openId = params.get('lich');
+  const closeAppointment = () =>
+    setParams(
+      (prev) => {
+        const out = new URLSearchParams(prev);
+        out.delete('lich');
+        out.delete('gio');
         return out;
       },
       { replace: true },
@@ -225,6 +238,14 @@ export function MyWorkPage() {
         />
       ) : (
         list
+      )}
+      {openId && (
+        <WorkAppointmentDialog
+          id={openId}
+          dueAt={params.get('gio') ?? ''}
+          actionsApi={appointmentActions}
+          onClose={closeAppointment}
+        />
       )}
       {appointmentActions.dialogs}
     </PageFrame>

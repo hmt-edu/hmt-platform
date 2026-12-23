@@ -73,11 +73,16 @@ test('CSKH mở hộp thoại tạo phiếu Bảo lưu và thấy lỗi từng �
       : page.getByRole('cell', { name: ticketTitle, exact: true })
   ).click();
   await expect(page).toHaveURL(/\/crm\/ticket\/[0-9a-f-]{36}$/);
-  await page.getByRole('button', { name: 'Tạo phiếu' }).click();
+  // Nút chỉ bật khi trang chi tiết ticket đã tải xong; chờ bật rồi mới bấm.
+  const openButton = page.getByRole('button', { name: 'Tạo phiếu', exact: true });
+  await expect(openButton).toBeEnabled();
+  await openButton.click();
   const dialog = page.getByRole('dialog', { name: 'Tạo phiếu Bảo lưu, tiếp tục học' });
-  await dialog.getByRole('button', { name: 'Tạo phiếu', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Tạo và gửi duyệt', exact: true }).click();
   await expect(dialog.getByText('Chọn ghi danh.')).toBeVisible();
   await expect(dialog.getByText('Chọn lý do.')).toBeVisible();
-  await expect(dialog.getByText('Nhập số tháng bảo lưu (từ 1).')).toBeVisible();
+  // Mig 968 (Q-135): phiếu Bảo lưu nhập ngày bắt đầu và ngày học lại thay số tháng.
+  await expect(dialog.getByText('Chọn ngày bắt đầu.')).toBeVisible();
+  await expect(dialog.getByText('Chọn ngày học lại.')).toBeVisible();
   await expect(dialog.getByText('Nhập lý do của phiếu.')).toBeVisible();
 });

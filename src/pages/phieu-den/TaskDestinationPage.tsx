@@ -121,7 +121,7 @@ export function TaskDestinationPage() {
             <DetailField label="Giờ còn lại" mode="view" value={`${task.hours_left} giờ`} />
             <DetailField label="Lý do" mode="view" value={task.reason} />
             <DetailField
-              label="Quản lý cơ sở đi đã duyệt"
+              label="Trưởng cơ sở đi đã duyệt"
               mode="view"
               value={task.approved_by_source ?? ''}
             />
@@ -186,6 +186,7 @@ export function TaskDestinationPage() {
         title={asking === 'reject' ? 'Từ chối phiếu' : 'Duyệt phiếu'}
         subtitle={task.code}
         confirmLabel={asking === 'reject' ? 'Từ chối' : 'Duyệt'}
+        tone={asking === 'reject' ? 'danger' : 'primary'}
         canSubmit={asking !== 'reject' || note.trim() !== ''}
         busy={busy}
         error={error}
@@ -198,7 +199,7 @@ export function TaskDestinationPage() {
                 task.id,
                 note.trim(),
               ),
-            'Đã cập nhật phiếu.',
+            `${asking === 'reject' ? 'Đã từ chối' : 'Đã duyệt'} ${task.code}.`,
           )
         }
       >

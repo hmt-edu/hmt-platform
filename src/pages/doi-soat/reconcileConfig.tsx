@@ -16,53 +16,82 @@ export function buildReconcileConfig(opts: {
   methodName: (code: string) => string;
   accountName: (code: string | null) => string;
 }): ListConfig<ReconcileRow> {
+  const columns: ListConfig<ReconcileRow>['columns'] = [
+    {
+      key: 'paid',
+      label: 'Ngày',
+      sortable: true,
+      render: (r) => <span className="tabular whitespace-nowrap">{formatDate(r.paid_on)}</span>,
+    },
+    {
+      key: 'code',
+      label: 'Phiếu thu',
+      locked: true,
+      primary: true,
+      render: (r) => (
+        // Soi UX KT vòng hai: mã phiếu, mã giao dịch, ngày, hình thức không gãy dòng (mỗi dòng cao gấp ba).
+        <FromLink
+          to={`/crm/phieu-thu/${r.id}`}
+          className="font-medium whitespace-nowrap text-link hover:underline"
+        >
+          {r.code}
+        </FromLink>
+      ),
+    },
+    { key: 'branch', label: 'Cơ sở thu', render: (r) => r.collect_branch_code },
+    { key: 'receiver', label: 'Người nhận tiền', render: (r) => r.receiver_name ?? '—' },
+    { key: 'parent', label: 'Phụ huynh', render: (r) => r.parent_name ?? '—' },
+    {
+      key: 'method',
+      label: 'Hình thức',
+      render: (r) => (
+        <span className="whitespace-nowrap">{opts.methodName(r.payment_method_code)}</span>
+      ),
+    },
+    {
+      key: 'account',
+      label: 'Tài khoản nhận',
+      // Soi UX KT vòng hai (Chat 13:33 23/12): tài khoản nhận tuỳ chọn (C91); chưa ai chọn thì ghi rõ, không để «—».
+      render: (r) =>
+        r.receiving_account_code ? (
+          opts.accountName(r.receiving_account_code)
+        ) : (
+          <span className="text-fg-muted">Chưa chọn</span>
+        ),
+    },
+    {
+      key: 'txn',
+      label: 'Mã giao dịch',
+      render: (r) => <span className="whitespace-nowrap">{r.txn_ref ?? '—'}</span>,
+    },
+    {
+      key: 'amount',
+      label: 'Số tiền (đ)',
+      numeric: true,
+      sortable: true,
+      render: (r) => <span className="tabular">{formatNumber(r.amount)}</span>,
+    },
+    {
+      key: 'matched',
+      label: 'Sao kê',
+      // KT-05 (soi UX 22/12): dòng đã khớp ghi kèm ngày và người đánh dấu (mig 987), để không khớp hai lần.
+      render: (r) => (
+        <span className="inline-flex flex-wrap items-center gap-1">
+          <Tag tone={r.matched ? 'success' : 'warning'}>{r.matched ? 'Đã khớp' : 'Chưa khớp'}</Tag>
+          {r.matched && r.bank_matched_at ? (
+            <span className="text-caption text-fg-muted tabular">
+              {[formatDate(r.bank_matched_at), r.matched_by_name].filter(Boolean).join(' · ')}
+            </span>
+          ) : null}
+        </span>
+      ),
+    },
+  ];
   return {
     screenCode: RECONCILE_SCREEN_CODE,
     title: 'Đối soát thu tiền',
     searchPlaceholder: 'Tìm mã giao dịch hoặc mã phiếu thu…',
-    columns: [
-      {
-        key: 'paid',
-        label: 'Ngày',
-        sortable: true,
-        render: (r) => <span className="tabular">{formatDate(r.paid_on)}</span>,
-      },
-      {
-        key: 'code',
-        label: 'Phiếu thu',
-        locked: true,
-        primary: true,
-        render: (r) => (
-          <FromLink to={`/crm/phieu-thu/${r.id}`} className="font-medium text-link hover:underline">
-            {r.code}
-          </FromLink>
-        ),
-      },
-      { key: 'branch', label: 'Cơ sở thu', render: (r) => r.collect_branch_code },
-      { key: 'receiver', label: 'Người nhận tiền', render: (r) => r.receiver_name ?? '—' },
-      { key: 'parent', label: 'Phụ huynh', render: (r) => r.parent_name ?? '—' },
-      { key: 'method', label: 'Hình thức', render: (r) => opts.methodName(r.payment_method_code) },
-      {
-        key: 'account',
-        label: 'Tài khoản nhận',
-        render: (r) => opts.accountName(r.receiving_account_code),
-      },
-      { key: 'txn', label: 'Mã giao dịch', render: (r) => r.txn_ref ?? '—' },
-      {
-        key: 'amount',
-        label: 'Số tiền (đ)',
-        numeric: true,
-        sortable: true,
-        render: (r) => <span className="tabular">{formatNumber(r.amount)}</span>,
-      },
-      {
-        key: 'matched',
-        label: 'Sao kê',
-        render: (r) => (
-          <Tag tone={r.matched ? 'success' : 'warning'}>{r.matched ? 'Đã khớp' : 'Chưa khớp'}</Tag>
-        ),
-      },
-    ],
+    columns,
     quickGroups: [
       {
         key: 'matched',
@@ -85,5 +114,7 @@ export function buildReconcileConfig(opts: {
     groupFields: [],
     dateFields: [{ key: 'paid', label: 'Thời gian' }],
     views: ['list'],
+    // KT-05 (soi UX 22/12): canvas TC15 vẽ đủ 10 cột; giới hạn chung 8 cột làm ẩn mất «Số tiền» và «Sao kê», hai cột kế toán cần nhất.
+    defaultMaxColumns: columns.length,
   };
 }

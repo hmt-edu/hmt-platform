@@ -23,7 +23,7 @@ Cờ:
 | Sắp hết giờ | Hết giờ hoặc sắp hết giờ theo `app.expiring_enrollment_rows` (R-GD-07, kể cả công tắc `SAP_HET_GIO`) |
 | Lâu chưa liên hệ | Từ `contact_stale_days` ngày; chưa liên hệ lần nào thì đếm từ ngày tạo hồ sơ |
 | Vắng liên tiếp | Từ `absence_streak_sessions` buổi gần nhất đều vắng |
-| Thiếu nhận xét | Buổi em có mặt bị Done khi còn thiếu (cờ R-GIO-12) trong `attendance_rate_window_days` ngày |
+| Thiếu nhận xét | Buổi em có mặt bị Hoàn thành khi còn thiếu (cờ R-GIO-12) trong `attendance_rate_window_days` ngày |
 
 ## Tab Lịch hẹn, Tái tục (migration 696)
 

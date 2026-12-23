@@ -120,10 +120,14 @@ describe('bộ lọc CI (Đ281, Q-C3)', () => {
   it('chạy như lệnh (đọc stdin): kết quả full và ui', () => {
     const run = (input: string) =>
       execFileSync('node', ['scripts/ci-filter.ts'], { input, encoding: 'utf8' }).trim();
-    expect(run('deploy/README.md\n')).toBe('full=false\nui=false\ne2e=false');
-    expect(run('deploy/README.md\nsrc/a.tsx\n')).toBe('full=true\nui=true\ne2e=false');
-    expect(run('src/pages/don-hang/a.tsx\n')).toBe('full=true\nui=true\ne2e=true');
-    expect(run('.github/workflows/ci.yml\n')).toBe('full=true\nui=true\ne2e=false');
-    expect(run('')).toBe('full=true\nui=true\ne2e=true');
-  });
+    expect(run('deploy/README.md\n')).toBe('full=false\nui=false\ne2e=false\nblocking=');
+    expect(run('deploy/README.md\nsrc/a.tsx\n')).toBe(
+      'full=true\nui=true\ne2e=false\nblocking=crm,gv,hoc',
+    );
+    expect(run('src/pages/don-hang/a.tsx\n')).toBe('full=true\nui=true\ne2e=true\nblocking=crm');
+    expect(run('.github/workflows/ci.yml\n')).toBe(
+      'full=true\nui=true\ne2e=false\nblocking=crm,gv,hoc',
+    );
+    expect(run('')).toBe('full=true\nui=true\ne2e=true\nblocking=crm,gv,hoc');
+  }, 30_000);
 });

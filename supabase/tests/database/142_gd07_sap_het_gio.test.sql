@@ -1,4 +1,4 @@
--- GD-07 Sắp hết giờ (migration 142): dự báo chỉ đọc, sau cờ SAP_HET_GIO. Luật: R-GD-07 (hạn gói chỉ dự báo), R-GD-13 ngưỡng, R-TIEN-02. Dữ liệu giả; ngày tính từ hôm nay.
+-- GD-07 Sắp hết giờ (migration 142): dự báo chỉ đọc, sau cờ SAP_HET_GIO. Luật: R-GD-07 (hạn gói chỉ dự báo), R-GD-13 ngưỡng, R-TIEN-02. Dữ liệu giả; ngày tính từ hôm nay. Mig 940: lọc theo cơ sở đang xem (branch_id).
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
@@ -117,13 +117,28 @@ select pg_temp.sudo($$insert into app.upsale_ticket (code, branch_id, student_id
 select is((select r ->> 'upsale_code' from jsonb_array_elements(app.list_expiring_enrollments('{}'::jsonb) -> 'rows') r where r ->> 'student_id' = pg_temp.st(1)::text), 'TT142001', 'Có phiếu tái tục đang mở: hiện mã ở cột Phiếu tái tục');
 
 select is((select r ->> 'student_id' from jsonb_array_elements(app.list_expiring_enrollments('{}'::jsonb) -> 'rows') r where r ->> 'student_id' = pg_temp.st(2)::text), null, 'Còn 40 giờ, xa ngưỡng: không hiện');
+-- Mig 980 (Chat 20:52): hết giờ dự kiến tính như GD-02 (lịch buổi thật trước, thiếu thì Time Table): so với bản ghi ghi danh.
+select pg_temp.sudo($$create function pg_temp.rec142(p_student uuid) returns date language sql security definer as
+  'select (app.enrollment_record(e.id) -> ''enrollment'' ->> ''expected_end_date'')::date from app.enrollment e where e.student_id = p_student order by e.created_at limit 1'$$);
+select pg_temp.sudo($$grant execute on function pg_temp.rec142(uuid) to public$$);
 select is((select (r ->> 'projected_end')::date from jsonb_array_elements(app.list_expiring_enrollments('{}'::jsonb) -> 'rows') r where r ->> 'student_id' = pg_temp.st(1)::text),
-          (now() at time zone 'Asia/Ho_Chi_Minh')::date + 14, 'Hết giờ dự kiến = hôm nay + 3 giờ / 1,5 giờ mỗi tuần x 7 ngày');
+          pg_temp.rec142(pg_temp.st(1)), '980: Hết giờ dự kiến ở GD-07 cùng ngày với bản ghi ghi danh (lịch buổi thật)');
 select is((select r ->> 'projected_end' from jsonb_array_elements(app.list_expiring_enrollments('{}'::jsonb) -> 'rows') r where r ->> 'student_id' = pg_temp.st(3)::text), null, 'Hết giờ rồi: không có ngày dự kiến');
 select is((app.list_expiring_enrollments('{"status": ["HET_GIO"]}'::jsonb) ->> 'total')::int, 1, 'Lọc theo tình trạng Hết giờ');
 select is((app.list_expiring_enrollments('{"search": "GD7 1"}'::jsonb) ->> 'total')::int, 1, 'Tìm theo tên em');
 select is(jsonb_array_length(app.list_expiring_enrollments('{}'::jsonb, 1, 0) -> 'rows'), 1, 'Phân trang ở máy chủ: một dòng một trang');
 select is((app.list_expiring_enrollments('{}'::jsonb, 1, 0) ->> 'total')::int, 2, 'Tổng vẫn đủ khi phân trang');
+
+-- ================= Mig 940 (UX-K02): lọc theo cơ sở đang xem (khoá branch_id, cơ sở của lớp) =================
+select is((app.list_expiring_enrollments(jsonb_build_object('branch_id', pg_temp.cs('CS1'))) ->> 'total')::int, 2,
+          'Mig 940: lọc đúng cơ sở của lớp (CS1) thì như không lọc');
+select is((app.list_expiring_enrollments(jsonb_build_object('branch_id', pg_temp.cs('CS5'))) ->> 'total')::int, 0,
+          'Mig 940 chặn: cơ sở khác (CS5) không có dòng nào của CS1');
+select is((app.expiring_group_counts(jsonb_build_object('branch_id', pg_temp.cs('CS1')), array['status']) ->> 'total')::int, 2,
+          'Mig 940: đếm nhóm theo cơ sở CS1 khớp danh sách');
+select is((app.expiring_group_counts(jsonb_build_object('branch_id', pg_temp.cs('CS5')), array['status']) ->> 'total')::int, 0,
+          'Mig 940 chặn: đếm nhóm theo cơ sở khác là 0');
+select is((app.list_expiring_enrollments('{"branch_id": ""}'::jsonb) ->> 'total')::int, 2, 'Mig 940: branch_id trống như không lọc');
 
 -- ================= Quyền =================
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');

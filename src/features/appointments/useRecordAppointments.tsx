@@ -1,5 +1,6 @@
 // Lịch hẹn trên trang bản ghi (TS-08 Cơ hội): khối "Hoạt động sắp tới" và các hộp Tạo, Dời, Huỷ (R-CRM-04, R-CRM-38).
 // Một chỗ gom trạng thái và hộp thoại để trang bản ghi chỉ nhận khối hiển thị và nút mở hộp Tạo.
+import { appointmentHeading } from './appointmentTime';
 import { useCallback, useState, type ReactNode } from 'react';
 import { errorOf, useDb } from '../../lib/db';
 import { ReasonDialog } from '../../ui/Dialogs';
@@ -19,7 +20,7 @@ import {
 } from './appointmentApi';
 import { AppointmentDialog } from './AppointmentDialog';
 import { CompleteAppointmentDialog, type CompleteArgs } from './CompleteAppointmentDialog';
-import { formatDateTime } from '../../lib/format';
+import { formatDateTimeWeekday } from '../../lib/format';
 import { UpcomingActivities } from './UpcomingActivities';
 import { useUndoAppointment } from './useUndoAppointment';
 
@@ -81,7 +82,7 @@ export function useOpportunityAppointments({
   async function complete(id: string, args: CompleteArgs) {
     await completeAppointment(supabase, id, args);
     await refreshAll();
-    toast({ title: 'Đã hoàn thành lịch hẹn.', action: undo(id) });
+    toast({ title: 'Đã hoàn thành lịch hẹn.', action: undo(id, 'HOAN_THANH') });
   }
 
   const upcoming = (
@@ -117,8 +118,8 @@ export function useOpportunityAppointments({
                 id: completing.id,
                 activityCode: completing.activity_code,
                 isAutoReminder: completing.is_auto_reminder,
-                label: `${activityName(completing.activity_code)} · ${completing.title}`,
-                context: `${label} · ${formatDateTime(completing.scheduled_at)}`,
+                label: appointmentHeading(activityName(completing.activity_code), completing.title),
+                context: `${label} · ${formatDateTimeWeekday(completing.scheduled_at)}`,
               }
             : null
         }
@@ -192,7 +193,7 @@ export function useOpportunityAppointments({
             .then(refreshAll)
             .then(() => {
               setCanceling(null);
-              toast({ title: 'Đã huỷ lịch hẹn.', action: undo(canceling.id) });
+              toast({ title: 'Đã huỷ lịch hẹn.', action: undo(canceling.id, 'HUY') });
             })
             .catch((e: unknown) => setCancelError(errorOf(e).message))
             .finally(() => setCancelBusy(false));

@@ -38,10 +38,10 @@ cap_nhat: 2026-11-24
 3. Gõ giá trị mới vào đúng ô cần đổi, các ô còn lại để trống. Gõ «Lý do» (vì sao sửa, ví dụ «Phụ huynh báo trường mới»).
    *Bạn thấy:* nếu bấm lưu mà chưa nhập ô nào, dưới ô hiện «Nhập giá trị mới cho ít nhất một trường.»; thiếu lý do hiện «Nhập lý do của phiếu.»
    [ẢNH: cskh-cs4-b3]
-4. Bấm «Tạo phiếu».
-   *Bạn thấy:* báo «Đã tạo phiếu ở bước Nháp.», trang phiếu mở ra, khối «Nội dung cập nhật (học sinh)» hoặc «(phụ huynh)» liệt kê tên trường và giá trị mới bạn vừa nhập.
+4. Bấm «Tạo và gửi duyệt» (hoặc «Lưu nháp» nếu muốn kiểm lại trước).
+   *Bạn thấy:* báo «Đã tạo phiếu và gửi duyệt.» (với «Lưu nháp»: «Đã lưu phiếu ở bước Nháp.»), trang phiếu mở ra, khối «Nội dung cập nhật (học sinh)» hoặc «(phụ huynh)» liệt kê tên trường và giá trị mới bạn vừa nhập.
    [ẢNH: cskh-cs4-b4]
-5. Kiểm lại nội dung, bấm «Gửi duyệt».
+5. Kiểm lại nội dung. Phiếu còn «Nháp» (do «Lưu nháp») thì bấm «Gửi duyệt»; đã «Chờ duyệt» thì bỏ qua bước này.
    *Bạn thấy:* trạng thái «Chờ duyệt»; khối «Duyệt» có một dòng «Cấp 1», vai «Quản lý cơ sở», kết quả đang chờ.
    [ẢNH: cskh-cs4-b5]
 6. **Nhờ Trưởng cơ sở duyệt** (người khác bạn): họ vào «Việc chờ tôi duyệt» hoặc «Phiếu nghiệp vụ» → «Chờ tôi duyệt», mở phiếu, bấm «Duyệt», rồi «Duyệt» trong hộp «Duyệt phiếu». Bạn tự bấm duyệt sẽ bị chặn.

@@ -30,6 +30,41 @@ export function useClassPage(
   });
 }
 
+/** Số lớp có em đang lệch lịch (chip «Lệch lịch» kèm số): một lần gọi lấy tổng. Lỗi thì chip không có số. */
+export function useClassOffCount() {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['class-list', 'off-count'],
+    retry: false,
+    queryFn: () =>
+      rpc<ClassPage>(supabase, 'list_classes', {
+        p_filters: { schedule_off: true },
+        p_limit: 1,
+        p_offset: 0,
+      }),
+    select: (page) => page.total,
+  });
+}
+
+/** Dòng 20 (mig 973): em đang ở lớp còn giờ, để hộp Đóng lớp báo trước khi bấm (luật chặn vẫn ở transition_class, R-LOP-04). */
+export type CloseBlocker = {
+  enrollment_id: string;
+  enrollment_code: string;
+  student_id: string;
+  student_name: string;
+  hours: number;
+};
+
+export function useClassCloseCheck(classId: string, enabled: boolean) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['class-close-check', classId],
+    enabled,
+    staleTime: 0,
+    queryFn: () => rpc<CloseBlocker[]>(supabase, 'class_close_check', { p_class_id: classId }),
+  });
+}
+
 export function useClassRecord(id: string | undefined) {
   const supabase = useDb();
   return useQuery({
@@ -37,6 +72,18 @@ export function useClassRecord(id: string | undefined) {
     enabled: id !== undefined,
     retry: false,
     queryFn: () => rpc<ClassRecord>(supabase, 'get_class_record', { p_class_id: id }),
+  });
+}
+
+/** Hậu quả huỷ lớp (mig 943, app.class_cancel_preview): số buổi chưa Hoàn thành sẽ huỷ, số học sinh đang xếp trong lớp. */
+export function useClassCancelPreview(id: string, enabled: boolean) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['class-cancel-preview', id],
+    enabled,
+    retry: false,
+    queryFn: () =>
+      rpc<{ sessions: number; students: number }>(supabase, 'class_cancel_preview', { p_id: id }),
   });
 }
 
@@ -148,7 +195,16 @@ export function useClassFormOptions(branchId: string) {
 }
 
 /** Năm cột Kanban của LOP-01 theo bước duyệt (khung LOP01_kanban); Đã đóng và Huỷ không có cột, xem ở danh sách. */
-export const KANBAN_STATUSES = ['NHAP', 'DA_TRINH', 'DA_XAC_NHAN', 'DA_DUYET', 'TU_CHOI'] as const;
+// Soi UX Đào tạo dòng 5: đủ mọi tình trạng (thứ tự danh mục CLASS_STATUS) để tổng thẻ khớp số đếm; thiếu Đã đóng, Huỷ thì lớp biến mất khỏi Kanban.
+export const KANBAN_STATUSES = [
+  'NHAP',
+  'DA_TRINH',
+  'DA_XAC_NHAN',
+  'DA_DUYET',
+  'DA_DONG',
+  'TU_CHOI',
+  'HUY',
+] as const;
 
 /** Mỗi cột một lần gọi list_classes, chỉ vài thẻ đầu (phân trang ở máy chủ); cột đã là một tình trạng nên bỏ bộ lọc tình trạng duyệt của người dùng. */
 export function useClassBoard(filters: ClassFilters, perColumn: number | null, enabled: boolean) {

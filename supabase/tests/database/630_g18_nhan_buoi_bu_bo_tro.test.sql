@@ -147,7 +147,7 @@ select is(app.session_type_numbered('BO_TRO'), false, 'session_type_numbered: b�
 select is(app.session_type_numbered('CHINH'), true, 'session_type_numbered: buổi chính đánh số');
 
 -- Lỗi tester2 17:32: generate_class_sessions đếm cả buổi học bù vào số buổi giữ lại nên sinh thiếu buổi chính (R-LOP-10, A-23-18).
-select pg_temp.mkclass('h', 'CB', pg_temp.past(), 4);
+select pg_temp.mkclass('h', 'CB', pg_temp.past(), 4, 'gv2');  -- giáo viên khác lớp G (808: tránh trùng giờ giáo viên)
 select pg_temp.sudo($$insert into app.class_session (class_id, branch_id, session_date, start_time, end_time, type_code, status_code, is_manual)
   select c.id, c.branch_id, pg_temp.past() + 3, '10:00', '11:00', 'HOC_BU', 'NHAP', true from app.class c where c.id = pg_temp.c('h')$$);
 select pg_temp.sudo($$update app.class_session set status_code = 'DA_THAY' where class_id = pg_temp.c('h') and type_code <> 'HOC_BU'$$);

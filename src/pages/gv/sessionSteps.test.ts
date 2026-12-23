@@ -62,7 +62,7 @@ describe('Các bước của buổi dạy (GV-04)', () => {
     });
     expect(steps.map((s) => s.state)).toEqual(['DONE', 'DONE', 'DOING', 'DOING']);
     expect(steps[2]?.detail).toBe('1/3 em có mặt đã chấm đủ');
-    expect(steps[3]?.detail).toBe('1/3 em có mặt đã có trạng thái');
+    expect(steps[3]?.detail).toBe('1/3 em đã có trạng thái');
     expect(progressOf(steps)).toEqual({ done: 2, total: 4 });
   });
 
@@ -74,11 +74,13 @@ describe('Các bước của buổi dạy (GV-04)', () => {
     }
   });
 
-  it('chấm BTVN buổi trước xong khi mọi em có mặt đã có trạng thái; chưa điểm danh thì chờ', () => {
+  it('chấm BTVN buổi trước xong khi mọi em cả lớp đã có trạng thái; mở tự do, không chờ điểm danh (anh Trường 00:17 16/12)', () => {
     expect(buildSteps({ ...base, homework_done: 3 })[3]?.state).toBe('DONE');
     expect(buildSteps({ ...base, homework_done: 0 })[3]?.state).toBe('TODO');
-    expect(buildSteps({ ...base, attendance_marked: 0 })[3]?.state).toBe('WAIT');
-    expect(buildSteps({ ...base, homework_present: 0, homework_done: 0 })[3]?.state).toBe('DONE');
+    expect(buildSteps({ ...base, attendance_marked: 0, homework_done: 0 })[3]?.state).toBe('TODO');
+    const empty = buildSteps({ ...base, homework_present: 0, homework_done: 0 })[3];
+    expect(empty?.state).toBe('DONE');
+    expect(empty?.detail).toBe('Chưa có danh sách lớp để chấm');
   });
 
   it('buổi Kiểm tra: nội dung xong khi chỉ có BTVN, tên bước chấm là chấm điểm', () => {
@@ -90,6 +92,14 @@ describe('Các bước của buổi dạy (GV-04)', () => {
     });
     expect(steps[1]?.state).toBe('DONE');
     expect(steps[2]?.title).toBe('Chấm điểm kiểm tra');
+  });
+
+  it('buổi Kiểm tra: chưa có nội dung thì bỏ qua, không đòi (Q-231); cả lớp không làm bài thì không còn gì để chấm', () => {
+    const exam = { ...base, review_form: 'DIEM', has_content: false, homework_text: null };
+    expect(buildSteps(exam)[1]?.state).toBe('SKIP');
+    const marked = { ...exam, attendance_marked: exam.attendance_total };
+    expect(buildSteps({ ...marked, grading_present: 0, grading_done: 0 })[2]?.state).toBe('DONE');
+    expect(buildSteps({ ...marked, grading_present: 2, grading_done: 0 })[2]?.state).toBe('TODO');
   });
 
   it('chưa điểm danh em nào thì chấm chờ điểm danh', () => {

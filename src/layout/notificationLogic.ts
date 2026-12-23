@@ -22,12 +22,32 @@ const PATHS: Record<string, (id: string) => string> = {
   USER_ACCOUNT: (id) => `/crm/quan-tri/nguoi-dung/${id}`,
 };
 
-/** Nơi mở bản ghi của thông báo; null khi thông báo không gắn bản ghi hoặc loại bản ghi chưa có màn. */
-export function notificationPath(
+// Thông báo không gắn entity_type: nơi mở suy từ loại thông báo (migration 801 chỉ ghi entity_id = id phiếu).
+const KIND_PATHS: Record<string, (id: string) => string> = {
+  PHIEU_DA_DUYET: (id) => `/crm/phieu-nghiep-vu/${id}`,
+};
+
+// Cổng Giáo viên (Ra soát GV19 14/12): thông báo về buổi và lớp mở màn của cổng /gv, không qua /crm.
+const GV_PATHS: Record<string, (id: string) => string> = {
+  CLASS_SESSION: (id) => `/gv/buoi/${id}`,
+  CLASS: (id) => `/gv/lop/${id}`,
+};
+
+/** Nơi mở thông báo trong cổng Giáo viên; null khi thông báo không có màn trong cổng này (giao diện báo cho người dùng). */
+export function teacherNotificationPath(
   n: Pick<NotificationRow, 'entity_type' | 'entity_id'>,
 ): string | null {
-  if (!n.entity_type || !n.entity_id) return null;
-  return PATHS[n.entity_type]?.(n.entity_id) ?? null;
+  if (!n.entity_id || !n.entity_type) return null;
+  return GV_PATHS[n.entity_type]?.(n.entity_id) ?? null;
+}
+
+/** Nơi mở bản ghi của thông báo; null khi thông báo không gắn bản ghi hoặc loại bản ghi chưa có màn. */
+export function notificationPath(
+  n: Pick<NotificationRow, 'kind' | 'entity_type' | 'entity_id'>,
+): string | null {
+  if (!n.entity_id) return null;
+  const path = n.entity_type ? PATHS[n.entity_type] : KIND_PATHS[n.kind];
+  return path?.(n.entity_id) ?? null;
 }
 
 const MINUTE_MS = 60_000; // allow-number: số mili giây trong một phút
@@ -42,4 +62,49 @@ export function timeAgo(iso: string, now: Date): string {
   const hours = Math.floor(minutes / HOUR_MIN);
   if (hours < DAY_HOUR) return `${hours} giờ trước`;
   return `${Math.floor(hours / DAY_HOUR)} ngày trước`;
+}
+
+const VN_ZONE = 'Asia/Ho_Chi_Minh';
+
+/** Giờ cụ thể của thông báo (canvas S01): hôm nay «11:05», hôm qua «Hôm qua», cũ hơn «08/12». */
+export function noticeTime(iso: string, now: Date): string {
+  const at = new Date(iso);
+  const day = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: VN_ZONE });
+  if (day(at) === day(now)) {
+    return at.toLocaleTimeString('en-GB', {
+      timeZone: VN_ZONE,
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
+  if (day(at) === day(new Date(now.getTime() - DAY_HOUR * HOUR_MIN * MINUTE_MS))) return 'Hôm qua';
+  const [, month, date] = day(at).split('-');
+  return `${date ?? ''}/${month ?? ''}`;
+}
+
+/** Bỏ ký tự đặc biệt của mẫu tìm (%, _, dấu phẩy, ngoặc) để chữ người gõ không thành cú pháp lọc. */
+export function searchPattern(raw: string): string | null {
+  const text = raw.replace(/[%_\\,()]/g, ' ').trim();
+  return text ? `%${text}%` : null;
+}
+
+/** Biểu tượng và màu tròn theo LOẠI thông báo cổng Giáo viên (artifact GV19): nhắc hạn đồng hồ cam, yêu cầu hỗ trợ tai nghe xanh, đã xử lý dấu ✓ xanh lá. Loại lạ thì chuông trung tính. */
+export function noticeLook(kind: string): {
+  icon: 'clock' | 'headset' | 'check' | 'calendar' | 'user' | 'bell';
+  tone: string;
+} {
+  if (kind.startsWith('NHAC_') || kind.includes('QUA_HAN') || kind.includes('OVERDUE')) {
+    return { icon: 'clock', tone: 'bg-brand-50 text-brand-700' };
+  }
+  if (kind.startsWith('TICKET') || kind.startsWith('HO_TRO')) {
+    return { icon: 'headset', tone: 'bg-info-subtle text-info' };
+  }
+  if (kind.includes('DA_DUYET') || kind.includes('DA_XU_LY') || kind.includes('DA_DONG')) {
+    return { icon: 'check', tone: 'bg-success-subtle text-success' };
+  }
+  if (kind.startsWith('SESSION') || kind.startsWith('BUOI')) {
+    return { icon: 'calendar', tone: 'bg-info-subtle text-info' };
+  }
+  if (kind === 'MENTION') return { icon: 'user', tone: 'bg-surface-subtle text-fg-label' };
+  return { icon: 'bell', tone: 'bg-surface-subtle text-fg-label' };
 }

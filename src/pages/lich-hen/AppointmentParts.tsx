@@ -1,6 +1,7 @@
-// Các phần dùng chung của màn Lịch hẹn: nút thao tác theo trạng thái và quyền (dòng, thẻ Kanban, khung chi tiết Lịch),
-// liên kết hồ sơ gắn.
-import { formatDateTime } from '../../lib/format';
+// Phần hiển thị lịch hẹn dùng chung (Lịch tuần của «Việc của tôi», hộp lịch hẹn trên bản ghi): nút thao tác theo trạng thái
+// và quyền, khung chi tiết, liên kết hồ sơ gắn.
+import { appointmentHeading } from '../../features/appointments/appointmentTime';
+import { formatDateTimeWeekday } from '../../lib/format';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Code, Tag } from '../../ui/Data';
 import { STATUS_TONE } from './appointmentTone';
@@ -24,20 +25,27 @@ export type RowActions = {
   onReopen: (row: AppointmentRow) => void;
 };
 
-/** Các nút thao tác của một lịch hẹn theo trạng thái và quyền (dùng chung cho dòng, thẻ Kanban, khung chi tiết Lịch). */
+/** Các nút thao tác của một lịch hẹn theo trạng thái và quyền (dùng chung cho dòng và khung chi tiết). */
 export function AppointmentButtons({
   row,
   actions,
   size = 'sm',
+  oneLine = false,
 }: {
   row: AppointmentRow;
   actions: RowActions;
   size?: 'sm' | 'md';
+  /** Cột «Thao tác» của bảng (hộp Lịch hẹn của bản ghi): ba nút luôn cùng một hàng, không xuống dòng (anh 22:42, B3). */
+  oneLine?: boolean | undefined;
 }) {
   const busy = actions.busyId === row.id;
   if (row.status === 'CHUA_LAM') {
     return (
-      <div className="flex flex-wrap gap-1.5">
+      <div
+        className={
+          oneLine ? 'flex flex-nowrap gap-1.5 whitespace-nowrap' : 'flex flex-wrap gap-1.5'
+        }
+      >
         {actions.canEdit && (
           <>
             <Button
@@ -111,9 +119,7 @@ export function CalendarDetail({
   return (
     <div className="flex w-[320px] max-w-full flex-col gap-2 p-3">
       <div className="flex items-start justify-between gap-2">
-        <p className="font-semibold">
-          {activity} · {row.title}
-        </p>
+        <p className="font-semibold">{appointmentHeading(activity, row.title)}</p>
         <Tag tone={STATUS_TONE[row.status]}>{STATUS_LABEL[row.status]}</Tag>
       </div>
       {row.record_label && (
@@ -122,7 +128,7 @@ export function CalendarDetail({
         </p>
       )}
       <p className="text-caption text-fg-muted">
-        {formatDateTime(row.scheduled_at)}
+        {formatDateTimeWeekday(row.scheduled_at)}
         {row.owner_name ? ` · ${row.owner_name}` : ''}
       </p>
       {!row.student_test_id && recordPath(row) && (

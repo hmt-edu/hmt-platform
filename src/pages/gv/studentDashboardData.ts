@@ -23,6 +23,8 @@ export type ExamRow = {
   max_understand: number;
   max_apply: number;
   attendance_code: string | null;
+  /** Tình trạng bài kiểm tra (mig 905): DA_LAM, KIEM_TRA_BU, VANG. */
+  exam_status_code?: string | null;
   score: {
     total: number;
     memory: number | null;
@@ -83,6 +85,42 @@ export type CriterionAvg = {
   class_avg: number | null;
 };
 
+/** Ba tỷ lệ của một khoảng (app.student_period_rates, mig 841); chưa có số thì null. */
+export type PeriodRates = {
+  attendance_rate: number | null;
+  homework_rate: number | null;
+  review_avg: number | null;
+};
+
+/** Khoá `compare` của app.teacher_student_dashboard: so với khoảng liền trước cùng độ dài. null khi khoảng lọc không có đủ hai đầu. */
+export type PeriodCompare = {
+  prev_from: string;
+  prev_to: string;
+  current: PeriodRates;
+  prev: PeriodRates;
+};
+
+/** Một tiêu chí của «So sánh với lớp» (app.student_criteria_compare, mig 841). band do máy chủ quyết theo tham số cấu hình. */
+export type CriterionCompare = {
+  criterion_id: string;
+  name: string;
+  group_code: string;
+  sort_order: number;
+  own_avg: number | null;
+  class_avg: number | null;
+  band: 'CAO_HON' | 'TUONG_DUONG' | 'THAP_HON' | null;
+};
+
+/** Một dòng «Hoạt động gần đây» (app.teacher_student_activity, mig 841). Chữ do giao diện ghép từ kind, code, score. */
+export type StudentActivity = {
+  kind: 'NHAN_XET' | 'BTVN' | 'KIEM_TRA' | 'DIEM_DANH';
+  session_id: string;
+  session_no: number | null;
+  session_date: string;
+  code: string | null;
+  score: number | null;
+};
+
 export type StudentDashboard = {
   attendance_counts: Record<string, { count: number; session_nos: number[] } | undefined>;
   absent_streak: { count: number; session_nos: number[] };
@@ -91,6 +129,8 @@ export type StudentDashboard = {
   criteria: CriterionAvg[];
   exams: StudentExams;
   messages: DashboardMessage[];
+  /** Có từ mig 841; thiếu hoặc null thì không hiện mũi tên so sánh. */
+  compare?: PeriodCompare | null;
 };
 
 /** "Buổi 3, 11"; không có buổi nào thì «—». */
@@ -137,16 +177,13 @@ export function diffTag(diff: number | null): { text: string; tone: TagTone } | 
     : { text: `Thấp hơn ${examNumber(-diff)}`, tone: 'warning' };
 }
 
-/** Điểm của một phần khi chấm theo 3 nhóm: "2,5/3"; bài nhập điểm tổng thì không có phần. */
-export function partText(row: ExamRow, part: 'memory' | 'understand' | 'apply'): string {
-  if (row.entry_mode !== 'NHOM') return 'Nhập điểm tổng';
-  const value = row.score?.[part] ?? null;
-  return value === null ? '—' : `${examNumber(value)}/${row[`max_${part}`]}`;
-}
-
-/** Vì sao bài chưa có điểm: em vắng buổi kiểm tra (không tự nhận 0, R-GV-04) hoặc chưa chấm. */
-export function noScoreText(row: Pick<ExamRow, 'attendance_code'>): string {
-  return row.attendance_code?.startsWith('VANG') ? 'Vắng, không có điểm' : 'Chưa chấm';
+/** Vì sao bài chưa có điểm: Kiểm tra bù, Vắng (không tự nhận 0, R-GV-04) hoặc chưa chấm. */
+export function noScoreText(row: Pick<ExamRow, 'attendance_code' | 'exam_status_code'>): string {
+  if (row.exam_status_code === 'KIEM_TRA_BU') return 'Kiểm tra bù';
+  if (row.exam_status_code === 'DA_LAM') return 'Chưa chấm';
+  return row.exam_status_code === 'VANG' || row.attendance_code?.startsWith('VANG')
+    ? 'Vắng, không có điểm'
+    : 'Chưa chấm';
 }
 
 /** Tên một khoảng phổ điểm theo khung: "Dưới 5", "5 – 6,4", "9 – 10". */
@@ -169,5 +206,83 @@ export function examSummaryCard(summary: StudentExams['summary']): {
   return {
     value: `${examNumber(summary.avg)}/${summary.max_score}`,
     note: `${summary.count} bài · lớp ${examNumber(summary.class_avg)}`,
+  };
+}
+
+/** Mũi tên so với khoảng liền trước ở thẻ số: "↑ 2%", "↓ 0,2"; bằng nhau «— không đổi»; thiếu một đầu thì không có nhãn. */
+export function deltaTag(
+  current: number | null | undefined,
+  prev: number | null | undefined,
+  unit: 'PERCENT' | 'POINT',
+): { text: string; tone: TagTone } | null {
+  if (current == null || prev == null) return null;
+  const diff = current - prev;
+  const shown =
+    unit === 'PERCENT' ? Math.round(Math.abs(diff)) : Math.round(Math.abs(diff) * 10) / 10; // allow-number: làm tròn hiển thị
+  if (shown === 0) return { text: '— không đổi', tone: 'neutral' };
+  const body = unit === 'PERCENT' ? `${shown}%` : pointText(shown);
+  return diff > 0 ? { text: `↑ ${body}`, tone: 'success' } : { text: `↓ ${body}`, tone: 'warning' };
+}
+
+/** Nhãn «Cao hơn lớp / Tương đương / Thấp hơn lớp» theo band của máy chủ; chưa đủ điểm thì không có nhãn. */
+export function bandTag(band: CriterionCompare['band']): { text: string; tone: TagTone } | null {
+  if (band === 'CAO_HON') return { text: 'Cao hơn lớp', tone: 'success' };
+  if (band === 'THAP_HON') return { text: 'Thấp hơn lớp', tone: 'warning' };
+  if (band === 'TUONG_DUONG') return { text: 'Tương đương', tone: 'neutral' };
+  return null;
+}
+
+const ACTIVITY_KIND: Record<StudentActivity['kind'], string> = {
+  NHAN_XET: 'Nhận xét',
+  BTVN: 'BTVN',
+  KIEM_TRA: 'Kiểm tra',
+  DIEM_DANH: 'Điểm danh',
+};
+const ACTIVITY_TONE: Record<StudentActivity['kind'], TagTone> = {
+  NHAN_XET: 'brand',
+  BTVN: 'success',
+  KIEM_TRA: 'info',
+  DIEM_DANH: 'neutral',
+};
+// Tên trạng thái điểm danh và BTVN (danh mục hệ thống, mã không đổi); mã lạ thì không ghi trạng thái.
+const ACTIVITY_CODE: Record<string, string> = {
+  CO_MAT: 'Có mặt',
+  DI_MUON: 'Đi muộn',
+  VANG_CO_PHEP: 'Vắng có phép',
+  VANG_KHONG_PHEP: 'Vắng không phép',
+  DA_CHAM: 'Đã chấm',
+  LAM_CHUA_XONG: 'Làm chưa xong',
+  KHONG_LAM: 'Không làm',
+  NOP_SAU: 'Nộp sau',
+};
+
+/** Chữ một dòng hoạt động: tiêu đề, dòng phụ, nhãn loại. Điểm và số buổi lấy từ máy chủ, giao diện chỉ ghép chữ. */
+export function activityText(a: StudentActivity): {
+  title: string;
+  detail: string;
+  kind: string;
+  tone: TagTone;
+} {
+  const session = a.session_no === null ? 'buổi' : `buổi ${a.session_no}`;
+  const status = a.code === null ? null : (ACTIVITY_CODE[a.code] ?? null);
+  const score = a.score === null ? null : examNumber(a.score);
+  const title =
+    a.kind === 'NHAN_XET'
+      ? `Nhận xét ${session}`
+      : a.kind === 'BTVN'
+        ? `BTVN ${session}`
+        : a.kind === 'KIEM_TRA'
+          ? `Điểm kiểm tra ${score ?? '—'}`
+          : `${status ?? 'Điểm danh'} ${session}`;
+  const parts = [
+    a.session_date.slice(8, 10) + '/' + a.session_date.slice(5, 7), // allow-number: cắt chuỗi yyyy-mm-dd
+    a.kind === 'BTVN' ? status : null,
+    a.kind === 'BTVN' || a.kind === 'NHAN_XET' ? (score === null ? null : `Điểm ${score}`) : null,
+  ].filter((x): x is string => x !== null);
+  return {
+    title,
+    detail: parts.join(' · '),
+    kind: ACTIVITY_KIND[a.kind],
+    tone: ACTIVITY_TONE[a.kind],
   };
 }

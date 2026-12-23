@@ -25,28 +25,27 @@ test('GD-05: CSKH không có nút Điều chỉnh giờ (thiếu quyền duyệt
   await expect(page.getByRole('button', { name: 'Điều chỉnh giờ' })).toHaveCount(0);
 });
 
-test('GD-05 (G2): Trưởng cơ sở bớt quá trần thì bị chặn, bớt giờ kèm lý do thì sổ giờ có dòng Điều chỉnh', async ({
+test('GD-05 (G2): Trưởng cơ sở bớt quá trần thì bị chặn ngay tại ô, bớt giờ kèm lý do thì sổ giờ có dòng Điều chỉnh', async ({
   page,
 }) => {
   await enterAs(page, 'truongcs.cs5');
   await page.goto(`/crm/ghi-danh/${seed.learning.id}`);
   await page.getByRole('button', { name: 'Điều chỉnh giờ' }).click();
   const dialog = page.getByRole('dialog', { name: 'Điều chỉnh giờ' });
-  const save = dialog.getByRole('button', { name: 'Thêm dòng điều chỉnh' });
-  await expect(save).toBeDisabled();
-  await dialog.getByLabel(/Số giờ/).fill('-1000');
+  await expect(dialog.getByRole('button', { name: 'Xác nhận' })).toBeDisabled();
+  await dialog.getByRole('radio', { name: 'Trừ giờ' }).check();
   await pickOption(
     page,
     dialog.getByRole('combobox', { name: 'Lý do' }),
     'Sửa sai danh sách/điểm danh',
   );
-  await expect(save).toBeEnabled();
-  await save.click();
-  // G2 (b): trần mỗi lần là tham số hours_adjust_max_per_call (mặc định 20 giờ), kiểm trước quỹ.
-  await expect(dialog.getByText(/Mỗi lần chỉ điều chỉnh tối đa/)).toBeVisible();
-  // Bớt giờ trong trần và trong quỹ thì được.
-  await dialog.getByLabel(/Số giờ/).fill('-2');
-  await save.click();
+  // Soi UX GD-02 dòng 31, 32: vượt trần mỗi lần (tham số, mặc định 20 giờ) thì báo ngay tại ô, chữ không lộ tên tham số, nút khoá.
+  await dialog.getByLabel(/Số giờ/).fill('1000');
+  await expect(dialog.getByText(/giờ mỗi lần\. Cần nhiều hơn thì chia nhiều lần/)).toBeVisible();
+  await expect(dialog.getByRole('button', { name: /^Trừ 1\.000 giờ$/ })).toBeDisabled();
+  // Bớt giờ trong trần và trong quỹ thì được; nút ghi rõ việc sẽ làm.
+  await dialog.getByLabel(/Số giờ/).fill('2');
+  await dialog.getByRole('button', { name: 'Trừ 2 giờ' }).click();
   // Thông báo hiện cả ở khung toast và vùng đọc màn hình của Radix (chữ khớp 2 phần tử, strict mode): lấy phần tử đầu.
   await expect(page.getByText(/Đã điều chỉnh giờ/).first()).toBeVisible();
   await page.getByRole('button', { name: 'Xem sổ đầy đủ' }).click();

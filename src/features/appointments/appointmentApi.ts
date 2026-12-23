@@ -183,8 +183,19 @@ export async function cancelAppointment(
 }
 
 /** Mở lại lịch hẹn Hoàn thành hoặc Huỷ về Chưa làm (R-CRM-04): không đổi giai đoạn, không tạo việc, không báo ai. */
-export async function reopenAppointment(supabase: SupabaseClient, id: string): Promise<void> {
-  await rpc<null>(supabase, 'reopen_appointment', { p_id: id });
+/**
+ * Mở lại lịch hẹn về Chưa làm. expectStatus (Hoàn tác trên toast): máy chủ chỉ mở lại khi lịch còn đúng trạng thái
+ * thao tác vừa đặt, đã đổi tiếp thì từ chối (HMT_HOAN_TAC_DA_DOI).
+ */
+export async function reopenAppointment(
+  supabase: SupabaseClient,
+  id: string,
+  expectStatus?: 'HOAN_THANH' | 'HUY',
+): Promise<void> {
+  await rpc<null>(supabase, 'reopen_appointment', {
+    p_id: id,
+    ...(expectStatus ? { p_expect_status: expectStatus } : {}),
+  });
 }
 
 /**

@@ -14,6 +14,7 @@ import {
   pickProduct,
 } from './helpers';
 import { DB_URL } from './bao-gia-seed';
+import { donBuoiCuCuaBai, emailNguoiDayBai, nguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD || !DB_URL, 'Cần SEED_PASSWORD và DB_URL (dữ liệu giả).');
 test.describe.configure({ mode: 'serial' });
@@ -105,7 +106,6 @@ test('5. Chuyển cơ hội lên L8 (bỏ qua test có lý do, R-CRM-14, R-CRM-1
   const l8 = dialogOf(page, /Chuyển sang L8/);
   await pickOption(page, l8.getByRole('combobox', { name: 'Lý do bỏ qua test' }), /^Lý do khác$/);
   await l8.getByLabel(/^Ghi chú/).fill('Đường T4: bỏ qua test (dữ liệu giả)');
-  await pickOption(page, l8.getByRole('combobox', { name: 'Sub-stage' }), /L8A/);
   await l8.getByRole('checkbox').check();
   await l8.getByRole('button', { name: 'Chuyển L8' }).click();
   await expect(stageBar(page).getByRole('button', { name: /^L8/ })).toHaveAttribute(
@@ -204,7 +204,7 @@ test('11. Trưởng cơ sở duyệt phiếu thu, chuyển Kế toán (TC-05)', 
   await expect(page.getByText(/Quản lý đã duyệt, chờ Kế toán duyệt/)).toBeVisible();
 });
 
-test('12. Kế toán duyệt phiếu thu: sinh khoản tiền vào, ghi danh Chờ xếp lớp, cơ hội tự lên L8C (R-CRM-17)', async ({
+test('12. Kế toán duyệt phiếu thu: sinh khoản tiền vào, ghi danh Chờ xếp lớp, cơ hội ở L8C theo đơn đã duyệt (R-CRM-17)', async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -239,7 +239,9 @@ test('12. Kế toán duyệt phiếu thu: sinh khoản tiền vào, ghi danh Ch�
 });
 
 // ---------- Đoạn 3: xếp lớp, buổi, điểm danh, Done ----------
-test('13. TẮT: dựng lớp Đại số khối 9 CS5 đã duyệt, giáo viên gv.cs5 (lớp chưa nằm trong luồng bấm tay của đoạn này; hàm tạo lớp có bài riêng)', async () => {
+test('13. TẮT: dựng lớp Đại số khối 9 CS5 đã duyệt, giáo viên riêng của bài (lớp chưa nằm trong luồng bấm tay của đoạn này; hàm tạo lớp có bài riêng)', async () => {
+  // Huỷ buổi còn sống dư của giáo viên riêng của bài trước khi dựng lớp (R-LOP-08, 08/12/2026).
+  await donBuoiCuCuaBai();
   const db = new pg.Client({ connectionString: DB_URL });
   await db.connect();
   try {
@@ -251,7 +253,7 @@ test('13. TẮT: dựng lớp Đại số khối 9 CS5 đã duyệt, giáo viên
     );
     const ids = await db.query<{ admin: string; gv: string }>(
       `select (select id from auth.users where email = $1) as admin, (select id from auth.users where email = $2) as gv`,
-      [`quantri.cs5@${DOMAIN}`, `gv.cs5@${DOMAIN}`],
+      [`quantri.cs5@${DOMAIN}`, emailNguoiDayBai('gv')],
     );
     const { admin, gv } = ids.rows[0] ?? { admin: '', gv: '' };
     await db.query(
@@ -339,7 +341,7 @@ test('15. TẮT: đưa buổi 1 của lớp về hôm nay (đã kết thúc), ng
   }
 });
 
-test('16. CSKH chốt danh sách buổi (BUOI-02): em mới có trong danh sách', async ({ page }) => {
+test('16. CSKH chốt lịch buổi (BUOI-02): em mới có trong danh sách', async ({ page }) => {
   await enterAs(page, 'cskh.cs5');
   await page.goto(`/crm/buoi-hoc/${state.sessionId}`);
   await page.getByRole('button', { name: 'Chốt danh sách' }).click();
@@ -351,28 +353,44 @@ test('16. CSKH chốt danh sách buổi (BUOI-02): em mới có trong danh sách
   await expect(page.getByRole('cell', { name: new RegExp(STUDENT) })).toBeVisible();
 });
 
-test('17. Giáo viên điểm danh Có mặt và Lưu (GV-05)', async ({ page }) => {
-  await loginStaff(page, 'gv.cs5');
+test('17. Giáo viên điểm danh Có mặt, tự lưu (GV-05)', async ({ page }) => {
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/buoi/${state.sessionId}/diem-danh`);
   await expect(page.getByRole('heading', { level: 1, name: 'Điểm danh' })).toBeVisible();
-  await page.getByRole('button', { name: /^Còn lại: / }).click();
-  await page.getByRole('button', { name: 'Lưu điểm danh' }).click();
-  await expect(page.getByText('Đã lưu điểm danh', { exact: true })).toBeVisible();
+  // Tự lưu (Chat 09/12 00:45): bấm là lưu.
+  const saved = page.waitForResponse(
+    (r) => r.url().includes('/rpc/save_attendance_teacher') && r.ok(),
+  );
+  await page.getByRole('button', { name: /Tick nhanh: có mặt cả lớp/ }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Đồng ý' }).click();
+  await saved;
 });
 
-test('17b. Giáo viên nhập nội dung buổi, BTVN để trống (GV-06, điều kiện Done R-GIO-06)', async ({
+test('17b. Giáo viên nhập nội dung buổi, chọn «Không giao» BTVN (GV-06, điều kiện Hoàn thành R-GIO-06)', async ({
   page,
 }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/buoi/${state.sessionId}/noi-dung`);
   await page.getByLabel('Dòng nội dung 1').fill('Phương trình bậc nhất (đường T4)');
-  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
-  await expect(page.getByText('Đã lưu nội dung buổi').first()).toBeVisible();
+  // R-V2-35 (14/12, mig 873): buổi thường phải chọn Giao hoặc Không giao BTVN mới đủ bước «Nội dung buổi».
+  const saved = page.waitForResponse(
+    (r) =>
+      r.url().includes('/rpc/save_session_content') &&
+      r.ok() &&
+      (r.request().postDataJSON() as { p_homework_mode?: string }).p_homework_mode === 'KHONG_GIAO',
+  );
+  await page
+    .getByRole('radiogroup', { name: 'BTVN của buổi' })
+    .getByRole('radio', { name: 'Không giao BTVN', exact: true })
+    .check();
+  // Tự lưu khi rời ô.
+  await page.getByLabel('Dòng nội dung 1').blur();
+  await saved;
 });
 
-test('18. TẮT: hệ thống tự Done buổi (hàm mark_session_done, pg_cron gọi); trừ giờ khỏi quỹ (R-GIO-01)', async () => {
+test('18. TẮT: hệ thống tự Hoàn thành buổi (hàm mark_session_done, pg_cron gọi); trừ giờ khỏi quỹ (R-GIO-01)', async () => {
   const db = new pg.Client({ connectionString: DB_URL });
   await db.connect();
   try {

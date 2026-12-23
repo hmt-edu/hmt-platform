@@ -26,7 +26,7 @@ checked: 2026-11-24
 - Buổi đã «Hoàn thành» thì giáo viên không sửa điểm được nữa.
 
 ## Các bước
-1. Mở buổi kiểm tra từ «Hôm nay», «Lịch dạy» hoặc «Cần làm», bấm «Chấm kiểm tra».
+1. Mở buổi kiểm tra từ «Trang chủ», «Lịch dạy» hoặc «Việc còn nợ», bấm «Chấm kiểm tra».
 2. Nhập điểm từng em; điền «Nhận xét chung» và «Định hướng cải thiện» nếu cần.
 3. Lưu.
    *Bạn thấy:* thông báo «Đã lưu điểm kiểm tra».

@@ -1,6 +1,6 @@
 # Tiến độ HMT Platform
 
-Cập nhật: 23/11/2026 (mục «Trạng thái 23/11/2026» bên dưới là bản mới nhất, liệt kê 284 PR (#85 đến #502) gộp từ 19/11 06:30 tới 23/11 02:25; mục «Trạng thái 19/11/2026» liệt kê 114 PR (#50, #67 đến #203) theo ngày gộp; mục «Trạng thái 16/11/2026» ghi: repo chuyển sang `hmt-edu/hmt-platform`, số PR đánh lại từ #1, ghi các PR đã gộp từ 15/11 tới 16/11 chiều, #1 đến #66; các mục ghi ngày cũ hơn (số PR cũ #2xx) là lịch sử).
+Cập nhật: 09/12/2026 (mục «Trạng thái 08/12/2026» bên dưới là bản mới nhất, liệt kê 37 PR (#1190 đến #1233) gộp từ 08/12 tới 09/12 04:38; 24/11 đến 07/12 chưa ghi; mục «Trạng thái 23/11/2026» liệt kê 284 PR (#85 đến #502) gộp từ 19/11 06:30 tới 23/11 02:25; mục «Trạng thái 19/11/2026» liệt kê 114 PR (#50, #67 đến #203) theo ngày gộp; mục «Trạng thái 16/11/2026» ghi: repo chuyển sang `hmt-edu/hmt-platform`, số PR đánh lại từ #1, ghi các PR đã gộp từ 15/11 tới 16/11 chiều, #1 đến #66; các mục ghi ngày cũ hơn (số PR cũ #2xx) là lịch sử).
 
 **Từ 04/11/2026 (Đ285 đến Đ290): v2 (`hmt-v2`) dừng hẳn; v1 (repo này) làm tiếp cho Cơ sở 5 chạy thật.** Thiết kế bám v1; từ v2 chỉ lấy nghiệp vụ (mục 14 của `docs/spec/04`, thắng các mục khác khi khác nhau). Canvas chuẩn là `design/hmt-canvas-9933/` (v146, thay `6f57`, Đ293; `6f57` thay `8ab9`) và `design/hmt-canvas-9189/` (Đào tạo, Giáo viên, bản hiện hành là nội dung thư mục này; `design/hmt-canvas-fcd1/` v41 `1793782759-fcd1` giữ để đối chiếu, không còn là bản hiện hành; bảng khác biệt: `docs/nghiep-vu/doi-chieu-canvas-dao-tao-v41.md`). Mốc: 10/11 Tuyển sinh + màn Nhập CS5; ~12/11 Bán hàng, Thu chi; ~17/11 Đào tạo, Cổng giáo viên, Aftersale (ngày chốt giờ học 17/11). Bảng khác biệt và kế hoạch theo mốc: `docs/nghiep-vu/doi-chieu-quyet-dinh-v2.md` (chờ anh OK trước khi viết migration). Chưa sửa giao diện Báo giá, Đơn hàng, Phiếu thu khi anh chưa gửi yêu cầu.
 
@@ -111,6 +111,57 @@ Luật 16/10 đã đưa vào `docs/spec/04` (R-CRM-03 bổ sung, R-CRM-12…20) 
 - Hàm phiếu tái tục: khoá các giai đoạn con **L7A, L7B, L8A** của `UPSALE_SUBSTAGE` (không Ngừng được), cùng cách khoá L5A, L5B, L5P của cơ hội, khi viết hàm dùng chúng.
 - Hàm sửa ngày nghỉ lễ: ngày nghỉ chung (không gắn cơ sở) chỉ Admin sửa; Trưởng cơ sở chỉ tạo, sửa, huỷ ngày nghỉ của cơ sở mình (chốt 16/10).
 - Đơn từ phiếu tái tục, chuyển phí: tính khi làm màn tái tục.
+
+## Trạng thái 08/12/2026 (PR đã gộp từ 08/12 tới 09/12 04:38 giờ Việt Nam; 37 PR, #1190 đến #1233)
+
+Danh sách lấy từ `gh pr list --state merged` của `hmt-edu/hmt-platform` (tiêu đề PR giữ nguyên), mới nhất ở trên. Từ 08/12 đội chạy theo ĐỢT do anh Trường duyệt danh sách (sổ việc KHO-VIEC, sổ quyết định QUYET-DINH-ANH ở hộp thư điều phối); cổng Học sinh, Phụ huynh tạm dừng (HT-01..09, PH-01..05, GV-17/18, CHUNG-23, QT-17). Migration mới nhất trên `main`: 823 (804 đến 821 và 823 gộp trong hai ngày; chưa có 822). PR đóng không gộp: #1148, #1088 (anh duyệt đóng), #1192 (Dependabot, thay bởi #1202 và #1206), #1211 (mig 811 vào `main` cùng #1214, đóng 09/12 01:40). Các ngày 24/11 đến 07/12 chưa ghi vào file này.
+
+### 09/12 (tới 04:38)
+
+| Giờ | PR | Việc |
+|---|---|---|
+| 04:38 | #1224 | GV2-01 Buổi dạy tự lưu (KHO 4.1, thư Chat 23:51): điểm danh lưu ngay, ô chữ rời ô/ngừng gõ; ngăn kéo nhận xét tự lưu |
+| 04:11 | #1232 | Tài liệu diễn tập nạp: ngày chốt = 2026-11-17 như file giả |
+| 04:11 | #1229 | Apps Script «HMT chuẩn bị nạp»: khuôn chung 5 cơ sở, soát khuôn, làm sạch, DOI_SOAT (KHO 3.7) |
+| 04:03 | #1221 | GV-07 Nhận xét và BTVN từng em (KHO 4.2, mig 819 · CAO): bắt buộc mức 1–5, tự lưu, thanh chọn em, cột Xuất báo cáo |
+| 03:50 | #1230 | Nạp: nối em cơ hội với hồ sơ học sinh khi nạp Cơ hội sau Học sinh (mig 820) |
+| 03:33 | #1233 | GV-07X: đặt dấu Đã xuất nhiều em trong một lần gọi (mig 823) |
+| 03:10 | #1218 | GV2-01 Buổi dạy (KHO 4.1): hai cột laptop, bỏ ba nút chấm, «Tiếp: Nhận xét» luôn hiện, ô Nhận xét là nút, bỏ chú giải |
+| 03:00 | #1223 | QT-18 «Nạp cả bộ» (file xlsx): giao diện trên mig 816 (KHO 3.6c, xếp chồng #1217) |
+| 02:50 | #1216 | Nạp Cơ hội, Phiếu test theo luật hiện hành (KHO 3.5, mig 815) |
+| 02:27 | #1231 | Nạp ghi danh: học phí còn dư có phần lẻ thì Lỗi, không làm tròn (mig 821) |
+| 02:14 | #1217 | Nạp cả bộ phần DB: lần nạp, lô, tiếp tục lần dở, đối soát DOI_SOAT (KHO 3.6a+b, mig 816) |
+| 01:54 | #1228 | Bộ sinh file GIẢ cỡ một cơ sở cho diễn tập nạp dữ liệu (KHO 3.9) |
+| 01:44 | #1220 | Nạp: đơn đầu kỳ cho ghi danh (mig 814, KHO 3.4 phần 2) |
+| 01:43 | #1215 | Lớp nạp đánh số buổi nối tiếp (KHO 3.3b, mig 817) |
+| 01:27 | #1222 | Nhãn «Cần xếp giáo viên»: hiện, lọc, tự hết khi gán người dạy (KHO 4.3, mig 818) |
+| 01:19 | #1214 | Nạp PH/HS, Ghi danh, Số dư theo luật hiện hành (KHO 3.4 phần 1, mig 813) |
+| 00:43 | #1213 | Nạp Người dùng, Lớp theo luật hiện hành (KHO 3.3, mig 812) |
+
+### 08/12
+
+| Giờ | PR | Việc |
+|---|---|---|
+| 22:52 | #1212 | Chặn giáo viên, trợ giảng dạy hai buổi chồng giờ (KHO 2.2, mig 808) |
+| 17:56 | #1208 | GV2-03 Lịch dạy (KHO 2.3): ô Ngày học, lưới giờ đủ khung, ô bốn dòng nền theo trạng thái, trường riêng của buổi (mig 809), bề ngang cổng GV, F1–F4 |
+| 17:18 | #1209 | Rubric nhận xét mới: một bộ cho mọi môn, 9 tiêu chí, Kiến thức · Kỹ năng (KHO 2.6, mig 810) |
+| 16:55 | #1210 | e2e: người dạy giả riêng mỗi bài dựng buổi (KHO 2.2 PR-1) |
+| 15:27 | #1207 | Đổi tên trạng thái buổi học: Nháp · Chốt lịch · Hoàn thành · Huỷ (KHO 2.1, mig 807) |
+| 13:22 | #1205 | TC-04: cột «Xử lý» Duyệt, Từ chối ngay trên dòng (KHO 1.9) |
+| 12:17 | #1203 | Bảng màn hình theo trạng thái: Tạm dừng, Bỏ, so canvas theo bảng mới nhất (KHO 1.7) |
+| 12:16 | #1191 | Bump actions/setup-node from 7.1.0 to 7.2.0 in the actions group |
+| 12:16 | #1204 | QT-05: migration 806 ghi bù lịch sử ma trận quyền (không đổi quyền đang áp dụng) (KHO 1.2) |
+| 11:39 | #1201 | QT-05 Ma trận quyền theo canvas; sửa tài liệu Admin duyệt tiền |
+| 11:38 | #1202 | Vá lỗ hổng cross-spawn (CRITICAL): overrides >= 7.1.2 (KHO 1.3) |
+| 11:35 | #1196 | Chuông mở thẳng phiếu đã duyệt; Việc của tôi có phiếu chờ thực hiện (KHO #25, mig 804) |
+| 11:28 | #1199 | pgTAP: sửa bài 595 chập chờn, thêm 3 bài quyền cho tiền và danh mục |
+| 10:39 | #1200 | GV-12: bài «Nộp sau» của mọi lớp trong một lần gọi (KHO #31, mig 805) |
+| 10:38 | #1197 | GD-05 và BUOI-07..09: sửa phần lệch khung canvas |
+| 10:33 | #1190 | e2e: CHUNG-12 chuông thông báo (KHO #21) |
+| 10:27 | #1198 | TC-17: dòng nhắc cho người duyệt phiếu thu theo canvas |
+| 10:27 | #1195 | Cổng GV: bỏ đường dẫn trùng ở màn LMS, hiện tên lớp thật (RS-1205-05) |
+| 10:15 | #1194 | GV-17: bản nháp ghi «Chưa giao · N em dự kiến» (KHO #26b) |
+| 09:44 | #1193 | GV-17: nút «Giao bài» ở tab BTVN (KHO #24, RS-1205-05) |
 
 ## Trạng thái 23/11/2026 (PR đã gộp từ 19/11 06:30 tới 23/11 21:34 giờ Việt Nam; 350 PR, #85 đến #604)
 

@@ -14,6 +14,8 @@ export class HmtError extends Error {
 }
 
 export const FORBIDDEN_CODE = 'HMT_KHONG_CO_QUYEN';
+/** Máy chủ dừng câu lệnh vì quá hạn chờ (57014): cả giao dịch đã hoàn tác, chưa ghi gì; gọi lại được. */
+export const TIMEOUT_CODE = 'HMT_HET_GIO';
 const GENERIC = 'Có lỗi xảy ra, thử lại sau. Nếu vẫn lỗi, báo quản trị viên.';
 
 type DbError = { message: string; hint?: string | null; code?: string };
@@ -24,6 +26,12 @@ export function toHmtError(error: DbError): HmtError {
   // 42501: cơ sở dữ liệu từ chối vì thiếu quyền.
   if (error.code === '42501')
     return new HmtError(FORBIDDEN_CODE, 'Bạn không có quyền làm việc này.');
+  // 57014: máy chủ huỷ câu lệnh vì quá hạn chờ (statement_timeout); giao dịch hoàn tác.
+  if (error.code === '57014')
+    return new HmtError(
+      TIMEOUT_CODE,
+      'Máy chủ xử lý quá lâu nên đã dừng, chưa ghi gì. Thử lại sau ít phút.',
+    );
   return new HmtError('HMT_LOI', GENERIC);
 }
 

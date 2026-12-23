@@ -49,6 +49,7 @@ export function oppCreateArgs(draft: OppDraft) {
     source_type_code: draft.source_type_code,
     source_code: draft.source_code,
     channel_code: blank(draft.channel_code),
+    study_mode_code: blank(draft.study_mode_code),
     campaign_id: blank(draft.campaign_id),
   };
   const students =

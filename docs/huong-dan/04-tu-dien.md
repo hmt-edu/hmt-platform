@@ -10,7 +10,7 @@ portals: [crm]
 
 Dành cho nhân viên, giáo viên mới. Mỗi thuật ngữ có: **tên trên màn**, nghĩa ngắn, ví dụ, **nơi gặp** (nhóm menu trái của cổng CRM, trừ khi ghi khác). Sắp theo ABC. Ví dụ đều là dữ liệu giả.
 
-Các nhãn tiếng Anh **giữ nguyên trên màn**, không dịch: Filters, Group By, Favorites, Save to Favorites, Stage, Sub-stage, Source, Channel, Medium, Assign, Campaign, Time Table, Done.
+Các nhãn tiếng Anh **giữ nguyên trên màn**, không dịch: Filters, Group By, Favorites, Save to Favorites, Stage, Sub-stage, Source, Channel, Medium, Assign, Campaign, Time Table, Hoàn thành.
 
 ---
 
@@ -35,7 +35,7 @@ Các nhãn tiếng Anh **giữ nguyên trên màn**, không dịch: Filters, Gro
 - **Nơi gặp:** cổng Giáo viên (chấm bài), cổng Học tập (học sinh làm bài).
 
 ### Buổi học
-- **Nghĩa:** một lần lên lớp của một lớp (ngày, giờ, phòng, giáo viên). Buổi cần được xác nhận **Done** thì mới trừ giờ của học sinh.
+- **Nghĩa:** một lần lên lớp của một lớp (ngày, giờ, phòng, giáo viên). Buổi cần được xác nhận **Hoàn thành** thì mới trừ giờ của học sinh.
 - **Ví dụ:** buổi 18:00 đến 19:30 thứ Hai của lớp Đại số 9.
 - **Nơi gặp:** «Đào tạo», cổng Giáo viên («Hôm nay», «Lịch dạy»).
 
@@ -89,7 +89,7 @@ Các nhãn tiếng Anh **giữ nguyên trên màn**, không dịch: Filters, Gro
 - **Ví dụ:** học sinh xin nghỉ trước được ghi «Vắng có phép».
 - **Nơi gặp:** cổng Giáo viên, «Đào tạo».
 
-### Done
+### Hoàn thành
 - **Nghĩa:** trạng thái buổi đã **hoàn tất** (đã điểm danh, nhận xét xong); lúc này hệ thống mới trừ giờ.
 - **Ví dụ:** giáo viên bấm hoàn tất buổi, giờ của các học sinh có mặt bị trừ.
 - **Nơi gặp:** cổng Giáo viên; «Đào tạo».
@@ -180,7 +180,7 @@ Các nhãn tiếng Anh **giữ nguyên trên màn**, không dịch: Filters, Gro
 - **Nơi gặp:** «Kế toán».
 
 ### Quỹ giờ
-- **Nghĩa:** tổng giờ học còn lại của một ghi danh (giờ mua + giờ tặng − giờ đã học). Mỗi buổi Done trừ giờ. Phụ huynh thấy ở «Học phí và giờ học» cùng ngày hết dự kiến.
+- **Nghĩa:** tổng giờ học còn lại của một ghi danh (giờ mua + giờ tặng − giờ đã học). Mỗi buổi Hoàn thành trừ giờ. Phụ huynh thấy ở «Học phí và giờ học» cùng ngày hết dự kiến.
 - **Ví dụ:** còn 24 giờ, dự kiến hết cuối tháng 2.
 - **Nơi gặp:** ghi danh, hồ sơ học sinh, cổng Phụ huynh.
 

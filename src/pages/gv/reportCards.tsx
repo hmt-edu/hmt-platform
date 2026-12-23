@@ -6,15 +6,17 @@ import { ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { ProgressBar } from '../../ui/Lms';
 import { hoursText } from './hoursLogic';
+import { askCskhUrl } from './ticketLogic';
 import {
   STAGES,
   dayText,
   exportStatusText,
   lateAmountText,
-  lateStagesText,
+  lateStageCell,
   pctText,
   scoreText,
   sessionText,
+  studentProfilePath,
   slipsText,
   stageRatio,
   type ReportClass,
@@ -22,6 +24,13 @@ import {
   type ReportStudent,
   type ReportSummary,
 } from './reportLogic';
+import {
+  cancelledOf,
+  classTrendText,
+  lateAvgText,
+  sendDueText,
+  type ReportExtras,
+} from './reportExtrasLogic';
 
 /** Điểm nhận xét 1–5 đổi ra phần trăm độ dài thanh. */
 const SCORE_MAX = 5; // allow-number: thang điểm nhận xét 1–5 (R-V2-19), chỉ để vẽ độ dài thanh
@@ -60,18 +69,23 @@ const openSession = (id: string) => `/gv/buoi/${id}`;
 export function HoursCards({
   classes,
   total,
+  extras,
 }: {
   classes: ReportClass[];
   total: ReportSummary['hours'];
+  extras?: ReportExtras | undefined;
 }) {
   return (
-    <CardList title="Giờ dạy theo lớp (buổi Done)">
+    <CardList title="Giờ dạy theo lớp (buổi Hoàn thành)">
       {classes.map((c) => (
         <li key={c.class_id} className="flex items-center justify-between gap-2 p-3">
           <span className="font-semibold">{c.class_code}</span>
           <span className="tabular text-body">
             {c.sessions} buổi · {hoursText(c.hours)} giờ
             {c.substitute ? ` · ${c.substitute} dạy thay` : ''}
+            {extras && cancelledOf(extras, c.class_id) !== '—'
+              ? ` · Huỷ ${cancelledOf(extras, c.class_id)}`
+              : ''}
           </span>
         </li>
       ))}
@@ -90,9 +104,11 @@ export function HoursCards({
 export function StageCards({
   stages,
   note,
+  extras,
 }: {
   stages: ReportSummary['on_time']['stages'];
   note: string;
+  extras?: ReportExtras | undefined;
 }) {
   return (
     <CardList title="Đúng hạn theo từng khâu" note={note}>
@@ -107,7 +123,10 @@ export function StageCards({
               </span>
             </p>
             <ProgressBar value={r.rate ?? 0} label={`${st.label} đúng hạn`} className="h-2" />
-            <p className="text-caption text-fg-muted">{st.due}</p>
+            <p className="text-caption text-fg-muted">
+              {st.due}
+              {extras ? ` · Trễ TB (giờ): ${lateAvgText(extras.stage_late_avg_hours[st.key])}` : ''}
+            </p>
           </li>
         );
       })}
@@ -122,7 +141,7 @@ export function LateCards({ rows }: { rows: ReportSession[] }) {
         <li key={s.session_id} className="flex flex-col gap-1 p-3">
           <p className="font-semibold">{sessionText(s)}</p>
           <p className="text-caption text-fg-muted">
-            {dayText(s.session_date)} · {lateStagesText(s) || '—'}
+            {dayText(s.session_date)} · {lateStageCell(s)}
           </p>
           <span>
             <Tag tone="danger" icon="warning">
@@ -142,7 +161,15 @@ export function LateCards({ rows }: { rows: ReportSession[] }) {
   );
 }
 
-export function ClassCards({ classes, note }: { classes: ReportClass[]; note: string }) {
+export function ClassCards({
+  classes,
+  note,
+  extras,
+}: {
+  classes: ReportClass[];
+  note: string;
+  extras?: ReportExtras | undefined;
+}) {
   return (
     <CardList title="Kết quả theo lớp" note={note}>
       {classes.map((c) => (
@@ -152,12 +179,15 @@ export function ClassCards({ classes, note }: { classes: ReportClass[]; note: st
             <Field label="Chuyên cần" value={pctText(c.attendance.rate)} />
             <Field label="Làm BTVN" value={pctText(c.homework.rate)} />
             <Field label="Điểm BTVN TB" value={scoreText(c.homework.avg_score)} />
+            {extras && (
+              <Field label="Xu hướng nhận xét" value={classTrendText(extras, c.class_id)} />
+            )}
           </div>
           {(
             [
               ['Thái độ', c.review_avg.THAI_DO],
-              ['Tiếp thu', c.review_avg.TIEP_THU],
-              ['Vận dụng', c.review_avg.VAN_DUNG],
+              ['Kiến thức', c.review_avg.TIEP_THU],
+              ['Kỹ năng', c.review_avg.VAN_DUNG],
             ] as const
           ).map(([label, v]) => (
             <div key={label} className="grid grid-cols-[5rem_1fr_2.5rem] items-center gap-2">
@@ -181,7 +211,13 @@ export function StudentCards({ students, total }: { students: ReportStudent[]; t
     <CardList title={`Cần chú ý (${total})`}>
       {students.map((s) => (
         <li key={`${s.student_id}-${s.class_id}`} className="flex flex-col gap-1 p-3">
-          <p className="font-semibold">{s.full_name}</p>
+          {/* UX BC-2 (ảnh GV2-07_dt_hoc_sinh): tên mở Hồ sơ học sinh; nút «Nhờ CSKH liên hệ» rộng hết thẻ. */}
+          <Link
+            to={studentProfilePath(s)}
+            className="font-semibold text-link underline-offset-2 hover:underline"
+          >
+            {s.full_name}
+          </Link>
           <p className="text-caption text-fg-muted">{s.class_code}</p>
           <span className="flex flex-wrap gap-1">
             {s.attention.map((a) => (
@@ -190,6 +226,14 @@ export function StudentCards({ students, total }: { students: ReportStudent[]; t
               </Tag>
             ))}
           </span>
+          <ButtonLink
+            to={askCskhUrl(s.class_id, s.student_id, 'bao-cao')}
+            icon="headset"
+            fullWidth
+            className="mt-1 min-h-11"
+          >
+            Nhờ CSKH liên hệ
+          </ButtonLink>
         </li>
       ))}
     </CardList>
@@ -229,13 +273,22 @@ export function ExportStatus({ report }: { report: ReportClass['class_report'] }
   );
 }
 
-export function PendingExportCards({ rows }: { rows: ReportSession[] }) {
+export function PendingExportCards({
+  rows,
+  extras,
+}: {
+  rows: ReportSession[];
+  extras?: ReportExtras | undefined;
+}) {
   return (
     <CardList title="Buổi chưa xuất báo cáo lớp">
       {rows.map((s) => (
         <li key={s.session_id} className="flex flex-col gap-1 p-3">
           <p className="font-semibold">{sessionText(s)}</p>
-          <p className="text-caption text-fg-muted">{dayText(s.session_date)}</p>
+          <p className="text-caption text-fg-muted">
+            {dayText(s.session_date)}
+            {extras ? ` · Hạn xuất ${sendDueText(extras, s.session_id)}` : ''}
+          </p>
           <span>
             <Tag tone="warning" icon="warning">
               Chưa xuất báo cáo lớp

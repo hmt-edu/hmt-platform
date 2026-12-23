@@ -47,13 +47,14 @@ create function pg_temp.fut() returns date language sql stable as $$ select (dat
 create temp table cl (key text primary key, id uuid);
 grant all on cl to public;
 create function pg_temp.c(p_key text) returns uuid language sql stable as $$ select id from cl where key = p_key $$;
-create function pg_temp.mkclass(p_key text, p_type text, p_first date, p_total integer, p_teacher text default 'gv1') returns void language plpgsql as $$
+create function pg_temp.mkclass(p_key text, p_type text, p_first date, p_total integer, p_teacher text default 'gv1',
+                                 p_start text default '18:00', p_end text default '19:30') returns void language plpgsql as $$
 declare v jsonb;
 begin
   v := app.create_class(jsonb_build_object('branch_id', pg_temp.cs('CS1'), 'year_code', '2627', 'subject_code', 'TOAN', 'grade_code', 'K08',
     'class_type_code', p_type, 'level_code', case when p_type = 'LR' then null else 'A' end, 'max_students', 0, 'start_date', p_first,
     'total_sessions', p_total,
-    'slots', jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', '18:00', 'end_time', '19:30', 'repeat_weeks', 1,
+    'slots', jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', p_start, 'end_time', p_end, 'repeat_weeks', 1,
                                                   'first_date', p_first, 'teacher_id', pg_temp.uid(p_teacher)))));
   insert into cl values (p_key, (v ->> 'id')::uuid);
   perform app.transition_class((v ->> 'id')::uuid, 'DA_TRINH');
@@ -92,7 +93,7 @@ select pg_temp.sudo($$insert into app.student (code, parent_id, full_name, birth
   select 'HSD1C0' || n, (select id from app.parent where code = 'PHD1C01'), 'Em giả GD7 ' || n, 2012, pg_temp.cs('CS1') from generate_series(1, 4) n$$);
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
 select pg_temp.mkclass('f', 'CB', pg_temp.fut(), 3);
-select pg_temp.mkclass('g', 'CB', pg_temp.fut(), 2);
+select pg_temp.mkclass('g', 'CB', pg_temp.fut(), 2, 'gv1', '20:00', '21:30');  -- (808: tránh trùng giờ giáo viên)
 select pg_temp.sudo($$select pg_temp.mke('a', 1, true, 3)$$);   -- còn 3 giờ: sắp hết (ngưỡng 10 giờ)
 select pg_temp.sudo($$select pg_temp.mke('b', 2, true, 40)$$);  -- còn 40 giờ, 1,5 giờ một tuần: chưa tới ngưỡng
 select pg_temp.sudo($$select pg_temp.mke('c', 3, true, 0)$$);   -- hết giờ
@@ -137,14 +138,20 @@ select app.teacher_create_ticket(jsonb_build_object('category_code', 'GV_01_05',
 select app.teacher_create_ticket(jsonb_build_object('category_code', 'GV_10_01', 'class_id', pg_temp.c('g'), 'title', 'Xin buổi củng cố lớp g', 'description', 'x'));
 select pg_temp.sudo($$set local session_replication_role = 'replica';
   update app.ticket set status_code = 'CHO_THONG_TIN', priority_code = 'CAO' where id = pg_temp.tid('T chờ');
-  update app.ticket set status_code = 'DA_XU_LY', created_by = pg_temp.uid('gv2') where id = pg_temp.tid('T xử lý');
+  update app.ticket set status_code = 'DA_XU_LY' where id = pg_temp.tid('T xử lý');
+  -- 842: ticket lớp f do gv2 tạo; gv1 dạy lớp f nhưng KHÔNG được thấy (chỉ yêu cầu do mình tạo).
+  insert into app.ticket (code, ticket_type, branch_id, title, description, channel_code, category_code, priority_code, parent_id,
+                          response_due_at, resolve_due_at, class_id, created_by)
+  values ('GV2-X1', 'DN', pg_temp.cs('CS1'), 'Ticket gv2 tạo lớp f', 'x', 'GOI_DIEN', 'DN_01_01', 'THUONG',
+          (select id from app.parent where code = 'PHD1C01'), now() + interval '1 day', now() + interval '2 days', pg_temp.c('f'), pg_temp.uid('gv2'));
   set local session_replication_role = 'origin'$$);
 
 -- ================= Như cũ =================
-select is(pg_temp.n('{}'), 4, 'Không lọc: mọi ticket trong phạm vi giáo viên');
+select is(pg_temp.n('{}'), 4, 'Không lọc: mọi ticket do giáo viên tạo (842: không có ticket người khác tạo cho lớp mình)');
+select is(pg_temp.n('{"search": "gv2 tạo"}'), 0, 'Chặn 842: gv1 không thấy ticket gv2 tạo ở lớp f mình dạy');
 select is(pg_temp.tl('{}') -> 'groups', '[]'::jsonb, 'Không nhóm: groups rỗng');
 select is(pg_temp.tl('{}') -> 'status_counts', '{"MOI": 2, "CHO_THONG_TIN": 1, "DA_XU_LY": 1}'::jsonb, 'Đếm theo trạng thái như 750');
-select is((app.teacher_class_tickets(null, null, null, null) ->> 'total')::int, 4, 'Hàm cũ teacher_class_tickets không đổi');
+select is((app.teacher_class_tickets(null, null, null, null) ->> 'total')::int, 4, 'teacher_class_tickets (848): cũng chỉ ticket mình tạo, không thấy ticket gv2 tạo ở lớp mình dạy');
 
 -- ================= Tìm =================
 select is(pg_temp.n('{"search": "cung co"}'), 1, 'Tìm theo tiêu đề, không dấu');
@@ -191,7 +198,7 @@ select is(pg_temp.err($$select pg_temp.tl('{"status": ["X"]}')$$), 'HMT_THAM_SO_
 select is(pg_temp.err($$select pg_temp.tl('{"by": "X"}')$$), 'HMT_THAM_SO_SAI', 'Chặn: cách nhóm không hợp lệ');
 select is(pg_temp.err($$select pg_temp.tl('{"chip": "KHAC"}')$$), 'HMT_THIEU_THONG_TIN', 'Chặn: chip không có');
 select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
-select is(pg_temp.n('{}'), 1, 'gv2 chỉ thấy ticket mình tạo (R-CS-10)');
+select is(pg_temp.n('{}'), 1, 'gv2 chỉ thấy ticket mình tạo (R-CS-10, 842)');
 select is(pg_temp.n('{"search": "cung co"}'), 0, 'Chặn R-CS-10: tìm đúng tiêu đề vẫn không thấy ticket lớp khác');
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
 select is(pg_temp.err($$select pg_temp.tl('{}')$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: vai CSKH');

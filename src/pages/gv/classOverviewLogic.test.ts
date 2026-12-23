@@ -1,29 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
-  homeworkSessions,
-  nextSession,
+  classFacts,
+  classSessionProgress,
   scoreText,
   shortDate,
-  slotText,
-  timelinessLabel,
-  type ClassOverview,
   splitSessions,
+  sessionToOpen,
+  sessionPath,
+  sessionByOtherTeacher,
 } from './classOverviewLogic';
-
-const ses = (id: string, homework: string | null) =>
-  ({
-    id,
-    session_no: 1,
-    session_date: '2026-10-24',
-    start_time: '18:00:00',
-    end_time: '19:30:00',
-    status_code: 'DONE',
-    type_code: 'CHINH',
-    type_name: null,
-    deadline_at: 'x',
-    timeliness: null,
-    homework_text: homework,
-  }) as ClassOverview['sessions'][number];
 
 describe('GV-11: chữ hiển thị', () => {
   it('điểm TB: một chữ số thập phân, dấu phẩy; null không phải 0 (R-GV-02)', () => {
@@ -31,42 +16,25 @@ describe('GV-11: chữ hiển thị', () => {
     expect(scoreText(3.75)).toBe('TB 3,8');
     expect(scoreText(null)).toBe('Chưa có điểm');
   });
-  it('nhãn hạn: chỉ Trễ hạn có chữ; buổi Done/còn hạn không nhãn', () => {
-    expect(timelinessLabel('TRE_HAN')).toBe('Trễ hạn');
-    expect(timelinessLabel(null)).toBeNull();
-  });
-  it('lịch, ngày, BTVN', () => {
-    expect(slotText({ weekday: 1, start_time: '18:00:00', end_time: '19:30:00' })).toBe(
-      'Thứ Hai 18:00–19:30',
-    );
-    expect(slotText({ weekday: 0, start_time: '08:00:00', end_time: '09:30:00' })).toBe(
-      'Chủ Nhật 08:00–09:30',
-    );
+  it('ngày ngắn', () => {
     expect(shortDate('2026-10-24')).toBe('24/10');
-    expect(
-      homeworkSessions([ses('a', 'Bài 1'), ses('b', null), ses('c', '   ')]).map((x) => x.id),
-    ).toEqual(['a']);
   });
 });
 
-describe('nextSession (GV-11 Buổi tiếp theo)', () => {
-  const mk = (date: string, status: string) =>
-    ({ id: date + status, session_date: date, status_code: status }) as never;
-  it('bỏ buổi Huỷ và Hoàn thành, lấy buổi còn dạy sớm nhất', () => {
-    const list = [
-      mk('2026-12-07', 'HUY_KHONG_PHI'),
-      mk('2026-12-09', 'NHAP'),
-      mk('2026-11-30', 'DONE'),
-    ];
-    expect(nextSession(list, '2026-11-30')?.session_date).toBe('2026-12-09');
+describe('classFacts (Thông tin lớp)', () => {
+  const slot = (room: string | null, teacher: string | null, assistant: string | null) => ({
+    weekday: 1,
+    start_time: '18:00:00',
+    end_time: '19:30:00',
+    room_name: room,
+    teacher_name: teacher,
+    assistant_name: assistant,
   });
-  it('buổi hôm nay chưa chốt vẫn là buổi tiếp theo; không còn buổi thì không có', () => {
-    expect(nextSession([mk('2026-11-30', 'DA_CHOT')], '2026-11-30')?.session_date).toBe(
-      '2026-11-30',
-    );
+  it('mỗi phòng, mỗi người một lần; trống thì bỏ', () => {
     expect(
-      nextSession([mk('2026-11-29', 'NHAP'), mk('2026-12-01', 'HUY_CO_PHI')], '2026-11-30'),
-    ).toBeUndefined();
+      classFacts({ slots: [slot('P302', 'Cô Mai', null), slot('P302', 'Cô Mai', 'Thầy Anh')] }),
+    ).toEqual({ rooms: 'P302', teachers: 'Cô Mai', assistants: 'Thầy Anh' });
+    expect(classFacts({ slots: [] })).toEqual({ rooms: '', teachers: '', assistants: '' });
   });
 });
 
@@ -81,10 +49,10 @@ describe('Lịch sử buổi và «Sắp tới» (C-27-27)', () => {
     type_code: 'CHINH',
     type_name: null,
     deadline_at: '2026-12-31T00:00:00Z',
-    timeliness: null,
+    deadline: null,
     homework_text: null,
   });
-  it('lịch sử chỉ gồm buổi đã qua giờ bắt đầu hoặc Done; buổi sắp tới gần nhất trước', () => {
+  it('lịch sử chỉ gồm buổi đã qua giờ bắt đầu hoặc Hoàn thành; buổi sắp tới gần nhất trước', () => {
     const { past, upcoming } = splitSessions(
       [
         row('xa', '2026-12-13'),
@@ -97,5 +65,67 @@ describe('Lịch sử buổi và «Sắp tới» (C-27-27)', () => {
     );
     expect(past.map((s) => s.id)).toEqual(['homNay', 'done', 'cu']);
     expect(upcoming.map((s) => s.id)).toEqual(['gan', 'xa']);
+  });
+  it('F3: «Buổi x/y» một chuẩn cho Chi tiết lớp và Hồ sơ học sinh: số buổi Done / tổng (không theo buổi đã qua giờ)', () => {
+    const sessions = [
+      row('a', '2026-11-22', 'DONE'),
+      row('b', '2026-11-29'),
+      row('c', '2026-12-06'),
+    ];
+    expect(classSessionProgress({ class: { total_sessions: 8 } as never, sessions })).toBe('1/8');
+    expect(classSessionProgress({ class: { total_sessions: null } as never, sessions })).toBe('1');
+  });
+});
+
+describe('GV11: buổi cho nút «Mở buổi»', () => {
+  const s = (id: string, status_code: string, session_date: string) => ({
+    id,
+    status_code,
+    session_date,
+    start_time: '18:00:00',
+  });
+  const now = new Date('2026-12-10T05:00:00Z');
+  it('ưu tiên buổi sắp tới gần nhất, bỏ buổi huỷ', () => {
+    const rows = [
+      s('xa', 'DA_CHOT', '2026-12-20'),
+      s('huy', 'HUY', '2026-12-11'),
+      s('gan', 'DA_CHOT', '2026-12-12'),
+    ];
+    expect(sessionToOpen(rows, now)).toBe('gan');
+  });
+  it('đang trong giờ học: mở đúng buổi hôm nay, không nhảy sang buổi tuần sau', () => {
+    const during = new Date('2026-12-10T11:30:00Z'); // 18:30 giờ Việt Nam, buổi bắt đầu 18:00
+    const rows = [s('tuan-sau', 'DA_CHOT', '2026-12-17'), s('hom-nay', 'DA_CHOT', '2026-12-10')];
+    expect(sessionToOpen(rows, during)).toBe('hom-nay');
+  });
+  it('buổi hôm nay đã Done thì lấy buổi sắp tới; buổi cũ còn nợ không chặn buổi sắp tới', () => {
+    const rows = [
+      s('xong', 'DONE', '2026-12-10'),
+      s('no', 'DA_CHOT', '2026-12-01'),
+      s('sap', 'DA_CHOT', '2026-12-17'),
+    ];
+    expect(sessionToOpen(rows, new Date('2026-12-10T11:30:00Z'))).toBe('sap');
+  });
+  it('hết buổi sắp tới thì lấy buổi đã qua mà chưa Done; không có thì null', () => {
+    expect(
+      sessionToOpen([s('no', 'DA_CHOT', '2026-12-01'), s('ok', 'DONE', '2026-12-02')], now),
+    ).toBe('no');
+    expect(sessionToOpen([s('ok', 'DONE', '2026-12-02')], now)).toBeNull();
+  });
+});
+
+describe('V2: đích khi bấm một buổi ở tab Buổi học', () => {
+  it('Hoàn thành mở Điểm danh; Nháp và Đã chốt mở Buổi dạy', () => {
+    expect(sessionPath({ id: 'x', status_code: 'DONE' })).toBe('/gv/buoi/x/diem-danh');
+    expect(sessionPath({ id: 'x', status_code: 'NHAP' })).toBe('/gv/buoi/x');
+    expect(sessionPath({ id: 'x', status_code: 'DA_CHOT' })).toBe('/gv/buoi/x');
+  });
+});
+
+describe('V1: khoá buổi của giáo viên khác', () => {
+  it('chỉ khoá khi máy chủ báo is_mine = false; buổi Huỷ của mình hay thiếu cờ không khoá', () => {
+    expect(sessionByOtherTeacher({ is_mine: false })).toBe(true);
+    expect(sessionByOtherTeacher({ is_mine: true })).toBe(false);
+    expect(sessionByOtherTeacher({})).toBe(false);
   });
 });

@@ -73,18 +73,18 @@ insert into sd1 select app.import_training_records('SO_DU', jsonb_build_array(
   pg_temp.sd(2, 'M-NAP-0001', '2490000', '0'), pg_temp.sd(3, 'M-NAP-0002', '0', '660000'), pg_temp.sd(4, 'M-NAP-0003', '0', '0')), false, 'sd.csv');
 select is((select (j ->> 'imported') || '/' || (j ->> 'errors') from sd1), '3/0', 'Xem trước số dư: 3 dòng hợp lệ');
 select is((select count(*)::int from app.customer_balance_entry), 0, 'Xem trước hoàn tác, chưa ghi dòng sổ nào');
--- Một dòng lỗi chặn cả loại.
+-- Migration 811 (R-V2-30 sửa 08/12): dòng lỗi bỏ qua, dòng thiếu học sinh Hoãn, dòng đúng vẫn nạp.
 create temp table sd2 (j jsonb);
 grant all on sd2 to public;
 insert into sd2 select app.import_training_records('SO_DU', jsonb_build_array(
   pg_temp.sd(2, 'M-NAP-0001', '2490000', '0'), pg_temp.sd(3, 'M-KHONG-CO', '0', '660000'), pg_temp.sd(4, 'M-NAP-0003', '-5', '0'), pg_temp.sd(5, 'M-NAP-0004', '1.5', '0')), true, 'sd.csv');
-select is((select j ->> 'mode' from sd2), 'CHAN_CA_LOAI', 'Số dư: một dòng lỗi chặn cả loại (R-V2-30)');
-select is((select j -> 'summary' -> 'errors_by_type' -> 'HMT_NAP_HOC_SINH_CHUA_CO' from sd2)::text, '[3]', 'Báo cáo: dòng 3 chưa có học sinh');
+select is((select j ->> 'mode' from sd2), 'NHAP', 'Số dư: có dòng lỗi vẫn nạp phần đúng, không chặn cả loại (R-V2-30 sửa 08/12)');
+select is(pg_temp.st((select j from sd2), 3), 'HOAN', 'Số dư: dòng 3 chưa có học sinh là Hoãn, không phải Lỗi');
 select is((select j -> 'summary' -> 'errors_by_type' -> 'HMT_NAP_TIEN_SAI' from sd2)::text, '[4, 5]', 'Báo cáo: tiền âm và tiền có phần lẻ đều bị chặn');
-select is((select count(*)::int from app.customer_balance_entry), 0, 'Bị chặn: không ghi dòng sổ nào, kể cả dòng đúng');
+select is((select count(*)::int from app.customer_balance_entry), 1, 'Dòng đúng (dòng 2) đã ghi sổ; dòng lỗi, dòng Hoãn không ghi');
 -- Nạp thật khi mọi dòng đúng.
 select is((select app.import_training_records('SO_DU', jsonb_build_array(
-  pg_temp.sd(2, 'M-NAP-0001', '2490000', '0'), pg_temp.sd(3, 'M-NAP-0002', '0', '660000'), pg_temp.sd(4, 'M-NAP-0003', '0', '0')), true, 'sd.csv') ->> 'imported'), '3', 'Nạp thật số dư: 3 dòng');
+  pg_temp.sd(2, 'M-NAP-0001', '2490000', '0'), pg_temp.sd(3, 'M-NAP-0002', '0', '660000'), pg_temp.sd(4, 'M-NAP-0003', '0', '0')), true, 'sd.csv') ->> 'imported'), '2', 'Nạp lại số dư: chỉ nạp 2 dòng còn thiếu, dòng đã nạp ra Trùng');
 select is((select amount from app.customer_balance_entry where entry_type = 'DAU_KY_CONG_NO'), -2490000::bigint, 'Công nợ đầu kỳ là số ÂM trong sổ (R-V2-32)');
 select is((select amount from app.customer_balance_entry where entry_type = 'DAU_KY_THU_THUA'), 660000::bigint, 'Tiền thu thừa là số DƯƠNG trong sổ (R-V2-32)');
 select is((select count(*)::int from app.customer_balance_entry), 2, 'Dòng không có số dư nào không ghi sổ');

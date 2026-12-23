@@ -4,7 +4,7 @@ import type { LateItem } from './homework';
 import { sessionTitle, type MySession } from './todayLogic';
 
 const MS_PER_HOUR = 3_600_000; // allow-number: mili giây trong một giờ (đổi đơn vị, không phải số nghiệp vụ)
-export const LOOKBACK_DAYS = 90; // allow-number: tìm lớp trong 90 ngày qua để dò bài Nộp sau (giới hạn hiển thị, không phải luật)
+export const LOOKBACK_DAYS = 90; // allow-number: tìm lớp trong 90 ngày qua để dò bài Nộp sau (gửi cho máy chủ) (giới hạn hiển thị, không phải luật)
 
 /** Xếp buổi chưa hoàn tất: quá hạn lâu nhất trước, rồi theo hạn gần nhất. */
 export function sortByDeadline(rows: MySession[]): MySession[] {
@@ -31,21 +31,15 @@ export function sessionLine(s: MySession): string {
   return sessionTitle(s);
 }
 
-/**
- * Mỗi lớp chọn một buổi để hỏi bài Nộp sau: buổi MỚI NHẤT có ngày không sau hôm nay. Máy chủ trả bài Nộp sau của cả lớp
- * (mọi buổi đã giao bài trước buổi đó), nên một lần gọi cho mỗi lớp là đủ.
- */
-export function latestSessionPerClass(rows: MySession[], todayKey: string): MySession[] {
-  const best = new Map<string, MySession>();
-  for (const s of rows) {
-    if (s.session_date > todayKey) continue;
-    const cur = best.get(s.class_id);
-    if (!cur || `${s.session_date}T${s.start_time}` > `${cur.session_date}T${cur.start_time}`) {
-      best.set(s.class_id, s);
-    }
-  }
-  return [...best.values()].sort((a, b) => a.class_code.localeCompare(b.class_code));
-}
+/** Một lớp có bài Nộp sau (app.teacher_my_late_homework). */
+export type LateClass = {
+  class_id: string;
+  class_code: string;
+  subject_name: string | null;
+  /** Buổi mới nhất của tôi ở lớp, không sau hôm nay. */
+  open_session_id: string;
+  late: LateItem[];
+};
 
 export type LateGroup = {
   /** Buổi mở màn GV-08 (buổi mới nhất của lớp). */
@@ -57,7 +51,12 @@ export type LateGroup = {
 };
 
 /** Gom bài Nộp sau của một lớp theo buổi giao bài; lớp không có bài thì null. */
-export function groupLate(session: MySession, late: LateItem[]): LateGroup | null {
+export function groupLate({
+  open_session_id,
+  class_code,
+  subject_name,
+  late,
+}: LateClass): LateGroup | null {
   if (late.length === 0) return null;
   const byAssigned = new Map<string, LateGroup['items'][number]>();
   for (const l of late) {
@@ -71,8 +70,8 @@ export function groupLate(session: MySession, late: LateItem[]): LateGroup | nul
     byAssigned.set(l.assigned_session_id, cur);
   }
   return {
-    openSessionId: session.session_id,
-    title: [session.subject_name, session.class_code].filter(Boolean).join(' · '),
+    openSessionId: open_session_id,
+    title: [subject_name, class_code].filter(Boolean).join(' · '),
     items: [...byAssigned.values()].sort((a, b) => a.date.localeCompare(b.date)),
     total: late.length,
   };

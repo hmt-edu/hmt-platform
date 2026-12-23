@@ -76,7 +76,7 @@ select is(pg_temp.sua('{"amount": 1000.5}'), 'HMT_SO_TIEN_SAI', 'Số tiền l�
 select is(pg_temp.sua('{"amount": null}'), 'HMT_SO_TIEN_SAI', 'Thiếu số tiền: bị chặn');
 select is(pg_temp.sua('{"payment_method_code": ""}'), 'HMT_THIEU_HINH_THUC', 'Thiếu hình thức thanh toán: bị chặn');
 select is(pg_temp.sua('{"payment_method_code": "KHONG_CO"}'), 'HMT_DANH_MUC_KHONG_CO', 'Hình thức không có trong danh mục: bị chặn');
-select is(pg_temp.sua(jsonb_build_object('paid_on', current_date + 1)), 'HMT_NGAY_THU_SAI', 'Ngày thu tương lai: bị chặn');
+select is(pg_temp.sua(jsonb_build_object('paid_on', app.vn_today() + 1)), 'HMT_NGAY_THU_SAI', 'Ngày thu tương lai: bị chặn');
 select is(pg_temp.sua(jsonb_build_object('collect_branch_id', gen_random_uuid())), 'HMT_CO_SO_SAI', 'Cơ sở thu không tồn tại: bị chặn');
 select is(pg_temp.sua(jsonb_build_object('receiver_id', gen_random_uuid())), 'HMT_NGUOI_NHAN_SAI', 'Người nhận không phải nhân sự: bị chặn');
 select is(pg_temp.snap(), (select s from goc), 'Sau mọi lần bị chặn, phiếu giữ nguyên');

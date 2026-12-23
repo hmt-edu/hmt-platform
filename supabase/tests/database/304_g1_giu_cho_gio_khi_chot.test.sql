@@ -24,15 +24,15 @@ begin execute p_sql; end $$;
 grant execute on all functions in schema pg_temp to public;
 
 create temp table u (key text primary key, id uuid not null default gen_random_uuid());
-insert into u (key) values ('admin'), ('bm1'), ('bm5'), ('cskh1'), ('sales1'), ('gv1'), ('gv2');
+insert into u (key) values ('admin'), ('bm1'), ('bm5'), ('cskh1'), ('sales1'), ('gv1'), ('gv2'), ('gv3');  -- gv3 (808: tránh trùng giờ giáo viên)
 grant select on u to authenticated;
 insert into auth.users (id, aud, role, email) select id, 'authenticated', 'authenticated', key || '@d1c.hoamatoan.invalid' from u;
 insert into app.user_account (id, display_name, login_name, branch_id, must_change_password)
 select u.id, 'Giả ' || u.key, u.key || '@d1c.hoamatoan.invalid', (select id from app.branch where code = v.cs), false
-  from u join (values ('admin', 'CS1'), ('bm1', 'CS1'), ('bm5', 'CS5'), ('cskh1', 'CS1'), ('sales1', 'CS1'), ('gv1', 'CS1'), ('gv2', 'CS1')) as v (key, cs) on v.key = u.key;
+  from u join (values ('admin', 'CS1'), ('bm1', 'CS1'), ('bm5', 'CS5'), ('cskh1', 'CS1'), ('sales1', 'CS1'), ('gv1', 'CS1'), ('gv2', 'CS1'), ('gv3', 'CS1')) as v (key, cs) on v.key = u.key;
 insert into app.user_role (user_id, role_code)
 select u.id, v.role from u join (values ('admin', 'ADMIN'), ('bm1', 'BRANCH_MANAGER'), ('bm5', 'BRANCH_MANAGER'), ('cskh1', 'CSKH'),
-  ('sales1', 'SALES'), ('gv1', 'TEACHER'), ('gv2', 'TEACHER')) as v (key, role) on v.key = u.key;
+  ('sales1', 'SALES'), ('gv1', 'TEACHER'), ('gv2', 'TEACHER'), ('gv3', 'TEACHER')) as v (key, role) on v.key = u.key;
 update app.user_role set is_active = false where role_code = 'ADMIN' and is_active and user_id not in (select id from u);
 select pg_temp.sudo($$insert into app.feature_flag (module_code, branch_id, enabled) select 'VAN_HANH_LOP', id, true from app.branch where code in ('CS1', 'CS5')
   on conflict (module_code, branch_id) do update set enabled = true$$);
@@ -110,6 +110,10 @@ begin
   insert into app.session_content_line (session_id, branch_id, sort_order, line_text)
   select s.id, s.branch_id, 1, 'Nội dung buổi giả' from app.class_session s where s.id = p_session
   on conflict do nothing;
+  -- Mig 873 (14/12): buổi thường phải chọn Giao / Không giao BTVN mới đủ bước nội dung; bài này không bàn về BTVN nên chọn Không giao.
+  insert into app.session_content (session_id, branch_id, homework_mode)
+  select s.id, s.branch_id, 'KHONG_GIAO' from app.class_session s where s.id = p_session
+  on conflict (session_id) do update set homework_mode = case when app.session_content.homework_text is null then 'KHONG_GIAO' else 'GIAO' end;
 end $$;
 grant execute on all functions in schema pg_temp to public;
 -- Sáu em giả: 1 (1,5 giờ), 2 (10 giờ), 3 (1,5 giờ), 4 (10 giờ), 5 (1,5 giờ), 6 (10 giờ).
@@ -119,8 +123,9 @@ select pg_temp.sudo($$insert into app.student (code, parent_id, full_name, birth
 select pg_temp.sudo($$update app.setting_def set value = 'false' where key = 'session_done_requires_review'$$);
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
 select pg_temp.mkclass('g', 'CB', pg_temp.past(), 4);
-select pg_temp.mkclass('h', 'CB', pg_temp.past(), 4);
-select pg_temp.mkclass('k', 'CB', pg_temp.past(), 4);
+-- (808: tránh trùng giờ giáo viên) lớp H, K cùng giờ lớp G nên mỗi lớp một giáo viên.
+select pg_temp.mkclass('h', 'CB', pg_temp.past(), 4, 'gv2');
+select pg_temp.mkclass('k', 'CB', pg_temp.past(), 4, 'gv3');
 select pg_temp.sudo($$select pg_temp.mke('a', 1, true, 1.5)$$);
 select pg_temp.sudo($$select pg_temp.mke('b', 2, true, 10)$$);
 select pg_temp.sudo($$select pg_temp.mke('c', 3, true, 1.5)$$);

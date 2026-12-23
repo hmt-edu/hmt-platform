@@ -64,9 +64,9 @@ select is((select app.import_training_records('LOP', '[{"row":2,"ma_lop_cu":"NAP
           '1', 'Lớp nền nạp được');
 
 select is((select app.import_training_records('GHI_DANH', jsonb_build_array(
-  jsonb_build_object('row', 2, 'hoc_sinh_ma_cu', 'M-NAP-0001', 'ma_lop_cu', 'NAP-4M1', 'tinh_trang_moi', 'Đang học', 'ngay_vao_lop', '2026-08-01', 'thoi_luong_buoi', '2.5', 'gio_du_kien', '10', 'gio_da_hoc', '4', 'gio_con_lai', '6'),
-  jsonb_build_object('row', 3, 'hoc_sinh_ma_cu', 'M-NAP-0002', 'ma_lop_cu', 'NAP-4M1', 'tinh_trang_moi', 'Đang học', 'ngay_vao_lop', '2026-08-01', 'thoi_luong_buoi', '2.5', 'gio_du_kien', '10', 'gio_da_hoc', '4', 'gio_con_lai', '6'),
-  jsonb_build_object('row', 4, 'hoc_sinh_ma_cu', 'M-NAP-0003', 'ma_lop_cu', 'NAP-4M1', 'tinh_trang_moi', 'Chờ xếp lớp', 'thoi_luong_buoi', '2.5', 'gio_du_kien', '10', 'gio_da_hoc', '4', 'gio_con_lai', '6')), true, 'gd.csv') ->> 'imported'), '3', 'Ghi danh nền nạp được');
+  jsonb_build_object('row', 2, 'hoc_sinh_ma_cu', 'M-NAP-0001', 'ma_lop_cu', 'NAP-4M1', 'tinh_trang_moi', 'Đang học', 'ngay_vao_lop', '2026-08-01', 'thoi_luong_buoi', '2.5', 'gio_du_kien', '10', 'gio_da_hoc', '4', 'gio_con_lai', '6', 'hoc_phi_con_du_dong', '0'),
+  jsonb_build_object('row', 3, 'hoc_sinh_ma_cu', 'M-NAP-0002', 'ma_lop_cu', 'NAP-4M1', 'tinh_trang_moi', 'Đang học', 'ngay_vao_lop', '2026-08-01', 'thoi_luong_buoi', '2.5', 'gio_du_kien', '10', 'gio_da_hoc', '4', 'gio_con_lai', '6', 'hoc_phi_con_du_dong', '0'),
+  jsonb_build_object('row', 4, 'hoc_sinh_ma_cu', 'M-NAP-0003', 'ma_lop_cu', 'NAP-4M1', 'tinh_trang_moi', 'Chờ xếp lớp', 'thoi_luong_buoi', '2.5', 'gio_du_kien', '10', 'gio_da_hoc', '4', 'gio_con_lai', '6', 'hoc_phi_con_du_dong', '0')), true, 'gd.csv') ->> 'imported'), '3', 'Ghi danh nền nạp được');
 select is((select app.import_records('CO_HOI', jsonb_build_array(pg_temp.opp(2), pg_temp.opp(3), pg_temp.opp(4), pg_temp.opp(5)), true, 'ch.csv') ->> 'imported'), '4', 'Cơ hội nền (4 dòng, L5) nạp được');
 
 -- ================= Báo cáo đối soát sau nạp (R-V2-29) =================

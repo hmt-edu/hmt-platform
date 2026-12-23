@@ -2,21 +2,24 @@
 // Phụ huynh đăng nhập bằng MÃ PH + mật khẩu trung tâm cấp (CHUNG-23). Chưa cấp: Cấp tài khoản. Đang dùng: Đặt lại mật khẩu, Khoá.
 // Đã khoá: Đặt lại mật khẩu + Mở khoá (anh Trường chốt 24/11 23:52: Quản trị mở lại được phụ huynh bị khoá; Đặt lại mật khẩu KHÔNG gỡ khoá). Khoá không bắt lý do. Mật khẩu tạm hiện MỘT lần ở hộp K4g, không lưu,
 // không gửi email. Chỉ Admin đã xác thực hai bước (như QT-13). Lọc, tìm, phân trang ở máy chủ.
+import { withViewBranch } from '../../nav/viewBranch';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useMemo, useState } from 'react';
-import { Button } from '../../ui/Button';
+import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
+import { Button, IconButton } from '../../ui/Button';
+import { DropdownMenu } from '../../ui/Overlays';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState } from '../../list/types';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { useAccess } from '../../nav/AccessContext';
 import { useToast } from '../../ui/toastContext';
 import { ActionConfirmDialog, TempPasswordDialog } from '../nguoi-dung/UserDialogs';
-import { resetUserPassword, unlockUser } from '../nguoi-dung/useUserData';
+import { resetUserPasswordFull, unlockUser } from '../nguoi-dung/useUserData';
 import { EMPTY_PARENT_ACCOUNT_STATE, buildParentAccountConfig } from './parentAccountConfig';
 import { buildParentAccountFilters } from './parentAccountFilters';
 import type { ParentAccountRow } from './parentAccountTypes';
 import {
-  issueParentAccount,
+  issueParentAccountFull,
   lockParentAccount,
   useParentAccountPage,
   useRefreshParentAccounts,
@@ -29,20 +32,26 @@ export function ParentAccountPage() {
   const refreshData = useRefreshParentAccounts();
   const pageSize = useIntSetting('list_page_size_default');
 
-  const [state, setState] = useState<ListState>(EMPTY_PARENT_ACCOUNT_STATE);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_PARENT_ACCOUNT_STATE);
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const [issuing, setIssuing] = useState<ParentAccountRow | null>(null);
   const [resetting, setResetting] = useState<ParentAccountRow | null>(null);
   const [locking, setLocking] = useState<ParentAccountRow | null>(null);
   const [unlocking, setUnlocking] = useState<ParentAccountRow | null>(null);
-  const [temp, setTemp] = useState<{ password: string; name: string } | null>(null);
+  const [temp, setTemp] = useState<{
+    password: string;
+    loginName: string | null;
+    name: string;
+  } | null>(null);
 
   const canEdit = access.can('ADMIN', 'SUA');
 
   const debounced = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách (như Lead, Lớp, Ghi danh).
+  const viewBranch = access.branchFilter;
   const filters = useMemo(
-    () => buildParentAccountFilters({ ...state, search: debounced }),
-    [state, debounced],
+    () => withViewBranch(buildParentAccountFilters({ ...state, search: debounced }), viewBranch),
+    [state, debounced, viewBranch],
   );
   const pagingKey = JSON.stringify(filters);
   const page = paging.key === pagingKey ? paging.page : 0;
@@ -61,14 +70,26 @@ export function ParentAccountPage() {
           if (!canEdit) return null;
           if (row.state === 'CHUA_CAP')
             return <Button onClick={() => setIssuing(row)}>Cấp tài khoản</Button>;
+          // QT-L1 (soi UX 22/12): Đặt lại mật khẩu, Khoá, Mở khoá vào menu «⋯» ở cột Thao tác cuối (cùng bố cục Người dùng); chọn xong qua hộp xác nhận nêu tên.
           return (
-            <span className="flex flex-wrap gap-1.5">
-              <Button onClick={() => setResetting(row)}>Đặt lại mật khẩu</Button>
-              {row.state === 'HOAT_DONG' && <Button onClick={() => setLocking(row)}>Khoá</Button>}
-              {row.state === 'BI_KHOA' && (
-                <Button onClick={() => setUnlocking(row)}>Mở khoá</Button>
-              )}
-            </span>
+            <DropdownMenu
+              trigger={<IconButton icon="more" label={`Thao tác: ${row.full_name}`} />}
+              items={[
+                { kind: 'action', label: 'Đặt lại mật khẩu', onSelect: () => setResetting(row) },
+                ...(row.state === 'HOAT_DONG'
+                  ? [{ kind: 'action' as const, label: 'Khoá', onSelect: () => setLocking(row) }]
+                  : []),
+                ...(row.state === 'BI_KHOA'
+                  ? [
+                      {
+                        kind: 'action' as const,
+                        label: 'Mở khoá',
+                        onSelect: () => setUnlocking(row),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
           );
         },
       ),
@@ -83,6 +104,7 @@ export function ParentAccountPage() {
   return (
     <>
       <ListScreen
+        belowToolbar={<ViewBranchChip branchId={viewBranch} />}
         config={config}
         state={state}
         onStateChange={setState}
@@ -117,11 +139,11 @@ export function ParentAccountPage() {
         onOpenChange={(open) => !open && setIssuing(null)}
         name={issuing ? `${issuing.parent_code} ${issuing.full_name}` : ''}
         title="Cấp tài khoản phụ huynh"
-        description="Tên đăng nhập là mã PH. Hệ thống sinh mật khẩu tạm, hiện một lần; không gửi email. Anh chị chuyển mật khẩu cho phụ huynh."
+        description="Tên đăng nhập là PH + số điện thoại (trùng số thì thêm -2, -3); mã PH cũ vẫn đăng nhập được. Mật khẩu ban đầu là mật khẩu mặc định, hiện một lần; không gửi email. Anh chị chuyển cho phụ huynh, họ bắt buộc đổi ở lần đăng nhập đầu."
         confirmLabel="Cấp tài khoản"
         onConfirm={async () => {
-          const password = await issueParentAccount(supabase, issuing?.parent_code ?? '');
-          setTemp({ password, name: issuing?.full_name ?? '' });
+          const issued = await issueParentAccountFull(supabase, issuing?.parent_code ?? '');
+          setTemp({ ...issued, name: issuing?.full_name ?? '' });
         }}
         onDone={() => done(`Đã cấp tài khoản cho ${issuing?.full_name ?? 'phụ huynh'}.`)}
       />
@@ -130,11 +152,11 @@ export function ParentAccountPage() {
         onOpenChange={(open) => !open && setResetting(null)}
         name={resetting ? `${resetting.parent_code} ${resetting.full_name}` : ''}
         title="Đặt lại mật khẩu"
-        description="Hệ thống sinh mật khẩu tạm mới, hiện một lần; mật khẩu cũ hết hiệu lực và phụ huynh bị đăng xuất khỏi mọi thiết bị."
+        description="Hệ thống đặt về mật khẩu mặc định, hiện một lần; mật khẩu cũ hết hiệu lực, phụ huynh bị đăng xuất khỏi mọi thiết bị và bắt buộc đổi ở lần đăng nhập đầu."
         confirmLabel="Đặt lại mật khẩu"
         onConfirm={async () => {
-          const password = await resetUserPassword(supabase, resetting?.user_id ?? '');
-          setTemp({ password, name: resetting?.full_name ?? '' });
+          const reset = await resetUserPasswordFull(supabase, resetting?.user_id ?? '');
+          setTemp({ ...reset, name: resetting?.full_name ?? '' });
         }}
         onDone={() => done(`Đã đặt lại mật khẩu cho ${resetting?.full_name ?? 'phụ huynh'}.`)}
       />
@@ -160,6 +182,7 @@ export function ParentAccountPage() {
       />
       <TempPasswordDialog
         password={temp?.password ?? null}
+        loginName={temp?.loginName ?? undefined}
         name={temp?.name ?? ''}
         onClose={() => setTemp(null)}
       />

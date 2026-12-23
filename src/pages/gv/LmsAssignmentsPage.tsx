@@ -1,6 +1,5 @@
 // GV-17 Bài đã giao của lớp (cổng giáo viên, điện thoại trước), theo canvas bổ sung 20/11 (GV17_chinh, trống, đang tải, lỗi, không quyền).
-// Danh sách do app.lms_list_assignments (phân công, công tắc HOC_TAP, phân trang máy chủ). Trạng thái: Đang mở, Quá hạn, Đã chấm hết, Đã gỡ.
-// Chưa có trạng thái «Nháp» và nút «Lưu nháp» của khung: máy chủ chưa có bài nháp (ghi vào PR).
+// Danh sách do app.lms_list_assignments (phân công, công tắc HOC_TAP, phân trang máy chủ). Trạng thái: Nháp, Đang mở, Quá hạn, Đã chấm hết, Đã gỡ.
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { rpc, useDb } from '../../lib/db';
@@ -10,7 +9,7 @@ import { Tag } from '../../ui/Data';
 import { Spinner, StateView } from '../../ui/Feedback';
 import { QueryErrorView } from '../../ui/QueryErrorView';
 import type { ClassOverview } from './classOverviewLogic';
-import { LMS_STATE_TEXT, lmsState, type LmsList } from './lms';
+import { draftSummary, LMS_STATE_TEXT, lmsState, type LmsList } from './lms';
 
 const PAGE_SIZE = 100; // allow-number: tối đa một trang theo quy ước hiệu năng (máy chủ cũng chặn 100)
 
@@ -34,11 +33,6 @@ export function LmsAssignmentsPage() {
   const classTitle = klass.data
     ? `${klass.data.class.subject_name ?? ''} · ${klass.data.class.code}`.replace(/^ · /, '')
     : '';
-  const back = (
-    <Link className="text-link underline" to={`/gv/lop/${classId}`}>
-      Lớp
-    </Link>
-  );
   if (list.isPending)
     return (
       <div className="mx-auto flex max-w-xl flex-col gap-3 p-3">
@@ -60,7 +54,6 @@ export function LmsAssignmentsPage() {
   const now = new Date();
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-3 p-3">
-      <p className="text-caption text-fg-muted">{back} › Bài đã giao</p>
       <div className="flex items-start justify-between gap-3">
         <div>
           <h1 className="text-h2">Bài đã giao</h1>
@@ -79,7 +72,7 @@ export function LmsAssignmentsPage() {
           {list.data.rows.map((a) => {
             const state = LMS_STATE_TEXT[lmsState(a, now)];
             return (
-              <li key={a.id}>
+              <li key={a.id} className="flex flex-col gap-1.5">
                 <Link
                   to={`/gv/lop/${classId}/bai-giao/${a.id}`}
                   className="focus-ring flex flex-col gap-1 rounded-control border border-border bg-surface px-3 py-2.5 hover:bg-hover"
@@ -88,13 +81,24 @@ export function LmsAssignmentsPage() {
                   <span className="flex flex-wrap items-center gap-2">
                     <Tag tone={state.tone}>{state.label}</Tag>
                     <span className="text-caption text-fg-muted">
-                      {a.submitted}/{a.targets} em đã nộp
+                      {a.status === 'NHAP'
+                        ? draftSummary(a, klass.data?.students.length)
+                        : `${a.submitted}/${a.targets} em đã nộp`}
                     </span>
                   </span>
                   <span className="text-caption text-fg-muted">
-                    Giao ở Buổi {a.session_no ?? '?'} · Hạn {formatDateTime(a.due_at)}
+                    Giao ở Buổi {a.session_no ?? '?'}
+                    {a.due_at
+                      ? ` · Hạn ${formatDateTime(a.due_at)}`
+                      : a.status !== 'NHAP' && ' · Chưa có hạn'}
                   </span>
                 </Link>
+                {/* Lối vào màn Chấm bài (GV-18): bài đã gỡ không chấm được nên không hiện. */}
+                {a.status === 'DANG_GIAO' && (
+                  <ButtonLink variant="secondary" to={`/gv/lop/${classId}/bai-giao/${a.id}/cham`}>
+                    Chấm ({a.graded}/{a.targets})
+                  </ButtonLink>
+                )}
               </li>
             );
           })}

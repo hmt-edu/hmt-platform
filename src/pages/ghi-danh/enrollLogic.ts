@@ -1,7 +1,8 @@
 // Hàm thuần cho các hộp chọn lớp (BH-08, GD-03): nhãn thứ, nhãn buổi sắp tới, ngày vào lớp mặc định, lý do mờ. Luật (đúng thứ, đúng buổi, trùng giờ)
 // do máy chủ quyết (app.assert_enrol_start_date, app.assert_no_time_clash); giao diện chỉ gợi ý và hiện lý do báo trước.
-import { formatDate } from '../../lib/format';
+import { formatDate, formatNumber } from '../../lib/format';
 import type { MatchingClass } from './enrollTypes';
+import { legacyHoldLabel } from './useLegacyHoldFrom';
 
 export function weekdayLabel(isodow: number): string {
   return isodow === 7 ? 'Chủ nhật' : `Thứ ${isodow + 1}`;
@@ -98,6 +99,8 @@ export function enrollmentNotice(
   extra: {
     holdStart?: string | null | undefined;
     holdEnd?: string | null | undefined;
+    /** Mig 990: ghi danh Bảo lưu theo dữ liệu cũ: ngày bắt đầu cũ, null khi không có ngày; undefined khi không phải trường hợp này. */
+    legacyHoldFrom?: string | null | undefined;
     refundVoucher?: string | null | undefined;
   } = {},
 ): EnrollmentNotice | null {
@@ -115,6 +118,14 @@ export function enrollmentNotice(
       extra.holdStart && extra.holdEnd
         ? ` ${formatDate(extra.holdStart)} đến ${formatDate(extra.holdEnd)}`
         : '';
+    if (!range && extra.legacyHoldFrom !== undefined) {
+      return {
+        tone: 'info',
+        title: `${legacyHoldLabel(extra.legacyHoldFrom, formatDate)}. Lập phiếu bảo lưu để bổ sung.`,
+        // Mig 990 (Chat 00:23): chữ đúng thao tác làm được (phiếu Bảo lưu mới chọn được ghi danh này).
+        text: 'Tạo phiếu Bảo lưu, hình thức Bảo lưu mới, chọn ghi danh này, nhập ngày bắt đầu (có ngày cũ thì đã điền sẵn) và ngày học lại. Sau đó Gia hạn, Tiếp tục học như thường.',
+      };
+    }
     return {
       tone: 'info',
       title: range ? `Đang bảo lưu${range}.` : 'Đang bảo lưu.',
@@ -166,13 +177,81 @@ export function filterClasses(classes: MatchingClass[], f: ClassFilter): Matchin
   );
 }
 
-/** Điền sẵn hình thức học của ghi danh, chỉ khi có lớp hợp hình thức đó (không mở hộp ra danh sách trống). */
+/**
+ * Điền sẵn hình thức học của ghi danh và khối của học sinh (ghi danh nạp không gói, migration 931), mỗi ô chỉ khi còn lớp hợp
+ * (không mở hộp ra danh sách trống). Người xếp đổi ô Khối về «Tất cả» được.
+ */
 export function initialClassFilter(
   classes: MatchingClass[],
   enrollMode: string | null | undefined,
+  studentGrade?: string | null,
 ): ClassFilter {
-  const all = { subject: '', grade: '', level: '', mode: '' };
-  if (!enrollMode) return all;
-  const preset = { ...all, mode: enrollMode };
-  return filterClasses(classes, preset).length > 0 ? preset : all;
+  let f: ClassFilter = { subject: '', grade: '', level: '', mode: '' };
+  for (const [key, v] of [
+    ['mode', enrollMode],
+    ['grade', studentGrade],
+  ] as const) {
+    if (!v) continue;
+    const next = { ...f, [key]: v };
+    if (filterClasses(classes, next).length > 0) f = next;
+  }
+  return f;
+}
+
+/** Lý do lệch lịch (schedule_off_reason, mig 781) bằng chữ vận hành đọc được. */
+const SCHEDULE_OFF_REASON_TEXT: Record<string, string> = {
+  HUY_BUOI: 'buổi đúng ngày vào lớp đã bị huỷ',
+  DOI_BUOI: 'buổi đúng ngày vào lớp đã được dời sang ngày khác',
+  SINH_LAI_LICH: 'thời khoá biểu được sinh lại và ngày vào lớp không còn buổi',
+  LOP_DUNG: 'lớp không còn ở trạng thái Đã duyệt',
+};
+
+export function scheduleOffReasonText(reason: string | null): string {
+  return (reason && SCHEDULE_OFF_REASON_TEXT[reason]) ?? 'lịch lớp đã đổi';
+}
+
+/**
+ * Lớp đích mang từ «Xếp thêm» (Soi UX LOP-03): chọn sẵn khi lớp có trong danh sách lớp hợp với ghi danh và không bị khoá (trùng buổi);
+ * không thì trả câu báo để người xếp chọn lớp khác. Không có lớp đích thì không chọn, không báo.
+ */
+export function targetClassChoice(
+  classes: MatchingClass[],
+  targetId: string | null | undefined,
+): { target: MatchingClass | null; note: string | null } {
+  if (!targetId) return { target: null, note: null };
+  const found = classes.find((c) => c.id === targetId);
+  if (!found) {
+    return {
+      target: null,
+      note: 'Lớp đang mở không hợp với ghi danh này (khác gói, môn, khối hoặc lớp đã đủ chỗ). Chọn lớp khác.',
+    };
+  }
+  const blocked = disabledReason(found);
+  if (blocked) {
+    return { target: null, note: `Không xếp được vào lớp đang mở: ${blocked}. Chọn lớp khác.` };
+  }
+  return { target: found, note: null };
+}
+
+/**
+ * Lỗi tại ô «Số giờ» của hộp Điều chỉnh giờ (Soi UX GD-02 dòng 31, 32): vượt trần mỗi lần, hoặc trừ quá quỹ còn (R-GD-18).
+ * null khi hợp lệ. Máy chủ vẫn kiểm (app.adjust_enrollment_hours).
+ */
+export function adjustHoursError(
+  amount: number | null,
+  subtract: boolean,
+  remaining: number,
+  maxPerCall: number | null,
+): string | null {
+  if (amount === null || amount <= 0) return null;
+  if (maxPerCall !== null && amount > maxPerCall)
+    return `Tối đa ${formatNumber(maxPerCall)} giờ mỗi lần. Cần nhiều hơn thì chia nhiều lần hoặc nhờ Admin.`;
+  if (subtract && remaining - amount < 0)
+    return `Chỉ trừ được tối đa ${formatNumber(Math.max(remaining, 0))} giờ: quỹ giờ không được âm.`;
+  return null;
+}
+
+/** Mig 1029 (Chat 11:27 23/12): chữ tra cứu ở cột Lớp khi ghi danh Hoàn thành, Dừng không còn ở lớp nào. Chỉ để tra, không phải lớp đang xếp. */
+export function pastClassLabel(classCode: string): string {
+  return `Lớp đã học: ${classCode}`;
 }

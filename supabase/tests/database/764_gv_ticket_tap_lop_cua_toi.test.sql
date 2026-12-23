@@ -47,13 +47,14 @@ create function pg_temp.wk() returns date language sql stable as $$ select date_
 create temp table cl (key text primary key, id uuid);
 grant all on cl to public;
 create function pg_temp.c(p_key text) returns uuid language sql stable as $$ select id from cl where key = p_key $$;
-create function pg_temp.mkclass(p_key text, p_type text, p_first date, p_total integer, p_teacher text default 'gv1') returns void language plpgsql as $$
+create function pg_temp.mkclass(p_key text, p_type text, p_first date, p_total integer, p_teacher text default 'gv1',
+                                 p_start text default '18:00', p_end text default '19:30') returns void language plpgsql as $$
 declare v jsonb;
 begin
   v := app.create_class(jsonb_build_object('branch_id', pg_temp.cs('CS1'), 'year_code', '2627', 'subject_code', 'TOAN', 'grade_code', 'K08',
     'class_type_code', p_type, 'level_code', case when p_type = 'LR' then null else 'A' end, 'max_students', 0, 'start_date', p_first,
     'total_sessions', p_total,
-    'slots', jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', '18:00', 'end_time', '19:30', 'repeat_weeks', 1,
+    'slots', jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', p_start, 'end_time', p_end, 'repeat_weeks', 1,
                                                   'first_date', p_first, 'teacher_id', pg_temp.uid(p_teacher)))));
   insert into cl values (p_key, (v ->> 'id')::uuid);
   perform app.transition_class((v ->> 'id')::uuid, 'DA_TRINH');
@@ -103,6 +104,10 @@ create function pg_temp.old_ids() returns uuid[] language sql stable security de
   select coalesce(array_agg(t.id order by t.id), '{}') from app.ticket t
    where t.branch_id = app.current_branch_id()
      and (t.created_by = (select auth.uid()) or (t.class_id is not null and app.is_assigned_to_class(t.class_id))) $$;
+-- 842 (anh chốt 14/12 00:54): danh sách Hỗ trợ chỉ gồm yêu cầu do chính người gọi tạo (cùng cơ sở).
+create function pg_temp.own_ids() returns uuid[] language sql stable security definer as $$
+  select coalesce(array_agg(t.id order by t.id), '{}') from app.ticket t
+   where t.branch_id = app.current_branch_id() and t.created_by = (select auth.uid()) $$;
 create function pg_temp.ids(p jsonb) returns uuid[] language sql immutable as $$
   select coalesce(array_agg((r ->> 'id')::uuid order by (r ->> 'id')::uuid), '{}') from jsonb_array_elements(p -> 'rows') r $$;
 create function pg_temp.tk(p_code text) returns uuid language sql stable security definer as $$ select id from app.ticket where code = p_code $$;
@@ -123,7 +128,7 @@ set local role authenticated;
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
 -- Lớp p: gv1 dạy thứ Hai tuần trước và tuần này (cả hai Done). Lớp q: gv2 dạy, gv1 trợ giảng buổi. Lớp x: chỉ gv2.
 select pg_temp.mkclass('p', 'CB', pg_temp.wk() - 7, 2);
-select pg_temp.mkclass('q', 'CB', pg_temp.wk(), 1, 'gv2');
+select pg_temp.mkclass('q', 'CB', pg_temp.wk(), 1, 'gv2', '16:00', '17:30');  -- (808: tránh trùng giờ giáo viên)
 select pg_temp.mkclass('x', 'CB', pg_temp.wk(), 1, 'gv2');
 select pg_temp.sudo($$update app.class_session set assistant_id = pg_temp.uid('gv1') where class_id = pg_temp.c('q')$$);
 select pg_temp.sudo($$insert into hs values ('p1', pg_temp.s('p', 1)), ('p2', pg_temp.s('p', 2))$$);
@@ -140,14 +145,18 @@ select pg_temp.sudo($$set local session_replication_role = 'replica';
                  ('S5', 'CS1', 'x', 'gv1'), ('S6', 'CS5', 'p', 'cskh1')) as v (k, cs, cl, cb);
   set local session_replication_role = 'origin'$$);
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
-select is(pg_temp.ids(app.teacher_class_tickets(100)), pg_temp.old_ids(), '764 teacher_class_tickets (gv1): giống hệt điều kiện cũ');
-select is(pg_temp.ids(app.teacher_ticket_list(100)), pg_temp.old_ids(), '764 teacher_ticket_list (gv1): giống hệt điều kiện cũ');
-select is(cardinality(pg_temp.ids(app.teacher_class_tickets(100))), 4, 'gv1 thấy S1 (lớp mình), S2 (trợ giảng buổi), S4, S5 (mình tạo)');
+select is(pg_temp.ids(app.teacher_class_tickets(100)), pg_temp.own_ids(), '848 teacher_class_tickets (gv1): chỉ yêu cầu do gv1 tạo');
+select is(pg_temp.ids(app.teacher_ticket_list(100)), pg_temp.own_ids(), '842 teacher_ticket_list (gv1): chỉ yêu cầu do gv1 tạo');
+select ok(not pg_temp.tk('EXP-S1') = any (pg_temp.ids(app.teacher_ticket_list(100))), 'Chặn 842: gv1 không thấy ticket CSKH tạo cho lớp mình dạy (S1)');
+select ok(pg_temp.tk('EXP-S4') = any (pg_temp.ids(app.teacher_ticket_list(100))) and pg_temp.tk('EXP-S5') = any (pg_temp.ids(app.teacher_ticket_list(100))),
+  '842: gv1 thấy ticket mình tạo (S4, S5), kể cả lớp mình không dạy');
+select is(cardinality(pg_temp.ids(app.teacher_class_tickets(100))), 2, '848: gv1 chỉ thấy S4, S5 (mình tạo); không thấy S1, S2 CSKH tạo cho lớp mình');
 select ok(not pg_temp.tk('EXP-S3') = any (pg_temp.ids(app.teacher_ticket_list(100))), 'Chặn R-CS-10: gv1 không thấy ticket lớp x mình không dạy');
 select ok(not pg_temp.tk('EXP-S6') = any (pg_temp.ids(app.teacher_class_tickets(100))), 'Chặn: ticket lớp mình nhưng ở cơ sở khác không hiện (như cũ)');
 select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
-select is(pg_temp.ids(app.teacher_class_tickets(100)), pg_temp.old_ids(), '764 teacher_class_tickets (gv2): giống hệt điều kiện cũ');
-select is(pg_temp.ids(app.teacher_ticket_list(100)), pg_temp.old_ids(), '764 teacher_ticket_list (gv2): giống hệt điều kiện cũ');
+select is(pg_temp.ids(app.teacher_class_tickets(100)), pg_temp.own_ids(), '848 teacher_class_tickets (gv2): chỉ yêu cầu do gv2 tạo (không có ca nào)');
+select is(pg_temp.ids(app.teacher_ticket_list(100)), pg_temp.own_ids(), '842 teacher_ticket_list (gv2): chỉ yêu cầu do gv2 tạo (không có ca nào)');
+select is(cardinality(pg_temp.ids(app.teacher_ticket_list(100))), 0, 'Chặn 842: gv2 dạy lớp q, x nhưng không thấy ticket người khác tạo (S2, S3)');
 select ok(not pg_temp.tk('EXP-S1') = any (pg_temp.ids(app.teacher_class_tickets(100))), 'Chặn R-CS-10: gv2 không thấy ticket lớp p');
 select pg_temp.claims(pg_temp.uid('noone'), 'aal1');
 select is(pg_temp.err($$select app.teacher_ticket_list()$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: tài khoản không vai trò');
@@ -206,8 +215,8 @@ select ok((select bool_or(line ~ 'ticket_(branch_status_due|class|created_by)_id
 select ok(not (select bool_or(line ~ 'is_assigned_to_class') from plan where q = 'ticket_sau'), 'Sau 764: không gọi is_assigned_to_class từng ticket');
 
 -- ================= (3) Gọi hàm thật với vai giáo viên: kết quả đúng, thời gian in ra log =================
-select is(pg_temp.ids(app.teacher_class_tickets(100)), pg_temp.old_ids(), 'Dữ liệu lớn: teacher_class_tickets giống hệt điều kiện cũ');
-select is(cardinality(pg_temp.ids(app.teacher_ticket_list(100))), 7, 'teacher_ticket_list: 4 ca nhỏ + 3 ticket lớp p, 7.000 ticket giả không lẫn vào');
+select is(pg_temp.ids(app.teacher_class_tickets(100)), pg_temp.own_ids(), 'Dữ liệu lớn: teacher_class_tickets chỉ ticket gv1 tạo');
+select is(pg_temp.ids(app.teacher_ticket_list(100)), pg_temp.own_ids(), 'teacher_ticket_list: chỉ ticket gv1 tạo, 7.000 ticket giả không lẫn vào');
 select is((app.teacher_report_sessions(pg_temp.wk()) ->> 'total')::int,
           case when date_trunc('month', pg_temp.wk() - 7) = date_trunc('month', pg_temp.wk()) then 2 else 1 end,
           'teacher_report_sessions: chỉ buổi Done của tôi trong tháng');

@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { callFunction, HmtError, rpc } from '../db';
 import { getSupabaseConfig } from '../supabase';
 
-export type UploadKind = 'BAI_NOP' | 'DINH_KEM_GV';
+export type UploadKind = 'BAI_NOP' | 'DINH_KEM_GV' | 'BAI_TEST';
 
 export interface FileToUpload {
   blob: Blob; // ảnh đã nén WebP hoặc PDF nguyên bản
@@ -14,8 +14,9 @@ export interface FileToUpload {
 
 export interface UploadArgs {
   kind: UploadKind;
-  assignmentId: string;
-  studentId: string | null; // BAI_NOP: chính học sinh; DINH_KEM_GV: rỗng
+  assignmentId: string | null; // rỗng với BAI_TEST
+  studentId: string | null; // BAI_NOP: chính học sinh; DINH_KEM_GV, BAI_TEST: rỗng
+  testId?: string | null; // BAI_TEST: mã phiếu kiểm tra (ảnh bài làm của Phiếu Test, mig 782)
   files: FileToUpload[];
 }
 
@@ -64,6 +65,7 @@ export async function uploadFiles(
     kind: args.kind,
     assignmentId: args.assignmentId,
     studentId: args.studentId,
+    testId: args.testId ?? null,
     files,
   };
   for (let attempt = 0; ; attempt++) {

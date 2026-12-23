@@ -16,11 +16,16 @@ export type OpportunityRow = {
   parent_phone: string;
   student_name: string | null;
   student_birth_year: number | null;
+  school: string | null;
+  need: string | null;
+  stop_reason_group: string | null;
+  stop_reason: string | null;
   stage_code: string;
   substage_code: string | null;
   source_type_code: string;
   source_code: string;
   channel_code: string | null;
+  study_mode_code: string | null;
   campaign_id: string | null;
   campaign_name: string | null;
   owner_id: string;
@@ -31,8 +36,14 @@ export type OpportunityRow = {
   assigned_at: string;
   next_appointment_at: string | null;
   created_at: string;
+  /** Mig 893: lúc chuyển giai đoạn gần nhất; hoạt động gần nhất (lịch hẹn Hoàn thành, ghi chú). */
+  stage_changed_at: string;
+  last_activity_at: string;
   record_status: OppStatus;
   merged_into_code: string | null;
+  /** Chăm sóc (mig 895): active = Đang chăm sóc, lost = Dừng chăm sóc. */
+  care_status: 'active' | 'lost';
+  opportunity_kind: 'NEW' | 'RENEW';
 };
 
 export type OpportunityPage = { total: number; rows: OpportunityRow[] };
@@ -48,12 +59,14 @@ export type OppBoardCard = Pick<
   | 'source_type_code'
   | 'source_code'
   | 'channel_code'
+  | 'study_mode_code'
   | 'substage_code'
   | 'owner_id'
   | 'owner_name'
   | 'branch_code'
   | 'next_appointment_at'
   | 'created_at'
+  | 'care_status'
 >;
 
 export type OppBoardColumn = {
@@ -100,6 +113,8 @@ export type OppRecord = {
   parent_code: string;
   parent_name: string;
   parent_phone: string;
+  /** Email phụ huynh (mig 777), trống khi hồ sơ phụ huynh chưa có. */
+  parent_email?: string | null;
   parent_province_code: string | null;
   parent_ward_code: string | null;
   parent_address: string | null;
@@ -123,8 +138,12 @@ export type OppRecord = {
   channel_code: string | null;
   campaign_id: string | null;
   campaign_name: string | null;
+  /** Hình thức học (mig 851): OFF, ONL hoặc trống. */
+  study_mode_code: string | null;
   stage_code: string;
   substage_code: string | null;
+  /** Ngày chốt của nhóm con L8D «Đã chốt – đơn trên Sheet» (mig 850); còn giữ khi L8D đã thay bằng L8B, L8C. */
+  external_order_closed_on: string | null;
   skip_reason_code: string | null;
   record_status: OppStatus;
   merged_into_code: string | null;
@@ -134,6 +153,9 @@ export type OppRecord = {
   created_at: string;
   created_by_name: string | null;
   updated_at: string;
+  /** Mig 893. */
+  stage_changed_at: string;
+  last_activity_at: string;
   updated_by_name: string | null;
   appointments_total: number;
   appointments_open: number;

@@ -1,14 +1,20 @@
 // TC-15 Đối soát thu tiền (khuôn K09, canvas 9933 khung TC15, TC15_trong, TC15_tai, TC15_khong_quyen): phiếu thu Đã duyệt theo ngày, tài khoản nhận, hình thức,
 // mã giao dịch; Kế toán, Admin tích chọn phiếu đã thấy trên sao kê rồi «Đánh dấu đã khớp» (có thể gán tài khoản nhận). Quyền kiểm ở máy chủ (app.assert_reconcile_access).
+import { withViewBranch } from '../../nav/viewBranch';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useMemo, useState } from 'react';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedSort,
+} from '../../list/listMemory';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState } from '../../list/types';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { formatNumber } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
 import { useAccess } from '../../nav/AccessContext';
 import { Button } from '../../ui/Button';
-import type { SortState } from '../../ui/Data';
 import { FormDialog } from '../../ui/Dialogs';
 import { StateView } from '../../ui/Feedback';
 import { Field } from '../../ui/Field';
@@ -36,9 +42,9 @@ export function ReceiptReconcilePage() {
   const pageSize = useIntSetting('list_page_size_default');
   const size = pageSize ?? 0;
 
-  const [state, setState] = useState<ListState>(emptyReconcileState);
-  const [sort, setSort] = useState<SortState>(null);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(emptyReconcileState);
+  const [sort, setSort] = useRememberedSort();
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [markDialog, setMarkDialog] = useState<{ matched: boolean } | null>(null);
   const [account, setAccount] = useState(KEEP_ACCOUNT);
@@ -46,9 +52,11 @@ export function ReceiptReconcilePage() {
   const [error, setError] = useState<string | null>(null);
 
   const debounced = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách và dòng tổng hợp (như Lead, Lớp, Ghi danh).
+  const viewBranch = access.branchFilter;
   const filters = useMemo(
-    () => buildReconcileFilters({ ...state, search: debounced }),
-    [state, debounced],
+    () => withViewBranch(buildReconcileFilters({ ...state, search: debounced }), viewBranch),
+    [state, debounced, viewBranch],
   );
   const sortValue = reconcileSortParam(sort?.key ?? null, sort?.direction ?? null);
   const pagingKey = `${JSON.stringify(filters)}|${sortValue}`;
@@ -125,17 +133,20 @@ export function ReceiptReconcilePage() {
         selected={selected}
         onSelectedChange={setSelected}
         belowToolbar={
-          summary ? (
-            <dl
-              className="grid grid-cols-2 gap-3 px-4 py-3 sm:grid-cols-4"
-              aria-label="Tổng hợp đối soát"
-            >
-              <Stat label="Tổng tiền thu" value={`${formatNumber(summary.sum_all)} đ`} />
-              <Stat label="Đã khớp sao kê" value={`${formatNumber(summary.sum_matched)} đ`} />
-              <Stat label="Chưa khớp" value={`${formatNumber(summary.sum_unmatched)} đ`} />
-              <Stat label="Số phiếu chưa khớp" value={String(summary.count_unmatched)} />
-            </dl>
-          ) : undefined
+          <>
+            <ViewBranchChip branchId={viewBranch} />
+            {summary ? (
+              <dl
+                className="grid grid-cols-2 gap-3 px-4 py-3 sm:grid-cols-4"
+                aria-label="Tổng hợp đối soát"
+              >
+                <Stat label="Tổng tiền thu" value={`${formatNumber(summary.sum_all)} đ`} />
+                <Stat label="Đã khớp sao kê" value={`${formatNumber(summary.sum_matched)} đ`} />
+                <Stat label="Chưa khớp" value={`${formatNumber(summary.sum_unmatched)} đ`} />
+                <Stat label="Số phiếu chưa khớp" value={String(summary.count_unmatched)} />
+              </dl>
+            ) : null}
+          </>
         }
         bulk={
           selected.size > 0 ? (
@@ -196,7 +207,14 @@ export function ReceiptReconcilePage() {
         onSubmit={confirm}
       >
         {markDialog?.matched && (
-          <Field label="Tài khoản nhận (tuỳ chọn)">
+          <Field
+            label="Tài khoản nhận (tuỳ chọn)"
+            help={
+              catalogs.options('RECEIVING_ACCOUNT').length === 0
+                ? 'Chưa có tài khoản nhận nào. Admin khai ở Quản trị › Danh mục › Tài khoản nhận tiền.'
+                : undefined
+            }
+          >
             {(field) => (
               <Select
                 id={field.id}

@@ -27,6 +27,10 @@ export function buildOrderFilters(state: ListState, today: Date = new Date()): O
     (state.quick.status ?? []).filter((v) => STATUS_CODES.includes(v)),
   );
   if ((state.quick.mine ?? []).includes('mine')) filters.mine = true;
+  // Loại đơn (migration 814): chỉ đơn đầu kỳ hoặc chỉ đơn bán; chọn cả hai thì không lọc.
+  const kind = state.quick.kind ?? [];
+  if (kind.includes('opening') !== kind.includes('sale'))
+    filters.is_opening = kind.includes('opening');
 
   for (const cond of state.conditions) {
     const values = valuesOf(cond);

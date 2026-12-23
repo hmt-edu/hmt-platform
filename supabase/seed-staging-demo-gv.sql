@@ -1,8 +1,9 @@
 -- Dữ liệu GIẢ để DEMO các màn mới (B-30-09, B-30-13; demo 01/12/2026) CHỈ trên hmt-staging: cổng Giáo viên (Buổi dạy, Báo cáo, Lớp học,
 -- hồ sơ học sinh, Hỗ trợ) và CRM Buổi học có nhãn. Mỗi CƠ SỞ một bộ, theo bảng cấu hình `cfg` ngay dưới (không viết cứng ngoài bảng):
---   CS5 Mỹ Đình: giáo viên gvtap2.cs5, dạy thay gvtap3.cs5, trợ giảng tg.cs5, quản lý truongcs.cs5, CSKH cskh.cs5; lớp A Toán K08 CB.
---   CS4 Hà Đông: giáo viên gvtap1.cs4, dạy thay gvtap3.cs4, quản lý ql.cs4, CSKH cskh1.cs4 (không trợ giảng); lớp A Toán K09 NC 30 buổi,
+--   CS9 Thử nghiệm: giáo viên gvtap2.cs9, dạy thay gvtap3.cs9, trợ giảng tg.cs9, quản lý truongcs.cs9, CSKH cskh.cs9; lớp A Toán K08 CB.
+--   (Bỏ từ 23/12/2026, chỉ còn CS9.) CS2 Đỗ Quang: giáo viên gvtap1.cs2, dạy thay gvtap3.cs2, quản lý ql.cs2, CSKH cskh1.cs2 (không trợ giảng); lớp A Toán K09 NC 30 buổi,
 --     19 buổi đã qua (đếm lùi bỏ ngày nghỉ lễ) nên buổi hôm nay là «Buổi 20/30» như canvas GV2.
+-- Từ 14/12/2026 (C-1412-DEMO-CS4) bộ CS4 chuyển sang CS2 Đỗ Quang: CS4 Hà Đông dành cho thử nạp dữ liệu thật, không để dữ liệu giả mọc lại.
 -- Mỗi bộ (CS = mã cơ sở):
 --   Lớp A «lịch sử», 16:00–17:30 hằng ngày, 6 em: mọi buổi đã qua trừ 2 buổi gần nhất Done đủ (điểm danh có vắng, đi muộn; 9 tiêu chí;
 --     nội dung, BTVN; chấm BTVN buổi trước có Không làm, Làm chưa xong, một bài Nộp sau để treo → nhãn «BTVN treo»), buổi thứ 10 là buổi
@@ -35,10 +36,10 @@ create temp table cfg (
   subject text not null, grade text not null, class_type text not null, past_sessions integer not null, total integer not null,
   failed text
 ) on commit drop;
--- past_sessions: số buổi đã qua tính tới hôm qua (đếm lùi, bỏ ngày nghỉ lễ của cơ sở); CS4 19 buổi → hôm nay là «Buổi 20/30» như canvas GV2.
+-- past_sessions: số buổi đã qua tính tới hôm qua (đếm lùi, bỏ ngày nghỉ lễ của cơ sở); CS2 19 buổi → hôm nay là «Buổi 20/30» như canvas GV2.
 insert into cfg (branch, gv, gv_sub, ta, ql, cskh, subject, grade, class_type, past_sessions, total) values
-  ('CS5', 'gvtap2.cs5', 'gvtap3.cs5', 'tg.cs5', 'truongcs.cs5', 'cskh.cs5', 'TOAN', 'K08', 'CB', 22, 40),
-  ('CS4', 'gvtap1.cs4', 'gvtap3.cs4', null, 'ql.cs4', 'cskh1.cs4', 'TOAN', 'K09', 'NC', 19, 30);
+  ('CS9', 'gvtap2.cs9', 'gvtap3.cs9', 'tg.cs9', 'truongcs.cs9', 'cskh.cs9', 'TOAN', 'K08', 'CB', 22, 40);
+-- 23/12/2026 (Chat): bỏ bộ CS2. CS1, CS2, CS4, CS5 trên staging dành cho tập nạp dữ liệu thật; bộ giả mọc lại sau mỗi lần dọn và lẫn vào bảng đối từng dòng.
 grant all on cfg to public;
 
 create function pg_temp.login(p text) returns text language sql immutable as $$ select p || '@thu.hoamatoan.invalid' $$;

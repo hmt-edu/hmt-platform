@@ -30,7 +30,7 @@ screens: [CHUNG-04, CHUNG-05, CHUNG-07]
 ## Tìm mục ở menu
 1. **Cổng CRM (máy tính):** menu bên trái chia nhóm: «Tổng quan» («Trang chủ», «Việc chờ tôi duyệt»), «Tuyển sinh», «Khách hàng», «Bán hàng», «Kế toán», «Đào tạo», «Chăm sóc khách hàng»… Bấm tên nhóm để mở các mục con. Vài màn là tab ở đầu trang của một mục (ví dụ «Ghi danh» có tab «Chờ xếp lớp»).
    [ẢNH: menu-crm]
-2. **Cổng Giáo viên (điện thoại):** thanh dưới có «Hôm nay», «Lịch dạy», «Lớp», «Cần làm», «Tài khoản».
+2. **Cổng Giáo viên (điện thoại):** thanh dưới có «Trang chủ», «Lịch dạy», «Lớp học», «Hỗ trợ», «Báo cáo».
    [ẢNH: thanh-duoi-giao-vien]
 3. **Cổng Học tập (điện thoại):** thanh dưới có «Trang chủ», «Bài tập», «Lịch», «Kết quả», «Tài khoản».
 4. Muốn nhảy nhanh tới một bản ghi: dùng ô tìm chung «Tìm mọi thứ…» ở thanh trên; gõ mã hoặc tên. Không có kết quả thì hiện «Không tìm thấy».

@@ -73,3 +73,26 @@ export function shortDate(iso: string): string {
   const [, m = '', d = ''] = iso.split('-');
   return `${d}/${m}`;
 }
+
+/** Tiến độ gộp mọi lớp cho trang chủ học sinh (HT-01): BTVN theo R-GV-12 (Nộp sau chưa tính, như portal_results) và số buổi có mặt. */
+export function overallProgress(classes: ResultClass[]): {
+  homeworkDone: number;
+  homeworkTotal: number;
+  homeworkRate: number | null;
+  sessionsAttended: number;
+} {
+  const withHomework = classes.filter((c) => c.homework.has);
+  const homeworkDone = withHomework.reduce((n, c) => n + c.homework.done, 0);
+  const homeworkTotal = withHomework.reduce((n, c) => n + c.homework.total, 0);
+  return {
+    homeworkDone,
+    homeworkTotal,
+    homeworkRate: homeworkRate({
+      has: true,
+      done: homeworkDone,
+      total: homeworkTotal,
+      avg_score: null,
+    }),
+    sessionsAttended: classes.reduce((n, c) => n + c.attendance.present, 0),
+  };
+}

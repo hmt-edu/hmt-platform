@@ -60,16 +60,16 @@ update app.user_role set is_active = false where role_code = 'ADMIN' and is_acti
 
 
 -- ================= (1) Danh mục sau migration =================
-select is((select array_agg(code order by code) from app.catalog_item where catalog_code = 'SOURCE_TYPE' and is_active),
-          array['EVENT', 'MARKETING', 'TELEMARKETING'], '30/11: chỉ còn 3 loại nguồn đang dùng');
-select is((select array_agg(code order by code) from app.catalog_item where catalog_code = 'SOURCE_TYPE' and not is_active),
+select is((select array_agg(code order by code) from app.catalog_item where catalog_code = 'SOURCE_TYPE' and is_active and not extra ? 'renew_of'),
+          array['EVENT', 'MARKETING', 'TELEMARKETING'], '30/11: chỉ còn 3 loại nguồn gốc đang dùng (loại Renew mig 896 kiểm ở bài 896)');
+select is((select array_agg(code order by code) from app.catalog_item where catalog_code = 'SOURCE_TYPE' and not is_active and not extra ? 'renew_of'),
           array['BAN_GIAM_DOC', 'REFERRAL', 'UPSALE'], 'Loại cũ Referral, Upsale, Ban Giám Đốc đã Ngừng (không xoá)');
-select is((select count(*)::int from app.catalog_item where catalog_code = 'SOURCE' and is_active), 11, 'Q-137: 11 nguồn đang dùng');
+select is((select count(*)::int from app.catalog_item where catalog_code = 'SOURCE' and is_active), 12, 'Q-137: 12 nguồn đang dùng (11 + Transfer, mig 871)');
 select is((select count(*)::int from app.catalog_item s join app.catalog_item t on t.id = s.parent_id
             where s.catalog_code = 'SOURCE' and s.code in ('REFERRAL', 'UPSALE') and t.code = 'MARKETING'), 2, 'Q-137: Referral và Upsale là nguồn dưới Marketing');
 select is((select count(*)::int from app.catalog_item s join app.catalog_item t on t.id = s.parent_id
-            where s.catalog_code = 'SOURCE' and t.code = 'MARKETING'), 9, 'Marketing có 9 nguồn (FB, Google, Website, Hotline, Walk-in, Zalo, Referral, Upsale, Ban Giám Đốc)');
-select is((select count(*)::int from app.catalog_item where catalog_code = 'SOURCE_CHANNEL' and is_active), 12, 'Q-137: 12 kênh đang dùng');
+            where s.catalog_code = 'SOURCE' and t.code = 'MARKETING'), 10, 'Marketing có 10 nguồn (FB, Google, Website, Hotline, Walk-in, Zalo, Referral, Upsale, Ban Giám Đốc, Transfer)');
+select is((select count(*)::int from app.catalog_item where catalog_code = 'SOURCE_CHANNEL' and is_active), 13, 'Q-137: 13 kênh đang dùng (12 + Sibling Transfer, mig 871)');
 select is((select array_agg(code order by code) from app.catalog_item where catalog_code = 'SOURCE_CHANNEL' and not is_active),
           array['UPSALE_NEW_OPP', 'UPSALE_RENEW_LOST'], 'Q-137: Ngừng đúng 2 kênh Renew Lost, New Opp (không xoá)');
 select is((select is_active from app.catalog_item where catalog_code = 'SOURCE_CHANNEL' and code = 'UPSALE_CROSS_SALE'), true, 'Q-137: kênh Cross-Sale của Upsale vẫn dùng');

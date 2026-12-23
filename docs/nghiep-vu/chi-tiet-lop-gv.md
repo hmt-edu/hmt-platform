@@ -8,7 +8,7 @@ Quyền: Lớp · Xem. Hàm của một lớp còn đòi người gọi được
 
 | Hàm `app.*` | Trả về |
 |---|---|
-| `teacher_my_classes(gồm lớp đã kết thúc, số dòng, bỏ qua)` | danh sách lớp của tôi: môn, khối, cơ sở, lịch, số buổi Done/tổng, sĩ số, chuyên cần, vai, trạng thái |
+| `teacher_my_classes(gồm lớp đã kết thúc, số dòng, bỏ qua)` | danh sách lớp của tôi: môn, khối, cơ sở, lịch, số buổi Hoàn thành/tổng, sĩ số, chuyên cần, vai, trạng thái |
 | `teacher_class_student_stats(lớp, từ ngày, đến ngày)` | số cả lớp và từng em đang xếp lớp: chuyên cần, BTVN, Điểm TB nhận xét, xu hướng, lý do cần chú ý |
 | `teacher_class_homework(lớp, số dòng, bỏ qua, từ ngày, đến ngày)` | từng buổi giao bài, mới trước; bài Nộp sau chưa cập nhật đếm riêng |
 | `teacher_class_review_trend(lớp, số buổi, từ ngày, đến ngày)` | đường điểm 3 nhóm của cả lớp, các buổi gần nhất, cũ trước |
@@ -17,7 +17,7 @@ Quyền: Lớp · Xem. Hàm của một lớp còn đòi người gọi được
 
 ## Cách tính
 
-- Phạm vi buổi: buổi Đã chốt hoặc Done của lớp, mọi giáo viên, ngày không sau hôm nay, lọc theo khoảng ngày nếu có.
+- Phạm vi buổi: buổi Chốt lịch hoặc Hoàn thành của lớp, mọi giáo viên, ngày không sau hôm nay, lọc theo khoảng ngày nếu có.
 - Chuyên cần (R-GV-26): (Có mặt + Đi muộn) ÷ số dòng đã điểm danh; vắng có phép và không phép chỉ ở mẫu số; không tính học thử, không tính em đã bị loại khỏi danh sách buổi.
 - BTVN (R-GV-12): tính ở buổi giao; Không áp dụng không tính; Nộp sau chưa cập nhật chưa tính; điểm TB không gộp Không làm thành 0.
 - Điểm nhận xét: ô Đã đánh giá, tiêu chí đang bật, em có mặt (R-GV-04); trung bình theo ô.
@@ -67,3 +67,8 @@ Hai điểm **chờ chốt**:
 - Học thử không vào TB lớp và thứ hạng bài kiểm tra; còn điểm nhận xét và BTVN có tính học thử (R-GV-26, chốt 30/11). Luật chưa nói về bài kiểm tra.
 
 Hàm nội bộ (không cấp cho người dùng): `student_attendance_counts`, `student_absent_streak`, `student_session_series`, `student_review_change`, `student_criteria_averages`, `session_exam_graded`, `student_exam_rows`, `exam_score_distribution`, `student_exams`, `student_exported_messages`.
+
+## Sửa 14/12/2026 (migration 845, vai ở «Lớp của tôi»)
+`app.teacher_my_classes` cột `my_role`: Giáo viên (tên ở khung giờ) > Trợ giảng (khung giờ) > **Dạy thay** (mình dạy buổi và khung giờ lớp có giáo viên KHÁC mình) > Giáo viên (mình dạy buổi, khung giờ không có giáo viên nào) > Trợ giảng (chỉ trợ giảng buổi). Trước đó lớp chưa gán giáo viên khung giờ bị ghi «Dạy thay» nhầm.
+## Hàm mới 14/12/2026 (migration 846, ba thẻ số «Lớp của tôi»)
+`app.teacher_classes_overview()` → `{classes, active, students, attendance_rate, month_start}`: số lớp chưa kết thúc của người gọi, số lớp đang học, số học sinh khác nhau, chuyên cần **tháng này** (buổi của tôi từ ngày 1 đến hôm nay, cùng công thức báo cáo R-GV-26; chưa có buổi điểm danh thì null). Quyền: Lớp · Xem; chỉ lớp của chính người gọi (R-GV-08). Giao diện vẽ vòng % từ `attendance_rate`.

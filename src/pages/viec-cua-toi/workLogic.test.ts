@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { cardTag, cardTitle, dueText, isOverdue, itemLink, urgentItems } from './workLogic';
+import {
+  appointmentWindow,
+  cardTag,
+  cardTitle,
+  dueText,
+  isOverdue,
+  itemLink,
+  urgentItems,
+} from './workLogic';
 import type { WorkCard, WorkItem } from './workTypes';
 
 const now = new Date('2026-11-26T03:00:00Z'); // 10:00 giờ Việt Nam
@@ -32,6 +40,10 @@ describe('Việc của tôi', () => {
     expect(itemLink(item({ signal: 'TEST' })).to).toBe('/crm/phieu-kiem-tra/x');
     expect(itemLink(item({ signal: 'APPROVAL' })).to).toBe('/crm/viec-cho-duyet');
     expect(itemLink(item({ signal: 'RENEWAL' })).to).toBe('/crm/tai-tuc/x');
+    expect(itemLink(item({ signal: 'HOLD_DUE' }))).toEqual({
+      to: '/crm/ghi-danh/x',
+      label: 'Mở ghi danh',
+    });
   });
 
   it('buổi chưa điểm danh: có quyền sửa điểm danh thì mở màn điểm danh vận hành, không thì mở buổi', () => {
@@ -44,6 +56,7 @@ describe('Việc của tôi', () => {
     expect(dueText(item({}), now)).toBe('Hẹn 16:00');
     expect(dueText(item({ due_at: '2026-11-24T07:00:00Z' }), now)).toContain('24/11/2026');
     expect(dueText(item({ signal: 'RENEWAL' }), now)).toBeNull();
+    expect(dueText(item({ signal: 'HOLD_DUE' }), now)).toBeNull();
   });
 
   it('việc chờ duyệt không bị gắn Quá hạn dù mốc ở quá khứ', () => {
@@ -105,5 +118,30 @@ describe('Trang chủ: Gấp nhất', () => {
       'today',
     ]);
     expect(urgentItems([], 3)).toEqual([]);
+  });
+});
+
+describe('mở lịch hẹn từ thẻ việc', () => {
+  it('dẫn về «Việc của tôi» kèm mã lịch và giờ hẹn', () => {
+    expect(
+      itemLink({ signal: 'APPOINTMENT', entity_id: 'a1', due_at: '2026-11-19T09:30:00+07:00' }).to,
+    ).toBe('/crm/viec-cua-toi?lich=a1&gio=2026-11-19T09%3A30%3A00%2B07%3A00');
+  });
+  it('cửa sổ tra một giây chứa giờ hẹn có phần micro giây', () => {
+    expect(appointmentWindow('2026-11-19T02:30:00.123456+00:00')).toEqual({
+      from: '2026-11-19T02:30:00.123Z',
+      to: '2026-11-19T02:30:01.123Z',
+    });
+    expect(appointmentWindow('')).toBeNull();
+  });
+});
+
+describe('Phiếu nghiệp vụ chờ thực hiện (RS-1205-04)', () => {
+  const item = { signal: 'TASK_EXECUTE', entity_id: 'p', due_at: '2026-12-01T01:00:00Z' } as const;
+  const now = new Date('2026-12-08T01:00:00Z');
+  it('mở thẳng phiếu, không tính quá hạn, ghi giờ duyệt', () => {
+    expect(itemLink(item)).toEqual({ to: '/crm/phieu-nghiep-vu/p', label: 'Mở phiếu' });
+    expect(isOverdue(item, now)).toBe(false);
+    expect(dueText(item, now)).toMatch(/^Duyệt /);
   });
 });

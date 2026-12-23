@@ -3,14 +3,24 @@
 // Máy chủ quyết quyền, cờ AFTERSALE, phạm vi; tìm, lọc, nhóm, chip trạng thái, số đếm, phân trang ở máy chủ (app.teacher_ticket_list,
 // migration 762). Khuôn danh sách chung K03.
 // Ghi chú nội bộ (R-GV-25) không có trong dữ liệu danh sách. Bấm mã mở trang chi tiết (TeacherTicketDetailPage) khi mở được.
+import { GvStatusChip } from '../../ui/GvStatusChip';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedView,
+} from '../../list/listMemory';
+import { ticketStatusTone } from '../../ui/gvStatusTone';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router';
 import { ListScreen } from '../../list/ListScreen';
-import type { ColumnDef, ListState, ViewMode } from '../../list/types';
+import type { ColumnDef, ListState } from '../../list/types';
 import { errorOf, rpc, useDb, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { useMedia } from '../../ui/useMedia';
-import { Button, ButtonLink } from '../../ui/Button';
+import { Button, ButtonLink, IconButton } from '../../ui/Button';
+import { buttonClass } from '../../ui/buttonClass';
 import { Tag } from '../../ui/Data';
 import { StateView } from '../../ui/Feedback';
 import { StickyActionBar } from '../../ui/StickyActionBar';
@@ -18,13 +28,13 @@ import { formatDateTime } from '../../lib/format';
 import {
   KANBAN_STATUSES,
   TICKET_FILTERS,
+  type TicketFilter,
   categoryPath,
   groupByStatus,
   groupsOf,
   natureText,
   scopeText,
   statusName,
-  type TicketFilter,
   type TicketOptions,
   type TicketRow,
 } from './ticketLogic';
@@ -42,6 +52,8 @@ import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
 import { useTicketPriorityNames } from './useTicketPriorities';
 import { Link } from 'react-router';
+import { className } from './classesLogic';
+import { useMyClassList } from './useClassNames';
 
 const MUTED = <span className="text-fg-muted">—</span>;
 /** Dưới ngưỡng `lg`: bố cục điện thoại. */
@@ -50,34 +62,117 @@ const KANBAN_SIZE = 100; // allow-number: Kanban tải một trang lớn (máy c
 
 function TicketCode({ r }: { r: TicketRow }) {
   return r.can_open ? (
-    <Link to={`/gv/ho-tro/${r.id}`} className="text-link underline-offset-2 hover:underline">
+    <Link
+      to={`/gv/ho-tro/${r.id}`}
+      className="font-semibold whitespace-nowrap text-fg underline-offset-2 hover:underline"
+    >
       {r.code}
     </Link>
   ) : (
-    <span title="Yêu cầu do người khác tạo: chỉ xem tóm tắt">{r.code}</span>
+    <span
+      className="font-semibold whitespace-nowrap"
+      title="Yêu cầu do người khác tạo: chỉ xem tóm tắt"
+    >
+      {r.code}
+    </span>
   );
 }
 
-const COLUMN_DEFS = (priorityName: (code: string) => string): ColumnDef<TicketListRow>[] => [
-  { key: 'code', label: 'Mã', primary: true, locked: true, render: (r) => <TicketCode r={r} /> },
+// Cột theo canvas GV14a 13/12: Mã, Nhóm, Tiêu đề, Lớp, Học sinh, Trạng thái, Ngày tạo, «Xem chi tiết». Các cột cũ (Tính chất, Mức độ, Hạn xử
+// lý, Người phụ trách) vẫn chọn được ở «Cột» nhưng mặc định ẩn.
+const COLUMN_DEFS = (
+  priorityName: (code: string) => string,
+  classLabel: (code: string) => string,
+): ColumnDef<TicketListRow>[] => [
+  {
+    key: 'code',
+    label: 'Mã yêu cầu',
+    primary: true,
+    locked: true,
+    render: (r) => <TicketCode r={r} />,
+  },
+  {
+    key: 'group',
+    label: 'Nhóm',
+    render: (r) =>
+      r.group_name ? (
+        // Chat 19:25: Nhóm là chip xám (artifact GV14a), cho xuống dòng để nhường chỗ cho Tiêu đề.
+        <Tag tone="neutral" wrap>
+          {r.group_name}
+        </Tag>
+      ) : (
+        MUTED
+      ),
+  },
   {
     key: 'title',
-    label: 'Yêu cầu',
+    label: 'Tiêu đề',
     render: (r) => (
       <>
         <p>{r.title}</p>
-        {categoryPath(r) && <p className="text-caption text-fg-muted">{categoryPath(r)}</p>}
+        {r.category_name && <p className="text-caption text-fg-muted">{r.category_name}</p>}
       </>
     ),
   },
   {
+    key: 'class',
+    label: 'Lớp',
+    render: (r) => {
+      if (!r.class_code) return MUTED;
+      const label = classLabel(r.class_code);
+      // Có tên lớp (môn · khối) thì một dòng; lớp ngoài «lớp của tôi» chỉ có mã dài thì chặn bề rộng 9rem và cho xuống dòng (bảng chia cột theo bề rộng tối đa nên break-all một mình không đủ), không ép cột Tiêu đề.
+      return label === r.class_code ? (
+        <span className="inline-block max-w-36 break-all">{label}</span>
+      ) : (
+        <span className="whitespace-nowrap">{label}</span>
+      );
+    },
+  },
+  { key: 'student', label: 'Học sinh', render: (r) => r.student_name ?? MUTED },
+  {
+    key: 'status',
+    label: 'Trạng thái',
+    render: (r) => (
+      <span className="whitespace-nowrap">
+        <GvStatusChip tone={ticketStatusTone(r.status_code)}>
+          {statusName(r.status_code)}
+        </GvStatusChip>
+      </span>
+    ),
+  },
+  {
+    key: 'created',
+    label: 'Ngày tạo',
+    render: (r) => <span className="whitespace-nowrap">{formatDateTime(r.created_at)}</span>,
+  },
+  {
+    key: 'open',
+    label: '',
+    render: (r) =>
+      r.can_open ? (
+        <Link
+          to={`/gv/ho-tro/${r.id}`}
+          className={buttonClass({
+            variant: 'secondary',
+            size: 'sm',
+            className: 'border-action text-link',
+          })}
+        >
+          Xem chi tiết
+          <span className="sr-only"> {r.code}</span>
+        </Link>
+      ) : null,
+  },
+  {
     key: 'nature',
     label: 'Tính chất',
+    defaultVisible: false,
     render: (r) => (r.nature_code ? natureText(r.nature_code) : MUTED),
   },
   {
     key: 'priority',
     label: 'Mức độ',
+    defaultVisible: false,
     render: (r) =>
       r.priority_code === 'KHAN' ? (
         <Tag tone="danger">{priorityName(r.priority_code)}</Tag>
@@ -85,15 +180,10 @@ const COLUMN_DEFS = (priorityName: (code: string) => string): ColumnDef<TicketLi
         priorityName(r.priority_code)
       ),
   },
-  { key: 'scope', label: 'Lớp, buổi, học sinh', render: (r) => scopeText(r) ?? MUTED },
-  {
-    key: 'status',
-    label: 'Trạng thái',
-    render: (r) => <Tag tone="neutral">{statusName(r.status_code)}</Tag>,
-  },
   {
     key: 'due',
     label: 'Hạn xử lý',
+    defaultVisible: false,
     render: (r) => (
       <div className="whitespace-nowrap">
         <p>{r.resolve_due_at ? formatDateTime(r.resolve_due_at) : MUTED}</p>
@@ -102,7 +192,12 @@ const COLUMN_DEFS = (priorityName: (code: string) => string): ColumnDef<TicketLi
       </div>
     ),
   },
-  { key: 'assignee', label: 'Người phụ trách', render: (r) => r.assignee_name ?? MUTED },
+  {
+    key: 'assignee',
+    label: 'Người phụ trách',
+    defaultVisible: false,
+    render: (r) => r.assignee_name ?? MUTED,
+  },
 ];
 
 const EMPTY_STATE: ListState = {
@@ -120,6 +215,15 @@ export function TeacherTicketsPage() {
   const phone = useMedia(BELOW_LAPTOP);
   const pageSize = useIntSetting('list_page_size_default');
   const priorityName = useTicketPriorityNames();
+  // Ra soát #1266: cột Lớp hiện tên lớp (môn · khối) như Danh sách lớp, thiếu tên thì giữ mã lớp.
+  const myClasses = useMyClassList();
+  const classLabel = useCallback(
+    (code: string) => {
+      const c = myClasses?.find((x) => x.class_code === code);
+      return c ? className(c) : code;
+    },
+    [myClasses],
+  );
   const priorities = useCatalogOptions('TICKET_PRIORITY');
   // Lựa chọn Nhóm, Lớp lấy từ danh sách được tạo yêu cầu; lỗi thì chỉ thiếu hai ô lọc đó.
   const options = useQuery({
@@ -127,12 +231,19 @@ export function TeacherTicketsPage() {
     retry: false,
     queryFn: () => rpc<TicketOptions>(supabase, 'teacher_ticket_options'),
   });
-  const [state, setState] = useState<ListState>(EMPTY_STATE);
-  const [chosen, setView] = useState<ViewMode>('list');
-  const [chip, setChip] = useState<TicketFilter | null>(null);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  // Mở từ «Xem yêu cầu của lớp» ở Chi tiết lớp: ?lop=<id> điền sẵn ô lọc Lớp (chip bỏ được).
+  const [urlParams] = useSearchParams();
+  const presetClass = urlParams.get('lop');
+  const [state, setState] = useRememberedListState(
+    presetClass ? { ...EMPTY_STATE, quick: { class: [presetClass] } } : EMPTY_STATE,
+  );
+  const [chosen, setView] = useRememberedView('list');
+  // Máy tính (GV14a): không có hàng chip, Filters lọc trạng thái. Điện thoại (GV2-06): giữ chip trạng thái.
+  const [chipPicked, setChip] = useState<TicketFilter | null>(null);
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   // Điện thoại: chip trạng thái thay Kanban (khung GV2-06).
   const kanban = chosen === 'kanban' && !phone;
+  const chip = phone ? chipPicked : null;
   const search = useDebounced(state.search);
   const params = ticketListParams(state, search, chip, kanban, new Date());
   const pagingKey = JSON.stringify(params);
@@ -153,13 +264,15 @@ export function TeacherTicketsPage() {
   });
   const config = useMemo(() => {
     const categories = options.data?.categories ?? [];
-    const base = ticketListConfig(COLUMN_DEFS(priorityName), {
+    const base = ticketListConfig(COLUMN_DEFS(priorityName, classLabel), {
       priorities,
       categoryGroups: groupsOf(categories).map((g) => ({ value: g.code, label: g.name })),
       classes: (options.data?.classes ?? []).map((c) => ({ value: c.id, label: c.code })),
     });
-    return phone ? { ...base, views: ['list' as const] } : base;
-  }, [options.data, priorities, priorityName, phone]);
+    // GV14a: không có hàng «Ngày tạo | Tất cả thời gian».
+    const noDate = { ...base, dateFields: [] };
+    return phone ? { ...noDate, views: ['list' as const] } : noDate;
+  }, [options.data, priorities, priorityName, phone, classLabel]);
 
   if (query.isError) {
     const featureOff = errorOf(query.error).code === 'HMT_TINH_NANG_TAT';
@@ -188,7 +301,22 @@ export function TeacherTicketsPage() {
   const groupBy = kanban ? null : (state.group[0] ?? null);
   return (
     <>
+      {/* Canvas GV14a: tiêu đề, dòng mô tả và nút «+ Tạo yêu cầu mới» góc phải trên. */}
+      <header className="mb-3 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          {/* Tên màn đã nằm ở thanh trên (GvBackTitle): tiêu đề trong trang chỉ để đọc màn hình, không lặp (artifact GV14a). */}
+          <h1 className="sr-only">Hỗ trợ</h1>
+          <p className="text-fg-muted">Gửi yêu cầu để được hỗ trợ từ bộ phận vận hành</p>
+        </div>
+        {!phone && (
+          <ButtonLink to="/gv/ho-tro/tao" variant="primary" icon="plus">
+            Tạo yêu cầu mới
+          </ButtonLink>
+        )}
+      </header>
       <ListScreen<TicketListRow>
+        hideTitle
+        inlineFilters
         config={config}
         state={state}
         onStateChange={(next) => setState(singleChoice(state, next, MULTI_FILTERS))}
@@ -202,7 +330,6 @@ export function TeacherTicketsPage() {
         loading={loading}
         error={query.isError ? errorOf(query.error).message : null}
         onRetry={() => void query.refetch()}
-        onRefresh={() => query.refetch()}
         groupTree={
           groupBy && query.data
             ? serverGroupTree(rows, query.data.groups ?? [], (g) => ticketGroupLabel(groupBy, g))
@@ -230,7 +357,13 @@ export function TeacherTicketsPage() {
         }
         belowToolbar={
           <div className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center gap-2">
+            {/* GV2-06_dt_danh_sach: điện thoại có nút «Tài liệu hướng dẫn» rộng hết hàng. */}
+            {phone && (
+              <ButtonLink to="/gv/huong-dan" fullWidth>
+                Tài liệu hướng dẫn
+              </ButtonLink>
+            )}
+            {phone && (
               <div role="group" aria-label="Lọc theo trạng thái" className="flex flex-wrap gap-1">
                 {TICKET_FILTERS.map((f) => (
                   <Button
@@ -243,44 +376,52 @@ export function TeacherTicketsPage() {
                   </Button>
                 ))}
               </div>
-              <span className="grow" />
-              {!phone && (
-                <ButtonLink to="/gv/ho-tro/tao" variant="primary">
-                  Tạo yêu cầu
-                </ButtonLink>
-              )}
-            </div>
-            <p className="text-caption text-fg-muted">
-              Thầy cô thấy yêu cầu mình tạo và yêu cầu gắn với lớp của mình. Ghi chú nội bộ của
-              người xử lý không hiển thị.{' '}
-              {kanban && 'Kanban không kéo thả: trạng thái do người phụ trách đổi. '}
-              Gần hết hạn thì hiện «Sắp quá hạn», quá hạn thì hiện «Quá hạn».
-            </p>
+            )}
+            {/* Máy tính: «Chỉ thấy yêu cầu do bạn tạo.» nằm ở chân bảng (artifact GV14a); trên bảng chỉ còn lưu ý Kanban. */}
+            {(phone || kanban) && (
+              <p className="text-caption text-fg-muted">
+                {phone &&
+                  'Chỉ thấy yêu cầu do bạn tạo. Ghi chú nội bộ của người xử lý không hiển thị. '}
+                {kanban && 'Kanban không kéo thả: trạng thái do người phụ trách đổi. '}
+                {phone && 'Gần hết hạn thì hiện «Sắp quá hạn», quá hạn thì hiện «Quá hạn».'}
+              </p>
+            )}
           </div>
-        }
-        pager={
-          kanban
-            ? undefined
-            : {
-                from: total === 0 ? 0 : offset + 1,
-                to: offset + rows.length,
-                total,
-                ...(page > 0
-                  ? { onPrev: () => setPaging({ key: pagingKey, page: page - 1 }) }
-                  : {}),
-                ...(offset + rows.length < total
-                  ? { onNext: () => setPaging({ key: pagingKey, page: page + 1 }) }
-                  : {}),
-              }
         }
         emptyMessage={{
           title: 'Chưa có yêu cầu nào',
           hint: 'Yêu cầu thầy cô tạo và yêu cầu gắn với lớp thầy cô dạy sẽ hiện ở đây.',
         }}
       />
+      {/* Canvas GV14a: chân bảng «Hiển thị a – b / n» bên trái, «Chỉ thấy yêu cầu do bạn tạo.» và nút trang bên phải. */}
+      {!kanban && total > 0 && (
+        <div
+          className="tabular mt-2 flex flex-wrap items-center justify-between gap-2 text-body text-fg-label"
+          aria-live="polite"
+        >
+          <span>
+            Hiển thị {total === 0 ? 0 : offset + 1} – {offset + rows.length} / {total}
+          </span>
+          <span className="flex items-center gap-1">
+            {!phone && <span className="mr-2 text-fg-muted">Chỉ thấy yêu cầu do bạn tạo.</span>}
+            <IconButton
+              icon="chevronLeft"
+              label="Trang trước"
+              disabled={page === 0}
+              onClick={() => setPaging({ key: pagingKey, page: page - 1 })}
+            />
+            <IconButton
+              icon="chevronRight"
+              label="Trang sau"
+              disabled={offset + rows.length >= total}
+              onClick={() => setPaging({ key: pagingKey, page: page + 1 })}
+            />
+          </span>
+        </div>
+      )}
       {phone && (
         <StickyActionBar stacked>
-          <ButtonLink to="/gv/ho-tro/tao" variant="primary" fullWidth>
+          <ButtonLink to="/gv/ho-tro/tao" variant="primary" icon="plus" fullWidth>
             Tạo yêu cầu
           </ButtonLink>
         </StickyActionBar>

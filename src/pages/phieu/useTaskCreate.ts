@@ -6,9 +6,11 @@ import type {
   DestBranch,
   FeeTransferOrder,
   FeeTransferPreview,
+  HoldPreview,
   StopMoneyPreview,
   TaskOptions,
 } from './businessTaskForm';
+import type { TaskRoute } from './routeNote';
 import type { TaskFieldDef } from './taskForm';
 
 /** Trường hồ sơ sửa được bằng phiếu Cập nhật hồ sơ (cấu hình app.ticket_task_field), cho biểu mẫu tạo phiếu. */
@@ -69,6 +71,11 @@ export function createTicketTask(
   });
 }
 
+/** Gửi phiếu Nháp đi duyệt (app.submit_ticket_task); dùng ngay sau khi tạo ở nút «Tạo và gửi duyệt». */
+export function submitTicketTask(supabase: SupabaseClient, id: string) {
+  return rpc<null>(supabase, 'submit_ticket_task', { p_id: id });
+}
+
 /** Tuỳ chọn cho biểu mẫu Bảo lưu, Chuyển lớp (app.get_task_form_options): ghi danh của học sinh, lý do, lớp mới. */
 export function useTaskOptions(ticketId: string, enabled: boolean) {
   const supabase = useDb();
@@ -80,17 +87,41 @@ export function useTaskOptions(ticketId: string, enabled: boolean) {
 }
 
 /** Bảng xem trước Chuyển phí (app.preview_fee_transfer, migration 621); tham khảo, không ghi gì. Lỗi nghiệp vụ (đơn nhận nhỏ hơn giá trị chuyển) hiện bằng query.error. */
-export function useFeeTransferPreview(enrollmentId: string, orderId: string, enabled: boolean) {
+export function useFeeTransferPreview(
+  enrollmentId: string,
+  orderId: string,
+  enabled: boolean,
+  toParentId = '',
+) {
   const supabase = useDb();
   return useQuery({
-    queryKey: ['fee-transfer-preview', enrollmentId, orderId],
+    queryKey: ['fee-transfer-preview', enrollmentId, orderId, toParentId],
     enabled: enabled && enrollmentId !== '',
     retry: false,
     queryFn: () =>
       rpc<FeeTransferPreview>(supabase, 'preview_fee_transfer', {
         p_enrollment_id: enrollmentId,
-        p_to_parent_id: null,
+        p_to_parent_id: toParentId === '' ? null : toParentId,
         p_order_id: orderId === '' ? null : orderId,
+      }),
+  });
+}
+
+/** Xem trước phiếu Bảo lưu trong hộp Tạo phiếu (app.preview_enrollment_hold, mig 1055): giờ giữ, buổi nghỉ. Chỉ đọc; null thì không gọi. */
+export function useHoldPreview(
+  args: { enrollmentId: string; start: string; ret: string } | null,
+  enabled: boolean,
+) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['hold-preview', args?.enrollmentId, args?.start, args?.ret],
+    enabled: enabled && args !== null,
+    retry: false,
+    queryFn: () =>
+      rpc<HoldPreview>(supabase, 'preview_enrollment_hold', {
+        p_enrollment_id: args?.enrollmentId,
+        p_start: args?.start,
+        p_return: args?.ret,
       }),
   });
 }
@@ -104,6 +135,32 @@ export function useStopMoneyPreview(taskId: string, enabled: boolean) {
     retry: false,
     queryFn: () =>
       rpc<StopMoneyPreview>(supabase, 'preview_stop_task_money', { p_task_id: taskId }),
+  });
+}
+
+/**
+ * Tiền hoàn xem trước trong hộp Tạo phiếu Hoàn học phí (app.preview_refund_task, mig 1043): chưa có phiếu nên tính
+ * theo ticket, ghi danh, loại và giờ đang chọn. Chỉ đọc; số do DB tính bằng đúng hàm tính hoàn phí.
+ */
+export function useRefundDraftPreview(
+  ticketId: string,
+  enrollmentId: string,
+  kind: string,
+  hours: number | null,
+  enabled: boolean,
+) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['refund-draft-preview', ticketId, enrollmentId, kind, hours],
+    enabled,
+    retry: false,
+    queryFn: () =>
+      rpc<StopMoneyPreview>(supabase, 'preview_refund_task', {
+        p_ticket_id: ticketId,
+        p_enrollment_id: enrollmentId,
+        p_kind: kind,
+        p_hours: hours,
+      }),
   });
 }
 
@@ -141,5 +198,36 @@ export function useDestBranches(enabled: boolean) {
       if (error) throw errorOf(error);
       return data;
     },
+  });
+}
+
+/** Đường duyệt thật của phiếu sẽ tạo từ ticket (app.preview_task_route, A-1205-03): cấp, vai, tên người duyệt dự kiến. Chỉ đọc; lỗi thì không hiện câu (hộp thoại vẫn dùng được). */
+export function useTaskRoute(ticketId: string, destBranchId: string, enabled: boolean) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['task-route', ticketId, destBranchId],
+    enabled,
+    retry: false,
+    queryFn: () =>
+      rpc<TaskRoute | null>(supabase, 'preview_task_route', {
+        p_ticket_id: ticketId,
+        p_dest_branch_id: destBranchId === '' ? null : destBranchId,
+      }),
+  });
+}
+
+/** Bảng tính Chuyển phí của phiếu (app.preview_fee_transfer_task, migration 791): tính từ dữ liệu chụp trong phiếu, người duyệt xem được; `error` khác null khi chưa tính được. */
+export function useFeeTransferTaskPreview(taskId: string, enabled: boolean) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['fee-transfer-task-preview', taskId],
+    enabled,
+    retry: false,
+    queryFn: () =>
+      rpc<(FeeTransferPreview & { error: null }) | { error: string }>(
+        supabase,
+        'preview_fee_transfer_task',
+        { p_task_id: taskId },
+      ),
   });
 }

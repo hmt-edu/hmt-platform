@@ -2,36 +2,40 @@
 // "Đánh dấu tất cả đã đọc". Mỗi người chỉ thấy thông báo của mình (RLS notification_read_own). Số chưa đọc tự làm mới mỗi phút.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { errorOf, fetchRows, rpc, useDb, useIntSetting } from '../lib/db';
 import { Icon } from '../ui/icons';
 import { cn } from '../ui/cn';
 import { Popover } from '../ui/Overlays';
-import { notificationPath, timeAgo, type NotificationRow } from './notificationLogic';
+import { useUnreadNotifications } from './useUnreadNotifications';
+import { useToast } from '../ui/toastContext';
+import {
+  noticeLook,
+  noticeTime,
+  notificationPath,
+  teacherNotificationPath,
+  timeAgo,
+  type NotificationRow,
+} from './notificationLogic';
 
-const REFRESH_MS = 60_000; // allow-number: chu kỳ làm mới số chưa đọc (một phút), không phải số nghiệp vụ
-
-export function NotificationBell() {
+export function NotificationBell({
+  within,
+  allPath,
+}: {
+  /** Chỉ mở đích thuộc cổng này (ví dụ «/gv»); đích khác thì chỉ đánh dấu đã đọc. */
+  within?: string | undefined;
+  /** Trang danh sách đầy đủ của cổng; có thì cuối bảng thả hiện «Xem tất cả thông báo» (canvas GV19). */
+  allPath?: string | undefined;
+} = {}) {
   const supabase = useDb();
   const client = useQueryClient();
   const navigate = useNavigate();
+  const toast = useToast();
   const limit = useIntSetting('list_page_size_default');
   const [open, setOpen] = useState(false);
   const [unreadOnly, setUnreadOnly] = useState(false);
 
-  const unread = useQuery({
-    queryKey: ['notification-unread'],
-    refetchInterval: REFRESH_MS,
-    queryFn: async () => {
-      const { count, error } = await supabase
-        .schema('app')
-        .from('notification')
-        .select('id', { count: 'exact', head: true })
-        .is('read_at', null);
-      if (error) throw error;
-      return count ?? 0;
-    },
-  });
+  const unread = useUnreadNotifications();
 
   const list = useQuery({
     queryKey: ['notification-list', unreadOnly, limit],
@@ -59,10 +63,13 @@ export function NotificationBell() {
     } finally {
       refresh();
     }
-    const path = notificationPath(n);
-    if (path) {
+    const path = within ? (teacherNotificationPath(n) ?? notificationPath(n)) : notificationPath(n);
+    if (path && (!within || path.startsWith(`${within}/`))) {
       setOpen(false);
       void navigate(path);
+    } else if (within) {
+      // Ra soát GV19: trước đây bấm xong đứng im; nay báo rõ.
+      toast({ tone: 'warning', title: 'Thông báo này không có màn riêng trong cổng Giáo viên' });
     }
   }
 
@@ -83,8 +90,8 @@ export function NotificationBell() {
         // Trigger là chính nút chuông (không bọc thẻ span): Radix gắn aria-haspopup, aria-expanded lên trigger, mà span không hỗ trợ các thuộc tính này (axe aria-allowed-attr).
         <button
           type="button"
-          aria-label={count > 0 ? `Thông báo (${count} chưa đọc)` : 'Thông báo'}
-          title={count > 0 ? `Thông báo (${count} chưa đọc)` : 'Thông báo'}
+          aria-label={count > 0 ? `Thông báo, ${count} chưa đọc` : 'Thông báo'}
+          title={count > 0 ? `Thông báo, ${count} chưa đọc` : 'Thông báo'}
           className="focus-ring relative inline-flex size-control shrink-0 items-center justify-center rounded-control text-fg-label hover:bg-hover max-md:size-target"
         >
           <Icon name="bell" />
@@ -149,30 +156,65 @@ export function NotificationBell() {
                 <button
                   type="button"
                   onClick={() => void openOne(n)}
-                  className="focus-ring flex w-full gap-2 border-b border-border p-3 text-left hover:bg-surface-subtle"
+                  className={cn(
+                    'focus-ring flex w-full gap-2 border-b border-border p-3 text-left hover:bg-surface-subtle',
+                    within && !n.read_at && 'bg-brand-50',
+                  )}
                 >
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'mt-1.5 size-2 shrink-0 rounded-full',
-                      n.read_at ? 'bg-transparent' : 'bg-brand-500',
-                    )}
-                  />
+                  {/* Cổng Giáo viên (artifact GV19): biểu tượng tròn, giờ cụ thể, chấm cam ở bên phải dòng chưa đọc. */}
+                  {within && (
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'flex size-9 shrink-0 items-center justify-center rounded-full',
+                        noticeLook(n.kind).tone,
+                      )}
+                    >
+                      <Icon name={noticeLook(n.kind).icon} size={16} />
+                    </span>
+                  )}
+                  {!within && (
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'mt-1.5 size-2 shrink-0 rounded-full',
+                        n.read_at ? 'bg-transparent' : 'bg-brand-500',
+                      )}
+                    />
+                  )}
                   <span className="min-w-0 flex-1">
                     <span className={cn('block text-body', !n.read_at && 'font-semibold')}>
                       {n.title}
                       {!n.read_at && <span className="sr-only"> (chưa đọc)</span>}
                     </span>
                     <span className="block text-caption text-fg-muted">
-                      {timeAgo(n.created_at, now)}
+                      {within ? noticeTime(n.created_at, now) : timeAgo(n.created_at, now)}
                     </span>
                   </span>
+                  {within && !n.read_at && (
+                    <span
+                      aria-hidden="true"
+                      className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-500"
+                    />
+                  )}
                 </button>
               </li>
             ))}
           </ul>
         )}
       </div>
+      {allPath && (
+        <div className="border-t border-border p-2">
+          <Link
+            to={allPath}
+            onClick={() => setOpen(false)}
+            className="focus-ring flex items-center justify-center gap-1 rounded-control bg-surface-subtle p-2 font-semibold hover:bg-hover"
+          >
+            Xem tất cả thông báo
+            <Icon name="arrowRight" size={16} />
+          </Link>
+        </div>
+      )}
     </Popover>
   );
 }

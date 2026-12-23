@@ -25,7 +25,19 @@ Cập nhật theo CLAUDE.md mục 8. Hàm ở schema `app`, giao diện gọi qu
 | 507 | Tham số `first_password_change_required_student` (mặc định Tắt), `first_password_change_required_staff` (mặc định Bật) | Học sinh không bắt đổi mật khẩu lần đầu (anh Trường chốt 19/11, E31); nhân viên giữ như cũ. Học sinh tự đổi ở màn tài khoản. Cờ trong bảng giữ nguyên, Bật lại tham số thì áp lại. | Admin đổi ở Tham số nghiệp vụ | R-HT-03 |
 
 
-Màn CH-07 `/crm/cau-hinh/rubric` (chỉ Admin, máy tính): tab «Mô tả mức» (chọn Môn, Phiên bản; Sửa/Lưu/Huỷ; Tạo phiên bản) và tab «Câu mẫu lời nhắn phụ huynh». Chữ mô tả mức nạp ở migration 103 là chữ mẫu, chờ sheet Rubric chính thức.
+Màn CH-07 `/crm/cau-hinh/rubric` (chỉ Admin, máy tính): tab «Mô tả mức» (chọn Phiên bản; Sửa/Lưu/Huỷ; Tạo phiên bản) và tab «Câu mẫu lời nhắn phụ huynh».
+
+### Rubric mới một bộ cho mọi môn (migration 810, anh Trường duyệt 08/12/2026)
+| Migration | Hàm, bảng | Làm gì | Ai gọi | Luật |
+|---|---|---|---|---|
+| 810 | `app.review_rubric_version` | Thêm phạm vi `CHUNG` (một bộ mọi môn). Bản CHUNG 1 Đang dùng; bản TOAN, MON_PHU cũ chuyển Ngừng, giữ nguyên mô tả. | — | 2.6, S03-10 |
+| 810 | `app.review_criterion`, `app.review_hint` | 6 tiêu chí dùng chung: Nhớ, Hiểu, Vận dụng (mã nhóm `TIEP_THU`, hiển thị «Kiến thức»); Tư duy, Thao tác, Trình bày (mã nhóm `VAN_DUNG`, hiển thị «Kỹ năng»). 12 tiêu chí riêng bộ cũ Ngừng (không xoá). Gợi ý theo 10 môn. | — | 2.6 |
+| 810 | `app.active_rubric_version(môn)` | Bản Đang dùng cho buổi: CHUNG nếu có, không thì bộ của môn như cũ. | nội bộ | 2.6 |
+| 810 | `app.open_session_review(buổi)` (viết lại) | Lấy bản qua `active_rubric_version`; buổi đã có tiêu chí thì giữ nguyên (mở lại không thêm tiêu chí bộ mới). | Giáo viên, trợ giảng của buổi | CH-07, 2.6 |
+| 810 | `app.get_rubric`, `app.create_rubric_version` (viết lại) | Nhận phạm vi `CHUNG`; tạo phiên bản chỉ cho bộ chung. Bộ cũ vẫn xem được (đã Ngừng). | Admin | CH-07 |
+| 810 | `app.demo_make_sessions` (viết lại) | Dữ liệu mẫu staging lấy bản qua `active_rubric_version`. | nội bộ | — |
+
+Bài pgTAP: `810` (buổi mở sau dùng bộ mới, buổi cũ giữ bộ cũ, môn nào cũng 9 tiêu chí); `503`, `104` sửa theo bộ CHUNG.
 | 509 | `app.can_see_note_target` (thêm hai nhánh) + loại ghi chú `ENROLLMENT`, `CLASS_SESSION` | Cột «Ghi chú và hoạt động» cho Ghi danh (GD-02) và Buổi học (BUOI-02): ghi chú, nhắc tên, lịch sử thay đổi | CSKH, Trưởng cơ sở, Admin theo quyền Xem của phân hệ ở cơ sở của bản ghi; giáo viên (được phân công) không đọc | E61, R-GV-13, CHUNG-22 |
 | 510 | `app.enrollment_same_class_peers(p_id)` | Chỉ đọc: các ghi danh khác của cùng học sinh ở cùng lớp hiện tại, giờ còn từng ghi danh và tổng giờ còn của lớp (khối «Em có N ghi danh ở lớp này», GD-02) | Người có quyền Ghi danh · Xem trong phạm vi cơ sở; giáo viên không đọc | E63, R-GV-13 |
 | 511 | `app.can_see_note_target` (thêm nhánh `CLASS`) + loại ghi chú `CLASS` | Cột «Ghi chú và hoạt động» cho Lớp (LOP-02): ghi chú, nhắc tên, lịch sử thay đổi; sự kiện của lớp (Tạo, Sửa, Trình…) trộn vào dòng thời gian | Người có quyền Lớp · Xem ở cơ sở của lớp; giáo viên (được phân công) không đọc | E64, CHUNG-22 |

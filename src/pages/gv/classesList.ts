@@ -12,6 +12,18 @@ export type ClassListResult = { total: number; rows: ClassListRow[]; groups?: Cl
 export const CLASS_STATES = ['DANG_HOC', 'CHUA_KHAI_GIANG', 'DA_KET_THUC'];
 const INCLUDE_ENDED = 'tat_ca';
 
+// GV10: số cho ba thẻ đầu trang Lớp của tôi, do máy chủ tính (app.teacher_classes_overview, mig 846), không cộng ở trình duyệt.
+export type ClassStatsValue = {
+  /** Số lớp chưa kết thúc. */
+  classes: number;
+  /** Số lớp đang học (đã khai giảng). */
+  active: number;
+  /** Học sinh khác nhau đang xếp lớp. */
+  students: number;
+  /** Chuyên cần THÁNG NÀY (%), null nếu chưa có buổi điểm danh. */
+  attendance_rate: number | null;
+};
+
 type Option = { value: string; label: string };
 
 export function classListConfig(
@@ -20,8 +32,8 @@ export function classListConfig(
   grades: Option[],
 ): ListConfig<ClassListRow> {
   return {
-    screenCode: 'GV2-05',
-    title: 'Lớp học',
+    screenCode: 'GV-205', // mã lưu bộ lọc: DB chỉ nhận «CHỮ-SỐ» (khung GV2-05)
+    title: 'Lớp của tôi',
     searchPlaceholder: 'Tìm mã lớp, tên lớp…',
     columns,
     defaultMaxColumns: columns.length,
@@ -48,6 +60,8 @@ export function classListConfig(
     ],
     dateFields: [],
     views: ['list', 'kanban'],
+    // Hàm máy chủ chỉ nhận một trường nhóm (Chat quyết giữ một cấp, 20/12).
+    maxGroupLevels: 1, // allow-number: số trường nhóm hàm máy chủ nhận
   };
 }
 

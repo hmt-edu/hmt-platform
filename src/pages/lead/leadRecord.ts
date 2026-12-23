@@ -1,5 +1,6 @@
 // Trang Lead (TS-02, TS-03): kiểu bản ghi, bản nháp của biểu mẫu, kiểm tra ô bắt buộc, đổi nháp thành dữ liệu gửi hàm.
 // Hàm thuần, có kiểm thử. Luật thật ở create_lead, update_lead; chỗ này chỉ chặn sớm các ô trống, sai dạng.
+import { PHONE_ERROR, isVnPhone } from '../../lib/phone';
 import type { ProspectStudent } from '../../features/prospect/prospectLogic';
 import { toIsoDate } from '../../lib/dateText';
 import type { LeadCatalogs } from './useCatalogs';
@@ -32,6 +33,8 @@ export type LeadRecord = {
   source_type_code: string;
   source_code: string;
   channel_code: string | null;
+  /** Hình thức học (mig 851): OFF, ONL hoặc trống. */
+  study_mode_code: string | null;
   campaign_id: string | null;
   campaign_name: string | null;
   stage_code: string;
@@ -71,6 +74,7 @@ export type LeadDraft = {
   source_type_code: string;
   source_code: string;
   channel_code: string;
+  study_mode_code: string;
   campaign_id: string;
 };
 
@@ -95,6 +99,7 @@ export const BLANK_DRAFT: LeadDraft = {
   source_type_code: '',
   source_code: '',
   channel_code: '',
+  study_mode_code: '',
   campaign_id: '',
 };
 
@@ -118,11 +123,11 @@ export function toDraft(record: LeadRecord): LeadDraft {
     source_type_code: record.source_type_code,
     source_code: record.source_code,
     channel_code: record.channel_code ?? '',
+    study_mode_code: record.study_mode_code ?? '',
     campaign_id: record.campaign_id ?? '',
   };
 }
 
-const PHONE = /^(0|\+?84)\d{9}$/; // allow-number: SĐT Việt Nam 9 số sau đầu số (cấu trúc số điện thoại)
 const YEAR = /^\d{4}$/; // allow-number: năm sinh bốn chữ số
 
 /** Chặn sớm ô trống, sai dạng; thông điệp tiếng Việt hiện tại ô. `channelRequired`: nguồn đã chọn có kênh con. */
@@ -132,16 +137,14 @@ export function validateDraft(
 ): DraftErrors {
   const errors: DraftErrors = {};
   if (draft.parent_name.trim() === '') errors.parent_name = 'Nhập họ tên phụ huynh.';
-  if (!PHONE.test(draft.parent_phone.replace(/[\s.-]/g, ''))) {
-    errors.parent_phone = 'Số điện thoại cần đủ 10 số, bắt đầu bằng 0.';
-  }
+  if (!isVnPhone(draft.parent_phone)) errors.parent_phone = PHONE_ERROR;
   if (draft.student_birth_year.trim() !== '' && !YEAR.test(draft.student_birth_year.trim())) {
     errors.student_birth_year = 'Năm sinh gồm 4 chữ số.';
   }
-  if (draft.source_type_code === '') errors.source_type_code = 'Chọn source.';
-  if (draft.source_code === '') errors.source_code = 'Chọn channel.';
+  if (draft.source_type_code === '') errors.source_type_code = 'Chọn Source.';
+  if (draft.source_code === '') errors.source_code = 'Chọn Channel.';
   else if (options.channelRequired && draft.channel_code === '') {
-    errors.channel_code = 'Chọn medium.';
+    errors.channel_code = 'Chọn Medium.';
   }
   if (options.creating) {
     if (draft.owner_id === '') errors.owner_id = 'Chọn nhân sự phụ trách.';
@@ -179,6 +182,7 @@ export function draftPayload(
     source_type_code: catalogs.parentCode('SOURCE', draft.source_code, 'SOURCE_TYPE') ?? null,
     source_code: draft.source_code,
     channel_code: blank(draft.channel_code),
+    study_mode_code: blank(draft.study_mode_code),
     campaign_id: blank(draft.campaign_id),
   };
   if (options.creating) {
@@ -214,7 +218,8 @@ export const LEAD_FIELD_LABELS: Record<string, string> = {
   source_type_code: 'Source',
   source_code: 'Channel',
   channel_code: 'Medium',
-  campaign_id: 'Chiến dịch',
+  study_mode_code: 'Hình thức học',
+  campaign_id: 'Campaign',
   stage_code: 'Giai đoạn',
   substage_code: 'Sub-stage',
   record_status: 'Trạng thái',
@@ -226,6 +231,7 @@ const CATALOG_OF_FIELD: Record<string, string> = {
   source_type_code: 'SOURCE_TYPE',
   source_code: 'SOURCE',
   channel_code: 'SOURCE_CHANNEL',
+  study_mode_code: 'STUDY_MODE',
   ward_code: 'WARD',
   province_code: 'PROVINCE',
 };
@@ -246,7 +252,7 @@ export function leadHistoryValue(
           : name
         : value;
     }
-    if (column === 'campaign_id') return catalogs.campaignName(value) ?? 'chiến dịch khác';
+    if (column === 'campaign_id') return catalogs.campaignName(value) ?? 'Campaign khác';
     if (column === 'owner_id')
       return value === record.owner_id ? (record.owner_name ?? 'nhân sự khác') : 'nhân sự khác';
     if (column === 'supporter_id')

@@ -46,13 +46,14 @@ create function pg_temp.wk() returns date language sql stable as $$ select date_
 create temp table cl (key text primary key, id uuid);
 grant all on cl to public;
 create function pg_temp.c(p_key text) returns uuid language sql stable as $$ select id from cl where key = p_key $$;
-create function pg_temp.mkclass(p_key text, p_type text, p_first date, p_total integer, p_teacher text default 'gv1', p_grade text default 'K08') returns void language plpgsql as $$
+create function pg_temp.mkclass(p_key text, p_type text, p_first date, p_total integer, p_teacher text default 'gv1', p_grade text default 'K08',
+                                 p_start text default '18:00', p_end text default '19:30') returns void language plpgsql as $$
 declare v jsonb;
 begin
   v := app.create_class(jsonb_build_object('branch_id', pg_temp.cs('CS1'), 'year_code', '2627', 'subject_code', 'TOAN', 'grade_code', p_grade,
     'class_type_code', p_type, 'level_code', case when p_type = 'LR' then null else 'A' end, 'max_students', 0, 'start_date', p_first,
     'total_sessions', p_total,
-    'slots', jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', '18:00', 'end_time', '19:30', 'repeat_weeks', 1,
+    'slots', jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', p_start, 'end_time', p_end, 'repeat_weeks', 1,
                                                   'first_date', p_first, 'teacher_id', pg_temp.uid(p_teacher)))));
   insert into cl values (p_key, (v ->> 'id')::uuid);
   perform app.transition_class((v ->> 'id')::uuid, 'DA_TRINH');
@@ -68,6 +69,10 @@ create function pg_temp.mc(p jsonb) returns jsonb language sql as $$
                                 p ->> 'grade', p ->> 'state', null, p ->> 'group') $$;
 create function pg_temp.tot(p jsonb) returns integer language sql as $$ select (pg_temp.mc(p) ->> 'total')::int $$;
 create function pg_temp.code(p_key text) returns text language sql stable security definer as $$ select code from app.class where id = pg_temp.c(p_key) $$;
+-- R-GV-13: chuỗi JSON đã bỏ mọi mã UUID. Mã sinh ngẫu nhiên đôi khi chứa «0900» làm ca dò SĐT đỏ nhầm (Ra soát 01/12 18:44);
+-- tên khoá và giá trị chữ khác giữ nguyên để dò.
+create function pg_temp.no_uuid(p jsonb) returns text language sql immutable as $$
+  select regexp_replace(p::text, '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', '', 'gi') $$;
 grant execute on all functions in schema pg_temp to public;
 
 -- Từ đây chạy với vai trò đăng nhập thật (RLS và quyền gọi hàm có hiệu lực).
@@ -75,15 +80,18 @@ set local role authenticated;
 
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
 -- gv1: a Toán K08 đang học; b K09 (đổi sang Vật lý); c K08 chưa khai giảng; d gv2 dạy, gv1 trợ giảng; e đã kết thúc. z: chỉ gv2.
+-- (808: tránh trùng giờ giáo viên) a, c, z 18:00–19:30; b 20:00–21:30; d 14:00–15:30; e 16:00–17:30.
 select pg_temp.mkclass('a', 'CB', pg_temp.wk() - 14, 3);
-select pg_temp.mkclass('b', 'CB', pg_temp.wk() - 14, 3, 'gv1', 'K09');
+select pg_temp.mkclass('b', 'CB', pg_temp.wk() - 14, 3, 'gv1', 'K09', '20:00', '21:30');
 select pg_temp.mkclass('c', 'CB', pg_temp.wk() + 14, 3);
-select pg_temp.mkclass('d', 'CB', pg_temp.wk() - 14, 3, 'gv2');
-select pg_temp.mkclass('e', 'CB', pg_temp.wk() - 14, 3);
+select pg_temp.mkclass('d', 'CB', pg_temp.wk() - 14, 3, 'gv2', 'K08', '14:00', '15:30');
+select pg_temp.mkclass('e', 'CB', pg_temp.wk() - 14, 3, 'gv1', 'K08', '16:00', '17:30');
 select pg_temp.mkclass('z', 'CB', pg_temp.wk() - 14, 3, 'gv2');
 select pg_temp.sudo($$update app.class set subject_code = 'LY' where id = pg_temp.c('b')$$);
 select pg_temp.sudo($$update app.class_slot set assistant_id = pg_temp.uid('gv1') where class_id = pg_temp.c('d')$$);
 select pg_temp.sudo($$update app.class set status_code = 'DA_DONG' where id = pg_temp.c('e')$$);
+-- Mig 1025: «Đang học» theo trạng thái vận hành chung với CRM (cần buổi đã dạy): lớp đã khai giảng a, b, d, z coi như đã học (hệ thống cũ).
+select pg_temp.sudo($$update app.class set legacy_sessions_done = 1 where id in (pg_temp.c('a'), pg_temp.c('b'), pg_temp.c('d'), pg_temp.c('z'))$$);
 
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 -- ================= Không truyền tham số mới: như cũ =================
@@ -92,7 +100,11 @@ select is(pg_temp.mc('{}') -> 'groups', '[]'::jsonb, 'Không nhóm thì groups r
 select is(pg_temp.tot('{"ended": true}'), 5, 'Chọn xem lớp đã kết thúc như cũ');
 select ok((select bool_and(r ? 'subject_code' and r ? 'grade_code' and r ? 'branch_id') from jsonb_array_elements(pg_temp.mc('{}') -> 'rows') r),
           'Mỗi dòng có mã môn, khối, cơ sở để giao diện nhóm, lọc');
-select ok(pg_temp.mc('{"ended": true}')::text !~* 'phone|0900|parent|phu_huynh|tuition|hoc_phi', 'R-GV-13: không SĐT, phụ huynh, học phí');
+select ok(pg_temp.no_uuid(pg_temp.mc('{"ended": true}')) !~* 'phone|0900|parent|phu_huynh|tuition|hoc_phi', 'R-GV-13: không SĐT, phụ huynh, học phí');
+-- Hàm bỏ UUID chỉ bỏ mã, không làm ca trên đạt vì chuỗi rỗng.
+select ok(pg_temp.no_uuid(pg_temp.mc('{"ended": true}')) ~ 'subject_code', 'R-GV-13: chuỗi đã bỏ UUID vẫn còn tên khoá để dò');
+select is(pg_temp.no_uuid('{"id": "0900a1b2-0000-4000-8000-000000000900", "phone": "0900000000"}'),
+          '{"id": "", "phone": "0900000000"}'::text, 'R-GV-13: bỏ UUID có «0900», giữ nguyên SĐT thật');
 
 -- ================= Lọc, tìm =================
 select is(pg_temp.tot('{"state": "DA_KET_THUC"}'), 1, 'Lọc trạng thái Đã kết thúc: thấy lớp đã kết thúc dù không bật xem');
@@ -130,8 +142,10 @@ select pg_temp.claims(pg_temp.uid('noone'), 'aal1');
 select is(pg_temp.err($$select pg_temp.mc('{}')$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: người không có quyền xem lớp');
 
 -- ================= EXPLAIN trên dữ liệu giả lớn (50.000 buổi của giáo viên khác) =================
+-- (808: tránh trùng giờ giáo viên) mỗi ngày tối đa 34 buổi 15 phút nối nhau từ 00:00 (xong trước 09:00), không chạm buổi d, z.
 select pg_temp.sudo($$insert into app.class_session (class_id, branch_id, session_no, session_date, start_time, end_time, teacher_id, status_code)
-  select pg_temp.c('z'), pg_temp.cs('CS1'), 100 + n, pg_temp.wk() - (n % 1500), '18:00', '19:30', pg_temp.uid('gv2'), 'DONE'
+  select pg_temp.c('z'), pg_temp.cs('CS1'), 100 + n, pg_temp.wk() - (n % 1500),
+         time '00:00' + (n / 1500) * interval '15 minutes', time '00:15' + (n / 1500) * interval '15 minutes', pg_temp.uid('gv2'), 'DONE'
     from generate_series(1, 50000) n$$);
 select pg_temp.sudo($$analyze app.class_session$$);
 select pg_temp.sudo($$analyze app.class_slot$$);

@@ -25,3 +25,6 @@ Hàm MỚI `app.teacher_ticket_list(p_limit, p_offset, p_class_id, p_filter, p_s
 Hiệu năng: phạm vi của giáo viên là ticket một cơ sở (`ticket_branch_status_due_idx`) và lớp mình; tìm, lọc trên tập đó nên không thêm chỉ mục. Bài pgTAP `762` chèn 50.000 ticket giả ở cơ sở khác và in EXPLAIN (ANALYZE) vào log CI, có ca bắt buộc dùng chỉ mục.
 
 Kiểm thử: `supabase/tests/database/762_gv_ho_tro_tim_loc_nhom.test.sql`.
+
+## Sửa 14/12/2026 (migration 842)
+`app.teacher_ticket_list`: giáo viên, trợ giảng **chỉ thấy yêu cầu do chính mình tạo** trong cùng cơ sở (anh Trường chốt 14/12 00:54, R-GV-25). Bỏ phạm vi «lớp của tôi» (764). Admin như cũ. `app.teacher_class_tickets` (tab «Yêu cầu» của lớp) đổi theo ở migration 848 (cũng chỉ yêu cầu do giáo viên tạo).

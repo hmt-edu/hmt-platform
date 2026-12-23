@@ -19,3 +19,9 @@
 Kết luận: cả năm danh sách đều dưới 200 ms trên dữ liệu lớn (mục tiêu tham chiếu dưới 1 giây). Phân trang ở máy chủ: kích thước trang kẹp theo `list_page_size_default` và `list_page_size_max`; không tải cả bảng. Không thêm chỉ mục mới.
 
 Chưa có kế hoạch thực thi (EXPLAIN) từng câu: Supabase local không cho nạp `auto_explain` với vai `authenticated`. Nếu cần, chạy `EXPLAIN (ANALYZE, BUFFERS)` trực tiếp trên câu lõi của hàm bằng quyền chủ DB.
+
+## Sắp hết giờ: tham số, cờ, phạm vi tính một lần mỗi cơ sở (migration 1001, Soi UX Đào tạo dòng 71, 23/12/2026)
+- `app.expiring_enrollment_rows` (lõi của `list_expiring_enrollments` và `expiring_group_counts`): CTE `br` tính `feature_enabled('SAP_HET_GIO')`, `in_my_branches` và ba tham số (`package_default_validity_months`, `upsale_hours_left_threshold`, `upsale_days_left_threshold`) một lần cho mỗi cơ sở. Trước đó mỗi ghi danh gọi lại từng hàm.
+- Thân chép bản 865; luật, kết quả, quyền không đổi. Không thêm bảng, chỉ mục.
+- Đo trên DB local, 900 ghi danh giả trong giao dịch huỷ: 250 ms còn 18,6 ms. So từng dòng với bản cũ: 0 dòng lệch.
+- Kiểm thử: `supabase/tests/database/1001_sap_het_gio_tham_so_theo_co_so.test.sql`. Bài chép bản 865 thành hàm tạm và so từng dòng, có ghi đè ngưỡng theo cơ sở, cơ sở tắt cờ, phạm vi cơ sở.

@@ -44,15 +44,43 @@ describe('classTitleLabel (tiêu đề LOP-09)', () => {
     class_type_name: 'Cơ bản',
     level_name: 'A',
   };
-  it('«Đại số 9 · cơ bản A» theo canvas LOP09', () => {
-    expect(classTitleLabel(base)).toBe('Đại số 9 · cơ bản A');
+  // Soi UX LOP-01 dòng 16 (khung SOI2_LOP01_*): một tên hiển thị cho danh sách, Kanban, trang Học sinh của lớp.
+  it('«Đại số 9 Cơ bản A», cùng tên với danh sách và Kanban', () => {
+    expect(classTitleLabel(base)).toBe('Đại số 9 Cơ bản A');
   });
-  it('lớp riêng không có trình độ', () => {
+  it('lớp riêng không có trình độ, có Cơ bản/Nâng cao của lớp riêng', () => {
     expect(classTitleLabel({ ...base, class_type_name: 'Lớp riêng', level_name: null })).toBe(
-      'Đại số 9 · lớp riêng',
+      'Đại số 9 Lớp riêng',
     );
+    expect(
+      classTitleLabel({
+        ...base,
+        class_type_name: 'Lớp riêng',
+        private_type_name: 'Nâng cao',
+        level_name: null,
+      }),
+    ).toBe('Đại số 9 Lớp riêng Nâng cao');
   });
   it('thiếu tên môn thì dùng mã môn', () => {
-    expect(classTitleLabel({ ...base, subject_name: null })).toBe('DAI 9 · cơ bản A');
+    expect(classTitleLabel({ ...base, subject_name: null })).toBe('DAI 9 Cơ bản A');
+  });
+});
+
+describe('Tình trạng Bảo lưu theo dữ liệu cũ (mig 990)', () => {
+  const name = () => 'Bảo lưu';
+  it('có ngày dữ liệu cũ: «Bảo lưu (dữ liệu cũ) từ … · chưa có ngày học lại»', () => {
+    expect(
+      studentStateLabel({ end_date: null, enrollment_status: 'BAO_LUU' }, name, '2026-11-02'),
+    ).toBe('Bảo lưu (dữ liệu cũ) từ 02/11/2026 · chưa có ngày học lại');
+  });
+  it('dữ liệu cũ không có ngày (Chat 00:23)', () => {
+    expect(studentStateLabel({ end_date: null, enrollment_status: 'BAO_LUU' }, name, null)).toBe(
+      'Bảo lưu (dữ liệu cũ) · chưa có ngày bắt đầu và ngày học lại',
+    );
+  });
+  it('không phải dữ liệu cũ: tên tình trạng như cũ', () => {
+    expect(studentStateLabel({ end_date: null, enrollment_status: 'BAO_LUU' }, name)).toBe(
+      'Bảo lưu',
+    );
   });
 });

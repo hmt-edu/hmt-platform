@@ -254,22 +254,17 @@ select is(pg_temp.err($$select app.change_opportunity_stage(pg_temp.oid('CO00000
 select is(pg_temp.err($$select app.change_opportunity_stage(pg_temp.oid('CO000004'), 'L7', 'L7B')$$), null, 'R-CRM-35: được lùi nhóm con L7C → L7B');
 select ok(pg_temp.audit_has(pg_temp.oid('CO000004'), '%L7C%'), 'Đổi nhóm con có lịch sử (nhật ký)');
 
--- R-CRM-16 (L8) và R-CRM-17 (không rời L8C).
-select is(pg_temp.err($$select app.change_opportunity_stage(pg_temp.oid('CO000004'), 'L8')$$), 'HMT_L8_CAN_NHOM_CON', 'R-CRM-16: sang L8 bắt chọn nhóm con');
-select is(pg_temp.err($$select app.change_opportunity_stage(pg_temp.oid('CO000004'), 'L8', 'L7B', null, null, true)$$), 'HMT_L8_CAN_NHOM_CON', 'R-CRM-16: nhóm con ngoài L8A/B/C bị chặn');
-select is(pg_temp.err($$select app.change_opportunity_stage(pg_temp.oid('CO000004'), 'L8', 'L8C')$$), 'HMT_L8_CAN_XAC_NHAN', 'R-CRM-16: sang L8 bắt xác nhận không hoàn tác');
-select is(pg_temp.err($$select app.change_opportunity_stage(pg_temp.oid('CO000004'), 'L8', 'L8C', null, null, true)$$), null, 'Sang L8C có xác nhận: được');
-select is((select array[stage_code, substage_code] from app.opportunity where code = 'CO000004'), array['L8', 'L8C'], 'Cơ hội ở L8C');
-select is(pg_temp.err($$select app.change_opportunity_stage(pg_temp.oid('CO000004'), 'L8', 'L8A')$$), 'HMT_L8C_GIU_NGUYEN',
-          'R-CRM-35 ngoại lệ (1) (R-CRM-17): đã L8C thì không rời L8C');
+-- R-CRM-16 và R-CRM-17 (anh chốt 05/12): sang L8 không chọn nhóm con, hệ thống đặt theo đơn (chưa có đơn là L8A); không đổi tay nhóm con L8.
+select is(pg_temp.err($$select app.change_opportunity_stage(pg_temp.oid('CO000004'), 'L8')$$), 'HMT_L8_CAN_XAC_NHAN', 'R-CRM-16: sang L8 bắt xác nhận không hoàn tác');
+select is(pg_temp.err($$select app.change_opportunity_stage(pg_temp.oid('CO000004'), 'L8', 'L8C', null, null, true)$$), null, 'Sang L8 có xác nhận: được (nhóm con gửi lên bị bỏ qua)');
+select is((select array[stage_code, substage_code] from app.opportunity where code = 'CO000004'), array['L8', 'L8A'], 'R-CRM-16: chưa có đơn thì hệ thống đặt L8A');
+select is(pg_temp.err($$select app.change_opportunity_stage(pg_temp.oid('CO000004'), 'L8', 'L8B')$$), 'HMT_NHOM_CON_L8_HE_THONG',
+          'R-CRM-17: nhóm con L8 do hệ thống đặt theo đơn, không đổi tay');
 select is(pg_temp.err($$select app.change_opportunity_stage(pg_temp.oid('CO000004'), 'L7')$$), 'HMT_CO_HOI_KHONG_LUI', 'R-CRM-02: không lùi từ L8');
--- Cơ hội khác: L8A ⇄ L8B đổi được cả hai chiều.
+-- Cơ hội khác vào L8 bằng ghi trực tiếp (dữ liệu dựng sẵn).
 select pg_temp.sudo($$select set_config('hmt.migration', 'on', true)$$);
 select pg_temp.sudo($$update app.opportunity set stage_code = 'L8', substage_code = 'L8A', skip_reason_code = 'BQ2' where code = 'CO000003'$$);
 select pg_temp.sudo($$select set_config('hmt.migration', '', true)$$);
-select is(pg_temp.err($$select app.change_opportunity_stage(pg_temp.oid('CO000003'), 'L8', 'L8B')$$), null, 'R-CRM-35: L8A → L8B được');
-select is(pg_temp.err($$select app.change_opportunity_stage(pg_temp.oid('CO000003'), 'L8', 'L8A')$$), null, 'R-CRM-35: L8B → L8A (lùi) được');
-select is(pg_temp.err($$select app.change_opportunity_stage(pg_temp.oid('CO000003'), 'L8', 'L8C')$$), null, 'L8A → L8C: được');
 -- Quyền và bản đã gộp.
 select pg_temp.claims(pg_temp.uid('sales5'), 'aal1');
 select is(pg_temp.err($$select app.change_opportunity_stage(pg_temp.oid('CO000002'), 'L7', 'L7B')$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: đổi giai đoạn cơ hội cơ sở khác');

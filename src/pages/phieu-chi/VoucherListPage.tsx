@@ -1,8 +1,16 @@
 // TC-10 Phiếu chi (danh sách): khuôn K03 nối list_payment_vouchers. Lọc, phân trang làm ở máy chủ. Không có nút Tạo (R-TIEN-34).
-import { useMemo, useState } from 'react';
+import { withViewBranch } from '../../nav/viewBranch';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
+import { useMemo } from 'react';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedView,
+} from '../../list/listMemory';
+import { useNavigateFrom } from '../../layout/crumbTrail';
 import { listForbiddenOf } from '../../list/forbiddenSpec';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState, ViewMode } from '../../list/types';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { useAccess } from '../../nav/AccessContext';
@@ -16,16 +24,19 @@ import { useRefreshVouchers, useVoucherGroupCounts, useVoucherPage } from './use
 
 export function VoucherListPage() {
   const access = useAccess();
+  const openFrom = useNavigateFrom();
   const refreshData = useRefreshVouchers();
   const config = useMemo(() => buildVoucherConfig(access), [access]);
   const pageSize = useIntSetting('list_page_size_default');
-  const [state, setState] = useState<ListState>(EMPTY_VOUCHER_STATE);
-  const [view, setView] = useState<ViewMode>('list');
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_VOUCHER_STATE);
+  const [view, setView] = useRememberedView('list');
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const debouncedSearch = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách (như Lead, Lớp, Ghi danh).
+  const viewBranch = access.branchFilter;
   const filters = useMemo(
-    () => buildVoucherFilters({ ...state, search: debouncedSearch }),
-    [state, debouncedSearch],
+    () => withViewBranch(buildVoucherFilters({ ...state, search: debouncedSearch }), viewBranch),
+    [state, debouncedSearch, viewBranch],
   );
   const pagingKey = JSON.stringify(filters);
   const page = paging.key === pagingKey ? paging.page : 0;
@@ -78,6 +89,7 @@ export function VoucherListPage() {
   const errorText = activeQuery.isError ? errorOf(activeQuery.error).message : null;
   return (
     <ListScreen
+      belowToolbar={<ViewBranchChip branchId={viewBranch} />}
       config={config}
       state={state}
       onStateChange={setState}
@@ -85,6 +97,7 @@ export function VoucherListPage() {
       onViewChange={setView}
       rows={rows}
       rowKey={(r) => r.id}
+      onRowClick={(r) => openFrom(`/crm/phieu-chi/${r.id}`)}
       rowLabel={(r) => `${r.code} ${r.parent_name}`}
       loading={activeQuery.isPending || activeQuery.isPlaceholderData}
       error={errorText}

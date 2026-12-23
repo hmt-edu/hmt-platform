@@ -4,6 +4,7 @@ import { formatMoney } from '../../lib/format';
 import { DetailSection } from '../../record/Detail';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { QueryErrorView } from '../../ui/QueryErrorView';
+import type { StopMoneyPreview } from './businessTaskForm';
 import { useStopMoneyPreview } from './useTaskCreate';
 
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
@@ -30,6 +31,20 @@ export function StopMoneyPreviewSection({
     );
   const d = q.data;
   if (!d) return null;
+  return <StopMoneyTable d={d} taskType={taskType} />;
+}
+
+/**
+ * Bảng «Số tiền dự kiến» dùng chung: màn phiếu (theo phiếu đã tạo) và hộp Tạo phiếu Hoàn học phí (mig 1043, theo
+ * ghi danh, loại, giờ đang chọn). Số do DB tính; giao diện chỉ hiện.
+ */
+export function StopMoneyTable({
+  d,
+  taskType,
+}: {
+  d: StopMoneyPreview;
+  taskType: 'DUNG_HOC' | 'HOAN_PHI';
+}) {
   const refunding = taskType === 'HOAN_PHI' || d.money_mode === 'HOAN_TIEN';
   return (
     <DetailSection title="Số tiền dự kiến">
@@ -87,7 +102,8 @@ export function StopMoneyPreviewSection({
       </table>
       {refunding && d.refund_amount === null && (
         <Alert tone="warning">
-          Chưa tính được số hoàn: {d.refund_error}. Kiểm tra lại ghi danh trước khi duyệt.
+          Chưa tính được số hoàn: {d.refund_error_message ?? d.refund_error}. Kiểm tra lại ghi danh
+          trước khi duyệt.
         </Alert>
       )}
       {taskType === 'DUNG_HOC' && !refunding && d.refund_amount !== null && (

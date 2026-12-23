@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { rpc, useDb } from '../../lib/db';
 import type { GroupCounts } from '../lead/leadTypes';
 import type {
+  BulkFinishPreview,
   BulkFinishResult,
   DoneInfo,
   FinishResult,
@@ -151,6 +152,24 @@ export function useCancelPreview(sessionId: string, enabled: boolean) {
   });
 }
 
+/** Buổi thay thế của buổi đã huỷ (buổi thêm vào cuối lịch, app.session_replacement, mig 973); null khi không có. */
+export type SessionReplacement = {
+  id: string;
+  session_date: string;
+  session_no: number | null;
+  start_time: string;
+} | null;
+
+export function useSessionReplacement(sessionId: string, enabled: boolean) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['session-replacement', sessionId],
+    enabled,
+    queryFn: () =>
+      rpc<SessionReplacement>(supabase, 'session_replacement', { p_session_id: sessionId }),
+  });
+}
+
 export type CancelArgs = { kind: string | null; reason: string; note: string | null };
 /** Huỷ buổi (app.cancel_session, R-BUOI-06, R-BUOI-07, R-BUOI-09). Luật do máy chủ quyết. */
 export function useCancelSession(sessionId: string) {
@@ -257,17 +276,24 @@ export function useMoveCheck(sessionId: string, a: MoveArgs | null) {
 /** Dời một buổi (app.move_session, R-LOP-08: trùng chỉ cảnh báo). */
 export function useMoveSession(sessionId: string) {
   const supabase = useDb();
+  const client = useQueryClient();
   const refresh = useRefreshSessions();
   return useMutation({
-    mutationFn: (a: MoveArgs) =>
+    mutationFn: (a: MoveArgs & { reason?: string }) =>
       rpc<{ warnings: string[] }>(supabase, 'move_session', {
         p_session_id: sessionId,
         p_date: a.date,
         p_start: a.start,
         p_end: a.end,
         p_room_id: a.roomId,
+        // Mig 1033: lý do dời (không bắt buộc), máy chủ ghi vào nhật ký buổi.
+        p_reason: a.reason?.trim() || null,
       }),
-    onSuccess: () => refresh(),
+    onSuccess: async () => {
+      await refresh();
+      // Mig 1033: có lý do thì nhật ký buổi có dòng mới (khoá ['chatter', loại, id] của RecordChatter).
+      await client.invalidateQueries({ queryKey: ['chatter', 'CLASS_SESSION', sessionId] });
+    },
   });
 }
 
@@ -333,6 +359,21 @@ export function useBulkFinish() {
         p_reason: a.reason,
       }),
     onSuccess: () => refresh(),
+  });
+}
+
+/** Xem trước Done hàng loạt (mig 965, Soi UX BUOI-01): chạy luật loại buổi ở máy chủ rồi hoàn lại; gọi khi mở hộp. */
+export function useBulkFinishPreview(sessionIds: string[]) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['session-bulk-preview', [...sessionIds].sort()],
+    queryFn: () =>
+      rpc<BulkFinishPreview>(supabase, 'bulk_finish_sessions_preview', {
+        p_session_ids: sessionIds,
+      }),
+    enabled: sessionIds.length > 0,
+    staleTime: 0,
+    gcTime: 0,
   });
 }
 

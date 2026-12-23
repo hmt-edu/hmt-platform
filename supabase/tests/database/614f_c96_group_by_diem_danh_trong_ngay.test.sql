@@ -42,6 +42,11 @@ grant execute on all functions in schema pg_temp to public;
 create temp table cl (id uuid);
 grant all on cl to public;
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+-- Buổi 'chot_chua_bd' bắt đầu 23:58: trong hai phút cuối ngày giờ Việt Nam buổi đã bắt đầu nên em 1 cũng hiện «Chưa đến» và các số đếm lệch 1.
+-- Các bài đếm theo số em tự bỏ qua (skip) trong khoảng đó, không đỏ giả (A-1205-07).
+create function pg_temp.before_2358() returns boolean language sql stable as $$
+  select (now() at time zone 'Asia/Ho_Chi_Minh')::time < time '23:58' $$;
+grant execute on function pg_temp.before_2358() to public;
 set local role authenticated;
 insert into cl select (app.create_class(jsonb_build_object('branch_id', (select id from app.branch where code = 'CS1'), 'year_code', '2627',
   'subject_code', 'TOAN', 'grade_code', 'K08', 'class_type_code', 'CB', 'level_code', 'A', 'max_students', 0,
@@ -159,12 +164,12 @@ reset role;
 -- ================= BUOI-11: vắng / chưa đến hôm nay =================
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
 set local role authenticated;
-select is((app.absent_today_list(jsonb_build_object('q', 'HSBA')) ->> 'total')::int, 3, 'BUOI-11: 3 em (em 2 Vắng theo giáo viên, em 3 Vắng theo vận hành, em 4 chưa đến); em 1 Có mặt và buổi chưa bắt đầu không hiện');
+select case when pg_temp.before_2358() then is((app.absent_today_list(jsonb_build_object('q', 'HSBA')) ->> 'total')::int, 3, 'BUOI-11: 3 em (em 2 Vắng theo giáo viên, em 3 Vắng theo vận hành, em 4 chưa đến); em 1 Có mặt và buổi chưa bắt đầu không hiện') else skip('Bỏ qua trong 2 phút cuối ngày giờ Việt Nam (buổi 23:58 đã bắt đầu)', 1) end;
 select is((select r ->> 'kind' from jsonb_array_elements(app.absent_today_list(jsonb_build_object('q', 'HSBA')) -> 'rows') r where r ->> 'student_name' = 'Em giả BA 4'), 'CHUA_DEN', 'BUOI-11: em chưa ai ghi là Chưa đến');
 select is((select r ->> 'kind' from jsonb_array_elements(app.absent_today_list(jsonb_build_object('q', 'HSBA')) -> 'rows') r where r ->> 'student_name' = 'Em giả BA 2'), 'VANG', 'R-DD-02: ô giáo viên quyết định: em 2 là Vắng dù vận hành ghi Có mặt');
 select is((select r ->> 'contact_reason_name' from jsonb_array_elements(app.absent_today_list(jsonb_build_object('q', 'HSBA')) -> 'rows') r where r ->> 'student_name' = 'Em giả BA 2'), 'Không nghe máy', 'R-DD-03: hiện lý do liên hệ đã ghi');
 select is((app.absent_today_list(jsonb_build_object('q', 'HSBA', 'kind', 'VANG')) ->> 'total')::int, 2, 'BUOI-11: lọc Vắng: 2 em');
-select is((app.absent_today_list(jsonb_build_object('q', 'HSBA', 'kind', 'CHUA_DEN')) ->> 'total')::int, 1, 'BUOI-11: lọc Chưa đến: 1 em');
+select case when pg_temp.before_2358() then is((app.absent_today_list(jsonb_build_object('q', 'HSBA', 'kind', 'CHUA_DEN')) ->> 'total')::int, 1, 'BUOI-11: lọc Chưa đến: 1 em') else skip('Bỏ qua trong 2 phút cuối ngày giờ Việt Nam (buổi 23:58 đã bắt đầu)', 1) end;
 select is(jsonb_array_length(app.absent_today_list(jsonb_build_object('q', 'HSBA'), 1, 0) -> 'rows'), 1, 'BUOI-11: phân trang ở máy chủ');
 -- Ghi lý do liên hệ bằng hàm D1c (giữ nguyên trạng thái vận hành), rồi đọc lại.
 select is(app.set_attendance_ops(pg_temp.sid('chot'), jsonb_build_array(jsonb_build_object('student_id', pg_temp.stid(4), 'status_code', null, 'contact_reason_code', 'DA_NHAC_VAO_LOP'))), 1,
@@ -189,9 +194,9 @@ reset role;
 -- ================= C96 (migration 614): Group By BUOI-11 Điểm danh vận hành trong ngày (absent_today_group_counts) =================
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
 set local role authenticated;
-select is((app.absent_today_group_counts(jsonb_build_object('q', 'HSBA'), array['status']) ->> 'total')::int, 3, 'BUOI-11 Group By tình trạng: tổng 3 em');
+select case when pg_temp.before_2358() then is((app.absent_today_group_counts(jsonb_build_object('q', 'HSBA'), array['status']) ->> 'total')::int, 3, 'BUOI-11 Group By tình trạng: tổng 3 em') else skip('Bỏ qua trong 2 phút cuối ngày giờ Việt Nam (buổi 23:58 đã bắt đầu)', 1) end;
 select is((select (g ->> 'count')::int from jsonb_array_elements(app.absent_today_group_counts(jsonb_build_object('q', 'HSBA'), array['status']) -> 'groups') g where g ->> 'k1' = 'VANG'), 2, 'Nhóm Vắng có 2 em');
-select is((select (g ->> 'count')::int from jsonb_array_elements(app.absent_today_group_counts(jsonb_build_object('q', 'HSBA'), array['status']) -> 'groups') g where g ->> 'k1' = 'CHUA_DEN'), 1, 'Nhóm Chưa tới có 1 em');
+select case when pg_temp.before_2358() then is((select (g ->> 'count')::int from jsonb_array_elements(app.absent_today_group_counts(jsonb_build_object('q', 'HSBA'), array['status']) -> 'groups') g where g ->> 'k1' = 'CHUA_DEN'), 1, 'Nhóm Chưa tới có 1 em') else skip('Bỏ qua trong 2 phút cuối ngày giờ Việt Nam (buổi 23:58 đã bắt đầu)', 1) end;
 select is((select g ->> 'l1' from jsonb_array_elements(app.absent_today_group_counts(jsonb_build_object('q', 'HSBA'), array['status']) -> 'groups') g where g ->> 'k1' = 'CHUA_DEN'), 'Chưa tới', 'Nhãn nhóm Chưa tới');
 select is((app.absent_today_group_counts(jsonb_build_object('q', 'HSBA', 'kind', 'VANG'), array['status']) ->> 'total')::int, (app.absent_today_list(jsonb_build_object('q', 'HSBA', 'kind', 'VANG')) ->> 'total')::int, 'Số đếm khớp danh sách khi cùng bộ lọc kind (mở nhóm)');
 select is(pg_temp.err($$select app.absent_today_group_counts('{}'::jsonb, array['creator'])$$), 'HMT_NHOM_SAI', 'Chặn: trường nhóm không cho phép');

@@ -102,6 +102,10 @@ begin
   insert into app.session_content_line (session_id, branch_id, sort_order, line_text)
   select s.id, s.branch_id, 1, 'Nội dung buổi giả' from app.class_session s where s.id = p_session
   on conflict do nothing;
+  -- Mig 873 (14/12): buổi thường phải chọn Giao / Không giao BTVN mới đủ bước nội dung; bài này không bàn về BTVN nên chọn Không giao.
+  insert into app.session_content (session_id, branch_id, homework_mode)
+  select s.id, s.branch_id, 'KHONG_GIAO' from app.class_session s where s.id = p_session
+  on conflict (session_id) do update set homework_mode = case when app.session_content.homework_text is null then 'KHONG_GIAO' else 'GIAO' end;
 end $$;
 grant execute on all functions in schema pg_temp to public;
 
@@ -121,7 +125,7 @@ select pg_temp.sudo($$insert into app.student (code, parent_id, full_name, birth
   select 'HSD1C0' || n, (select id from app.parent where code = 'PHD1C01'), 'Em giả P7 ' || n, 2012, pg_temp.cs('CS1') from generate_series(1, 6) n$$);
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
 select pg_temp.mkclass('p', 'CB', pg_temp.past(), 3);
-select pg_temp.mkclass('q', 'CB', pg_temp.past(), 1);
+select pg_temp.mkclass('q', 'CB', pg_temp.past(), 1, 'gv2');  -- (808: tránh trùng giờ giáo viên với lớp P)
 -- Em 1 (lớp P) có 4 giờ: buổi 1 và 2 trừ được (còn 1,0), buổi 3 làm quỹ âm nên bị chặn (R-GD-18). Em 2 (lớp Q) có 4 giờ: buổi duy nhất của Q Done bình thường.
 select pg_temp.sudo($$select pg_temp.mke('a', 1, true, 4)$$);
 select pg_temp.sudo($$select pg_temp.mke('b', 2, true, 4)$$);
@@ -139,9 +143,12 @@ select pg_temp.sudo($$insert into app.session_attendance (session_id, class_id, 
 select app.close_session(pg_temp.s('q', 1));
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 select app.set_attendance_teacher(pg_temp.s('p', n), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'status_code', 'CO_MAT'))) from generate_series(1, 3) n;
+select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');  -- giáo viên lớp Q (808)
 select app.set_attendance_teacher(pg_temp.s('q', 1), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(2), 'status_code', 'CO_MAT')));
 select pg_temp.sudo($$select pg_temp.fillreview(pg_temp.s('p', n)) from generate_series(1, 3) n$$);
 select pg_temp.sudo($$select pg_temp.fillreview(pg_temp.s('q', 1))$$);
+-- 808: lớp P và Q nay khác giáo viên, đếm bằng quản lý cơ sở (thấy cả hai lớp).
+select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
 select is((select count(*)::int from app.class_session where status_code = 'DA_CHOT' and class_id in (pg_temp.c('p'), pg_temp.c('q'))), 4, 'Chuẩn bị: 4 buổi Đã chốt, đủ điều kiện Done');
 
 -- ================= Lượt chạy 1: ba buổi Done, một buổi lỗi quỹ giờ âm =================

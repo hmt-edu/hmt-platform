@@ -88,12 +88,12 @@ create temp table cl (key text primary key, id uuid);
 grant all on cl to public;
 create function pg_temp.c(p_key text) returns uuid language sql stable as $$ select id from cl where key = p_key $$;
 create function pg_temp.mon() returns date language sql stable as $$ select (date_trunc('week', current_date) + interval '14 days')::date $$;
-create function pg_temp.mkclass(p_key text, p_max integer) returns void language plpgsql as $$
+create function pg_temp.mkclass(p_key text, p_max integer, p_start text default '18:00', p_end text default '19:30') returns void language plpgsql as $$
 declare v jsonb;
 begin
   v := app.create_class(jsonb_build_object('branch_id', (select id from app.branch where code = 'CS1'), 'year_code', '2627', 'subject_code', 'TOAN',
     'grade_code', 'K09', 'class_type_code', 'CB', 'level_code', 'A', 'max_students', p_max, 'start_date', pg_temp.mon(), 'total_sessions', 4,
-    'slots', jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', '18:00', 'end_time', '19:30', 'repeat_weeks', 1,
+    'slots', jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', p_start, 'end_time', p_end, 'repeat_weeks', 1,
                                                   'first_date', pg_temp.mon(), 'teacher_id', pg_temp.uid('bm1')))));
   insert into cl values (p_key, (v ->> 'id')::uuid);
   perform app.transition_class((v ->> 'id')::uuid, 'DA_TRINH');
@@ -126,7 +126,7 @@ grant execute on all functions in schema pg_temp to public;
 set local role authenticated;
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
 select pg_temp.mkclass('a', 0);
-select pg_temp.mkclass('q', 1);
+select pg_temp.mkclass('q', 1, '20:00', '21:30');  -- lệch giờ lớp A (808: tránh trùng giờ giáo viên)
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 select app.set_manager(pg_temp.uid('sales1'), pg_temp.uid('bm1'));
 select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');

@@ -1,7 +1,7 @@
 // Lưới sửa dòng báo giá Nháp (khuôn K06c, dùng đầu tiên cho BH-02). Mỗi dòng hai tầng: tầng 1 Học sinh, Gói, Hình thức, Số lượng (kèm đơn
-// vị), Giờ tặng; tầng 2 chính sách chiết khấu bên trái, Đơn giá, Giảm, Thành tiền bên phải trên nền xám (chỉ đọc, do hệ thống trả).
+// vị; cột Giờ tặng đã bỏ 01/12, giờ tặng của chính sách tặng giờ nhập trong chip); tầng 2 chính sách chiết khấu bên trái, Đơn giá, Giảm, Thành tiền bên phải trên nền xám (chỉ đọc, do hệ thống trả).
 // Giao diện KHÔNG tính tiền, giờ hay chiết khấu: số trên màn là số máy chủ đã trả.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { formatMoney, formatNumber } from '../../lib/format';
 import { Button, IconButton } from '../../ui/Button';
@@ -22,10 +22,12 @@ import {
 } from './quoteEdit';
 import { ProductSearch } from './ProductSearch';
 import { QuoteGiftDialog } from './QuoteGiftDialog';
+import { giftProductRow } from './giftLineLogic';
+import { pickDateLabel } from '../don-hang/createLineClass';
 import { studentLabel } from '../../features/prospect/prospectLogic';
 import { QuotePolicyDialog } from './QuotePolicyDialog';
 import { percentText, quoteCapText, type RowCalc } from './quotePreview';
-import { UNIT_LABEL } from './quoteRecord';
+import { UNIT_LABEL, percentChipText } from './quoteRecord';
 import type { DiscountPolicy, GiftPolicy, OppStudent, SellablePackage } from './useQuoteData';
 
 /** Học sinh chưa có tên thì gọi theo thứ tự trong cơ hội để phân biệt được. */
@@ -56,11 +58,14 @@ export function QuoteLineGrid({
   issues,
   limitIssues,
   disabled,
+  studentsLoading = false,
   policies,
   giftPolicies,
   calcs,
   cap,
   layout,
+  allowGift = true,
+  onPickClass,
 }: {
   rows: EditRow[];
   onChange: (rows: EditRow[]) => void;
@@ -71,7 +76,10 @@ export function QuoteLineGrid({
   issues: RowIssue[];
   /** Vượt hạn mức Ưu đãi linh hoạt: chữ đỏ dưới chip của dòng, nút Lưu mờ (Q-151). */
   limitIssues: RowIssue[];
+  /** Đang Lưu: khoá cả lưới. */
   disabled: boolean;
+  /** Đang tải danh sách em: khoá các ô và nút cần em, NHƯNG «Thêm dòng» vẫn bấm được (dòng trống, ô học sinh tự điền khi tải xong). */
+  studentsLoading?: boolean;
   policies: DiscountPolicy[];
   giftPolicies: GiftPolicy[];
   calcs: Record<string, RowCalc>;
@@ -79,6 +87,10 @@ export function QuoteLineGrid({
   cap: number | null;
   /** Q-74: 'tao' = Tạo báo giá 11 cột (BH02_tao); 'sua' = Sửa báo giá 13 cột (BH02_sua). */
   layout: 'tao' | 'sua';
+  /** false: không có «Thêm quà tặng» (Sửa đơn hàng chỉ thêm dòng gói, edit_order không thêm quà). */
+  allowGift?: boolean;
+  /** Tạo đơn: có thì thêm hai cột «Lớp» và «Ngày vào lớp» (chọn lớp ngay lúc tạo); bấm nút mở hộp chọn lớp và ngày của dòng. */
+  onPickClass?: ((row: EditRow, index: number) => void) | undefined;
 }) {
   const catalogs = useLeadCatalogs();
   const [policyFor, setPolicyFor] = useState<string | null>(null);
@@ -86,6 +98,23 @@ export function QuoteLineGrid({
   const giftById = new Map(giftPolicies.map((g) => [g.id, g]));
   // R-TIEN-35: dòng mới mặc định em đầu của cơ hội (đổi được); cơ hội chưa có em thì để trống.
   const firstStudentId = students[0]?.id ?? '';
+  const locked = disabled || studentsLoading;
+  // Chỉ các dòng do «Thêm dòng» thêm lúc em chưa tải xong (ô học sinh trống) được điền em đầu khi tải xong (R-TIEN-35). Dòng có sẵn từ bản ghi
+  // (kể cả dòng báo giá chưa gắn em) KHÔNG bị đụng; dòng đã chọn em cũng không bị đè.
+  const addedWhileLoading = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (firstStudentId === '' || addedWhileLoading.current.size === 0) return;
+    const keys = addedWhileLoading.current;
+    addedWhileLoading.current = new Set();
+    if (rows.some((r) => keys.has(r.key) && r.studentId === '')) {
+      onChange(
+        rows.map((r) =>
+          keys.has(r.key) && r.studentId === '' ? { ...r, studentId: firstStudentId } : r,
+        ),
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy khi em đầu có mặt
+  }, [firstStudentId]);
   const policyById = new Map(policies.map((p) => [p.id, p]));
   const modeName = (code: string) => catalogs.name('STUDY_MODE', code) ?? code;
   const update = (key: string, patch: Partial<EditRow>) =>
@@ -100,10 +129,6 @@ export function QuoteLineGrid({
         p.package_type_codes.length === 0 ||
         p.package_type_codes.includes(row.packageType),
     );
-  const totalTextOf = (row: EditRow | undefined) => {
-    const c = row ? calcs[row.key] : undefined;
-    return c?.status === 'ok' ? `${percentText(c.totalPercent)}%` : '—';
-  };
 
   function pickPackage(row: EditRow, pkg: SellablePackage) {
     const modes = modesOfPrices(pkg.prices);
@@ -117,6 +142,7 @@ export function QuoteLineGrid({
       unitCode: pkg.unit_code,
       modes,
       mode,
+      classPick: null,
       calc: null,
     });
   }
@@ -128,11 +154,11 @@ export function QuoteLineGrid({
     const c = calcs[row.key];
     return c?.status === 'ok' && c.totalPercent > 0 ? `${percentText(c.totalPercent)}%` : null;
   };
-  /** Chip chính sách chiết khấu (hoặc chính sách quà) của dòng và nút "Chính sách"; một hàng, không xuống dòng. */
+  /** Chip chính sách chiết khấu (hoặc chính sách quà) của dòng và nút "Chính sách"; nhiều chip thì tự xuống dòng trong ô (anh 22:42 01/12). */
   const discountChips = (row: EditRow, index: number) => (
     <>
       {row.kind === 'GIFT' && (
-        <span className="rounded-tag bg-surface-subtle px-2 py-0.5 text-caption">
+        <span className="rounded-tag bg-surface-subtle px-2 py-0.5 text-caption whitespace-nowrap">
           {row.giftPolicyName}
           {giftById.get(row.giftPolicyId) &&
             ` · tối đa ${percentText(giftById.get(row.giftPolicyId)?.max_quantity ?? 0)} ${row.unitCode === '' ? '' : UNIT_LABEL[row.unitCode]}`}
@@ -144,9 +170,16 @@ export function QuoteLineGrid({
         return (
           <span
             key={d.policyId}
-            className="flex items-center gap-1.5 rounded-tag bg-surface-subtle px-2 py-0.5 text-caption"
+            // Soi UX Bán hàng BH-L3 (dòng 6): chip dài («Ưu đãi lộ trình 10% · tối đa 10%») bị cắt trong ô rộng cố định; nay
+            // chữ trong chip gập dòng, không cắt.
+            className="flex max-w-full flex-wrap items-center gap-1.5 rounded-tag bg-surface-subtle px-2 py-0.5 text-caption"
+            title={policy?.fixed_value ? `${d.name}: áp đúng mức, không sửa mức` : undefined}
           >
-            {d.name}
+            {/* Soi UX 23/12 (dòng 6): chính sách áp đúng mức chỉ ghi «Anh chị em cùng học 5%», không lặp «· 5% (áp đúng mức)»
+                làm chip gãy hai dòng; «áp đúng mức» để ở chữ rê chuột. */}
+            {policy?.kind === 'PERCENT' && policy.fixed_value
+              ? percentChipText(d.name, policy.max_value)
+              : d.name}
             {policy?.kind === 'PERCENT' && !policy.fixed_value && (
               <>
                 {policy.is_flexible !== true && <span aria-hidden="true">·</span>}
@@ -155,7 +188,7 @@ export function QuoteLineGrid({
                   inputMode="decimal"
                   aria-label={`Mức ${d.name} dòng ${String(index + 1)} (%)`}
                   value={d.value}
-                  disabled={disabled}
+                  disabled={locked}
                   onChange={(e) =>
                     update(row.key, {
                       discounts: row.discounts.map((x) =>
@@ -173,21 +206,36 @@ export function QuoteLineGrid({
                 </span>
               </>
             )}
-            {policy?.kind === 'PERCENT' && policy.fixed_value && (
-              <span>{`· ${percentText(policy.max_value)}% (áp đúng mức)`}</span>
+            {/* Chính sách tặng giờ (dòng cũ, chính sách TANG_GIO): ô nhập giờ ngay trong chip, thay cột «Giờ tặng» đã bỏ (anh 22:42 01/12). */}
+            {policy?.kind === 'GIFT_HOURS' && !policy.fixed_value && (
+              <>
+                <span aria-hidden="true">·</span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  aria-label={`Giờ tặng dòng ${String(index + 1)}`}
+                  value={d.value}
+                  disabled={locked}
+                  onChange={(e) =>
+                    update(row.key, {
+                      discounts: row.discounts.map((x) =>
+                        x.policyId === d.policyId ? { ...x, value: e.target.value } : x,
+                      ),
+                    })
+                  }
+                  className="h-7 w-14 rounded-control border border-border-strong bg-surface px-1.5 text-right tabular"
+                />
+                <span>{`giờ · tối đa ${percentText(policy.max_value)} giờ`}</span>
+              </>
             )}
-            {policy?.kind === 'GIFT_HOURS' && (
-              <span>
-                {policy.fixed_value
-                  ? `· tặng ${percentText(policy.max_value)} giờ (áp đúng mức)`
-                  : `· tặng tối đa ${percentText(policy.max_value)} giờ`}
-              </span>
+            {policy?.kind === 'GIFT_HOURS' && policy.fixed_value && (
+              <span>{`· tặng ${percentText(policy.max_value)} giờ`}</span>
             )}
             {policy?.requires_approval && <span>· cần duyệt</span>}
             <button
               type="button"
               aria-label={`Bỏ ${d.name} khỏi dòng ${String(index + 1)}`}
-              disabled={disabled}
+              disabled={locked}
               onClick={() =>
                 update(row.key, {
                   discounts: row.discounts.filter((x) => x.policyId !== d.policyId),
@@ -204,7 +252,7 @@ export function QuoteLineGrid({
         <Button
           size="sm"
           icon="plus"
-          disabled={disabled}
+          disabled={locked}
           aria-label={layout === 'tao' ? `Thêm ưu đãi dòng ${String(index + 1)}` : undefined}
           onClick={() => setPolicyFor(row.key)}
         >
@@ -213,14 +261,18 @@ export function QuoteLineGrid({
       )}
     </>
   );
-  /** Ô Chiết khấu: chip một hàng; vượt hạn mức Ưu đãi linh hoạt thì câu đỏ ngay dưới chip (khung BH02_chip_vuot_han_muc). */
+  /**
+   * Ô Ưu đãi: ô rộng cố định, chip tự xuống dòng trong ô, không kéo dài bảng sang ngang, không thêm dòng đơn (anh 22:42 01/12).
+   * Vượt hạn mức Ưu đãi linh hoạt thì câu đỏ ngay dưới chip (khung BH02_chip_vuot_han_muc).
+   */
   const discountCell = (row: EditRow, index: number) => {
     const limit = limitIssues.find((i) => i.rowKey === row.key);
     return (
-      <span className="flex flex-col gap-1">
-        <span className="flex items-center gap-1.5">{discountChips(row, index)}</span>
+      // BH-L3 (dòng 6): chip đã gập dòng được nên ô hẹp lại (280 → 240px) để bảng gói gần vừa khung hơn.
+      <span className="flex w-[240px] flex-col gap-1 whitespace-normal">
+        <span className="flex flex-wrap items-center gap-1.5">{discountChips(row, index)}</span>
         {limit && (
-          <span role="alert" className="text-caption whitespace-nowrap text-on-danger-subtle">
+          <span role="alert" className="text-caption text-on-danger-subtle">
             {limit.message}
           </span>
         )}
@@ -248,7 +300,7 @@ export function QuoteLineGrid({
             onChange={(v) => update(row.key, { studentId: v })}
             placeholder="Chọn học sinh…"
             options={students.map(studentOption)}
-            disabled={disabled}
+            disabled={locked}
             requiredEmpty={row.studentId === ''}
             className="w-full"
           />
@@ -261,10 +313,9 @@ export function QuoteLineGrid({
       width: 'w-[190px]',
       cell: (row, index) =>
         row.kind === 'GIFT' ? (
-          <span className="flex w-full items-baseline gap-2">
-            <span className="text-caption text-fg-muted">Quà tặng</span>
-            <span className="font-medium">{row.packageCode}</span>
-            <span className="min-w-0 truncate">{row.packageName}</span>
+          // Dòng đơn chỉ hiện TÊN, không có chữ «Quà tặng» thừa (anh 22:42 01/12): chip chính sách quà ở ô Ưu đãi đã nói rõ; mã ở chú thích.
+          <span className="block w-full min-w-0 truncate font-medium" title={row.packageCode}>
+            {row.packageName}
           </span>
         ) : (
           <ProductSearch
@@ -273,19 +324,16 @@ export function QuoteLineGrid({
             trigger={
               <button
                 type="button"
-                disabled={disabled}
-                aria-label={`${row.packageId === '' ? 'Tìm sản phẩm' : `${row.packageCode} · ${row.packageName}`} (Gói dòng ${String(index + 1)})`}
-                title={row.packageId === '' ? undefined : `${row.packageCode} · ${row.packageName}`}
+                disabled={locked}
+                aria-label={`${row.packageId === '' ? 'Chọn sản phẩm' : row.packageName} (Gói dòng ${String(index + 1)})`}
+                title={row.packageId === '' ? undefined : `${row.packageName} (${row.packageCode})`}
                 className="focus-ring flex h-control w-full items-center rounded-control border border-border-strong bg-surface px-2.5 text-left hover:bg-hover disabled:opacity-60"
               >
-                {/* Một dòng như các ô bên cạnh, tên gói dài thì cắt bớt; đầy đủ ở chú thích khi rê chuột. */}
+                {/* Chỉ hiện TÊN sản phẩm (anh 22:42 01/12); tên dài thì cắt bớt, đủ tên và mã ở chú thích khi rê chuột. */}
                 {row.packageId === '' ? (
-                  <span className="text-fg-muted">Tìm sản phẩm</span>
+                  <span className="text-fg-muted">Chọn sản phẩm</span>
                 ) : (
-                  <span className="min-w-0 truncate">
-                    <span className="font-medium">{row.packageCode}</span>
-                    <span className="text-caption text-fg-muted">{` · ${row.packageName}`}</span>
-                  </span>
+                  <span className="min-w-0 truncate font-medium">{row.packageName}</span>
                 )}
               </button>
             }
@@ -305,13 +353,13 @@ export function QuoteLineGrid({
               <Select
                 label={`Hình thức dòng ${String(index + 1)}`}
                 value={row.mode}
-                onChange={(v) => update(row.key, { mode: v, calc: null })}
+                onChange={(v) => update(row.key, { mode: v, classPick: null, calc: null })}
                 placeholder="—"
                 options={(row.modes.length > 0 ? row.modes : ['OFF', 'ONL']).map((m) => ({
                   value: m,
                   label: modeName(m),
                 }))}
-                disabled={disabled || row.packageId === '' || row.modes.length === 1}
+                disabled={locked || row.packageId === '' || row.modes.length === 1}
                 className="w-full"
               />
             </div>
@@ -333,7 +381,7 @@ export function QuoteLineGrid({
           aria-label={`Số lượng dòng ${String(index + 1)}`}
           aria-invalid={issueOf(row.key) ? true : undefined}
           value={row.quantity}
-          disabled={disabled}
+          disabled={locked}
           onChange={(e) => update(row.key, { quantity: e.target.value, calc: null })}
           className={cn(INPUT_CLASS, 'tabular w-full text-right')}
         />
@@ -347,39 +395,55 @@ export function QuoteLineGrid({
         <span className="text-fg-muted">{row.unitCode === '' ? '' : UNIT_LABEL[row.unitCode]}</span>
       ),
     },
-    {
-      key: 'gift-hours',
-      header: 'Giờ tặng',
-      align: 'right',
-      width: 'w-[74px]',
-      cell: (row, index) => {
-        if (row.kind === 'GIFT') return null;
-        const giftDiscount = row.discounts.find(
-          (d) => policyById.get(d.policyId)?.kind === 'GIFT_HOURS',
-        );
-        const giftPolicy = giftDiscount ? policyById.get(giftDiscount.policyId) : undefined;
-        if (giftDiscount === undefined) return <span className="tabular text-fg-muted">0</span>;
-        if (giftPolicy?.fixed_value)
-          return <span className="tabular">{percentText(giftPolicy.max_value)}</span>;
-        return (
-          <input
-            type="text"
-            inputMode="decimal"
-            aria-label={`Giờ tặng dòng ${String(index + 1)}`}
-            value={giftDiscount.value}
-            disabled={disabled}
-            onChange={(e) =>
-              update(row.key, {
-                discounts: row.discounts.map((d) =>
-                  d.policyId === giftDiscount.policyId ? { ...d, value: e.target.value } : d,
-                ),
-              })
-            }
-            className={cn(INPUT_CLASS, 'tabular w-full text-right')}
-          />
-        );
-      },
-    },
+    ...(onPickClass
+      ? ([
+          {
+            key: 'class',
+            header: 'Lớp',
+            width: 'w-[150px]',
+            cell: (row: EditRow, index: number) => {
+              if (row.kind === 'GIFT') return <span className="text-fg-muted">—</span>;
+              const ready = row.packageId !== '' && row.mode !== '';
+              return (
+                <button
+                  type="button"
+                  disabled={locked || !ready}
+                  aria-label={`${row.classPick ? row.classPick.classCode : ready ? 'Chọn lớp…' : 'Chọn gói trước'} (lớp dòng ${String(index + 1)})`}
+                  onClick={() => onPickClass(row, index)}
+                  className="focus-ring tap min-h-9 text-left text-link hover:underline disabled:text-fg-muted disabled:no-underline"
+                >
+                  {row.classPick ? row.classPick.classCode : ready ? 'Chọn lớp…' : 'Chọn gói trước'}
+                </button>
+              );
+            },
+          },
+          {
+            key: 'class-date',
+            header: 'Ngày vào lớp',
+            width: 'w-[120px]',
+            // Chưa chọn lớp thì ô ngày khoá; chọn lớp thì bắt buộc có ngày (HMT_THIEU_NGAY_VAO_LOP), đổi ngày bằng cách mở lại hộp chọn.
+            cell: (row: EditRow, index: number) =>
+              row.kind === 'ENROL' && row.classPick ? (
+                <button
+                  type="button"
+                  disabled={locked}
+                  aria-label={`${pickDateLabel(row.classPick)} (ngày vào lớp dòng ${String(index + 1)})`}
+                  onClick={() => onPickClass(row, index)}
+                  className="focus-ring tap tabular min-h-9 text-left text-link hover:underline"
+                >
+                  {pickDateLabel(row.classPick)}
+                </button>
+              ) : (
+                <span
+                  className="text-fg-muted"
+                  aria-label={`Ngày vào lớp dòng ${String(index + 1)}: chọn lớp trước`}
+                >
+                  —
+                </span>
+              ),
+          },
+        ] satisfies LineColumn<EditRow>[])
+      : []),
     {
       key: 'unit-price',
       header: 'Đơn giá',
@@ -464,7 +528,7 @@ export function QuoteLineGrid({
         <IconButton
           icon="close"
           label={`Xoá dòng ${String(index + 1)}`}
-          disabled={disabled}
+          disabled={locked}
           onClick={() => onChange(rows.filter((r) => r.key !== row.key))}
         />
       ),
@@ -551,15 +615,20 @@ export function QuoteLineGrid({
         <Button
           icon="plus"
           disabled={disabled}
-          onClick={() =>
-            onChange(insertPackageRow(rows, { ...blankRow(), studentId: firstStudentId }))
-          }
+          onClick={() => {
+            const next = insertPackageRow(rows, { ...blankRow(), studentId: firstStudentId });
+            if (studentsLoading) {
+              const had = new Set(rows.map((r) => r.key));
+              for (const r of next) if (!had.has(r.key)) addedWhileLoading.current.add(r.key);
+            }
+            onChange(next);
+          }}
         >
           Thêm dòng
         </Button>
         <Button
           icon="plus"
-          disabled={disabled || students.length < 2}
+          disabled={locked || students.length < 2}
           onClick={() =>
             onChange(
               addFamilyRows(
@@ -571,21 +640,30 @@ export function QuoteLineGrid({
         >
           Thêm cả nhà
         </Button>
-        <Button icon="plus" disabled={disabled} onClick={() => setGiftOpen(true)}>
-          Thêm quà tặng
-        </Button>
+        {allowGift && (
+          <Button icon="plus" disabled={locked} onClick={() => setGiftOpen(true)}>
+            Thêm quà tặng
+          </Button>
+        )}
       </div>
       <p className="text-caption text-fg-muted">
-        Số lượng do nhân viên điền; đơn giá, giảm, thành tiền do hệ thống tính. Giờ tặng chỉ có qua
-        chính sách tặng giờ. Quà tặng chỉ thêm qua chính sách quà tặng.
+        {allowGift
+          ? 'Số lượng do nhân viên điền; đơn giá, giảm, thành tiền do hệ thống tính. Quà tặng (kể cả giờ học tặng) là một dòng riêng, thêm bằng «Thêm quà tặng».'
+          : 'Số lượng do nhân viên điền; đơn giá, giảm, thành tiền do hệ thống tính.'}
       </p>
       <QuoteGiftDialog
         open={giftOpen}
         onOpenChange={setGiftOpen}
+        opportunityId={opportunityId}
         policies={giftPolicies}
+        discountPolicies={policies}
         cap={cap}
         onPick={(policy) => {
           onChange([...rows, { ...giftRow(policy), studentId: firstStudentId }]);
+          setGiftOpen(false);
+        }}
+        onPickProduct={(pkg, policy, percent) => {
+          onChange(insertPackageRow(rows, giftProductRow(pkg, policy, firstStudentId, percent)));
           setGiftOpen(false);
         }}
       />
@@ -593,20 +671,25 @@ export function QuoteLineGrid({
         open={policyFor !== null}
         onOpenChange={(open) => !open && setPolicyFor(null)}
         policies={policyFor === null ? [] : policiesFor(rows.find((r) => r.key === policyFor))}
-        selected={rows.find((r) => r.key === policyFor)?.discounts.map((d) => d.policyId) ?? []}
-        totalText={totalTextOf(rows.find((r) => r.key === policyFor))}
-        onApply={(ids) => {
+        selected={
+          rows
+            .find((r) => r.key === policyFor)
+            ?.discounts.map((d) => ({ policyId: d.policyId, value: d.value })) ?? []
+        }
+        opportunityId={opportunityId}
+        row={rows.find((r) => r.key === policyFor)}
+        cap={cap}
+        onApply={(choices) => {
           const row = rows.find((r) => r.key === policyFor);
           if (!row) return;
+          // Giữ chính sách đã có (kèm mọi trường khác), lấy mức mới điền trong hộp.
           update(row.key, {
-            discounts: ids.map(
-              (id) =>
-                row.discounts.find((d) => d.policyId === id) ?? {
-                  policyId: id,
-                  name: policyById.get(id)?.name ?? '',
-                  value: '',
-                },
-            ),
+            discounts: choices.map(({ policyId, value }) => {
+              const had = row.discounts.find((d) => d.policyId === policyId);
+              return had
+                ? { ...had, value }
+                : { policyId, name: policyById.get(policyId)?.name ?? '', value };
+            }),
           });
         }}
       />

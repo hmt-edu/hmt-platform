@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router';
 import { useAuth } from '../lib/auth/authContext';
 import { PORTALS, portalAccess, type Portal } from '../lib/auth/claims';
 import { Avatar } from '../ui/Feedback';
+import { Icon } from '../ui/icons';
 import { DropdownMenu, type MenuItem } from '../ui/Overlays';
 import { accountLabel } from './accountLabel';
 import { PORTAL_NAMES } from './portalNames';
@@ -12,10 +13,13 @@ export function AccountMenu({
   portal,
   roleLines,
   compact,
+  caret,
 }: {
   portal: Portal;
   roleLines: string[];
   compact?: boolean | undefined;
+  /** Mũi tên cạnh tên (canvas cổng Giáo viên). */
+  caret?: boolean | undefined;
 }) {
   const { claims, signOut } = useAuth();
   const navigate = useNavigate();
@@ -67,7 +71,7 @@ export function AccountMenu({
           type="button"
           className="focus-ring touch-target flex items-center gap-2 rounded-control px-1 text-left hover:bg-hover"
         >
-          <Avatar name={claims.name} large />
+          <Avatar name={claims.name} large dark={portal === 'gv'} />
           {/* Tên đọc của nút lấy từ chữ ẩn này (không dùng aria-label), nên luật axe label-content-name-mismatch (WCAG 2.5.3) không còn so nhãn với chữ hiển thị; chữ hiển thị để aria-hidden tránh đọc hai lần. */}
           <span className="sr-only">{accountLabel(claims.name, roleLines, compact === true)}</span>
           {!compact && (
@@ -85,6 +89,7 @@ export function AccountMenu({
               ))}
             </span>
           )}
+          {caret && <Icon name="chevronDown" size={16} className="max-sm:hidden" />}
         </button>
       }
     />

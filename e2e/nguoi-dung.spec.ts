@@ -204,7 +204,7 @@ test('Đặt lại hai bước: xoá thiết bị của người đó, vai trò 
     [email],
   );
   await openTarget(page);
-  await expect(page.getByText(/1 thiết bị/)).toBeVisible();
+  await expect(page.getByText(/(^|, )1 thiết bị$/)).toBeVisible();
   await openMenu(page);
   await menuItem(page, 'Đặt lại hai bước').click();
   const dialog = page.getByRole('alertdialog', { name: 'Đặt lại hai bước' });
@@ -221,7 +221,7 @@ test('Đặt lại hai bước: xoá thiết bị của người đó, vai trò 
     [email],
   );
   expect(log?.at).not.toBeNull();
-  await expect(page.getByText(/0 thiết bị/)).toBeVisible();
+  await expect(page.getByText(/(^|, )0 thiết bị$/)).toBeVisible();
 });
 
 test('Bản ghi của chính Admin: không có Thu hồi phiên, Đặt lại mật khẩu, Đặt lại hai bước (Đ50)', async ({
@@ -267,6 +267,37 @@ test('Đặt lại mật khẩu: hộp xác nhận, rồi hộp mật khẩu t�
   expect(calls).toBe(1);
   // Mở lại màn: mật khẩu không còn ở đâu.
   await expect(page.getByText(temp)).toHaveCount(0);
+});
+
+test('Đặt mật khẩu tay (nhân viên không nhận được thư): kiểm chính sách và khớp, gửi đúng một lần, không hiện lại mật khẩu', async ({
+  page,
+}) => {
+  const typed = 'Tay1234567abcd';
+  const bodies: Record<string, unknown>[] = [];
+  await page.route('**/functions/v1/admin-users', async (route) => {
+    bodies.push(route.request().postDataJSON() as Record<string, unknown>);
+    await route.fulfill({ json: { ok: true } });
+  });
+  await openTarget(page);
+  await openMenu(page);
+  await menuItem(page, 'Đặt mật khẩu tay').click();
+  const dialog = page.getByRole('dialog', { name: /Đặt mật khẩu tay cho/ });
+  const submit = dialog.getByRole('button', { name: 'Đặt mật khẩu' });
+  await expect(submit).toBeDisabled();
+  await dialog.getByLabel('Mật khẩu mới').fill('abc');
+  await expect(dialog.getByText(/ít nhất/).first()).toBeVisible();
+  await expect(submit).toBeDisabled();
+  await dialog.getByLabel('Mật khẩu mới').fill(typed);
+  await dialog.getByLabel('Nhập lại mật khẩu').fill(`${typed}x`);
+  await expect(dialog.getByText('Hai lần nhập mật khẩu không khớp.')).toBeVisible();
+  await expect(submit).toBeDisabled();
+  await dialog.getByLabel('Nhập lại mật khẩu').fill(typed);
+  await submit.click();
+  await expect(dialog).toHaveCount(0);
+  expect(bodies).toHaveLength(1);
+  expect(bodies[0]).toMatchObject({ action: 'set_password', password: typed });
+  // Mật khẩu không hiện lại ở đâu trên màn.
+  await expect(page.getByText(typed)).toHaveCount(0);
 });
 
 // QT-03 Tạo người dùng (ngăn kéo) và Sửa email. Edge Function admin-users trả lời giả; việc báo trùng ở ô gọi hàm DB thật (check_account_fields).

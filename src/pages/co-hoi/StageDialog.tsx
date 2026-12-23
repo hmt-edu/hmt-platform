@@ -1,6 +1,6 @@
 // TS-09 Hộp chuyển giai đoạn cơ hội (bản vẽ TS09, TS09a đến TS09d): một hộp, năm dạng theo luật:
 //  bình thường (nhóm con tuỳ chọn, ghi chú) · chặn vì còn phiếu dang dở (R-CRM-12) · bỏ qua test, bắt lý do (R-CRM-14) ·
-//  L8 chọn nhóm con và xác nhận không hoàn tác (R-CRM-16) · chặn vì thiếu tên, năm sinh học sinh (R-CRM-03).
+//  L8 chỉ xác nhận không hoàn tác, nhóm con do hệ thống đặt theo đơn (R-CRM-16) · chặn vì thiếu tên, năm sinh học sinh (R-CRM-03).
 // Hàm cơ sở dữ liệu kiểm lại mọi luật; hộp chỉ chọn đúng dạng (planStageChange) và gom đủ thông tin trước khi gọi.
 import { useState } from 'react';
 import { errorOf } from '../../lib/db';
@@ -11,6 +11,7 @@ import { Alert } from '../../ui/Feedback';
 import { Checkbox, Field, TextAreaField } from '../../ui/Field';
 import { Select } from '../../ui/Overlays';
 import { codeAndName } from '../lead/leadFormat';
+import { stageFootnote } from './oppStage';
 import type { LeadCatalogs } from '../lead/useCatalogs';
 import { substageChoicesForMove, type StagePlan } from './oppStage';
 import type { OppTest } from './oppTypes';
@@ -47,9 +48,6 @@ export function StageDialog(props: Props) {
   return props.open ? <StageForm {...props} /> : null;
 }
 
-const FOOTNOTE =
-  'Giai đoạn đã qua bị khoá, cơ hội chỉ đi tới, không có Hoàn tác. L6 do hệ thống tự đổi. L8 chọn tay sau khi đã thu tiền.';
-
 function StageForm({
   onOpenChange,
   subtitle,
@@ -85,7 +83,7 @@ function StageForm({
     !blocked &&
     (!needsSkip || skipReason !== '') &&
     (!noteRequired || note.trim() !== '') &&
-    (!needsL8 || (substage !== '' && confirm));
+    (!needsL8 || confirm);
 
   async function submit() {
     setBusy(true);
@@ -213,15 +211,10 @@ function StageForm({
           </p>
         )}
 
-        {plan.kind !== 'blocked-tests' && (substageOptions.length > 0 || needsL8) && (
+        {plan.kind !== 'blocked-tests' && substageOptions.length > 0 && (
           <Field
             label="Sub-stage"
-            required={needsL8}
-            help={
-              needsL8
-                ? 'Bắt buộc khi chuyển sang L8.'
-                : `Chọn khi chuyển sang ${target}. Có thể để trống.`
-            }
+            help={`Không bắt buộc khi chuyển sang ${target}; chọn để ghi rõ tình trạng.`}
           >
             {(field) => (
               <Select
@@ -230,7 +223,7 @@ function StageForm({
                 value={substage}
                 onChange={setSubstage}
                 options={substageOptions}
-                placeholder={needsL8 ? 'Chọn L8A, L8B hoặc L8C…' : `Chọn sub-stage ${target}…`}
+                placeholder={`Chọn sub-stage ${target}…`}
                 disabled={blocked}
                 className="w-full"
               />
@@ -260,14 +253,17 @@ function StageForm({
             disabled={blocked}
             onChange={(e) => setNote(e.target.value)}
             placeholder={
+              // Soi UX Bán hàng BH-L5 (dòng 14): ví dụ ghi chú theo bước; câu «đồng ý cho con test» không hợp bước L8 (thanh toán).
               needsSkip
                 ? 'Ví dụ: đã test ở trung tâm khác, điểm 8/10'
-                : 'Ví dụ: PH đồng ý cho con test tối thứ 5'
+                : needsL8
+                  ? 'Ví dụ: PH đã chuyển khoản đủ học phí'
+                  : 'Ví dụ: kết quả trao đổi với phụ huynh ở bước này'
             }
             help={noteRequired ? 'Bắt buộc khi chọn "Khác".' : undefined}
           />
         )}
-        <p className="text-caption text-fg-muted">{FOOTNOTE}</p>
+        <p className="text-caption text-fg-muted">{stageFootnote(target)}</p>
       </div>
     </FormDialog>
   );

@@ -1,37 +1,48 @@
-// GV2-05 Lớp học (cổng giáo viên, ưu tiên laptop; dưới 640px bảng tự thành thẻ): lớp của mình với buổi, sĩ số, chuyên cần, vai, trạng thái.
+// GV10 Lớp của tôi (cổng giáo viên, ưu tiên laptop; dưới 640px bảng tự thành thẻ): lớp của mình với buổi, sĩ số, chuyên cần, vai, trạng thái.
 // Máy chủ quyết lớp nào hiện và tính mọi số (app.teacher_my_classes, R-GV-08, R-GV-26). Mặc định ẩn lớp đã kết thúc. Bấm lớp → Chi tiết lớp.
-// Khuôn danh sách chung K03 (tìm, Filters, Group By, Favorites; Danh sách và Kanban chỉ xem, điện thoại chỉ Danh sách).
-import { useMemo, useState } from 'react';
+// Khuôn danh sách chung K03 (tìm, Filters, Group By, Favorites; Danh sách và Dạng thẻ, điện thoại chỉ Danh sách). Ba thẻ số đầu trang theo canvas 13/12.
+import { useMemo } from 'react';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedView,
+} from '../../list/listMemory';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
-import { KanbanBoard } from '../../list/Kanban';
 import { ListScreen } from '../../list/ListScreen';
-import type { ColumnDef, ListState, ViewMode } from '../../list/types';
+import type { ColumnDef, ListState } from '../../list/types';
 import { errorOf, rpc, useDb, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
-import { Code, Tag } from '../../ui/Data';
+import { Tag } from '../../ui/Data';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { ClassCards } from './ClassCards';
+import { ClassStats } from './ClassStats';
 import {
   attendanceText,
+  sessionPercent,
   className,
   progressText,
   roleText,
-  slotLines,
+  slotPreview,
   stateTag,
   type MyClass,
 } from './classesLogic';
 import {
   classGroupTree,
-  classKanbanColumns,
   classListConfig,
   classListParams,
   groupByOf,
   type ClassListResult,
   type ClassListRow,
+  type ClassStatsValue,
 } from './classesList';
 import { singleChoice } from './listChoice';
 import { useCatalogOptions } from './useCatalogOptions';
+import { Button, IconButton } from '../../ui/Button';
+import { Icon } from '../../ui/icons';
+import { Spinner, StateView } from '../../ui/Feedback';
+import { buttonClass } from '../../ui/buttonClass';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
 
@@ -44,38 +55,96 @@ const COLUMNS: ColumnDef<ClassListRow>[] = [
     primary: true,
     locked: true,
     render: (c) => (
-      <div className="py-1">
-        <Link to={classPath(c)} className="font-semibold text-link underline">
-          {className(c)}
-        </Link>
+      <div className="flex items-stretch gap-2.5 py-1">
+        {/* Vạch màu bên trái (artifact GV10): cam khi lớp đang học, xám khi không. */}
+        <span
+          aria-hidden="true"
+          className={`w-1 shrink-0 rounded-full ${c.state === 'DANG_HOC' ? 'bg-brand-600' : 'bg-border-strong'}`}
+        />
         <div>
-          <Code>{c.class_code}</Code>
+          <Link
+            to={classPath(c)}
+            className="font-semibold text-fg underline-offset-2 hover:underline"
+          >
+            {c.class_name ?? c.subject_name ?? c.class_code}
+          </Link>
+          {c.grade_name && <span className="text-caption text-fg-muted"> · {c.grade_name}</span>}
+          {/* Mã lớp KHÔNG bao giờ bẻ giữa mã (Chat 05:40 15/12: thang chữ #1393 làm «…-A-» / «001» xuống hai dòng). */}
+          <div className="text-caption whitespace-nowrap text-fg-muted">{c.class_code}</div>
         </div>
       </div>
     ),
   },
-  { key: 'subject', label: 'Môn', render: (c) => c.subject_name ?? '—' },
-  { key: 'grade', label: 'Khối', render: (c) => c.grade_name ?? '—' },
-  { key: 'branch', label: 'Cơ sở', render: (c) => c.branch_name ?? '—' },
+  { key: 'subject', label: 'Môn', defaultVisible: false, render: (c) => c.subject_name ?? '—' },
+  { key: 'grade', label: 'Khối', defaultVisible: false, render: (c) => c.grade_name ?? '—' },
+  {
+    key: 'branch',
+    label: 'Cơ sở',
+    // Tên cơ sở một dòng («Mỹ Đình», không «Mỹ / Đình»): Chat 05:40 15/12.
+    render: (c) => <span className="whitespace-nowrap">{c.branch_name ?? '—'}</span>,
+  },
   {
     key: 'slots',
     label: 'Lịch cố định',
     render: (c) =>
       c.slots.length === 0
         ? '—'
-        : slotLines(c).map((line) => (
-            <div key={line} className="tabular whitespace-nowrap">
-              {line}
-            </div>
-          )),
+        : slotPreview(c).map((line) => {
+            // Hai dòng như artifact: dòng trên các thứ, dòng dưới giờ («T2, T4 08:30–10:00»).
+            const cut = line.lastIndexOf(' ');
+            return (
+              <div key={line} className="tabular whitespace-nowrap">
+                {cut > 0 && /\d/.test(line.slice(cut)) ? (
+                  <>
+                    <div>{line.slice(0, cut)}</div>
+                    <div className="text-caption text-fg-muted">{line.slice(cut + 1)}</div>
+                  </>
+                ) : (
+                  line
+                )}
+              </div>
+            );
+          }),
   },
-  { key: 'progress', label: 'Buổi', numeric: true, render: progressText },
+  {
+    key: 'progress',
+    label: 'Tiến độ',
+    render: (c) => (
+      <div className="flex min-w-28 flex-col gap-1">
+        <span className="tabular">{progressText(c)} buổi</span>
+        <span aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-border">
+          <span
+            className="block h-full rounded-full bg-brand-600"
+            style={{ width: `${sessionPercent(c)}%` }}
+          />
+        </span>
+      </div>
+    ),
+  },
   { key: 'students', label: 'Sĩ số', numeric: true, render: (c) => `${c.student_count} em` },
-  { key: 'attendance', label: 'Chuyên cần', numeric: true, render: attendanceText },
-  { key: 'role', label: 'Vai của tôi', render: (c) => roleText(c.my_role) },
+  {
+    key: 'attendance',
+    label: 'Chuyên cần',
+    numeric: true,
+    render: (c) => (
+      <span className="inline-flex items-center gap-1.5">
+        {c.attendance.rate !== null && (
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-success-solid" />
+        )}
+        {attendanceText(c)}
+      </span>
+    ),
+  },
+  {
+    key: 'role',
+    label: 'Vai trò',
+    render: (c) => (
+      <Tag tone={c.my_role === 'GIAO_VIEN' ? 'info' : 'neutral'}>{roleText(c.my_role)}</Tag>
+    ),
+  },
   {
     key: 'state',
-    label: 'Trạng thái lớp',
+    label: 'Trạng thái',
     render: (c) => {
       const t = stateTag(c.state);
       return (
@@ -84,6 +153,24 @@ const COLUMNS: ColumnDef<ClassListRow>[] = [
         </Tag>
       );
     },
+  },
+  {
+    key: 'open',
+    label: '',
+    render: (c) => (
+      <Link
+        to={classPath(c)}
+        className={buttonClass({
+          variant: 'secondary',
+          size: 'sm',
+          className: c.state === 'DANG_HOC' ? 'border-action text-brand-700' : '',
+        })}
+      >
+        {c.state === 'DANG_HOC' && <Icon name="arrowRight" />}
+        {c.state === 'DANG_HOC' ? 'Vào lớp' : 'Xem chi tiết'}
+        <span className="sr-only"> {className(c)}</span>
+      </Link>
+    ),
   },
 ];
 
@@ -97,6 +184,37 @@ const EMPTY_STATE: ListState = {
   datePreset: '',
 };
 
+/** GV10c: chip lọc «Tất cả · Đang học · Chưa khai giảng» kèm số lớp (số do máy chủ đếm, app.teacher_classes_overview). */
+function StateChips({
+  stats,
+  value,
+  onChange,
+}: {
+  stats: ClassStatsValue;
+  value: string;
+  onChange: (code: string) => void;
+}) {
+  const chips = [
+    { code: '', label: 'Tất cả', n: stats.classes },
+    { code: 'DANG_HOC', label: 'Đang học', n: stats.active },
+    { code: 'CHUA_KHAI_GIANG', label: 'Chưa khai giảng', n: stats.classes - stats.active },
+  ];
+  return (
+    <div role="group" aria-label="Lọc theo trạng thái lớp" className="flex flex-wrap gap-2">
+      {chips.map((c) => (
+        <Button
+          key={c.code}
+          aria-pressed={value === c.code}
+          variant={value === c.code ? 'primary' : 'secondary'}
+          onClick={() => onChange(c.code)}
+        >
+          {c.label} ({c.n})
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 export function TeacherClassesPage() {
   const supabase = useDb();
   const navigate = useNavigate();
@@ -104,13 +222,13 @@ export function TeacherClassesPage() {
   const pageSize = useIntSetting('list_page_size_default');
   const subjects = useCatalogOptions('SUBJECT');
   const grades = useCatalogOptions('GRADE');
-  const [state, setState] = useState<ListState>(EMPTY_STATE);
-  const [chosen, setView] = useState<ViewMode>('list');
-  const [paging, setPaging] = useState({ key: '', page: 0 });
-  // Kanban không có trên điện thoại (khung GV2).
-  const kanban = chosen === 'kanban' && !narrow;
+  const [state, setState] = useRememberedListState(EMPTY_STATE);
+  const [chosen, setView] = useRememberedView('list');
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
+  // Dạng thẻ (kiểu «kanban» của khuôn) không có trên điện thoại: ở đó danh sách đã là thẻ.
+  const cardView = chosen === 'kanban' && !narrow;
   const search = useDebounced(state.search);
-  const params = classListParams(state, search, kanban);
+  const params = classListParams(state, search, false);
   // Đổi bộ lọc thì về trang đầu.
   const pagingKey = JSON.stringify(params);
   const page = paging.key === pagingKey ? paging.page : 0;
@@ -127,6 +245,13 @@ export function TeacherClassesPage() {
     placeholderData: keepPreviousData,
     refetchOnWindowFocus: true,
   });
+  // Ba thẻ số đầu trang: một lời gọi riêng, số do máy chủ tính (mig 846); lỗi thì chỉ ẩn ba thẻ, danh sách vẫn dùng được.
+  const overview = useQuery({
+    queryKey: ['gv-classes-overview'],
+    retry: false,
+    queryFn: () => rpc<ClassStatsValue>(supabase, 'teacher_classes_overview'),
+    refetchOnWindowFocus: true,
+  });
   const config = useMemo(() => {
     const base = classListConfig(COLUMNS, subjects, grades);
     return narrow ? { ...base, views: ['list' as const] } : base;
@@ -134,85 +259,123 @@ export function TeacherClassesPage() {
 
   const rows = classes.data?.rows ?? [];
   const total = classes.data?.total ?? 0;
-  const groupBy = groupByOf(state, kanban);
+  const groupBy = groupByOf(state, false);
   const forbidden = classes.isError && isForbidden(classes.error);
   if (forbidden)
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-h2">Lớp học</h1>
+        <h1 className="text-h2">Lớp của tôi</h1>
         <GvForbidden kind="generic" />
       </div>
     );
   const loading = classes.isPending || classes.isPlaceholderData;
-  return (
-    <ListScreen<ClassListRow>
-      config={config}
-      state={state}
-      onStateChange={(next) => setState(singleChoice(state, next))}
-      view={kanban ? 'kanban' : 'list'}
-      onViewChange={setView}
-      rows={rows}
-      rowKey={(c) => c.class_id}
-      rowLabel={(c) => c.class_code}
-      loading={loading}
-      error={classes.isError ? errorOf(classes.error).message : null}
-      onRetry={() => void classes.refetch()}
-      onRefresh={() => classes.refetch()}
-      onRowClick={(c) => void navigate(classPath(c))}
-      groupTree={
-        groupBy && !kanban && classes.data ? classGroupTree(groupBy, classes.data) : undefined
-      }
-      groupsOpenByDefault
-      cards={narrow && rows.length > 0 && !loading ? <ClassCards rows={rows} /> : undefined}
-      hideColumns={narrow}
-      kanban={
-        <KanbanBoard
-          readOnly
-          columns={classes.data && groupBy ? classKanbanColumns(groupBy, classes.data) : []}
-          cardKey={(c) => c.class_id}
-          cardLabel={(c) => c.class_code}
-          renderCard={(c) => <KanbanClassCard row={c} />}
-          note="Kanban chỉ xem. Cột theo trường đang Group By; số đầu cột đếm cả lớp ở trang khác."
-        />
-      }
-      belowToolbar={
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-caption text-fg-muted">
-            Chuyên cần là tỷ lệ có mặt (kể cả đi muộn) của cả lớp. Bấm tên lớp để mở chi tiết.
-          </p>
-          <Link className="text-body text-link underline" to="/gv/ho-tro">
-            Ticket của lớp tôi
-          </Link>
+  // GV10b: tải lần đầu và lỗi tải có màn riêng theo artifact (không dùng thông báo chung của khuôn danh sách).
+  if (classes.isError && !classes.data)
+    return (
+      <div className="flex flex-col gap-4">
+        <h1 className="font-display text-h2">Lớp của tôi</h1>
+        <div className="rounded-box border border-border bg-surface">
+          <StateView
+            kind="error"
+            title="Không thể tải danh sách lớp"
+            headingLevel={2}
+            actions={
+              <Button variant="primary" onClick={() => void classes.refetch()}>
+                Thử lại
+              </Button>
+            }
+          >
+            Kiểm tra kết nối mạng rồi thử lại.
+          </StateView>
         </div>
-      }
-      pager={{
-        from: total === 0 ? 0 : offset + 1,
-        to: offset + rows.length,
-        total,
-        ...(page > 0 ? { onPrev: () => setPaging({ key: pagingKey, page: page - 1 }) } : {}),
-        ...(offset + rows.length < total
-          ? { onNext: () => setPaging({ key: pagingKey, page: page + 1 }) }
-          : {}),
-      }}
-      emptyMessage={{
-        title: 'Không có lớp đang dạy',
-        hint: 'Lớp đã kết thúc đang được ẩn. Chọn «Hiện cả lớp đã kết thúc» ở Filters để xem.',
-      }}
-    />
-  );
-}
-
-function KanbanClassCard({ row: c }: { row: ClassListRow }) {
+      </div>
+    );
+  if (classes.isPending)
+    return (
+      <div className="flex flex-col gap-4">
+        <h1 className="font-display text-h2">Lớp của tôi</h1>
+        <div className="rounded-box border border-border bg-surface py-10">
+          <Spinner label="Đang tải danh sách lớp…" />
+        </div>
+      </div>
+    );
   return (
-    <div className="flex flex-col gap-1">
-      <Link to={classPath(c)} draggable={false} className="font-semibold text-link underline">
-        {className(c)}
-      </Link>
-      <Code>{c.class_code}</Code>
-      <p className="text-caption tabular text-fg-muted">
-        Buổi {progressText(c)} · {c.student_count} em · Chuyên cần {attendanceText(c)}
-      </p>
-      <p className="text-caption text-fg-muted">{roleText(c.my_role)}</p>
+    <div className="flex flex-col gap-4">
+      <header className="flex items-center gap-3 lg:pr-80">
+        <span
+          aria-hidden="true"
+          className="flex size-12 shrink-0 items-center justify-center rounded-card bg-brand-50 text-brand-600"
+        >
+          <Icon name="classes" size={24} />
+        </span>
+        <div>
+          <h1 className="font-display text-h1">Lớp của tôi</h1>
+          <p className="text-fg-muted">Các lớp bạn được phân công giảng dạy</p>
+        </div>
+      </header>
+      {overview.data && !cardView && <ClassStats stats={overview.data} />}
+      {overview.data && cardView && (
+        <StateChips
+          stats={overview.data}
+          value={state.quick.state?.[0] ?? ''}
+          onChange={(code) =>
+            setState({ ...state, quick: { ...state.quick, state: code === '' ? [] : [code] } })
+          }
+        />
+      )}
+      <ListScreen<ClassListRow>
+        config={config}
+        state={state}
+        onStateChange={(next) => setState(singleChoice(state, next))}
+        view={cardView ? 'kanban' : 'list'}
+        viewLabels={{ kanban: 'Dạng thẻ' }}
+        viewIcons={{ kanban: 'viewGrid' }}
+        inlineFilters
+        hideTitle
+        onViewChange={setView}
+        rows={rows}
+        rowKey={(c) => c.class_id}
+        rowLabel={(c) => c.class_code}
+        loading={loading}
+        error={classes.isError ? errorOf(classes.error).message : null}
+        onRetry={() => void classes.refetch()}
+        onRowClick={(c) => void navigate(classPath(c))}
+        groupTree={
+          groupBy && !cardView && classes.data ? classGroupTree(groupBy, classes.data) : undefined
+        }
+        groupsOpenByDefault
+        cards={narrow && rows.length > 0 && !loading ? <ClassCards rows={rows} /> : undefined}
+        hideColumns={narrow}
+        kanban={<ClassCards rows={rows} grid />}
+        emptyMessage={{
+          title: 'Bạn chưa được phân công lớp nào',
+          hint: 'Liên hệ quản lý cơ sở để được phân công lớp giảng dạy. Lớp đã kết thúc đang được ẩn: chọn «Hiện cả lớp đã kết thúc» ở Filters để xem.',
+          action: { label: 'Gửi yêu cầu hỗ trợ', onClick: () => void navigate('/gv/ho-tro/tao') },
+        }}
+      />
+      {/* Chân bảng theo artifact GV10: «Hiển thị 1 – N / N lớp» và ghi chú lớp không mở buổi; phân trang chỉ hiện khi còn trang khác. */}
+      {rows.length > 0 && !cardView && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-body text-fg-muted">
+          <span className="tabular flex items-center gap-1" aria-live="polite">
+            Hiển thị {offset + 1} – {offset + rows.length} / {total} lớp
+            {page > 0 && (
+              <IconButton
+                icon="chevronLeft"
+                label="Trang trước"
+                onClick={() => setPaging({ key: pagingKey, page: page - 1 })}
+              />
+            )}
+            {offset + rows.length < total && (
+              <IconButton
+                icon="chevronRight"
+                label="Trang sau"
+                onClick={() => setPaging({ key: pagingKey, page: page + 1 })}
+              />
+            )}
+          </span>
+          <span>Lớp tạm nghỉ vẫn xem được, không mở buổi.</span>
+        </div>
+      )}
     </div>
   );
 }

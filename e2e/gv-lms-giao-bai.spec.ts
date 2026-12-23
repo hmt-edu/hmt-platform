@@ -1,17 +1,21 @@
 // GV-17 Giao bài trên LMS (cổng giáo viên, điện thoại và máy tính): Bài đã giao trống, Giao bài (hộp xác nhận), Sửa, Gỡ bài, lỗi nhập liệu.
-// Dữ liệu giả: lớp do seedAttendance dựng (giáo viên gv.cs5, 3 em), công tắc HOC_TAP bật cho CS5 trong bài này.
+// Dữ liệu giả: lớp do seedAttendance dựng (giáo viên riêng của bài, 3 em), công tắc HOC_TAP bật cho CS5 trong bài này.
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { PASSWORD, expectAccessible, loginStaff } from './helpers';
 import { seedAttendance } from './gv-diem-danh-seed';
 import { DB_URL } from './bao-gia-seed';
+import { donBuoiCuCuaBai, nguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
+// Bài LMS tạm ẩn (Chat 13/12, canvas GV11): bỏ dòng này khi anh mở lại.
+test.skip(true, 'Bài LMS tạm ẩn (canvas GV11)');
 test.describe.configure({ mode: 'serial' });
 
 let classId = '';
 // eslint-disable-next-line no-empty-pattern
 test.beforeAll(async ({}, testInfo) => {
+  await donBuoiCuCuaBai();
   const seed = await seedAttendance(testInfo.project.name);
   const db = new pg.Client({ connectionString: DB_URL });
   await db.connect();
@@ -55,9 +59,17 @@ const ahead = (days: number) => {
 };
 
 test('GV-17: giao bài, thấy trong Bài đã giao, sửa, rồi gỡ bài', async ({ page }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
-  await page.goto(`/gv/lop/${classId}/bai-giao`);
+  // KHO #24 (RS-1205-05): tab BTVN của lớp có sẵn lối vào giao bài, không phải cuộn xuống cuối tab Tổng quan.
+  await page.goto(`/gv/lop/${classId}?tab=btvn`);
+  const btvn = page.getByRole('tabpanel', { name: 'Bài tập về nhà' });
+  await expect(btvn.getByRole('link', { name: 'Giao bài' })).toHaveAttribute(
+    'href',
+    `/gv/lop/${classId}/bai-giao/moi`,
+  );
+  await btvn.getByRole('link', { name: 'Bài đã giao' }).click();
+  await expect(page).toHaveURL(new RegExp(`/gv/lop/${classId}/bai-giao$`));
   await expect(page.getByRole('heading', { level: 1, name: 'Bài đã giao' })).toBeVisible();
   await expect(page.getByText('Lớp này chưa giao bài nào')).toBeVisible();
   await expectAccessible(page);
@@ -114,7 +126,7 @@ test('GV-17: giao bài, thấy trong Bài đã giao, sửa, rồi gỡ bài', as
 });
 
 test('GV-17: chọn từng em mà chưa chọn em nào thì báo lỗi (Q11)', async ({ page }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/lop/${classId}/bai-giao/moi`);
   await page.getByLabel('Chọn từng em').check();
@@ -125,4 +137,28 @@ test('GV-17: chọn từng em mà chưa chọn em nào thì báo lỗi (Q11)', a
   await page.getByRole('button', { name: 'Giao bài', exact: true }).click();
   await expect(page.getByText('Chọn ít nhất một em đang học để giao bài.')).toBeVisible();
   await expect(page.getByText('0 em sẽ nhận bài.')).toBeVisible();
+});
+
+test('GV-17: Lưu nháp chỉ cần tiêu đề, bản nháp hiện nhãn Nháp, mở lại bổ sung rồi Giao', async ({
+  page,
+}) => {
+  await loginStaff(page, nguoiDayBai('gv'));
+  await expect(page).toHaveURL(/\/gv$/);
+  await page.goto(`/gv/lop/${classId}/bai-giao/moi`);
+  await page.getByLabel('Tiêu đề bài').fill('Bản nháp E2E');
+  await page.getByRole('button', { name: 'Lưu nháp' }).click();
+  await expect(page).toHaveURL(new RegExp(`/gv/lop/${classId}/bai-giao$`));
+  const item = page.getByRole('link', { name: /Bản nháp E2E/ });
+  await expect(item.getByText('Nháp', { exact: true })).toBeVisible();
+  await expect(item.getByText('Chưa giao · 3 em dự kiến')).toBeVisible();
+  await expect(item.getByText(/em đã nộp|Chưa có hạn/)).toHaveCount(0);
+  await item.click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Sửa bản nháp' })).toBeVisible();
+  await page.getByLabel('Mô tả, đề bài').fill('Làm bài 1 đến 3');
+  await page.getByLabel('Hạn nộp: ngày').fill(ahead(3));
+  await page.getByLabel('Giờ', { exact: true }).fill('18:00');
+  await page.getByRole('button', { name: 'Giao bài', exact: true }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Giao bài' }).click();
+  await expect(page).toHaveURL(new RegExp(`/gv/lop/${classId}/bai-giao$`));
+  await expect(page.getByRole('link', { name: /Bản nháp E2E/ }).getByText('Đang mở')).toBeVisible();
 });

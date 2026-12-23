@@ -78,8 +78,8 @@ insert into pt1 select app.import_training_records('PHIEU_TEST', jsonb_build_arr
   pg_temp.pt(7, '{"ho_ten_hs":"Em Khác","sdt_ph":"0900000005"}')), false, 'pt.csv');
 select diag((select r ->> 'message' from jsonb_array_elements((select j -> 'rows' from pt1)) r where (r ->> 'row')::int = 2));
 select is((select j ->> 'mode' from pt1), 'XEM_TRUOC', 'Xem trước phiếu test: chế độ XEM_TRUOC');
-select is((select (j ->> 'imported') || '/' || (j ->> 'errors') from pt1), '4/2', 'Xem trước: 4 hợp lệ, 2 lỗi (không có cơ hội, không có học sinh)');
-select is((select j -> 'summary' -> 'errors_by_type' -> 'HMT_NAP_CO_HOI_CHUA_CO' from pt1)::text, '[6]', 'Báo cáo: dòng 6 không có cơ hội theo số điện thoại');
+select is((select (j ->> 'imported') || '/' || ((j ->> 'errors')::int + (j ->> 'deferred')::int) from pt1), '4/2', 'Xem trước: 4 hợp lệ, 2 dòng không nạp (không có cơ hội, không có học sinh)');
+select is((select r ->> 'status' from jsonb_array_elements((select j -> 'rows' from pt1)) r where (r ->> 'row')::int = 6), 'HOAN', 'Dòng 6 không có cơ hội theo số điện thoại: Hoãn (mig 811)');
 select is((select count(*)::int from app.student_test where legacy_ref like '09000000%'), 0, 'Xem trước hoàn tác, chưa ghi phiếu nào');
 select is((select j::text like '%Em Một%' or j::text like '%0900000%' from pt1), false, 'Kết quả xem trước không chứa họ tên hay số điện thoại');
 -- Nạp thật: dòng lỗi không chặn dòng đúng (nhóm CRM, R-V2-30).

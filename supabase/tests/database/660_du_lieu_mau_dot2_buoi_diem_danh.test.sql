@@ -128,8 +128,9 @@ select is(pg_temp.err($$insert into s2 select app.create_demo_data_set()$$), nul
 select is(pg_temp.n((select id from s1), 'att'), 6::bigint, 'Đúng: bộ đầu không bị đổi thêm khi tạo bộ khác');
 
 -- E-23-34: buổi sinh muộn của lớp mẫu thừa hưởng cờ mẫu và thuộc đúng bộ; xoá bộ thì bộ ở trạng thái đã xoá cùng buổi đó.
+-- Buổi chép bỏ giáo viên, trợ giảng: chép nguyên giờ thì chồng giờ buổi gốc, trái R-LOP-08 (808); bài chỉ kiểm cờ mẫu.
 select pg_temp.sudo($$insert into app.class_session select (jsonb_populate_record(null::app.class_session,
-  to_jsonb(s) || jsonb_build_object('id', gen_random_uuid(), 'session_no', 99, 'is_demo', false))).*
+  to_jsonb(s) || jsonb_build_object('id', gen_random_uuid(), 'session_no', 99, 'is_demo', false, 'teacher_id', null, 'assistant_id', null))).*
   from app.class_session s where s.is_demo and s.class_id = (select c.id from app.class c where c.is_demo and c.status_code = 'DA_DUYET' and c.id in (select entity_id from app.demo_data_item where set_id = (select id from s1) and entity_type = 'CLASS') order by c.code limit 1) limit 1$$);
 select is(pg_temp.sql_count($$select count(*) from app.class_session where session_no = 99 and is_demo$$), 1::bigint,
   'E-23-34: buổi sinh muộn của lớp mẫu mang cờ is_demo');
@@ -142,11 +143,14 @@ select is(pg_temp.sql_count($$select count(*) from app.demo_data_item i join app
   join app.class_session s on s.id = i.entity_id where i.entity_type = 'SESSION' and s.session_no = 99 and d.status_code = 'DA_XOA'$$), 1::bigint,
   'E-23-34: xoá bộ → buổi mẫu sinh muộn thuộc bộ đã xoá (bị ẩn)');
 
--- Luật khoá: công tắc tắt thì không tạo bộ, không phát sinh điểm danh mới.
+-- Luật khoá: công tắc tắt thì không tạo bộ, không phát sinh điểm danh mới (không viết cứng số dòng: bộ của Giáo viên có thêm dòng cho cổng Giáo viên, mig 834).
+create temp table att_truoc (n bigint);
+grant all on att_truoc to public;
+select pg_temp.sudo($$insert into att_truoc select count(*) from app.session_attendance a join app.class_session s on s.id = a.session_id where s.is_demo$$);
 select pg_temp.sudo($$update app.setting_def set value = 'false' where key = 'demo_data_enabled'$$);
 select is(pg_temp.err($$select app.create_demo_data_set()$$), 'HMT_DEMO_TAT', 'Luật khoá: công tắc tắt thì không tạo bộ');
-select is(pg_temp.sql_count($$select count(*) from app.session_attendance a join app.class_session s on s.id = a.session_id where s.is_demo$$), 18::bigint,
-  'Luật khoá: không phát sinh điểm danh mẫu khi công tắc tắt (ba bộ, 6 dòng mỗi bộ)');
+select is(pg_temp.sql_count($$select count(*) from app.session_attendance a join app.class_session s on s.id = a.session_id where s.is_demo$$), (select n from att_truoc),
+  'Luật khoá: không phát sinh điểm danh mẫu khi công tắc tắt (số dòng không đổi, kể cả mảnh cổng Giáo viên)');
 -- Khoá môi trường: không có dòng STAGING cũng từ chối.
 select pg_temp.sudo($$update app.setting_def set value = 'true' where key = 'demo_data_enabled'$$);
 select pg_temp.sudo($$delete from app.deployment_env$$);

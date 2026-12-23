@@ -1,6 +1,6 @@
 // QT-10: không có dòng công tắc là Tắt; đếm cơ sở đang bật; tên gọn của phân hệ.
 import { describe, expect, it } from 'vitest';
-import { enabledCount, isEnabled, shortName, type FeatureFlag } from './featureLogic';
+import { detailOf, enabledCount, isEnabled, shortName, type FeatureFlag } from './featureLogic';
 
 const flags: FeatureFlag[] = [
   { module_code: 'BAN_HANG', branch_id: 'cs5', enabled: true },
@@ -37,5 +37,14 @@ describe('withSwitch: phân hệ không có công tắc (QT-10)', () => {
       { code: 'HOC_TAP', name: 'Học tập' },
     ];
     expect(withSwitch(rows).map((m) => m.code)).toEqual(['BAN_HANG', 'HOC_TAP']);
+  });
+});
+
+describe('detailOf (QT-L2)', () => {
+  it('dòng phụ là phần giải thích trong ngoặc, bỏ mã màn, không lặp tên', () => {
+    expect(detailOf('Bán hàng (lead, cơ hội, test, báo giá)')).toBe('lead, cơ hội, test, báo giá');
+    expect(detailOf('Báo cáo')).toBeNull();
+    expect(detailOf('Học thử vào buổi (BUOI-08)')).toBeNull();
+    expect(detailOf('Sắp hết giờ (dự báo)')).toBe('dự báo');
   });
 });

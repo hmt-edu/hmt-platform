@@ -18,8 +18,6 @@ export type ImportKindConfig = {
   subject: string;
   /** Loại đào tạo (D1e): gọi hàm import_training_records; kết quả có Cảnh báo và báo cáo lỗi theo loại. */
   training?: boolean;
-  /** Một dòng lỗi thì không cho nạp cả loại (xem trước còn lỗi thì khoá nút Nạp). */
-  blockOnError?: boolean;
 };
 
 export const IMPORT_KINDS: ImportKindConfig[] = [
@@ -63,11 +61,14 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
       'nguon',
       'medium',
       'co_so',
+      'co_so_goc',
       'nguoi_phu_trach',
       'nguoi_phu_trach_goc',
       'tinh_trang_cu',
       'giai_doan',
       'nhom_con',
+      'ngay_chot_don_sheet',
+      'hinh_thuc',
       'ghi_chu',
     ],
     required: [
@@ -89,7 +90,7 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
     title: 'Phụ huynh',
     description:
       'Hồ sơ phụ huynh theo mã cũ. Trùng mã cũ hoặc số điện thoại thì bỏ qua, không tự gộp.',
-    columns: ['ma_cu', 'ho_ten', 'sdt', 'sdt_2', 'ho_ten_2', 'dia_chi', 'co_so'],
+    columns: ['ma_cu', 'ho_ten', 'sdt', 'sdt_2', 'ho_ten_2', 'dia_chi', 'co_so', 'email'],
     required: ['ma_cu', 'ho_ten', 'sdt', 'co_so'],
     viaFunction: false,
     subject: 'Phụ huynh',
@@ -111,7 +112,7 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
       'ghi_chu',
       'co_so',
     ],
-    required: ['ma_cu', 'ho_ten', 'ngay_sinh', 'khoi', 'sdt_ph', 'co_so'],
+    required: ['ma_cu', 'ho_ten', 'ngay_sinh', 'sdt_ph', 'co_so'],
     viaFunction: false,
     subject: 'Học sinh',
   },
@@ -119,7 +120,7 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
     kind: 'LOP',
     title: 'Lớp',
     description:
-      'Lớp học theo mã lớp cũ. Chỉ sinh buổi từ ngày chốt số dư; so_buoi là số buổi CÒN LẠI. Lớp chưa ghép được giáo viên vẫn nạp, có cảnh báo.',
+      'Lớp học theo mã lớp cũ. Chỉ sinh buổi từ ngày chốt số dư của cơ sở (hoặc ngày khai giảng nếu muộn hơn); so_buoi là số buổi CÒN LẠI. Lớp đã đóng không nạp. Lớp chưa ghép được giáo viên vẫn nạp, có cảnh báo.',
     columns: [
       'ma_lop_cu',
       'loai_lop',
@@ -131,10 +132,15 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
       'lich_hoc',
       'so_buoi',
       'ma_gv',
+      'ma_cskh',
+      'gv_theo_thu',
       'ngay_khai_giang',
       'si_so_toi_da',
       'tinh_trang',
       'co_so',
+      'hinh_thuc',
+      'so_buoi_da_hoc',
+      'tong_so_buoi',
     ],
     required: [
       'ma_lop_cu',
@@ -155,7 +161,7 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
     kind: 'GHI_DANH',
     title: 'Ghi danh',
     description:
-      'Ghi danh học sinh vào lớp kèm giờ còn lại (sinh một dòng Số dư đầu kỳ). Nạp Lớp và Học sinh trước. Một dòng lỗi thì không nạp cả loại.',
+      'Ghi danh học sinh vào lớp kèm giờ còn lại và học phí còn dư (sinh một dòng Số dư đầu kỳ và một đơn đầu kỳ). Nạp Lớp và Học sinh trước. Dòng lỗi bỏ qua; dòng thiếu học sinh hoặc lớp là Hoãn, nạp lại sau.',
     columns: [
       'hoc_sinh_ma_cu',
       'ma_lop_cu',
@@ -165,9 +171,16 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
       'gio_du_kien',
       'gio_da_hoc',
       'gio_con_lai',
+      'hoc_phi_con_du_dong',
       'gio_da_hoc_cu',
       'nguon_tab',
       'nguon_dong',
+      'ma_ghi_danh_cu',
+      'mon',
+      'bao_luu_tu',
+      'bao_luu_den',
+      'ngay_dung',
+      'ly_do_dung',
     ],
     required: [
       'hoc_sinh_ma_cu',
@@ -177,11 +190,11 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
       'gio_du_kien',
       'gio_da_hoc',
       'gio_con_lai',
+      'hoc_phi_con_du_dong',
     ],
     viaFunction: false,
     subject: 'Ghi danh',
     training: true,
-    blockOnError: true,
   },
   {
     kind: 'PHIEU_TEST',
@@ -201,6 +214,9 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
       'trang_thai_phieu',
       'ly_do_huy',
       'ghi_chu',
+      'hinh_thuc_test',
+      'cap_de',
+      'gv_cham',
     ],
     required: ['ma_cu', 'sdt_ph', 'ngay_test', 'ho_ten_hs', 'khoi', 'trang_thai_phieu'],
     viaFunction: false,
@@ -211,13 +227,12 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
     kind: 'SO_DU',
     title: 'Số dư',
     description:
-      'Số dư tiền đầu kỳ theo học sinh: công nợ phải thu (ghi số âm trong sổ) và tiền thu thừa, tính bằng đồng. Giờ còn lại nạp ở Ghi danh. Một dòng lỗi thì không nạp cả loại.',
+      'Số dư tiền đầu kỳ theo học sinh: công nợ phải thu (ghi số âm trong sổ) và tiền thu thừa, tính bằng đồng. Giờ còn lại nạp ở Ghi danh. Dòng lỗi bỏ qua; dòng thiếu học sinh là Hoãn, nạp lại sau.',
     columns: ['hoc_sinh_ma_cu', 'cong_no_phai_thu_dong', 'tien_thu_thua_dong', 'ngay_chot'],
     required: ['hoc_sinh_ma_cu', 'cong_no_phai_thu_dong', 'tien_thu_thua_dong'],
     viaFunction: false,
     subject: 'Số dư',
     training: true,
-    blockOnError: true,
   },
 ];
 
@@ -235,6 +250,8 @@ export type ImportKindRow = {
   needs: string;
   /** null = Sắp có (chưa có hàm nạp). */
   kind: ImportKind | null;
+  /** QT-L5: các loại phải nạp trước (khớp chữ ở `needs`); dùng để đánh dấu loại còn thiếu điều kiện. */
+  needsKinds: ImportKind[];
 };
 
 // Thứ tự nạp (Q-209, anh OK 10/11): Người dùng, Lớp, Phụ huynh, Học sinh, Ghi danh, Số dư, Cơ hội, Phiếu test.
@@ -245,49 +262,58 @@ export const IMPORT_KIND_ROWS: ImportKindRow[] = [
     description:
       'Tài khoản nhân viên, giáo viên, trợ giảng. Nạp xong cấp mật khẩu tạm hàng loạt, hiện một lần.',
     needs: 'Không cần',
+    needsKinds: [],
     kind: 'NGUOI_DUNG',
   },
   {
     title: 'Lớp',
     description: 'Lớp học và mã lớp cũ.',
     needs: 'Người dùng (giáo viên)',
+    needsKinds: ['NGUOI_DUNG'],
     kind: 'LOP',
   },
   {
     title: 'Phụ huynh',
     description: 'Hồ sơ phụ huynh, khớp theo SĐT đã chuẩn hoá. Giữ mã cũ để tra cứu.',
     needs: 'Không cần',
+    needsKinds: [],
     kind: 'PHU_HUYNH',
   },
   {
     title: 'Học sinh',
     description: 'Hồ sơ học sinh, khớp theo phụ huynh + tên + năm sinh. Giữ mã cũ.',
     needs: 'Phụ huynh',
+    needsKinds: ['PHU_HUYNH'],
     kind: 'HOC_SINH',
   },
   {
     title: 'Ghi danh',
-    description: 'Ghi danh của học sinh vào lớp. Một dòng lỗi thì không nạp cả loại.',
+    description:
+      'Ghi danh của học sinh vào lớp. Dòng lỗi bỏ qua, dòng thiếu học sinh hoặc lớp là Hoãn.',
     needs: 'Lớp, Học sinh',
+    needsKinds: ['LOP', 'HOC_SINH'],
     kind: 'GHI_DANH',
   },
   {
     title: 'Số dư',
     description:
-      'Số dư tiền đầu kỳ (công nợ, tiền thu thừa). Giờ nạp ở Ghi danh. Một dòng lỗi thì không nạp cả loại.',
+      'Số dư tiền đầu kỳ (công nợ, tiền thu thừa). Giờ nạp ở Ghi danh. Dòng lỗi bỏ qua, dòng thiếu học sinh là Hoãn.',
     needs: 'Phụ huynh, Học sinh',
+    needsKinds: ['PHU_HUYNH', 'HOC_SINH'],
     kind: 'SO_DU',
   },
   {
     title: 'Cơ hội',
     description: 'Cơ hội tuyển sinh đang theo dõi.',
     needs: 'Phụ huynh, Học sinh',
+    needsKinds: ['PHU_HUYNH', 'HOC_SINH'],
     kind: 'CO_HOI',
   },
   {
     title: 'Phiếu Test',
     description: 'Phiếu Test đã làm.',
     needs: 'Cơ hội, Học sinh',
+    needsKinds: ['CO_HOI', 'HOC_SINH'],
     kind: 'PHIEU_TEST',
   },
 ];
@@ -324,9 +350,17 @@ const SAMPLE_VALUES: Record<string, string> = {
   lich_hoc: 'Thứ 5 (19h00-21h00); Thứ 7 (18h30-20h30)',
   so_buoi: '20',
   ma_gv: '2001',
+  ma_cskh: 'cskh.cs5',
+  gv_theo_thu: 'T7=2002',
   ngay_khai_giang: '2026-09-01',
   si_so_toi_da: '15',
   tinh_trang: 'Đang chạy',
+  hinh_thuc: 'Offline',
+  so_buoi_da_hoc: '12',
+  tong_so_buoi: '32',
+  hinh_thuc_test: 'Online',
+  cap_de: 'Cơ bản',
+  gv_cham: 'GV0012',
   hoc_sinh_ma_cu: 'HS0001',
   ngay_test: '2026-09-14',
   gio_test: '17:30',
@@ -337,15 +371,22 @@ const SAMPLE_VALUES: Record<string, string> = {
   tien_thu_thua_dong: '0',
   tinh_trang_moi: 'Đang học',
   ngay_vao_lop: '2026-11-17',
+  ma_ghi_danh_cu: 'GD0001',
+  bao_luu_tu: '',
+  bao_luu_den: '',
+  ngay_dung: '',
+  ly_do_dung: '',
   thoi_luong_buoi: '2.5',
   gio_du_kien: '50',
   gio_da_hoc: '20',
   gio_con_lai: '30',
+  hoc_phi_con_du_dong: '0',
 };
 
 /** Ý nghĩa ngắn của từng cột nhận (bảng «Cột nhận của loại» ở bước Tải file, khung QT18_tai_file). Chỉ là mô tả, luật kiểm dòng nằm ở máy chủ. */
 const COLUMN_MEANING: Record<string, string> = {
   co_so: 'Mã cơ sở (CS1 đến CS5)',
+  co_so_goc: 'Cơ sở gốc trên Sheet (ví dụ ONLINE; trống nếu như cột Cơ sở)',
   co_so_truy_cap: 'Các cơ sở người dùng được vào, cách nhau dấu chấm phẩy',
   cong_no_phai_thu_dong: 'Công nợ phải thu, tính bằng đồng',
   danh_sach_em: 'Tên các học sinh, cách nhau dấu chấm phẩy',
@@ -358,6 +399,7 @@ const COLUMN_MEANING: Record<string, string> = {
   gio_da_hoc: 'Số giờ đã học',
   gio_da_hoc_cu: 'Số giờ đã học ở hệ thống cũ',
   gio_du_kien: 'Số giờ dự kiến của ghi danh',
+  hoc_phi_con_du_dong: 'Học phí còn dư của ghi danh, tính bằng đồng (không còn thì ghi 0)',
   gio_test: 'Giờ test (hh:mm, giờ Việt Nam)',
   gioi_tinh: 'Giới tính (Nam hoặc Nữ)',
   ho_ten: 'Họ tên',
@@ -372,25 +414,38 @@ const COLUMN_MEANING: Record<string, string> = {
   ly_do_huy: 'Lý do huỷ test',
   ma_cu: 'Mã cũ trên Sheet',
   ma_gv: 'Mã giáo viên',
+  ma_cskh: 'Mã nhân viên cũ hoặc tên đăng nhập của CSKH phụ trách (đúng một người mới gắn)',
+  gv_theo_thu:
+    'Giáo viên theo thứ, không bắt buộc (ví dụ T3=2012; CN=2005); thứ không ghi dùng ma_gv',
   ma_lop_cu: 'Mã lớp cũ',
-  ma_nv: 'Mã nhân sự',
+  hinh_thuc: 'Hình thức học (Ghi danh: trống là Offline; Cơ hội: trống để trống)',
+  hinh_thuc_test: 'Hình thức test (trống: Không rõ, dữ liệu cũ)',
+  cap_de: 'Cấp đề (trống: Không rõ, dữ liệu cũ)',
+  gv_cham: 'Mã nhân viên cũ hoặc tên đăng nhập của giáo viên chấm',
+  ma_nv: 'Mã nhân sự cũ (nạp Lớp ghép giáo viên theo mã này)',
   medium: 'Medium trong danh mục nguồn',
   mon: 'Môn học (trống là Toán)',
   nam_hoc: 'Năm học',
   nam_sinh: 'Năm sinh của học sinh',
   ngay_chot: 'Ngày chốt số dư (trống: theo tham số)',
   ngay_khai_giang: 'Ngày khai giảng (yyyy-mm-dd)',
-  ngay_sinh: 'Ngày sinh (yyyy-mm-dd)',
+  ngay_sinh: 'Ngày sinh (yyyy-mm-dd, hoặc chỉ năm yyyy)',
   ngay_tao: 'Ngày tạo (yyyy-mm-dd)',
   ngay_test: 'Ngày test (yyyy-mm-dd)',
   ngay_vao_lop: 'Ngày vào lớp (yyyy-mm-dd)',
+  ma_ghi_danh_cu: 'Mã ghi danh cũ (trống: mã học sinh và mã lớp)',
+  bao_luu_tu: 'Bảo lưu từ ngày (trống: ngày chốt)',
+  bao_luu_den: 'Bảo lưu đến ngày (bắt buộc để có hạn bảo lưu)',
+  ngay_dung: 'Ngày dừng học (yyyy-mm-dd, bắt buộc khi tình trạng Dừng)',
+  ly_do_dung: 'Lý do dừng học (danh mục; trống: Lý do khác)',
+  ngay_chot_don_sheet: 'Ngày chốt đơn trên Sheet (yyyy-mm-dd, chỉ cho nhóm con L8D)',
   nguoi_phu_trach: 'Tên đăng nhập người phụ trách',
   nguoi_phu_trach_goc: 'Người phụ trách ban đầu',
   nguon: 'Nguồn khách',
   nguon_dong: 'Số dòng trên Sheet gốc (bỏ qua)',
   nguon_goc: 'Nguồn gốc khách',
   nguon_tab: 'Tab trên Sheet gốc (bỏ qua)',
-  nhom_con: 'Nhóm con của giai đoạn',
+  nhom_con: 'Nhóm con của giai đoạn (L5, L6, L8 do hệ thống đặt, chữ cũ vào ghi chú)',
   nhu_cau: 'Nhu cầu của khách',
   phan_loai: 'Phân loại lớp',
   quan_ly: 'Tên đăng nhập của quản lý trực tiếp',
@@ -398,7 +453,9 @@ const COLUMN_MEANING: Record<string, string> = {
   sdt_2: 'Số điện thoại thứ hai',
   sdt_ph: 'Số điện thoại phụ huynh',
   si_so_toi_da: 'Sĩ số tối đa',
-  so_buoi: 'Số buổi',
+  so_buoi: 'Số buổi còn lại (từ ngày chốt)',
+  so_buoi_da_hoc: 'Số buổi đã học ở hệ thống cũ (trống: đánh số buổi từ 1)',
+  tong_so_buoi: 'Tổng số buổi của khoá (bằng đã học cộng còn lại)',
   thoi_luong_buoi: 'Số giờ mỗi buổi',
   tien_thu_thua_dong: 'Tiền thu thừa, tính bằng đồng',
   tinh_trang: 'Tình trạng',
@@ -434,4 +491,24 @@ export function sampleCsvText(config: ImportKindConfig): string {
   const cols = Array.from(new Set(config.columns));
   const example = cols.map((c) => SAMPLE_VALUES[c] ?? 'ví dụ');
   return `${cols.join(',')}\n${example.join(',')}\n`;
+}
+
+/** QT-L5: chữ ô «Lần nạp gần nhất»: «18/20 dòng · Người nạp»; chưa nạp lần nào thì «Chưa nạp». */
+export function importLastText(
+  last: { rows_total: number; imported_count: number; importer_name: string | null } | undefined,
+): string {
+  if (!last) return 'Chưa nạp';
+  const who = last.importer_name ? ` · ${last.importer_name}` : '';
+  return `${last.imported_count}/${last.rows_total} dòng${who}`;
+}
+
+/** QT-L5: các loại cần nạp trước mà chưa nạp lần nào (theo tên hiển thị). Đang tải hoặc lỗi thì không kết luận (trả []). */
+export function missingPrerequisites(
+  row: ImportKindRow,
+  loaded: ReadonlySet<string> | null,
+): string[] {
+  if (!loaded) return [];
+  return row.needsKinds
+    .filter((k) => !loaded.has(k))
+    .map((k) => IMPORT_KIND_ROWS.find((r) => r.kind === k)?.title ?? k);
 }

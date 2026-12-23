@@ -92,8 +92,8 @@ Lớp chỉ hiện khi đã duyệt, còn chỗ, đúng môn, khối và cơ s�
 **23. Phiếu nghiệp vụ (bảo lưu, chuyển lớp, huỷ…) bị chặn.**
 Đọc câu trên màn, thường là một trong: thiếu lý do («Huỷ phiếu cần ghi lý do», «Từ chối phải ghi lý do»); phiếu đã xong hoặc đã đóng («Phiếu đã xong hoặc đã đóng, không huỷ được»); phiếu tái tục đã có đơn đang xử lý; người tạo tự duyệt. Làm bước còn thiếu hoặc nhờ người khác duyệt.
 
-**24. Buổi dạy không hiện ở «Hôm nay» của giáo viên.**
-«Hôm nay» chỉ hiện buổi trong ngày. Buổi đã quá hạn (chưa hoàn tất) nằm ở **Cần làm** kèm hạn, bấm «Mở» để vào buổi và hoàn tất.
+**24. Buổi dạy không hiện ở «Trang chủ» của giáo viên.**
+Danh sách «Hôm nay» ở «Trang chủ» chỉ hiện buổi trong ngày. Buổi đã quá hạn (chưa hoàn tất) nằm ở **Việc còn nợ** («Lịch dạy» → nút «Việc còn nợ») kèm hạn, bấm «Mở» để vào buổi và hoàn tất.
 
 **25. Lịch buổi bù, bổ trợ báo trùng giờ giáo viên hoặc phòng.**
 Khi duyệt yêu cầu buổi, hệ thống **cảnh báo** trùng giờ giáo viên hoặc phòng nhưng không chặn. Đổi giờ hoặc người dạy nếu thật sự trùng; nếu hai buổi vẫn chạy được thì người duyệt quyết.

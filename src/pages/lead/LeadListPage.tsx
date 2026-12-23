@@ -1,37 +1,66 @@
 // TS-01 Lead (danh sách) và TS-01b (Kanban): khuôn K1 và K2 nối với các hàm Lead trong cơ sở dữ liệu.
 // Lọc, sắp xếp, phân trang, Group By, số đếm Kanban đều tính ở máy chủ; trình duyệt chỉ giữ trang đang xem.
 // Nút Tạo, Nhập và dấu "+" ở cột C1 hiện cho ai có quyền Lead · Tạo (Tạo mở màn Tạo, P3c-2; Nhập mở hộp TS-04, P3f; CSKH nhập được).
+import { useSearchParams } from 'react-router';
 import { useMemo, useRef, useState } from 'react';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedSort,
+  useRememberedView,
+} from '../../list/listMemory';
 import { AssignDialog } from '../../features/assign/AssignDialog';
+import { assignRecords } from '../../features/assign/assignApi';
+import { assignSummary } from '../../features/assign/assignStage';
 import { KanbanBoard } from '../../list/Kanban';
 import { freeMoveRule } from '../../list/kanbanLogic';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState, ViewMode } from '../../list/types';
+import { groupDateLevelsParam } from '../../list/state';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
-import { formatDateTime } from '../../lib/format';
+import { formatDateTime, formatNumber } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
+import { branchAwareEmpty } from '../../nav/branchEmpty';
 import { useAccess } from '../../nav/AccessContext';
+import { useBranchSelection } from '../../nav/useBranchSelection';
+import { withViewBranch } from '../../nav/viewBranch';
 import { Button } from '../../ui/Button';
-import { BulkActionBar, Code, Tag, type SortState } from '../../ui/Data';
+import { BulkActionBar, Code, Tag } from '../../ui/Data';
 import { Avatar, Spinner } from '../../ui/Feedback';
 import { useToast } from '../../ui/toastContext';
 import { ImportLeadsDialog } from './ImportLeadsDialog';
 import { importSummary } from './importMapping';
-import { downloadText, toCsv } from './csv';
-import { buildLeadGroupTree } from './leadGroups';
-import { EMPTY_LEAD_STATE, buildLeadConfig } from './leadConfig';
-import { GROUP_FIELD_OF, buildLeadFilters, nextSort, sortParam } from './leadFilters';
+import { downloadText, toCsv, visibleCsvColumns, withCode } from './csv';
+import { buildLeadGroupTree, collectGroupRows } from './leadGroups';
+import { useStaffFilterOptions } from '../../features/assign/useRecordStaff';
+import { EMPTY_LEAD_STATE, LEAD_EXPORT_KEYS, buildLeadConfig } from './leadConfig';
+import {
+  GROUP_FIELD_OF,
+  buildLeadFilters,
+  leadGroupFilter,
+  mergeLeadFilters,
+  nextSort,
+  sortParam,
+} from './leadFilters';
 import { appointmentTag, formatPhone, leadTitle } from './leadFormat';
 import type { BoardCard, BoardColumn, LeadRow } from './leadTypes';
 import { useLeadCatalogs } from './useCatalogs';
 import { importBatchOption } from './importBatch';
 import { LeadStageDialog } from './LeadStageDialog';
+import { ConfirmDialog } from '../../ui/Dialogs';
+import { Radio } from '../../ui/Field';
+import { exportCount } from './exportCount';
 import { BulkCancelLeadDialog, RestoreLeadDialog } from './BulkLeadDialogs';
 import { CancelLeadDialog } from './CancelLeadDialog';
-import { canRestore, selectableSubstages } from './leadStage';
 import {
-  assignLeads,
+  BACK_TO_FIRST_BLOCKED,
+  blocksBackToFirst,
+  canRestore,
+  selectableSubstages,
+} from './leadStage';
+import {
   changeLeadStage,
   exportLeads,
   useLeadImportBatches,
@@ -57,29 +86,6 @@ const BAR_SEGMENTS = [
   { key: 'none', label: 'Chưa có lịch', tone: 'neutral' },
 ] as const;
 
-const EXPORT_COLUMNS = [
-  { key: 'code', label: 'Mã' },
-  { key: 'parent_name', label: 'Phụ huynh' },
-  { key: 'parent_phone', label: 'SĐT' },
-  { key: 'student_name', label: 'Học sinh' },
-  { key: 'student_birth_year', label: 'Năm sinh' },
-  { key: 'school', label: 'Trường' },
-  { key: 'need', label: 'Nhu cầu' },
-  { key: 'source_type', label: 'Source' },
-  { key: 'source', label: 'Channel' },
-  { key: 'channel', label: 'Medium' },
-  { key: 'campaign', label: 'Chiến dịch' },
-  { key: 'stage', label: 'Stage' },
-  { key: 'substage', label: 'Sub-stage' },
-  { key: 'owner', label: 'Sale phụ trách' },
-  { key: 'supporter', label: 'Người hỗ trợ' },
-  { key: 'branch', label: 'Cơ sở' },
-  { key: 'next_appointment_at', label: 'Lịch hẹn kế tiếp' },
-  { key: 'created_at', label: 'Ngày tạo' },
-  { key: 'record_status', label: 'Trạng thái' },
-  { key: 'cancel_reason', label: 'Lý do huỷ' },
-];
-
 export function LeadListPage() {
   const supabase = useDb();
   const openFrom = useNavigateFrom();
@@ -90,29 +96,49 @@ export function LeadListPage() {
   const pageSize = useIntSetting('list_page_size_default');
   const maxPage = useIntSetting('list_page_size_max');
   const cardsPerColumn = useIntSetting('kanban_cards_per_column');
+  const groupMaxLevels = useIntSetting('list_group_by_max_levels');
 
-  const [state, setState] = useState<ListState>(EMPTY_LEAD_STATE);
+  // Mở từ ô «Lead gắn» của màn Chiến dịch (Soi UX 2, khung SOI2_TS08): lọc sẵn theo Campaign, bỏ chip thì về danh sách chung.
+  const [params] = useSearchParams();
+  const fromCampaign = params.get('campaign');
+  const [state, setState] = useRememberedListState(() =>
+    fromCampaign
+      ? {
+          ...EMPTY_LEAD_STATE,
+          conditions: [{ id: 'campaign', field: 'campaign', op: 'eq', value: fromCampaign }],
+        }
+      : EMPTY_LEAD_STATE,
+  );
   const trash = (state.quick.status ?? []).includes('trash');
   const batches = useLeadImportBatches().data;
   const importBatches = useMemo(() => batches?.map(importBatchOption), [batches]);
+  const staff = useStaffFilterOptions('LEAD');
   const config = useMemo(
-    () => buildLeadConfig(catalogs, access, { trash, importBatches }),
-    [catalogs, access, trash, importBatches],
+    () => ({
+      ...buildLeadConfig(catalogs, access, { trash, importBatches, staff }),
+      maxGroupLevels: groupMaxLevels ?? undefined,
+    }),
+    [catalogs, access, trash, importBatches, staff, groupMaxLevels],
   );
   const cancelOptions = useLeadCancelOptions().data;
   const [bulkAction, setBulkAction] = useState<'cancel' | 'restore' | null>(null);
-  const [view, setView] = useState<ViewMode>('list');
-  const [sort, setSort] = useState<SortState>(null);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [view, setView] = useRememberedView('list');
+  const [sort, setSort] = useRememberedSort();
+  // Đổi ô «Cơ sở đang xem» thì bỏ chọn hết.
   // Mã và cơ sở của các dòng đã chọn (hộp Giao nêu mã dù đổi trang hay nhóm); cập nhật khi chọn.
-  const [selectedInfo, setSelectedInfo] = useState<Map<string, { code: string; branch: string }>>(
-    new Map(),
-  );
+  const { selected, setSelected, selectedInfo, setSelectedInfo } = useBranchSelection<{
+    code: string;
+    branch: string;
+  }>(access.branchFilter);
   // Trang và số thẻ Kanban đã tải thêm gắn với bộ lọc: đổi bộ lọc hay sắp xếp thì về trang đầu (không cần effect).
-  const [paging, setPaging] = useState({ key: '', page: 0, more: 0 });
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0, more: 0 }, isPlainObject);
   const [assignOpen, setAssignOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
+  // Soi UX 22/12 (TS-L9 dòng 27): bấm «Xuất» là tải ngay cả kho SĐT; nay hỏi lại phạm vi, số dòng, số cột trước.
+  const [exportOpen, setExportOpen] = useState(false);
+  // Soi UX 22/12 (TS-01 dòng 27, mig 1039): có dòng đã chọn thì hộp Xuất cho chọn «chỉ dòng đã chọn» (mặc định, ít SĐT hơn).
+  const [exportScope, setExportScope] = useState<'filter' | 'selected'>('filter');
   const [tick, setTick] = useState(0);
   const moving = useRef(false);
   // Thẻ đang chờ chọn nhóm con của giai đoạn đích (R-CRM-41).
@@ -124,9 +150,10 @@ export function LeadListPage() {
   } | null>(null);
 
   const debouncedSearch = useDebounced(state.search);
+  const { branchFilter } = access;
   const filters = useMemo(
-    () => buildLeadFilters({ ...state, search: debouncedSearch }),
-    [state, debouncedSearch],
+    () => withViewBranch(buildLeadFilters({ ...state, search: debouncedSearch }), branchFilter),
+    [state, debouncedSearch, branchFilter],
   );
   const filtersKey = JSON.stringify(filters);
   const sortValue = sortParam(sort);
@@ -146,11 +173,15 @@ export function LeadListPage() {
     pageSize,
     view === 'list' && !grouped,
   );
-  const counts = useGroupCounts(filters, groupFields, view === 'list');
+  const dateLevels = useMemo(() => groupDateLevelsParam(config, state), [config, state]);
+  const counts = useGroupCounts(filters, groupFields, view === 'list', dateLevels);
   const cardLimit =
     cardsPerColumn === null
       ? null
-      : Math.min(cardsPerColumn * (moreCards + 1), maxPage ?? cardsPerColumn);
+      : // Rà dữ liệu thật 23/12: «Xem thêm» nạp thẳng tới trần một cột (list_page_size_max), không 20 thẻ mỗi lần.
+        moreCards > 0
+        ? (maxPage ?? cardsPerColumn)
+        : Math.min(cardsPerColumn, maxPage ?? cardsPerColumn);
   const board = useLeadBoard(filters, cardLimit, view === 'kanban');
   const leaves = useLeafRows(
     filters,
@@ -158,28 +189,30 @@ export function LeadListPage() {
     pageSize,
     `${filtersKey}|${sortValue}|${tick}`,
     (message) => toast({ tone: 'danger', title: message }),
+    undefined,
+    undefined,
+    mergeLeadFilters,
   );
 
   // Nhóm: số đếm từ máy chủ, dòng tải khi mở từng nhóm lá.
   const grouping = useMemo(
     () =>
       grouped && counts.data
-        ? buildLeadGroupTree(counts.data, groupFields, leaves.leaves, (key, spec) =>
-            leaves.more(key, spec.filters),
+        ? buildLeadGroupTree(
+            counts.data,
+            groupFields,
+            leaves.leaves,
+            (key, spec) => leaves.more(key, spec.filters),
+            leadGroupFilter(dateLevels),
           )
         : null,
     // groupFields suy ra từ state.group; leaves.more đổi theo bộ lọc.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [grouped, counts.data, state.group, leaves.leaves, leaves.more],
+    [grouped, counts.data, state.group, dateLevels, leaves.leaves, leaves.more],
   );
 
   const listRows: LeadRow[] = useMemo(
-    () =>
-      grouping
-        ? grouping.tree
-            .flatMap((g) => (g.children.length > 0 ? g.children : [g]))
-            .flatMap((g) => g.rows)
-        : (list.data?.rows ?? []),
+    () => (grouping ? collectGroupRows(grouping.tree) : (list.data?.rows ?? [])),
     [grouping, list.data],
   );
 
@@ -201,6 +234,17 @@ export function LeadListPage() {
   const activeQuery = view === 'kanban' ? board : grouped ? counts : list;
   const errorText = activeQuery.isError ? errorOf(activeQuery.error).message : null;
 
+  // Số dòng sẽ xuất: tổng theo bộ lọc của kiểu xem đang mở; số cột: các cột đang hiện có trong file.
+  const matchTotal =
+    view === 'kanban' ? (board.data ?? []).reduce((sum, c) => sum + (c.total ?? 0), 0) : total;
+  // Hàm xuất cắt theo tham số export_max_rows (mig 902): hộp nói đúng số dòng sẽ có trong file (Tester 19:08).
+  const exportMax = useIntSetting('export_max_rows');
+  const exportSelected = exportScope === 'selected' && selected.size > 0;
+  const filterExport = exportCount(matchTotal, exportMax);
+  const exportTotal = exportSelected ? selected.size : filterExport.rows;
+  const exportCapped = !exportSelected && filterExport.capped;
+  const exportColumns = visibleCsvColumns(config, state, LEAD_EXPORT_KEYS).length;
+
   const refresh = () => {
     setTick((t) => t + 1);
     void refreshData();
@@ -210,21 +254,31 @@ export function LeadListPage() {
     if (exporting) return;
     setExporting(true);
     try {
-      const result = await exportLeads(supabase, filters);
-      const rows = result.rows.map((r) => ({
-        ...r,
-        next_appointment_at: r.next_appointment_at
-          ? formatDateTime(String(r.next_appointment_at))
-          : '',
-        created_at: formatDateTime(String(r.created_at)),
-        record_status:
-          r.record_status === 'DA_GOP'
-            ? 'Đã gộp'
-            : r.record_status === 'DA_HUY'
-              ? 'Đã huỷ'
-              : 'Đang dùng',
-      }));
-      downloadText(`lead-${vnDayBounds().dateKey}.csv`, toCsv(rows, EXPORT_COLUMNS));
+      // «Chỉ dòng đã chọn»: máy chủ vẫn kiểm phạm vi từng dòng và bộ lọc đang áp (mig 1039).
+      const result = await exportLeads(
+        supabase,
+        exportSelected ? { ...filters, ids: [...selected] } : filters,
+        sortValue,
+      );
+      const rows = result.rows.map((r) => {
+        // Như ô Stage trên bảng: lead đã gộp, đã huỷ hiện nhãn đó thay cho giai đoạn.
+        const gone =
+          r.record_status === 'DA_GOP' ? 'Đã gộp' : r.record_status === 'DA_HUY' ? 'Đã huỷ' : null;
+        return {
+          ...r,
+          // Ghép mã và tên như trên bảng («C1 Tên giai đoạn»).
+          stage: gone ?? withCode(r.stage_code, r.stage),
+          substage: withCode(r.substage_code, r.substage),
+          next_appointment_at: r.next_appointment_at
+            ? formatDateTime(String(r.next_appointment_at))
+            : '',
+          created_at: formatDateTime(String(r.created_at)),
+        };
+      });
+      downloadText(
+        `lead-${vnDayBounds().dateKey}.csv`,
+        toCsv(rows, visibleCsvColumns(config, state, LEAD_EXPORT_KEYS)),
+      );
       toast(
         result.truncated
           ? {
@@ -237,6 +291,7 @@ export function LeadListPage() {
       toast({ tone: 'danger', title: errorOf(e).message });
     } finally {
       setExporting(false);
+      setExportOpen(false);
     }
   }
 
@@ -244,6 +299,10 @@ export function LeadListPage() {
   function requestMove(card: BoardCard, from: string, to: string, fromName: string) {
     if (moving.current) return;
     if (from === to) return;
+    if (blocksBackToFirst(from, to, card.has_opportunity === true)) {
+      toast({ tone: 'danger', title: BACK_TO_FIRST_BLOCKED });
+      return;
+    }
     if (selectableSubstages(catalogs, to).length > 0) setStageMove({ card, from, to, fromName });
     else void moveCard(card, from, to, fromName, null);
   }
@@ -271,7 +330,10 @@ export function LeadListPage() {
               action: {
                 label: 'Hoàn tác',
                 onClick: () => {
-                  void changeLeadStage(supabase, card.id, from, previousSubstage)
+                  void changeLeadStage(supabase, card.id, from, previousSubstage, {
+                    stage: to,
+                    substage,
+                  })
                     .then(() => {
                       refresh();
                       toast({ title: `Đã hoàn tác, ${card.code} về ${fromName}.` });
@@ -323,6 +385,7 @@ export function LeadListPage() {
   return (
     <>
       <ListScreen
+        belowToolbar={<ViewBranchChip branchId={branchFilter} />}
         config={config}
         state={state}
         onStateChange={setState}
@@ -363,7 +426,10 @@ export function LeadListPage() {
                 {
                   label: 'Xuất',
                   icon: 'download' as const,
-                  onClick: () => void exportFile(),
+                  onClick: () => {
+                    setExportScope(selected.size > 0 ? 'selected' : 'filter');
+                    setExportOpen(true);
+                  },
                   loading: exporting,
                 },
               ]
@@ -372,7 +438,12 @@ export function LeadListPage() {
         onRefresh={refresh}
         pager={
           view === 'kanban'
-            ? { from: shownCards === 0 ? 0 : 1, to: shownCards, total: boardTotal }
+            ? {
+                from: shownCards === 0 ? 0 : 1,
+                to: shownCards,
+                total: boardTotal,
+                cards: true as const,
+              }
             : grouped
               ? undefined
               : {
@@ -412,7 +483,13 @@ export function LeadListPage() {
             </BulkActionBar>
           ) : undefined
         }
-        emptyMessage={{ title: 'Chưa có lead', hint: 'Khi có lead, danh sách sẽ hiện ở đây.' }}
+        emptyMessage={branchAwareEmpty(
+          { title: 'Chưa có lead', hint: 'Khi có lead, danh sách sẽ hiện ở đây.' },
+          'lead',
+          access.branchFilter,
+          access.pickableBranches,
+          access.setSelectedBranch,
+        )}
         groupTree={grouping?.tree}
         onGroupToggle={(key, open) => {
           const spec = grouping?.specs.get(key);
@@ -455,6 +532,12 @@ export function LeadListPage() {
               }
               onBlocked={(reason) => toast({ tone: 'warning', title: reason })}
               onLoadMore={() => setPaging({ ...current, more: moreCards + 1 })}
+              loadCap={maxPage}
+              onOpenColumn={(code) => {
+                // Cột quá trần: mở danh sách lọc sẵn Stage này (danh sách có phân trang đủ).
+                setState({ ...state, quick: { ...state.quick, stage: [code] } });
+                setView('list');
+              }}
               {...(canCreate
                 ? {
                     onAdd: () => openFrom('/crm/lead/moi'),
@@ -472,7 +555,15 @@ export function LeadListPage() {
         <LeadStageDialog
           open
           onOpenChange={(open) => !open && setStageMove(null)}
-          subtitle={`${stageMove.card.code} · đang ở ${stageMove.fromName}`}
+          // Soi UX 22/12 (TS-L9 dòng 13): có tên phụ huynh, học sinh để nhận ra thẻ kéo nhầm.
+          subtitle={[
+            stageMove.card.code,
+            stageMove.card.parent_name,
+            stageMove.card.student_name,
+            `đang ở ${stageMove.fromName}`,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
           stageLabel={columns.find((c) => c.code === stageMove.to)?.label ?? stageMove.to}
           stageCode={stageMove.to}
           options={selectableSubstages(catalogs, stageMove.to)}
@@ -539,12 +630,65 @@ export function LeadListPage() {
         noun="lead"
         codes={selectedCodes}
         branchCodes={selectedBranches}
-        onAssign={async (ownerId, ownerName) => {
-          const n = await assignLeads(supabase, [...selected], ownerId);
+        onAssign={async (ownerId, ownerName, stage) => {
+          const r = await assignRecords(supabase, 'LEAD', [...selected], ownerId, stage);
           select(new Set());
           refresh();
-          toast({ title: `Đã giao ${n} lead cho ${ownerName}.` });
+          if (r.skipped.length === 0) toast({ title: assignSummary('lead', ownerName, r) });
+          return r;
         }}
+      />
+      <ConfirmDialog
+        open={exportOpen}
+        onOpenChange={(o) => !exporting && setExportOpen(o)}
+        title="Xuất danh sách Lead?"
+        summary={[
+          ...(selected.size > 0
+            ? []
+            : [
+                {
+                  label: 'Phạm vi',
+                  value: 'Mọi lead khớp bộ lọc và ô tìm đang áp (không chỉ trang đang xem)',
+                },
+              ]),
+          { label: 'Số dòng', value: `${formatNumber(exportTotal)} dòng` },
+          { label: 'Cột', value: `${formatNumber(exportColumns)} cột đang hiện` },
+        ]}
+        note={`${
+          exportCapped
+            ? `Khớp ${formatNumber(matchTotal)} lead; mỗi lần chỉ xuất tối đa ${formatNumber(exportTotal)} dòng đầu theo thứ tự đang sắp. `
+            : ''
+        }${
+          // Ra soát 13:57 23/12 (#1797): máy chủ bỏ dòng đã chọn không còn khớp bộ lọc, nên nói trước file có thể ít hơn.
+          exportSelected
+            ? 'Dòng đã chọn không còn khớp bộ lọc đang áp sẽ không có trong file. '
+            : ''
+        }File có số điện thoại phụ huynh: chỉ lưu ở máy công việc, không gửi ra ngoài.`}
+        description={
+          selected.size > 0 ? (
+            <fieldset className="flex flex-col gap-1">
+              <legend className="mb-1 text-body font-medium">Phạm vi</legend>
+              <Radio
+                name="lead-export-scope"
+                label={`Chỉ ${formatNumber(selected.size)} dòng đã chọn`}
+                checked={exportScope === 'selected'}
+                onChange={() => setExportScope('selected')}
+                disabled={exporting}
+              />
+              <Radio
+                name="lead-export-scope"
+                label="Mọi lead khớp bộ lọc và ô tìm đang áp"
+                checked={exportScope === 'filter'}
+                onChange={() => setExportScope('filter')}
+                disabled={exporting}
+              />
+            </fieldset>
+          ) : undefined
+        }
+        confirmLabel={`Xuất ${formatNumber(exportTotal)} dòng`}
+        confirmIcon="download"
+        busy={exporting}
+        onConfirm={() => void exportFile()}
       />
     </>
   );

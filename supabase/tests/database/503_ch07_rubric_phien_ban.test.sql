@@ -1,4 +1,5 @@
 -- CH-07 Rubric nhận xét, phần DB (migration 503). Luật: R-GV-01, R-V2-19, S03-10; canvas CH07_*.
+-- Từ migration 810 (rubric mới 08/12/2026): một bộ CHUNG cho mọi môn Đang dùng; bộ TOAN, MON_PHU cũ Ngừng, chỉ xem. Các bài sửa, tạo bản chạy trên bộ CHUNG.
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
@@ -37,14 +38,17 @@ select u.id, v.role from u join (values ('admin', 'ADMIN'), ('bm1', 'BRANCH_MANA
 update app.user_role set is_active = false where role_code = 'ADMIN' and is_active and user_id not in (select id from u);
 
 -- ---------- Dữ liệu nạp sẵn ----------
-select is((select count(*)::int from app.review_rubric_version where status = 'DANG_DUNG'), 2, 'Mỗi bộ (TOAN, MON_PHU) có đúng một bản Đang dùng');
+select is((select count(*)::int from app.review_rubric_version where status = 'DANG_DUNG'), 1, 'Chỉ bộ CHUNG có một bản Đang dùng (810)');
+select is((select count(*)::int from app.review_level_desc d where d.version_id = pg_temp.ver('CHUNG', 1)), 45, 'Bản CHUNG 1: 9 tiêu chí × 5 mức = 45 mô tả (810)');
 select is((select count(*)::int from app.review_level_desc d where d.version_id = pg_temp.ver('TOAN', 1)), 45, 'Bản Toán v1: 9 tiêu chí × 5 mức = 45 mô tả (9 tiêu chí × 5 mức)');
 
 set local role authenticated;
 -- ---------- Đọc: chỉ Admin ----------
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 select is(jsonb_array_length(app.get_rubric('TOAN') -> 'criteria'), 9, 'Admin đọc rubric Toán: 9 tiêu chí');
-select is(app.get_rubric('TOAN') -> 'version' ->> 'status', 'DANG_DUNG', 'Mặc định đọc bản Đang dùng');
+select is(app.get_rubric('CHUNG') -> 'version' ->> 'status', 'DANG_DUNG', 'Mặc định đọc bản Đang dùng');
+select is(jsonb_array_length(app.get_rubric('CHUNG') -> 'criteria'), 9, 'Bộ CHUNG: 9 tiêu chí (810)');
+select is(app.get_rubric('TOAN') -> 'version' ->> 'status', 'NGUNG', 'Bộ Toán cũ vẫn xem được, đã Ngừng (810)');
 select is(pg_temp.err($$select app.get_rubric('SAI')$$), 'HMT_THAM_SO_SAI', 'Chặn: bộ tiêu chí không hợp lệ');
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal2');
 select is(pg_temp.err($$select app.get_rubric('TOAN')$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: Trưởng cơ sở không xem rubric (chỉ Admin)');
@@ -53,54 +57,56 @@ select is(pg_temp.err($$select app.get_rubric('TOAN')$$), 'HMT_KHONG_CO_QUYEN', 
 
 -- ---------- Sửa mô tả ----------
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal2');
-select is(pg_temp.err($$select app.update_review_level_desc(pg_temp.ver('TOAN', 1), pg_temp.crit('TD_TAP_TRUNG'), 3, 'x')$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: Trưởng cơ sở không sửa mô tả');
+select is(pg_temp.err($$select app.update_review_level_desc(pg_temp.ver('CHUNG', 1), pg_temp.crit('TD_TAP_TRUNG'), 3, 'x')$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: Trưởng cơ sở không sửa mô tả');
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
-select is(pg_temp.err($$select app.update_review_level_desc(pg_temp.ver('TOAN', 1), pg_temp.crit('TD_TAP_TRUNG'), 3, '  Mô tả mới mức 3  ')$$), null, 'Admin sửa mô tả một mức');
-select is((select description from app.review_level_desc where version_id = pg_temp.ver('TOAN', 1) and criterion_id = pg_temp.crit('TD_TAP_TRUNG') and level = 3), 'Mô tả mới mức 3', 'Mô tả được cắt khoảng trắng');
-select is(pg_temp.err($$select app.update_review_level_desc(pg_temp.ver('TOAN', 1), pg_temp.crit('TD_TAP_TRUNG'), 6, 'x')$$), 'HMT_THAM_SO_SAI', 'Chặn: mức ngoài 1 đến 5');
-select is(pg_temp.err($$select app.update_review_level_desc(pg_temp.ver('TOAN', 1), pg_temp.crit('TD_TAP_TRUNG'), 3, '   ')$$), 'HMT_THIEU_THONG_TIN', 'Chặn: mô tả trống');
-select is(pg_temp.err($$select app.update_review_level_desc(pg_temp.ver('TOAN', 1), pg_temp.crit('TT_NHAN_BIET'), 3, 'x')$$), 'HMT_RUBRIC_TIEU_CHI_SAI', 'Chặn: tiêu chí của bộ môn phụ không sửa trong bản Toán');
+select is(pg_temp.err($$select app.update_review_level_desc(pg_temp.ver('CHUNG', 1), pg_temp.crit('TD_TAP_TRUNG'), 3, '  Mô tả mới mức 3  ')$$), null, 'Admin sửa mô tả một mức');
+select is((select description from app.review_level_desc where version_id = pg_temp.ver('CHUNG', 1) and criterion_id = pg_temp.crit('TD_TAP_TRUNG') and level = 3), 'Mô tả mới mức 3', 'Mô tả được cắt khoảng trắng');
+select is(pg_temp.err($$select app.update_review_level_desc(pg_temp.ver('CHUNG', 1), pg_temp.crit('TD_TAP_TRUNG'), 6, 'x')$$), 'HMT_THAM_SO_SAI', 'Chặn: mức ngoài 1 đến 5');
+select is(pg_temp.err($$select app.update_review_level_desc(pg_temp.ver('CHUNG', 1), pg_temp.crit('TD_TAP_TRUNG'), 3, '   ')$$), 'HMT_THIEU_THONG_TIN', 'Chặn: mô tả trống');
+select is(pg_temp.err($$select app.update_review_level_desc(pg_temp.ver('CHUNG', 1), pg_temp.crit('TT_NHAN_BIET'), 3, 'x')$$), 'HMT_RUBRIC_TIEU_CHI_SAI', 'Chặn: tiêu chí của bộ môn phụ cũ không sửa trong bản chung');
 
 -- ---------- Tạo phiên bản ----------
 select is(pg_temp.err($$select app.create_rubric_version('SAI')$$), 'HMT_THAM_SO_SAI', 'Chặn: tạo phiên bản cho bộ không có');
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal2');
-select is(pg_temp.err($$select app.create_rubric_version('TOAN')$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: Trưởng cơ sở không tạo phiên bản');
+select is(pg_temp.err($$select app.create_rubric_version('CHUNG')$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: Trưởng cơ sở không tạo phiên bản');
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
-select pg_temp.sudo($$create temp table nv as select app.create_rubric_version('TOAN', 'Bản thử') as id$$);
+select is(pg_temp.err($$select app.create_rubric_version('TOAN')$$), 'HMT_THAM_SO_SAI', 'Chặn: không mở lại bộ Toán cũ, chỉ tạo bản cho bộ chung (810)');
+select pg_temp.sudo($$create temp table nv as select app.create_rubric_version('CHUNG', 'Bản thử') as id$$);
 select pg_temp.sudo($$grant select on nv to authenticated$$);
 select is((select version_no from app.review_rubric_version where id = (select id from nv)), 2, 'Phiên bản mới có số 2');
-select is((select status from app.review_rubric_version where id = pg_temp.ver('TOAN', 1)), 'NGUNG', 'Bản cũ chuyển Ngừng');
-select is((select count(*)::int from app.review_rubric_version where subject_set = 'TOAN' and status = 'DANG_DUNG'), 1, 'Vẫn đúng một bản Đang dùng');
+select is((select status from app.review_rubric_version where id = pg_temp.ver('CHUNG', 1)), 'NGUNG', 'Bản cũ chuyển Ngừng');
+select is((select count(*)::int from app.review_rubric_version where subject_set = 'CHUNG' and status = 'DANG_DUNG'), 1, 'Vẫn đúng một bản Đang dùng');
 select is((select description from app.review_level_desc where version_id = (select id from nv) and criterion_id = pg_temp.crit('TD_TAP_TRUNG') and level = 3), 'Mô tả mới mức 3', 'Bản mới sao chép mô tả của bản trước (gồm chỗ vừa sửa)');
 select is((select count(*)::int from app.review_level_desc where version_id = (select id from nv)), 45, 'Bản mới đủ 45 mô tả');
-select is(pg_temp.err($$select app.update_review_level_desc(pg_temp.ver('TOAN', 1), pg_temp.crit('TD_TAP_TRUNG'), 3, 'sửa bản cũ')$$), 'HMT_RUBRIC_BAN_NGUNG', 'Chặn: sửa bản đã Ngừng');
-select is((select description from app.review_level_desc where version_id = pg_temp.ver('TOAN', 1) and criterion_id = pg_temp.crit('TD_TAP_TRUNG') and level = 3), 'Mô tả mới mức 3', 'Bản cũ giữ nguyên');
+select is(pg_temp.err($$select app.update_review_level_desc(pg_temp.ver('CHUNG', 1), pg_temp.crit('TD_TAP_TRUNG'), 3, 'sửa bản cũ')$$), 'HMT_RUBRIC_BAN_NGUNG', 'Chặn: sửa bản đã Ngừng');
+select is((select description from app.review_level_desc where version_id = pg_temp.ver('CHUNG', 1) and criterion_id = pg_temp.crit('TD_TAP_TRUNG') and level = 3), 'Mô tả mới mức 3', 'Bản cũ giữ nguyên');
 select is(pg_temp.err($$select app.update_review_level_desc((select id from nv), pg_temp.crit('TD_TAP_TRUNG'), 3, 'Chỉ bản mới đổi')$$), null, 'Sửa ở bản mới được');
-select is((select description from app.review_level_desc where version_id = pg_temp.ver('TOAN', 1) and criterion_id = pg_temp.crit('TD_TAP_TRUNG') and level = 3), 'Mô tả mới mức 3', 'Sửa bản mới không đổi bản cũ');
-select is((select count(*)::int from app.review_rubric_version where subject_set = 'MON_PHU' and status = 'DANG_DUNG'), 1, 'Bộ môn phụ không bị ảnh hưởng');
+select is((select description from app.review_level_desc where version_id = pg_temp.ver('CHUNG', 1) and criterion_id = pg_temp.crit('TD_TAP_TRUNG') and level = 3), 'Mô tả mới mức 3', 'Sửa bản mới không đổi bản cũ');
+select is((select count(*)::int from app.review_rubric_version where subject_set in ('TOAN', 'MON_PHU') and status = 'DANG_DUNG'), 0, 'Bộ cũ vẫn Ngừng');
 
 -- ---------- Ngừng tiêu chí ----------
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal2');
-select is(pg_temp.err($$select app.set_review_criterion_active(pg_temp.crit('TOAN_HIEU'), false)$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: Trưởng cơ sở không Ngừng tiêu chí');
+select is(pg_temp.err($$select app.set_review_criterion_active(pg_temp.crit('KT_HIEU'), false)$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: Trưởng cơ sở không Ngừng tiêu chí');
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
-select is(pg_temp.err($$select app.set_review_criterion_active(pg_temp.crit('TOAN_HIEU'), false)$$), null, 'Admin Ngừng một tiêu chí (còn tiêu chí khác cùng nhóm)');
-select is((select is_active from app.review_criterion where code = 'TOAN_HIEU'), false, 'Tiêu chí chuyển Ngừng, không xoá');
-select is(pg_temp.err($$select app.set_review_criterion_active(pg_temp.crit('TOAN_GHI_NHO'), false)$$), null, 'Ngừng tiêu chí thứ hai của nhóm Tiếp thu');
-select is(pg_temp.err($$select app.set_review_criterion_active(pg_temp.crit('TOAN_NHAN_BIET'), false)$$), 'HMT_RUBRIC_NHOM_TRONG', 'Chặn: Ngừng nốt tiêu chí cuối của nhóm');
-select is(pg_temp.err($$select app.set_review_criterion_active(pg_temp.crit('TOAN_HIEU'), true)$$), null, 'Dùng lại tiêu chí');
+select is(pg_temp.err($$select app.set_review_criterion_active(pg_temp.crit('KT_HIEU'), false)$$), null, 'Admin Ngừng một tiêu chí (còn tiêu chí khác cùng nhóm)');
+select is((select is_active from app.review_criterion where code = 'KT_HIEU'), false, 'Tiêu chí chuyển Ngừng, không xoá');
+select is(pg_temp.err($$select app.set_review_criterion_active(pg_temp.crit('KT_NHO'), false)$$), null, 'Ngừng tiêu chí thứ hai của nhóm Kiến thức');
+select is(pg_temp.err($$select app.set_review_criterion_active(pg_temp.crit('KT_VAN_DUNG'), false)$$), 'HMT_RUBRIC_NHOM_TRONG', 'Chặn: Ngừng nốt tiêu chí cuối của nhóm');
+select is(pg_temp.err($$select app.set_review_criterion_active(pg_temp.crit('KT_HIEU'), true)$$), null, 'Dùng lại tiêu chí');
+select is(pg_temp.err($$select app.set_review_criterion_active(pg_temp.crit('KT_NHO'), true)$$), null, 'Dùng lại tiêu chí thứ hai');
 select is(pg_temp.err($$select app.set_review_criterion_active(gen_random_uuid(), false)$$), 'HMT_KHONG_TIM_THAY', 'Chặn: tiêu chí không có');
 
 -- ---------- Lưu nhiều ô một lần (migration 504) ----------
-select is(app.update_review_level_descs(pg_temp.ver('MON_PHU', 1), jsonb_build_array(
+select is(app.update_review_level_descs(pg_temp.ver('CHUNG', 2), jsonb_build_array(
   jsonb_build_object('criterion_id', pg_temp.crit('TD_TAP_TRUNG'), 'level', 1, 'description', 'Một'),
   jsonb_build_object('criterion_id', pg_temp.crit('TD_TAP_TRUNG'), 'level', 2, 'description', 'Hai'))), 2, 'Lưu hai ô trong một lần gọi');
-select is(pg_temp.err($$select app.update_review_level_descs(pg_temp.ver('MON_PHU', 1), jsonb_build_array(
+select is(pg_temp.err($$select app.update_review_level_descs(pg_temp.ver('CHUNG', 2), jsonb_build_array(
   jsonb_build_object('criterion_id', pg_temp.crit('TD_TAP_TRUNG'), 'level', 1, 'description', 'Đổi'),
   jsonb_build_object('criterion_id', pg_temp.crit('TD_TAP_TRUNG'), 'level', 2, 'description', ' ')))$$), 'HMT_THIEU_THONG_TIN', 'Một ô trống thì cả lần lưu bị chặn');
-select is((select description from app.review_level_desc where version_id = pg_temp.ver('MON_PHU', 1) and criterion_id = pg_temp.crit('TD_TAP_TRUNG') and level = 1), 'Một', 'Lần lưu lỗi không để lại ô nào đã đổi dở');
-select is(pg_temp.err($$select app.update_review_level_descs(pg_temp.ver('MON_PHU', 1), '{}'::jsonb)$$), 'HMT_THAM_SO_SAI', 'Chặn: danh sách không phải mảng');
+select is((select description from app.review_level_desc where version_id = pg_temp.ver('CHUNG', 2) and criterion_id = pg_temp.crit('TD_TAP_TRUNG') and level = 1), 'Một', 'Lần lưu lỗi không để lại ô nào đã đổi dở');
+select is(pg_temp.err($$select app.update_review_level_descs(pg_temp.ver('CHUNG', 2), '{}'::jsonb)$$), 'HMT_THAM_SO_SAI', 'Chặn: danh sách không phải mảng');
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal2');
-select is(pg_temp.err($$select app.update_review_level_descs(pg_temp.ver('MON_PHU', 1), '[]'::jsonb)$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: Trưởng cơ sở không lưu mô tả');
+select is(pg_temp.err($$select app.update_review_level_descs(pg_temp.ver('CHUNG', 2), '[]'::jsonb)$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: Trưởng cơ sở không lưu mô tả');
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 
 -- ---------- Câu mẫu lời nhắn phụ huynh (migration 506, R-V2-39) ----------

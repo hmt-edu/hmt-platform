@@ -38,7 +38,7 @@ async function openOrder(page: Page, account: string, mark: string, code: string
   await page.goto('/crm/don-hang');
   await expect(page.getByRole('heading', { level: 1, name: 'Đơn hàng' })).toBeVisible();
   await page.getByRole('searchbox').fill(code);
-  await expect(page.getByText('1–1 / 1')).toBeVisible();
+  await expect(page.getByText('1–1 / 1', { exact: true })).toBeVisible();
   const list = isPhone(page)
     ? page.getByRole('list', { name: 'Đơn hàng' })
     : page.getByRole('table', { name: 'Đơn hàng' });
@@ -73,16 +73,16 @@ test('Mở đơn từ BH-06; Nháp: thông tin chung, chưa có quản lý trự
     page.getByRole('button', { name: 'Stage chỉ đọc, đổi bằng nút bên dưới.' }),
   ).toBeVisible();
   // Khối thông tin: nhãn "Người duyệt" (không dùng "Quản lý cơ sở", "Trưởng cơ sở"), không có Hình thức thanh toán, Cơ sở thu tiền.
-  // So canvas BH05: ba khối Thông tin chung, Người xử lý và cơ sở, Thanh toán (tiêu đề khối riêng).
-  for (const name of ['Thông tin chung', 'Người xử lý và cơ sở', 'Thanh toán']) {
+  // D4 (anh duyệt 02/12): bốn khối Khách hàng, Đơn và trạng thái, Người xử lý và cơ sở, Thanh toán (tiêu đề khối riêng).
+  for (const name of ['Khách hàng', 'Đơn và trạng thái', 'Người xử lý và cơ sở', 'Thanh toán']) {
     await expect(page.getByRole('heading', { level: 3, name, exact: true })).toBeVisible();
   }
   await expect(page.getByText('Điều khoản thanh toán')).toBeVisible();
   await expect(page.getByText('Hình thức thanh toán')).toHaveCount(0);
   await expect(page.getByText('Cơ sở thu tiền')).toHaveCount(0);
   // Tổng niêm yết, Tổng chiết khấu, Thành tiền do máy chủ trả; Đã thu, Còn phải thu là "—" (Đ269).
-  await expect(page.getByText('Tổng niêm yết')).toBeVisible();
-  await expect(page.getByText('Tổng ưu đãi')).toBeVisible();
+  await expect(page.getByText('Tổng niêm yết', { exact: true })).toBeVisible();
+  await expect(page.getByText('Tổng ưu đãi', { exact: true })).toBeVisible();
   await expect(
     page.locator('dl', { has: page.getByText('Tổng niêm yết') }).getByText('Thành tiền'),
   ).toBeVisible();

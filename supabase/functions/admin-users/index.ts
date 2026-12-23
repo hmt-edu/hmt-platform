@@ -3,7 +3,8 @@
 // Kiểm quyền: gọi hàm DB bằng chính token của người gọi (app.assert_account_admin).
 import { createClient } from 'npm:@supabase/supabase-js@2.117.3';
 import { corsHeaders, fail, HTTP, json, publishableKey, secretKey } from '../_shared/http.ts';
-import { checkPassword, toAuthEmail } from '../_shared/login-rules.ts';
+import { DEFAULT_PASSWORD_MISSING, usableDefaultPassword } from '../_shared/default-password.ts';
+import { checkPassword, isInternalStudentEmail, PARENT_EMAIL_DOMAIN, STUDENT_EMAIL_DOMAIN, toAuthEmail } from '../_shared/login-rules.ts';
 import { generateTempPassword } from '../_shared/temp-password.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
@@ -50,6 +51,11 @@ Deno.serve(async (req) => {
     ]);
     return generateTempPassword(Math.max(Number(lengthSetting), Number(minLength)), (buffer) => crypto.getRandomValues(buffer));
   };
+  // Mật khẩu mặc định của HS/PH (tham số default_password, chỉ Admin đọc; người gọi đã qua assert_account_admin). null = chưa đặt (còn chuỗi giữ chỗ): không cấp.
+  const readDefaultPassword = async () => {
+    const { data } = await asCaller.rpc('get_setting', { p_key: 'default_password' });
+    return usableDefaultPassword(data);
+  };
   const rpcFail = (error: { message: string; hint?: string }) =>
     fail(req, HTTP.BAD_REQUEST, error.hint?.startsWith('HMT_') ? error.hint : 'HMT_LOI', error.message);
 
@@ -59,16 +65,21 @@ Deno.serve(async (req) => {
       const isParent = body.kind === 'parent';
       const studentCode = typeof body.studentCode === 'string' ? body.studentCode.trim().toUpperCase() : null;
       const parentCode = isParent && typeof body.parentCode === 'string' ? body.parentCode.trim().toUpperCase() : null;
-      const loginEmail = isStudent
-        ? toAuthEmail(studentCode ?? '')
-        : isParent
-          ? toAuthEmail(parentCode ?? '')
-          : String(body.email ?? '').trim().toLowerCase();
+      // HS/PH: tên đăng nhập tính sau khi biết số điện thoại (bên dưới); nhân viên: email nhập vào.
+      let loginEmail = isStudent || isParent ? '' : String(body.email ?? '').trim().toLowerCase();
+      let phone = '';
       // Không gửi sẵn mật khẩu thì máy chủ sinh mật khẩu tạm và trả một lần (form Tạo người dùng QT-03).
+      // Học sinh, phụ huynh (anh Trường chốt 15/12): mật khẩu ban đầu = tham số default_password, bắt đổi lần đầu (DB đánh dấu lúc cấp).
+      const external = isStudent || isParent;
       let password = String(body.password ?? '');
-      const generated = password === '';
-      if (generated) password = await makeTempPassword();
-      if (!loginEmail || (isStudent && !studentCode) || (isParent && !parentCode)) {
+      let generated = password === '';
+      if (external) {
+        const defaultPassword = await readDefaultPassword();
+        if (!defaultPassword) return fail(req, HTTP.BAD_REQUEST, DEFAULT_PASSWORD_MISSING.code, DEFAULT_PASSWORD_MISSING.message);
+        password = defaultPassword;
+        generated = true;
+      } else if (generated) password = await makeTempPassword();
+      if ((!external && !loginEmail) || (isStudent && !studentCode) || (isParent && !parentCode)) {
         return fail(req, HTTP.BAD_REQUEST, 'HMT_THIEU_THONG_TIN', 'Thiếu email, mã học sinh hoặc mã phụ huynh.');
       }
       // QT-13: cấp cho học sinh thì kiểm trước học sinh có thật và chưa có tài khoản, lấy tên và cơ sở từ hồ sơ học sinh (không tin dữ liệu gửi lên).
@@ -79,6 +90,7 @@ Deno.serve(async (req) => {
         if (checkError) return rpcFail(checkError);
         studentName = String((info as { display_name: string }).display_name);
         studentBranch = String((info as { branch_code: string }).branch_code);
+        phone = String((info as { phone: string }).phone);
       }
       // QT-17: cấp cho phụ huynh thì kiểm trước phụ huynh có thật và chưa có tài khoản, lấy tên và cơ sở từ hồ sơ (không tin dữ liệu gửi lên).
       if (isParent) {
@@ -86,10 +98,24 @@ Deno.serve(async (req) => {
         if (checkError) return rpcFail(checkError);
         studentName = String((info as { display_name: string }).display_name);
         studentBranch = String((info as { branch_code: string }).branch_code);
+        phone = String((info as { phone: string }).phone);
       }
-      const external = isStudent || isParent;
-      const problem = await passwordProblem(password);
-      if (problem) return fail(req, HTTP.BAD_REQUEST, 'HMT_MAT_KHAU_YEU', problem);
+      // Tên đăng nhập HS/PH = HS/PH + số điện thoại phụ huynh liên hệ chính (hậu tố -2, -3 khi trùng số); mã cũ vẫn đăng nhập song song ở hàm login.
+      // Mật khẩu mặc định KHÔNG qua chính sách chữ+số của Edge (ngoại lệ có chủ đích cho HS/PH theo quyết định của anh 15/12); nhân viên vẫn kiểm.
+      let issuedLoginName = '';
+      if (external) {
+        const { data: loginName, error: nameError } = await asCaller.rpc('next_external_login', {
+          p_prefix: isStudent ? 'HS' : 'PH',
+          p_phone: phone,
+          p_domain: isStudent ? STUDENT_EMAIL_DOMAIN : PARENT_EMAIL_DOMAIN,
+        });
+        if (nameError) return rpcFail(nameError);
+        issuedLoginName = String(loginName);
+        loginEmail = toAuthEmail(issuedLoginName);
+      } else {
+        const problem = await passwordProblem(password);
+        if (problem) return fail(req, HTTP.BAD_REQUEST, 'HMT_MAT_KHAU_YEU', problem);
+      }
 
       // Tài khoản tạo ở trạng thái đã xác nhận: không gửi thư xác nhận (học sinh không có email thật).
       const { data: created, error: createError } = await admin.auth.admin.createUser({
@@ -117,7 +143,7 @@ Deno.serve(async (req) => {
         await admin.auth.admin.deleteUser(created.user.id);
         return rpcFail(error);
       }
-      const response = json(req, HTTP.OK, generated ? { userId: created.user.id, password } : { userId: created.user.id });
+      const response = json(req, HTTP.OK, generated ? { userId: created.user.id, password, ...(external ? { loginName: issuedLoginName } : {}) } : { userId: created.user.id });
       response.headers.set('Cache-Control', 'no-store');
       return response;
     }
@@ -158,25 +184,57 @@ Deno.serve(async (req) => {
       if (banError) return fail(req, HTTP.SERVER_ERROR, 'HMT_LOI_HE_THONG', 'Đã khoá trong HMT nhưng chưa cấm được ở Supabase Auth; thử lại.');
       return json(req, HTTP.OK, { ok: true });
     }
-    case 'reset_password': {
-      // Không gửi sẵn mật khẩu thì máy chủ sinh mật khẩu tạm ngẫu nhiên (cùng độ dài, chính sách như lúc nạp người dùng) và trả MỘT lần
-      // cho Admin; không lưu, không ghi nhật ký. Có gửi `password` thì kiểm theo chính sách như trước.
-      let password = String(body.password ?? '');
-      let generated = false;
-      if (password === '') {
-        password = await makeTempPassword();
-        generated = true;
+    case 'set_password': {
+      // Đặt mật khẩu tay (Admin, QT-02; Chat duyệt 16/12): dành cho nhân viên không có email nhận thư (tài khoản giả, email không dùng được).
+      // Luật: chỉ Admin (assert_account_admin ở đầu hàm); mật khẩu do Admin gõ qua kiểm chính sách như mọi mật khẩu; KHÔNG xếp thư, KHÔNG trả
+      // mật khẩu lại; bắt đổi ở lần đăng nhập đầu và thu hồi mọi phiên cũ (admin_mark_password_reset); nhật ký ghi qua trigger của user_account (không ghi mật khẩu).
+      const password = typeof body.password === 'string' ? body.password : '';
+      if (userId === '' || password === '') return fail(req, HTTP.BAD_REQUEST, 'HMT_THIEU_THONG_TIN', 'Thiếu người dùng hoặc mật khẩu.');
+      const { data: target, error: targetError } = await admin.auth.admin.getUserById(userId);
+      if (targetError || !target?.user) return fail(req, HTTP.NOT_FOUND, 'HMT_KHONG_TIM_THAY', 'Không tìm thấy người dùng.');
+      // Học sinh, phụ huynh đã có đường mật khẩu mặc định (Đặt lại); không đặt tay ở đây.
+      if (isInternalStudentEmail(String(target.user.email ?? ''))) {
+        return fail(req, HTTP.BAD_REQUEST, 'HMT_KHONG_AP_DUNG', 'Học sinh, phụ huynh dùng Đặt lại mật khẩu (mật khẩu mặc định).');
       }
       const problem = await passwordProblem(password);
       if (problem) return fail(req, HTTP.BAD_REQUEST, 'HMT_MAT_KHAU_YEU', problem);
-      // Soát E2: kiểm người dùng đích tồn tại TRƯỚC khi đổi mật khẩu ở Auth (đổi rồi mới thấy không có đích thì mật khẩu đã đổi mà không đánh dấu bắt đổi lại).
-      const { data: target, error: targetError } = await admin.auth.admin.getUserById(userId);
-      if (targetError || !target?.user) return fail(req, HTTP.NOT_FOUND, 'HMT_KHONG_TIM_THAY', 'Không tìm thấy người dùng.');
       const { error: authError } = await admin.auth.admin.updateUserById(userId, { password });
       if (authError) return fail(req, HTTP.BAD_REQUEST, 'HMT_LOI', authError.message);
       const { error } = await asCaller.rpc('admin_mark_password_reset', { p_user_id: userId });
       if (error) return rpcFail(error);
-      const response = json(req, HTTP.OK, generated ? { ok: true, password } : { ok: true });
+      const response = json(req, HTTP.OK, { ok: true });
+      response.headers.set('Cache-Control', 'no-store');
+      return response;
+    }
+    case 'reset_password': {
+      // Soát E2: kiểm người dùng đích tồn tại TRƯỚC khi đổi mật khẩu ở Auth (đổi rồi mới thấy không có đích thì mật khẩu đã đổi mà không đánh dấu bắt đổi lại).
+      const { data: target, error: targetError } = await admin.auth.admin.getUserById(userId);
+      if (targetError || !target?.user) return fail(req, HTTP.NOT_FOUND, 'HMT_KHONG_TIM_THAY', 'Không tìm thấy người dùng.');
+      // Học sinh, phụ huynh (email nội bộ): Đặt lại về mật khẩu mặc định (default_password), bắt đổi lần đầu (anh Trường chốt 15/12).
+      // Nhân viên: như cũ, máy chủ sinh mật khẩu tạm ngẫu nhiên và trả MỘT lần cho Admin (không lưu, không ghi nhật ký); có gửi `password` thì kiểm chính sách.
+      const external = isInternalStudentEmail(String(target.user.email ?? ''));
+      let password = String(body.password ?? '');
+      let generated = false;
+      if (external) {
+        const defaultPassword = await readDefaultPassword();
+        if (!defaultPassword) return fail(req, HTTP.BAD_REQUEST, DEFAULT_PASSWORD_MISSING.code, DEFAULT_PASSWORD_MISSING.message);
+        password = defaultPassword;
+        generated = true;
+      } else {
+        if (password === '') {
+          password = await makeTempPassword();
+          generated = true;
+        }
+        const problem = await passwordProblem(password);
+        if (problem) return fail(req, HTTP.BAD_REQUEST, 'HMT_MAT_KHAU_YEU', problem);
+      }
+      const { error: authError } = await admin.auth.admin.updateUserById(userId, { password });
+      if (authError) return fail(req, HTTP.BAD_REQUEST, 'HMT_LOI', authError.message);
+      const { error } = await asCaller.rpc('admin_mark_password_reset', { p_user_id: userId });
+      if (error) return rpcFail(error);
+      // HS/PH: trả thêm tên đăng nhập (phần trước @, viết hoa) để hộp mật khẩu hiện cho Admin.
+      const loginName = external ? String(target.user.email ?? '').split('@')[0].toUpperCase() : undefined;
+      const response = json(req, HTTP.OK, generated ? { ok: true, password, ...(loginName ? { loginName } : {}) } : { ok: true });
       response.headers.set('Cache-Control', 'no-store');
       return response;
     }

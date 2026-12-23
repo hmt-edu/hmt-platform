@@ -31,8 +31,8 @@ export type ChartPoint = {
 
 export const GROUPS: { code: GroupCode; name: string; tone: ChartTone }[] = [
   { code: 'THAI_DO', name: 'Thái độ', tone: 'info' },
-  { code: 'TIEP_THU', name: 'Tiếp thu', tone: 'success' },
-  { code: 'VAN_DUNG', name: 'Vận dụng', tone: 'warning' },
+  { code: 'TIEP_THU', name: 'Kiến thức', tone: 'success' },
+  { code: 'VAN_DUNG', name: 'Kỹ năng', tone: 'warning' },
 ];
 
 const at = (s: { session_no: number | null; session_date: string }) =>

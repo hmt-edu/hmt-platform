@@ -164,11 +164,14 @@
   --radius-control: var(--radius-md);
   --radius-box: var(--radius-lg);
   --radius-card: var(--radius-lg);
+  /* Thẻ các bước của buổi dạy ở cổng Giáo viên (artifact 18ef): 14px. */
+  --radius-panel: 14px;
 
   --shadow-*: initial;
   --shadow-1: var(--shadow-sm);
   --shadow-2: var(--shadow-md);
   --shadow-3: var(--shadow-lg);
+  --shadow-panel: 0 2px 8px rgb(33 28 22 / 0.04);
 }
 
 @theme {
@@ -240,4 +243,63 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Cổng giáo viên trên laptop: thang chữ gom về NĂM tầng (anh Trường 23:12–23:15 15/12, Chat 23:18; thay bản +23% đêm 14/12).
+   Tiêu đề trang 24/600 · Tiêu đề khối 18/600 · Số lớn 30/600 · Chữ chính 15/400 · Chữ phụ 13. Chỉ khi data-product="teacher" và
+   data-device="desktop" (do useProduct); cổng CRM và Học tập giữ nguyên. Tailwind ghi sẵn số px vào từng lớp tiện ích nên đổi biến là
+   không đủ: ghi đè trực tiếp các lớp chữ. */
+html[data-product='teacher'][data-device='desktop'] {
+  /* Thứ tự quan trọng: khối này nằm ngoài @layer nên thắng mọi lớp Tailwind; hai luật cùng độ ưu tiên thì luật viết SAU thắng.
+     Cỡ nhỏ đứng trước, cỡ lớn sau, và biến thể lg: (đang bật ở laptop) đứng cuối để «text-caption lg:text-body» ra chữ chính. */
+  /* Chữ phụ: cơ sở, sĩ số, «Tháng này», «so với kỳ trước». */
+  & .text-caption {
+    font-size: 13px;
+    line-height: 18px;
+  }
+  /* Chữ chính: giờ, tên lớp, tên việc, menu trái, chữ nút. */
+  & body,
+  & .text-body,
+  & .text-body-lg,
+  & .text-h4 {
+    font-size: 15px;
+    line-height: 22px;
+  }
+  /* Tiêu đề khối. */
+  & .text-h3,
+  & .text-h2 {
+    font-size: 18px;
+    line-height: 26px;
+  }
+  /* Tiêu đề trang. */
+  & .text-h1 {
+    font-size: 24px;
+    line-height: 32px;
+    font-weight: 600;
+  }
+  /* Số lớn: màu chữ chính; chỉ tô màu khi số là cảnh báo (lớp màu đặt ở chỗ dùng). */
+  & .text-display {
+    font-size: 30px;
+    line-height: 36px;
+    font-weight: 600;
+  }
+  & .lg\:text-body {
+    font-size: 15px;
+    line-height: 22px;
+  }
+}
+
+/* Cổng giáo viên (Chat 15/12 01:38, đo artifact S01): nền trang xám lạnh nhạt, thẻ trắng nổi lên trên. Chỉ cổng giáo viên; CRM giữ nền kem. */
+html[data-product='teacher'] {
+  --bg-page: #f7f8fa;
+}
+
+/* Cổng giáo viên, xám LẠNH của canvas «Trải nghiệm luồng» (S03b; Chat 10:50 17/12 chốt theo canvas, bộ token chung chỉ có xám ấm):
+   chip viên thuốc trung tính và ô số thứ tự (.sl .p, #EEF0F3 / #5F636F), nút tròn «Điểm danh» đã khoá khi quá hạn (.go S03b). */
+:root {
+  --gv-cool-100: #eef0f3;
+  --gv-cool-300: #c9ccd3;
+  --gv-cool-400: #a5a9b3;
+  --gv-cool-500: #8b8f9a;
+  --gv-cool-700: #5f636f;
 }

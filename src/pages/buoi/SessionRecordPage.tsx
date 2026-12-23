@@ -16,6 +16,7 @@ import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { ConfirmDialog } from '../../ui/Dialogs';
 import { CancelSessionDialog } from './CancelSessionDialog';
+import { ExamConfigSection } from './ExamConfigSection';
 import { AddTrialDialog } from './AddTrialDialog';
 import { ChangeStaffDialog } from './ChangeStaffDialog';
 import { CorrectAttendanceDialog } from './CorrectAttendanceDialog';
@@ -45,12 +46,13 @@ import {
   useFinishSession,
   useSessionEditRequests,
   useSessionRecord,
+  useSessionReplacement,
 } from './useSessionData';
 import { FromLink } from '../../layout/FromLink';
 
 const STEPS: StageStep[] = [
   { code: 'NHAP', label: 'Nháp' },
-  { code: 'DA_CHOT', label: 'Đã chốt' },
+  { code: 'DA_CHOT', label: 'Chốt lịch' },
   { code: 'DONE', label: 'Hoàn thành' },
 ];
 
@@ -171,7 +173,7 @@ export function SessionRecordPage() {
     setMissing([]);
     try {
       const result = await finish.mutateAsync(s.id);
-      if (result.done) toast({ tone: 'success', title: 'Buổi đã Done' });
+      if (result.done) toast({ tone: 'success', title: 'Buổi đã Hoàn thành' });
       else setMissing(result.missing);
     } catch (e) {
       setActionError(errorOf(e).message);
@@ -220,7 +222,7 @@ export function SessionRecordPage() {
             )}
             {canOps && (
               <Button loading={finish.isPending} onClick={() => void doFinish()}>
-                Done tay
+                Hoàn thành tay
               </Button>
             )}
             {canProxy && <Button onClick={() => setProxying(true)}>Nhập thay</Button>}
@@ -270,16 +272,6 @@ export function SessionRecordPage() {
         ]}
       >
         {actionError && <Alert tone="danger">{actionError}</Alert>}
-        {missing.length > 0 && (
-          <Alert tone="warning">
-            <b>Chưa Done được. Còn thiếu:</b>
-            <ul className="list-disc pl-5">
-              {missing.map((m) => (
-                <li key={m}>{m}</li>
-              ))}
-            </ul>
-          </Alert>
-        )}
         <div className="grid gap-6 md:grid-cols-2">
           <DetailSection title="Thông tin buổi">
             <DetailField
@@ -311,8 +303,9 @@ export function SessionRecordPage() {
             <DetailField label="Giờ học" mode={view} value={`${s.start_time}–${s.end_time}`} />
             <DetailField label="Cơ sở" mode={view} value={`${s.branch_code} ${s.branch_name}`} />
             <DetailField label="Phòng" mode={view} value={s.room_name ?? ''} />
-            <DetailField label="Giáo viên" mode={view} value={s.teacher_name ?? ''} />
-            <DetailField label="Trợ giảng" mode={view} value={s.assistant_name ?? 'không có'} />
+            {/* Soi UX Đào tạo vòng 2 dòng 145: cùng chữ với danh sách buổi, hồ sơ lớp. */}
+            <DetailField label="Giáo viên" mode={view} value={s.teacher_name ?? 'Chưa phân công'} />
+            <DetailField label="Trợ giảng" mode={view} value={s.assistant_name ?? 'Không có'} />
             <DetailField label="Loại buổi" mode={view} value={s.type_name} />
             <DetailField label="Bài bắt đầu của lớp" mode={view} value={s.start_lesson ?? ''} />
             {complete_due_at && (
@@ -351,11 +344,14 @@ export function SessionRecordPage() {
           )}
         </div>
 
+        <ExamConfigSection sessionId={s.id} canEdit={canEditSession} />
+
         {cancelled && (
           <div className="mt-6">
             <Alert tone="info">
               <b>{s.status_name}.</b> Lý do: {s.cancel_reason_name ?? 'không ghi'}
               {s.cancel_note ? ` · ${s.cancel_note}` : ''}. Các dòng điểm danh đã bị vô hiệu.
+              <ReplacementLine sessionId={s.id} />
             </Alert>
           </div>
         )}
@@ -402,7 +398,7 @@ export function SessionRecordPage() {
               </h3>
               {!listed ? (
                 <p className="text-body text-fg-muted">
-                  Chưa có danh sách. Danh sách chốt khi buổi chuyển sang Đã chốt.
+                  Chưa có danh sách. Danh sách chốt khi buổi chuyển sang Chốt lịch.
                 </p>
               ) : students.length === 0 ? (
                 <p className="text-body text-fg-muted">
@@ -415,7 +411,7 @@ export function SessionRecordPage() {
                       <tr>
                         <th className="px-3 py-2">Học sinh</th>
                         <th className="px-3 py-2">Ghi danh</th>
-                        <th className="px-3 py-2">Trung tâm điểm danh</th>
+                        <th className="px-3 py-2">Vận hành</th>
                         <th className="px-3 py-2">Điểm danh giáo viên (chính thức)</th>
                         <th className="px-3 py-2 text-right">Giờ trừ</th>
                       </tr>
@@ -550,6 +546,45 @@ export function SessionRecordPage() {
         busy={close.isPending}
         onConfirm={() => void doClose()}
       />
+      {/* Soi UX BUOI-02 dòng 51: «Hoàn thành tay» chưa đủ điều kiện thì hộp thoại liệt kê điều còn thiếu, không chèn khối vàng thứ hai
+          trùng khối «Chưa hoàn thành» của trang; nút chính mở Điểm danh vận hành để làm tiếp. */}
+      <ConfirmDialog
+        open={missing.length > 0}
+        onOpenChange={(open) => !open && setMissing([])}
+        title="Chưa hoàn thành được buổi này"
+        description={
+          <>
+            <p>Còn thiếu:</p>
+            <ul className="list-disc pl-5">
+              {missing.map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
+          </>
+        }
+        confirmLabel="Điểm danh vận hành"
+        cancelLabel="Đóng"
+        onConfirm={() => {
+          setMissing([]);
+          openFrom(`/crm/diem-danh/buoi/${s.id}`);
+        }}
+      />
     </>
+  );
+}
+
+/** Dòng 117 (mig 973): buổi đã huỷ có buổi thêm vào cuối lịch thì hiện liên kết «Buổi thay thế». */
+function ReplacementLine({ sessionId }: { sessionId: string }) {
+  const q = useSessionReplacement(sessionId, true);
+  if (!q.data) return null;
+  const r = q.data;
+  return (
+    <span className="mt-1 block">
+      Buổi thay thế:{' '}
+      <FromLink to={`/crm/buoi-hoc/${r.id}`}>
+        {r.session_no !== null ? `Buổi ${r.session_no} · ` : ''}
+        {formatDate(r.session_date)}
+      </FromLink>
+    </span>
   );
 }

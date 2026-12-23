@@ -48,10 +48,10 @@ Người nhiều vai trò lấy phạm vi rộng nhất trong các vai trò có 
   - Giáo viên, trợ giảng: phạm vi Được phân công; chấm phiếu test được giao (SALES, BM giao việc).
   - Thêm TA (quyền như giáo viên), STUDENT (Học tập, chính mình).
   - Tách quyền tiền (R-TIEN-01): **chỉ Kế toán** Duyệt phiếu thu (`RECEIPT`) và kế toán (`ACCOUNTING`: khoản tiền vào,
-    đảo khoản, phiếu chi); ADMIN, Trưởng cơ sở không duyệt. Trưởng cơ sở chỉ Xem phân hệ Kế toán; vẫn duyệt đơn hàng.
+    đảo khoản, phiếu chi); Trưởng cơ sở không duyệt. Từ 26/11 (R-HT-01, migration 683) Admin cũng có hai ô Duyệt này. Trưởng cơ sở chỉ Xem phân hệ Kế toán; vẫn duyệt đơn hàng.
   - Phiếu tái tục (`UPSALE`) không có bước Duyệt; Trưởng cơ sở Xem, Giao việc, Xuất file (danh sách sắp hết giờ của
     cơ sở mình, chốt 11/10/2026). Đơn hàng sinh từ tái tục duyệt như đơn thường (`SALES_ORDER`).
-- Số dòng mặc định (sau PR 6e): ADMIN 160 (trừ Duyệt tiền, Duyệt tái tục; có Xem, Xuất Tài khoản), BRANCH_MANAGER 122, CSKH 51, SALES 43,
+- Số dòng mặc định (sau PR 6e): ADMIN 160 (lúc đó trừ Duyệt tiền, Duyệt tái tục; có Xem, Xuất Tài khoản), BRANCH_MANAGER 122, CSKH 51, SALES 43,
   ACCOUNTANT 16, TEACHER 15, TA 15, STUDENT 3.
 - Migration 690 (anh chốt 27/11): Kế toán thêm **Xem Ghi danh** toàn hệ thống (không Tạo, Sửa, Duyệt) để mở màn Ghi danh và
   điều chỉnh giờ (quyền điều chỉnh là Kế toán · Duyệt).
@@ -109,8 +109,12 @@ Nạp 17 ô theo R-CRM-26, 27, 29. Ghi chú của phiên bản: "R-CRM-26, 27, 2
 - Kiểm thử: `supabase/tests/database/021_ma_tran_quyen_phien_ban_4.test.sql`; các bài đếm quyền của 017, 018 đã chỉnh theo.
 
 
+## Ghi bù lịch sử quyền (migration 806, 08/12/2026)
+Các migration 626, 683, 690, 704, 709 ghi thẳng bảng quyền nên lịch sử thiếu 11 ô. Migration 806 thêm một phiên bản ghi bù (chỉ thêm dòng lịch sử, không đổi quyền). Từ nay migration đổi quyền phải gọi `app.save_permission_matrix`.
+
 ## Kế toán vắng: gán tạm vai trò ACCOUNTANT
-ADMIN không có quyền duyệt tiền. Khi kế toán vắng:
+Từ 26/11/2026 (R-HT-01, migration 683) Admin duyệt được việc tiền nên tự duyệt thay được, mỗi lần ghi nhật ký Admin duyệt.
+Muốn giao cho người khác làm thay khi kế toán vắng:
 1. Admin vào quản trị tài khoản, thêm vai trò `ACCOUNTANT` cho người làm thay (giữ vai trò cũ của họ). Người đó phải
    bật xác thực hai bước (ACCOUNTANT bắt buộc) rồi mới duyệt được.
 2. Kế toán về: Admin bỏ vai trò `ACCOUNTANT` của người làm thay; mọi phiên của người đó bị đăng xuất, quyền duyệt mất ngay.
@@ -129,7 +133,7 @@ Cột `app.user_account.manager_id`: quản lý trực tiếp của nhân viên 
 |---|---|---|
 | `app.set_manager(người, quản lý hoặc null)` | Đặt hoặc bỏ quản lý trực tiếp. Chặn: tự làm quản lý (`HMT_QUAN_LY_TU_THAN`), vòng (`HMT_QUAN_LY_VONG`), học sinh hoặc tài khoản khoá (`HMT_QUAN_LY_SAI`) | Admin (màn Người dùng QT-01 khi dựng) |
 | `app.approval_route(người lập, cơ sở chứng từ, loại 'DON' hoặc 'PHIEU_THU')` | Đường duyệt lúc trình (migration 083, R-V2-12): Trưởng cơ sở lập → `TU_DUYET` (chính mình); có quản lý → `QUAN_LY`; chưa có quản lý mà cơ sở có Trưởng cơ sở đang hoạt động → `TRUONG_CS` (người duyệt chốt để trống, mọi Trưởng cơ sở của cơ sở duyệt được); cơ sở chưa có Trưởng cơ sở nào → lỗi `HMT_KHONG_CO_QUAN_LY` | Hàm trình đơn, phiếu thu, `get_order` |
-| `app.can_approve_as_manager(người lập, loại 'DON' hoặc 'PHIEU_THU', người duyệt đã chốt)` | Người đang đăng nhập có duyệt được ở bước quản lý không: người duyệt đã chốt lúc trình (hoặc tính theo hiện tại nếu chưa chốt); riêng **đơn**, Admin (đã qua hai bước) duyệt thay; **phiếu thu** Admin không duyệt thay (R-HT-01) | Hàm duyệt (P5) |
+| `app.can_approve_as_manager(người lập, loại 'DON' hoặc 'PHIEU_THU', người duyệt đã chốt)` | Người đang đăng nhập có duyệt được ở bước quản lý không: người duyệt đã chốt lúc trình (hoặc tính theo hiện tại nếu chưa chốt); riêng **đơn**, Admin (đã qua hai bước) duyệt thay; **phiếu thu** từ 26/11 Admin duyệt thay được (R-HT-01, migration 683) | Hàm duyệt (P5) |
 | `app.is_branch_manager_at(người, mô-đun, cơ sở)` | Có phải Trưởng cơ sở đang hoạt động, có quyền Duyệt ở cơ sở đó không (migration 083). `can_approve_as_manager` nhận thêm route và cơ sở của chứng từ: route `TRUONG_CS` thì mọi Trưởng cơ sở của cơ sở duyệt được; ai duyệt trước thì có hiệu lực, người sau gặp lỗi sai trạng thái. Hàng chờ `list_orders` (waiting_me), `export_orders`, `list_receipts` (waiting_manager) tính cả chứng từ `TRUONG_CS` của cơ sở mình | Hàm duyệt, từ chối, huỷ đơn; duyệt, từ chối phiếu thu |
 
 Người duyệt **chốt lúc trình** (Q-P5, đã vào R-HT-06; phiếu thu: từ 26/11 Admin duyệt thay được, thay Q-P8, R-TIEN-01): hàm trình ghi người duyệt vào đơn; đổi quản lý sau đó không đổi người duyệt đơn đã trình. Chưa có bảng đơn, phiếu thu nên các hàm trên chờ P5 gọi. Kiểm thử: `supabase/tests/database/028_quan_ly_truc_tiep.test.sql`.
@@ -185,6 +189,32 @@ kiểm quyền `app.assert_account_admin()`:
 **Thử quyền ghi bảng Auth trên hmt-staging:** `scripts/staging-probe-auth.sql` chạy trong giao dịch hoàn tác ở bước "Thử quyền ghi bảng Auth" của `deploy-staging.yml` (sau khi áp migration); không đạt thì cảnh báo (không chặn lượt triển khai) để quay lại Edge Function.
 
 Admin đầu tiên của bản chạy thật: anh Trường tạo bằng workflow `bootstrap-admin` ở `hmt-deploy` (xem `deploy/README.md`).
+
+## Thành viên cơ sở (Code C, 13/12/2026, migration 861; PR 1 trong 5, 861–865)
+Anh duyệt 13/12 22:53. Nhân sự thiếu nên một người thao tác dữ liệu của nhiều cơ sở (ví dụ sale CS4 gọi số CS2). Mỗi cơ sở là một «kênh»; Admin thêm nhân sự vào kênh, không thời hạn; **vai trò không khác theo cơ sở**. Kiểm thử: `861_thanh_vien_co_so.test.sql`.
+- **Bảng** `app.branch_member` (người, cơ sở, Bật/Tắt). Cơ sở chính (`user_account.branch_id`) luôn là thành viên và **không lưu dòng**. Gỡ thành viên là Tắt, không xoá.
+- **`app.my_branch_ids()`**: cơ sở chính (theo token) + thành viên Bật còn hoạt động. Tra bảng trực tiếp, **không đưa vào token**: thêm, gỡ có hiệu lực ngay, không phải đăng nhập lại. Gọi dạng `(select app.my_branch_ids())`. `app.current_branch_id()` vẫn là «cơ sở chính» (mặc định khi tạo mới, công tắc tính năng).
+- **`app.user_in_branch(người, cơ sở)`**: người thuộc cơ sở (chính hoặc thành viên Bật). Chỉ hàm nghiệp vụ gọi (mig 863 trở đi, danh sách người phụ trách, người duyệt); người đăng nhập không gọi thẳng được.
+- **`app.admin_set_branch_members(người, {mã cơ sở})`**: Admin (đã xác thực hai bước) lưu cả danh sách một giao dịch; cơ sở chính trong danh sách bị bỏ qua; chỉ ghi dòng đổi. Lỗi: `HMT_KHONG_TIM_THAY`, `HMT_THANH_VIEN_CHI_NHAN_SU` (tài khoản học sinh, phụ huynh), `HMT_DANH_MUC_KHONG_CO`.
+- **`app.get_user_branch_members(người)`**: danh sách thành viên cho hồ sơ QT-02 (Admin xem hoặc chính người đó).
+- **Giao diện** QT-02 (hồ sơ người dùng): mục «Thành viên cơ sở» trong Hành động (hộp thoại cạnh «Đổi cơ sở», chọn nhiều bằng ô chọn nhiều có sẵn) và dòng «Thành viên cơ sở» ở phần Phân quyền. Ẩn với tài khoản học sinh, phụ huynh.
+- **Mig 862 (PR 2/5): hàm quyền dùng chung và chính sách RLS.**
+  - `app.in_my_branches(cơ sở)` thay cho «cơ sở is not distinct from current_branch_id()» (giữ nghĩa null).
+  - Viết lại 5 hàm: `can_see_branch`, `can_see_branch_wide`, `test_scope_ok`, `assert_session_access`, `can_submit_receipt`.
+  - Đổi **40 chính sách RLS** bằng `alter policy`: «branch_id = (select current_branch_id())» thành «branch_id = any ((select my_branch_ids())::uuid[])». Bản đang chạy lấy từ `pg_policies` (nhiều chính sách đã đổi bằng `alter policy` ở migration sau, không lấy được từ file cũ). Migration tự kiểm: sau khi vá không còn chính sách nào so `current_branch_id` (lệch thì dừng).
+  - `in_my_branches` luôn trả đúng/sai chắc chắn (không null) như phép «is not distinct from» cũ.
+  - Lưu ý hiệu năng: `= any(mảng)` không dùng được quét chỉ mục có thứ tự như phép so bằng, nên truy vấn thẳng bảng (không qua hàm) của người MỘT cơ sở chậm hơn trên bảng lớn. Màn dùng hàm `rpc` nên chỉ chính sách bị ảnh hưởng; ở mig 863–865 hàm danh sách giữ phép so bằng cho người một cơ sở.
+- **Mig 863 (PR 3/5): nhóm CRM** (26 hàm: danh sách, bảng Kanban, đếm nhóm, xuất, chi tiết của lead, cơ hội, lịch hẹn, phiếu test, upsale; gộp trùng; người giao việc, giáo viên chấm, kiểm tra người phụ trách).
+  - Thân hàm lấy từ bản đang chạy (`pg_get_functiondef`). «branch_id = cơ sở chính» thành điều kiện trên mảng `v_my_branches`: **một cơ sở thì giữ phép so bằng** (giữ quét chỉ mục), từ hai cơ sở dùng `any`; so «khác cơ sở mình» thành `app.in_my_branches`.
+  - Mặc định khi tạo mới, tham số cài đặt theo cơ sở, công tắc tính năng, nhật ký xuất: vẫn là cơ sở chính.
+  - Người thuộc cơ sở (chọn người phụ trách, giáo viên chấm, `assert_staff_in_branch`) = cơ sở chính hoặc thành viên (`app.user_in_branch`).
+  - Gộp trùng: hai bản ghi phải cùng một cơ sở và thuộc cơ sở mình (như cũ: khác cơ sở thì chỉ Admin gộp).
+- **Mig 864 (PR 4/5): Bán hàng, Thu chi, Cấu hình giá** (19 hàm: danh sách, đếm nhóm, xuất của đơn, báo giá, phiếu thu, tiền vào, phiếu chi, công nợ; chi tiết phiếu chi, lịch sử công nợ; «việc chờ duyệt»; người nhận tiền). Cách vá như mig 863. **Chốt tiền không đổi**: không tự duyệt, phiếu thu do Kế toán duyệt, đơn do quản lý trực tiếp duyệt (theo vai trò, người tạo, `manager_id`, không theo cơ sở); Kế toán có phạm vi toàn hệ thống nên không phụ thuộc thành viên.
+- **Mig 865 (PR 5/5): Đào tạo, Quản trị, Báo cáo, người thuộc cơ sở** (59 hàm: ghi danh, lớp, buổi, học sinh, ticket, Việc của tôi, bài tập, báo cáo; người duyệt, người nhận việc, giáo viên trong buổi).
+  - Cách vá như 863, 864. «Người thuộc cơ sở» (`user_account.branch_id = X`) thành `app.user_in_branch(người, X)`: `user_can_at_branch`, `ticket_task_next_approver`, `user_can_execute_ticket_task`, danh sách người phụ trách ticket, upsale, đổi người dạy trong buổi, tuỳ chọn mở lớp. Nhờ vậy Trưởng cơ sở là thành viên cơ sở khác được tính là người duyệt, người thực hiện ở cơ sở đó.
+  - Báo cáo: phạm vi hẹp xem **mọi cơ sở của mình** khi không chọn cơ sở; chọn một cơ sở thì cơ sở đó phải thuộc mình (người một cơ sở giữ nguyên phép so bằng). Báo cáo giờ dạy tháng đã chốt lọc theo mã cơ sở của mình.
+  - **Giữ nguyên (cơ sở chính)**: mặc định tạo mới, công tắc tính năng, cổng Giáo viên (`teacher_ticket_*`), hàm cấp tài khoản và đăng nhập.
+- Chốt anh 13/12: danh sách mặc định «Tất cả cơ sở của tôi»; Trưởng cơ sở là thành viên cơ sở khác đủ quyền duyệt ở cơ sở đó (luật tách người tạo, người duyệt vẫn giữ); báo cáo, xuất file gồm mọi cơ sở là thành viên.
 
 ## Tài khoản giả (thử nghiệm, local, CI)
 `npm run db:seed-users` (`scripts/seed-users.ts`): 14 tài khoản `@thu.hoamatoan.invalid` ở CS1 và CS5, mỗi vai trò ít nhất
@@ -309,3 +339,35 @@ Danh sách cho phép thay cho chặn riêng ADMIN: ô Kế toán · Duyệt ch�
 - Tham số `mfa_required_enabled` (BOOL, mặc định tắt, toàn hệ thống). Hàm duy nhất `app.mfa_required_for_role(vai_trò)` = cờ `require_mfa` của vai trò và tham số bật; `app.mfa_enforced()` đọc tham số.
 - Dùng ở `app.mfa_satisfied()` (kiểm quyền ở DB) và hook token (`hmt_require_mfa`; thêm `hmt_mfa_optional` khi vai trò có cờ nhưng tham số tắt, để Hồ sơ vẫn cho cài thiết bị).
 - Tắt: Admin, Kế toán đăng nhập bằng mật khẩu có đủ quyền theo ma trận, giao diện bỏ bước `/xac-thuc-hai-buoc`. Bật: bắt buộc aal2 như cũ. Bài pgTAP 472 kiểm cả hai trạng thái; bài cũ kiểm luật aal2 tự bật tham số.
+
+## Mật khẩu mặc định và hạn mật khẩu tạm (migration 879, 15/12/2026; thẻ C-1512-MAT-KHAU-MAC-DINH bước 1)
+
+- Khoá `default_password` (TEXT, mô-đun ADMIN): mật khẩu mặc định cho tài khoản mới và Đặt lại mật khẩu (anh Trường chốt 15/12: không gửi email). Giá trị đầu là chuỗi giữ chỗ `__CHUA_DAT__` (repo công khai, không để mật khẩu thật); Edge Function (bước 2) từ chối cấp tài khoản khi còn chuỗi giữ chỗ.
+- **Chỉ Admin đọc:** chính sách `setting_def_read` loại khoá này với người không có `ADMIN · XEM`; `app.get_setting` báo `HMT_KHONG_CO_QUYEN` cho phiên nhân viên khác (nơi gọi không có phiên, như Edge Function dùng service_role, vẫn đọc được).
+- **Nhật ký không chứa giá trị:** `app.tg_audit` ghi `["đã đổi","đã đổi"]` thay cặp cũ/mới; xoá cứng che cột value. Lịch sử QT-09 (`list_setting_history`) vì vậy chỉ hiện «đã đổi».
+- Luật độ mạnh khi Admin lưu: theo `password_min_length` và `password_require_letter_digit` (`HMT_MAT_KHAU_YEU`).
+- `temp_password_valid_days` (INT, mặc định 7 ngày). `app.temp_password_expired(user_id)`: tài khoản đang bị bắt đổi mật khẩu lần đầu và mật khẩu tạm (`user_temp_password.created_at`, đặt lúc cấp hoặc Đặt lại, xoá khi đổi mật khẩu) quá hạn. Dùng ở `app.login_precheck` (kết quả `HET_HAN_MAT_KHAU_TAM`) và hook `app.custom_access_token_hook` (từ chối cấp token, cả khi gọi thẳng Supabase Auth hay làm mới phiên): hook mới là chỗ chặn thật.
+
+## Sinh bù tên đăng nhập (migration 881, 15/12/2026; thẻ C-1512-TEN-DANG-NHAP)
+
+- Lỗi sửa: `app.suggest_username` chỉ tránh trùng với `login_name` (email), nay tránh cả `username`.
+- `app.backfill_missing_usernames()` (chỉ migration, chạy một lần lúc áp dụng): sinh bù `username` cho tài khoản nhân sự (không phải học sinh, phụ huynh) còn trống, theo R-V2-08. Mỗi tài khoản một lệnh sửa nên hai người trùng họ tên ra `annv1`, `annv2`. Họ tên không có chữ, hoặc tên sinh ra không đúng dạng (a-z đầu, 2 đến 40 ký tự) thì bỏ qua.
+- `app.list_accounts_missing_username()` (Admin): danh sách tài khoản nhân sự còn trống để đặt tay bằng `app.admin_set_username` (chỉ đặt được khi đang trống). Chưa có nút «Đặt tên đăng nhập» ở menu Hành động của QT-03 (việc giao diện).
+
+## Tên đăng nhập học sinh, phụ huynh theo số điện thoại (migration 883, 15/12/2026; anh Trường chốt 02:42 và 09:20)
+
+Tài khoản **mới** của học sinh, phụ huynh: tên đăng nhập `HS` hoặc `PH` + số điện thoại của phụ huynh liên hệ chính (`student.parent_id`; phụ huynh thì số của chính họ), ví dụ `HS0968088598`; trùng số (anh chị em) thì thêm `-2`, `-3`. Mật khẩu ban đầu là tham số `default_password` (đọc ở Edge `admin-users`, chỉ Admin), **bắt buộc đổi lần đầu**; Edge không áp chính sách chữ+số cho HS/PH lúc cấp (ngoại lệ có chủ đích, mật khẩu mặc định đã đủ mạnh theo luật đặt tham số). Tài khoản cũ không đổi; đăng nhập bằng mã cũ (`HS000123`) vẫn chạy song song nhờ `app.resolve_external_login` (Edge `login` tra mã → tên đăng nhập thật).
+
+| Hàm | Ai gọi | Việc |
+|---|---|---|
+| `app.admin_check_student_account(mã HS)`, `app.admin_check_parent_account(mã PH)` | Admin | Như trước, trả thêm `phone` (đã chuẩn hoá `+84`/`84` → `0`); không có số 10 chữ số hợp lệ thì `HMT_THIEU_SDT` (bỏ qua em, không bịa số) |
+| `app.next_external_login(tiền tố, số, miền email)` | Admin | Tên đăng nhập chưa ai dùng: `HS0968088598`, rồi `-2`, `-3`… |
+| `app.resolve_external_login(mã)` | Edge `login` (service_role) | Mã HS/PH cũ → `login_name` thật của tài khoản |
+
+Đặt lại mật khẩu học sinh, phụ huynh cũng về `default_password` (bắt đổi lần đầu). Nhân viên không đổi.
+
+## Ghi chú lý do khi đổi tham số (migration 974, QT-L3, 22/12)
+- `app.set_setting(key, value, branch, note)` và `app.clear_setting_override(key, branch, note)` nhận ghi chú không bắt buộc, tối đa 500 ký tự (`HMT_GHI_CHU_QUA_DAI`).
+- Ghi chú lưu ở `app.setting_change_note`, gắn đúng dòng `audit_log` của lần đổi (`audit_id`). Giá trị không đổi thì không có dòng nhật ký mới và không lưu ghi chú. Bảng không đọc thẳng được.
+- `app.list_setting_history` trả thêm `note`. Hộp Sửa tham số có ô «Ghi chú lý do»; hộp xác nhận hiện lại ghi chú; lịch sử có cột Ghi chú.
+- Kiểm thử: `supabase/tests/database/974_ghi_chu_doi_tham_so.test.sql`.

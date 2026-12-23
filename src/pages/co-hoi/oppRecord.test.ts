@@ -17,6 +17,7 @@ const draft = (patch: Partial<OppDraft> = {}): OppDraft => ({
   self_rating: '',
   goal: '',
   supporter_id: '',
+  study_mode_code: '',
   ...patch,
 });
 

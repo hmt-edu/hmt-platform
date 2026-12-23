@@ -18,6 +18,10 @@ export type AccessView = MenuAccess & {
   defaultBranchId: string | undefined;
   /** Các cơ sở người này được CHỌN để xem: người thấy mọi cơ sở thì mọi cơ sở dạy học, người một cơ sở thì chỉ cơ sở của mình. */
   viewableBranches: BranchRow[];
+  /** Cơ sở có trong ô «Cơ sở đang xem»: người thấy mọi cơ sở thì mọi cơ sở dạy học; người khác thì cơ sở chính và cơ sở thành viên. */
+  pickableBranches: BranchRow[];
+  /** Cơ sở đang chọn ở ô đó để lọc danh sách; null = «Tất cả cơ sở» hoặc không có ô chọn. Chỉ thu hẹp, quyền do máy chủ kiểm. */
+  branchFilter: string | null;
   /** Mọi cơ sở đang hoạt động, kể cả Hội sở (người dùng có thể thuộc văn phòng; màn Người dùng của Admin). */
   allBranches: BranchRow[];
   /** Mọi vai trò (màn Người dùng của Admin). */
@@ -51,7 +55,18 @@ export function buildAccess(
         .map((b) => b.id)
     : data.branches.filter((b) => b.code === user.branchCode).map((b) => b.id);
 
+  const pickableBranches = seesAllBranches
+    ? teachingBranches
+    : teachingBranches.filter(
+        (b) => b.code === user.branchCode || data.memberBranchCodes?.includes(b.code),
+      );
+  const hasPicker = seesAllBranches || pickableBranches.length > 1;
+  const branchFilter =
+    hasPicker && pickableBranches.some((b) => b.id === selectedBranch) ? selectedBranch : null;
+
   return {
+    pickableBranches,
+    branchFilter,
     can: (module, action) => granted.has(`${module}|${action}`),
     isAdmin: granted.has('ADMIN|XEM'),
     canAnyModule: (action) => actions.has(action),

@@ -53,7 +53,7 @@ select is((select array_agg(code order by sort_order) from app.catalog_item
           'R-CRM-06: L5Q xếp ngay sau L5O, trước L6A');
 select is((select p.code from app.catalog_item i join app.catalog_item p on p.id = i.parent_id
            where i.catalog_code = 'OPP_SUBSTAGE' and i.code = 'L5Q'), 'L5', 'L5Q thuộc L5');
-select is((select count(*)::int from app.catalog_item where catalog_code = 'TEST_CANCEL_REASON'), 13, 'Danh mục 13 có 13 lý do huỷ test');
+select is((select count(*)::int from app.catalog_item where catalog_code = 'TEST_CANCEL_REASON' and is_active), 13, 'Danh mục 13 có 13 lý do huỷ test đang dùng (mig 895 thêm mục kỹ thuật Ngừng sẵn «Cơ hội dừng chăm sóc»)');
 select is((select l.code from app.catalog_item i join app.catalog_item l on l.id = i.linked_item_id
            where i.catalog_code = 'TEST_CANCEL_REASON' and i.name = 'Trung tâm không xếp được lịch test'), 'L5M',
           'R-CRM-06 (sửa 04/11, T3b): "Trung tâm không xếp được lịch test" nối L5M (L5Q Ngừng)');
@@ -325,8 +325,8 @@ select is(app.list_leads('{}', 'name_asc', 1) -> 'rows' -> 0 ->> 'parent_name', 
           'Sắp xếp theo tên ở DB');
 select is((select array_agg(k order by k) from jsonb_object_keys(app.list_leads('{}', 'created_desc', 1) -> 'rows' -> 0) k),
           array['assigned_at', 'branch_code', 'campaign_id', 'campaign_name', 'cancel_reason', 'channel_code', 'code', 'created_at', 'id', 'merged_into_code',
-                'next_appointment_at', 'owner_id', 'owner_name', 'parent_name', 'parent_phone', 'record_status', 'source_code',
-                'source_type_code', 'stage_code', 'student_birth_year', 'student_name', 'substage_code', 'supporter_id', 'supporter_name'], 'Danh sách chỉ lấy các cột màn hiện (không có ô Nhu cầu, Mục tiêu…)');
+                'need', 'next_appointment_at', 'owner_id', 'owner_name', 'parent_name', 'parent_phone', 'record_status', 'school', 'source_code',
+                'source_type_code', 'stage_code', 'student_birth_year', 'student_name', 'study_mode_code', 'substage_code', 'supporter_id', 'supporter_name'], 'Danh sách chỉ lấy các cột màn hiện (Trường, Nhu cầu là cột bật ở nút «Cột», mig 901; không có Mục tiêu…)');
 select ok(app.list_leads('{}', 'created_desc', 1) -> 'rows' -> 0 ->> 'owner_name' is not null, 'Danh sách có tên người phụ trách');
 select pg_temp.sudo($$update app.lead set record_status = 'DA_GOP',
   merged_into_id = (select id from app.lead where code = 'LDT2') where code = 'LDT1'$$);

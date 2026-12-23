@@ -1,15 +1,36 @@
 -- Dữ liệu GIẢ cho bản THỬ NGHIỆM (staging) để anh Trường kiểm tay các màn: Lead, Cơ hội, Đơn, Phiếu thu, Khoản tiền vào, Công nợ, Lớp, Buổi, Ghi danh, Tái tục, Ticket, Phiếu nghiệp vụ.
--- Tạo bằng HÀM NGHIỆP VỤ với claims giả của tài khoản seed-users (đi đúng luật, cấp mã, nhật ký), trải CS1 và CS5. Tên ghép giả, SĐT 0996xxxxxx giả. KHÔNG DỮ LIỆU THẬT.
+-- Tạo bằng HÀM NGHIỆP VỤ với claims giả của tài khoản seed-users (đi đúng luật, cấp mã, nhật ký), chỉ cơ sở thử (trước 23/12/2026 có cả CS1). Tên ghép giả, SĐT 0996xxxxxx giả. KHÔNG DỮ LIỆU THẬT.
 -- Cần: DB đã dựng (db:reset hoặc migration) VÀ tài khoản giả (npm run db:seed-users). KHÔNG chạy ở bản chạy thật.
--- Chạy lại KHÔNG nhân đôi: đã có phụ huynh SĐT 0996000001 thì thoát ngay. Chạy local: npm run db:seed-staging. Cuối file có câu đếm số dòng mỗi bảng.
+-- Chạy lại KHÔNG nhân đôi: nạp theo cơ sở thử, cơ sở đã có phụ huynh giả PHST<mã>1 thì bỏ qua; đủ cả thì thoát ngay.
+-- Cơ sở thử (16.3): CS9 «Thử nghiệm» khi có (staging, vì CS5 staging là dữ liệu thật HMT5), không thì CS5 (local, CI). Chạy local: npm run db:seed-staging. Cuối file có câu đếm số dòng mỗi bảng.
+-- Chốt chặn môi trường (15/12/2026, Chat giao 03:12, trước mốc deploy bản chạy thật CS4): chỉ chạy khi DB mang khoá STAGING
+-- (app.deployment_env, cùng cách seed-staging-gv.sql), hoặc ở máy local / CI khi lệnh chạy truyền -v cho_phep_local=1
+-- (npm run db:*, ci.yml). Bản chạy thật không có cả hai: in một dòng và dừng, không ghi gì.
 \set ON_ERROR_STOP on
-select exists (select from app.parent where phone = '0996000001') as seeded \gset
+\if :{?cho_phep_local}
+\else
+select not exists (select from app.deployment_env where env_code = 'STAGING') as not_staging \gset
+\if :not_staging
+\echo 'seed-staging: DB không có khoá môi trường STAGING, bỏ qua.'
+\quit
+\endif
+\endif
+select not exists (
+  select from (values (case when exists (select from app.branch where code = 'CS9') then 'CS9' else 'CS5' end)) v(code)
+   where not exists (select from app.parent p where p.code = 'PHST' || v.code || '1')
+) as seeded \gset
 \if :seeded
-\echo 'seed-staging: đã có dữ liệu (SĐT 0996000001), bỏ qua.'
+\echo 'seed-staging: mọi cơ sở đã có dữ liệu giả, bỏ qua.'
 \quit
 \endif
 
 begin;
+-- Cơ sở cần nạp lượt này (chưa có dữ liệu giả). Chỉ cơ sở thử (23/12/2026, Chat): trước đây có cả CS1, nên mỗi lần dọn CS1 trên staging
+-- để tập nạp dữ liệu thật, lần deploy sau lại nạp bộ giả vào CS1 và lẫn vào bảng đối từng dòng.
+create temp table sd_br as
+select v.code from (values (case when exists (select from app.branch where code = 'CS9') then 'CS9' else 'CS5' end)) v(code)
+ where not exists (select from app.parent p where p.code = 'PHST' || v.code || '1');
+grant select on sd_br to public;
 do $$ begin
   if (select count(*) from app.user_account where login_name like '%@thu.hoamatoan.invalid') < 10 then
     raise exception 'Chưa có tài khoản giả: chạy npm run db:seed-users trước.';
@@ -27,10 +48,10 @@ begin
 end $$;
 grant execute on function pg_temp.claims(text, text) to public;
 
--- Cờ phân hệ bật cho CS1 và CS5 (bản thử nghiệm kiểm đủ màn).
+-- Cờ phân hệ bật cho CS1 và cơ sở thử (bản thử nghiệm kiểm đủ màn).
 insert into app.feature_flag (module_code, branch_id, enabled)
 select m, b.id, true from app.branch b, unnest(array['BAN_HANG', 'VAN_HANH_LOP', 'AFTERSALE', 'BAO_CAO', 'HOAN_PHI', 'SAP_HET_GIO', 'DIEM_DANH_TRONG_NGAY']) m
- where b.code in ('CS1', 'CS5')
+ where b.code in ('CS1', (case when exists (select from app.branch where code = 'CS9') then 'CS9' else 'CS5' end))
 on conflict (module_code, branch_id) do update set enabled = true;
 
 -- ===== 1. Lead, cơ hội, đơn hàng (Sale lập; quản lý duyệt). 30 phụ huynh mỗi cơ sở. =====
@@ -47,13 +68,13 @@ declare
 begin
   select id into v_pkg from app.sales_package where code = 'LC-TOAN-K09';
   if v_pkg is null then raise exception 'Không có gói LC-TOAN-K09 (seed.sql).'; end if;
-  foreach v_branch in array array['CS1', 'CS5'] loop
+  foreach v_branch in array (select array_agg(code order by code) from sd_br) loop
     v_sale := 'sale.' || lower(v_branch);
     perform pg_temp.claims(v_sale);
     set local role authenticated;
     for v_n in 1..30 loop
       v_idx := v_idx + 1;
-      v_phone := '0996' || lpad((case when v_branch = 'CS1' then v_n else 100 + v_n end)::text, 6, '0');
+      v_phone := '0996' || lpad((case v_branch when 'CS1' then 0 when 'CS5' then 100 else 800 end + v_n)::text, 6, '0');
       select nm into v_nm from sd_names where n = 1 + (v_n - 1) % 12;
       v_lead := (app.create_lead(jsonb_build_object('parent_name', 'Chị ' || v_nm || ' (giả)', 'parent_phone', v_phone,
                  'student_name', 'Em ' || split_part(v_nm, ' ', 3) || ' ' || v_n, 'student_birth_year', 2010 + (v_n % 5),
@@ -119,7 +140,7 @@ end $$;
 select count(*) as sd_baogia from app.quotation where opportunity_id in (select opp_id from sd_opp);
 
 -- ===== 3. Phiếu thu: đơn 1-8 mỗi cơ sở thu tiền, qua hai bước duyệt (quản lý, kế toán) thành Khoản tiền vào + Ghi danh (Chờ xếp lớp);
--- đơn 4 có phiếu thu Nháp, đơn 3 CS5 có phiếu thu chờ quản lý (đủ trạng thái cho màn Phiếu thu, Chờ kế toán duyệt). =====
+-- đơn 4 có phiếu thu Nháp, đơn 3 cơ sở thử có phiếu thu chờ quản lý (đủ trạng thái cho màn Phiếu thu, Chờ kế toán duyệt). =====
 create temp table sd_rc (order_id uuid, branch text, n int, receipt_id uuid);
 grant all on sd_rc to public;
 do $$
@@ -143,7 +164,7 @@ begin
     reset role;
   end loop;
   for r in select * from sd_rc where n <= 6 order by branch, n loop
-    perform pg_temp.claims(case when r.branch = 'CS1' then 'ketoan' else 'ketoan.cs5' end, 'aal2');
+    perform pg_temp.claims(case when r.branch = 'CS1' then 'ketoan' else 'ketoan.' || lower(r.branch) end, 'aal2');
     set local role authenticated;
     perform app.approve_receipt_accounting(r.receipt_id);
     reset role;
@@ -152,16 +173,22 @@ end $$;
 select r.status_code, count(*) from app.receipt r where r.id in (select receipt_id from sd_rc) group by 1 order by 1;
 select (select count(*) from app.enrollment) as enroll_all, (select count(*) from app.money_in) as money_in, (select count(*) from app.hour_ledger) as ledger;
 
--- ===== 4. Lớp, buổi, ghi danh, học sinh đang học. CS5: 3 lớp (có buổi hôm nay cho gv.cs5); CS1: 2 lớp. Trưởng cơ sở tạo và duyệt; tám học sinh đang học mỗi cơ sở (ghi danh có giờ đầu kỳ). =====
+-- ===== 4. Lớp, buổi, ghi danh, học sinh đang học. Cơ sở thử: 3 lớp (có buổi hôm nay cho gv của cơ sở thử); CS1: 2 lớp. Trưởng cơ sở tạo và duyệt; tám học sinh đang học mỗi cơ sở (ghi danh có giờ đầu kỳ). =====
 create temp table sd_cl (code text, branch text, id uuid);
 grant all on sd_cl to public;
 do $$
 declare
   r record; v_id uuid; v_today date := (now() at time zone 'Asia/Ho_Chi_Minh')::date; v_teacher uuid;
 begin
-  for r in select * from (values
-      ('CS5', 'TOAN', 'K08', 0, 'gv.cs5'), ('CS5', 'TOAN', 'K09', 1, 'gv2.cs5'), ('CS5', 'ANH', 'K07', 2, 'gv.cs5'),
-      ('CS1', 'TOAN', 'K08', 0, null), ('CS1', 'ANH', 'K09', 1, null)) v(branch, subject, grade, plus_days, teacher) loop
+  -- Cơ sở thử (CS9 trên staging, CS5 ở local): 3 lớp, giáo viên ghép đuôi theo cơ sở (gv.cs9 / gv.cs5). Chỉ cơ sở chưa nạp.
+  for r in select * from (
+      select c.code as branch, subject, grade, plus_days, teacher || '.' || lower(c.code) as teacher
+        from (select case when exists (select from app.branch where code = 'CS9') then 'CS9' else 'CS5' end as code) c,
+             (values ('TOAN', 'K08', 0, 'gv'), ('TOAN', 'K09', 1, 'gv2'), ('ANH', 'K07', 2, 'gv')) t(subject, grade, plus_days, teacher)
+      union all
+      select 'CS1', subject, grade, plus_days, null
+        from (values ('TOAN', 'K08', 0), ('ANH', 'K09', 1)) t(subject, grade, plus_days)
+    ) v where v.branch in (select code from sd_br) loop
     perform pg_temp.claims('truongcs.' || lower(r.branch));
     set local role authenticated;
     select id into v_teacher from app.user_account where login_name = r.teacher || '@thu.hoamatoan.invalid';
@@ -185,12 +212,12 @@ do $$
 declare
   b text; v_i int; v_p uuid; v_s uuid; v_e uuid; v_nm text; v_br uuid;
 begin
-  foreach b in array array['CS1', 'CS5'] loop
+  foreach b in array (select array_agg(code order by code) from sd_br) loop
     select id into v_br from app.branch where code = b;
     for v_i in 1..8 loop
       select sn.nm into v_nm from sd_names sn where sn.n = v_i;
       insert into app.parent (code, full_name, phone, branch_id)
-      values ('PHST' || b || v_i, 'Phụ huynh ' || v_nm || ' (giả)', '0995' || lpad((case when b = 'CS1' then v_i else 100 + v_i end)::text, 6, '0'), v_br) returning id into v_p;
+      values ('PHST' || b || v_i, 'Phụ huynh ' || v_nm || ' (giả)', '0995' || lpad((case b when 'CS1' then 0 when 'CS5' then 100 else 800 end + v_i)::text, 6, '0'), v_br) returning id into v_p;
       insert into app.student (code, parent_id, full_name, birth_year, branch_id, grade)
       values ('HSST' || b || v_i, v_p, 'Em ' || split_part(v_nm, ' ', 3) || ' ' || v_i, 2010 + (v_i % 5), v_br, 8) returning id into v_s;
       insert into app.enrollment (code, student_id, parent_id, branch_id, subject_code)
@@ -214,7 +241,7 @@ begin
     perform app.assign_enrollment_class(r.id, v_cls, (select min(session_date) from app.class_session where class_id = v_cls and status_code not in ('HUY_KHONG_PHI', 'DA_THAY')));
     reset role;
   end loop;
-  -- Chốt danh sách buổi đầu của các lớp (có buổi hôm nay cho gv.cs5).
+  -- Chốt danh sách buổi đầu của các lớp (có buổi hôm nay cho gv của cơ sở thử).
   for r in select * from sd_cl loop
     perform pg_temp.claims('cskh.' || lower(r.branch));
     set local role authenticated;
@@ -232,7 +259,7 @@ do $$
 declare
   b text; v_i int; v_t jsonb; v_cat text; v_type text; v_tk jsonb;
 begin
-  foreach b in array array['CS1', 'CS5'] loop
+  foreach b in array (select array_agg(code order by code) from sd_br) loop
     perform pg_temp.claims('cskh.' || lower(b));
     set local role authenticated;
     for v_i in 1..8 loop
@@ -247,7 +274,7 @@ begin
     reset role;
   end loop;
   -- Phiếu nghiệp vụ «Cập nhật hồ sơ»: ticket số 3 (nhóm con DN_04_01): nháp; số 7: đã trình (chờ duyệt).
-  for b in select unnest(array['CS1', 'CS5']) loop
+  for b in select unnest((select array_agg(code order by code) from sd_br)) loop
     perform pg_temp.claims('cskh.' || lower(b));
     set local role authenticated;
     v_tk := app.create_ticket_task((select id from sd_tk where branch = b and n = 3), 'CAP_NHAT_HO_SO', 'Phụ huynh báo đổi trường', '{"entity":"STUDENT","changes":{"school":"Trường giả A"}}'::jsonb);
@@ -256,7 +283,7 @@ begin
     reset role;
   end loop;
   -- Phiếu tái tục từ ghi danh (hai em mỗi cơ sở).
-  for b in select unnest(array['CS1', 'CS5']) loop
+  for b in select unnest((select array_agg(code order by code) from sd_br)) loop
     perform pg_temp.claims('cskh.' || lower(b));
     set local role authenticated;
     for v_i in 1..2 loop

@@ -72,7 +72,7 @@ export function ymd(d: Date): string {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 }
 
-/** Lọc theo nhãn (BA Cổng GV 29/11 mục 2, 11). Mã nhãn cố định của app.session_labels (migration 723, 732, 736, 743). */
+/** Lọc theo nhãn (BA Cổng GV 29/11 mục 2, 11). Mã nhãn cố định của app.session_labels (migration 723, 732, 736, 743, 4.3). */
 export const SESSION_LABEL_OPTIONS = [
   { value: 'DANG_DIEN_RA', label: 'Đang diễn ra' },
   { value: 'CON_THIEU', label: 'Còn thiếu' },
@@ -84,9 +84,13 @@ export const SESSION_LABEL_OPTIONS = [
   { value: 'DA_XUAT_BAO_CAO_LOP', label: 'Đã xuất báo cáo lớp' },
   { value: 'CHUA_GUI_PH', label: 'Chưa xuất báo cáo lớp' },
   { value: 'BTVN_TREO', label: 'BTVN treo' },
-  { value: 'CHUA_CHOT_DS', label: 'Chưa chốt danh sách' },
+  { value: 'CHUA_CHOT_DS', label: 'Chưa chốt lịch' },
   { value: 'CHUA_DIEM_DANH', label: 'Chưa điểm danh' },
   { value: 'DAY_THAY', label: 'Dạy thay' },
+  // KHO 4.3: buổi thêm cuối lịch bị bỏ người dạy vì trùng giờ (staff_note, mig 808), vận hành cần xếp người.
+  { value: 'CAN_XEP_GV', label: 'Cần xếp giáo viên' },
+  // Mig 1032 (Soi UX Đào tạo vòng 2 dòng 143): buổi đã chốt mà 0 em, không còn là việc của giáo viên; vận hành lọc để dời hoặc huỷ.
+  { value: 'KHONG_CO_EM', label: 'Không có em học' },
 ];
 const LABEL_CODES = new Set(SESSION_LABEL_OPTIONS.map((o) => o.value));
 
@@ -176,11 +180,8 @@ export function deadlineLabel(minutesLeft: number): string {
   return minutesLeft < 0 ? `Quá hạn ${text}` : `Còn ${text}`;
 }
 
-/** Lý do huỷ theo bên huỷ: mã TT_ của trung tâm, HS_ của học sinh (quy ước danh mục SESSION_CANCEL_REASON, cùng quy ước với app.cancel_session). */
-export function cancelReasonOptions<T extends { value: string }>(all: T[], who: 'TT' | 'HS'): T[] {
-  const prefix = who === 'TT' ? 'TT_' : 'HS_';
-  return all.filter((o) => o.value.startsWith(prefix));
-}
+/** Bên huỷ → giá trị cột applies_to của danh mục SESSION_CANCEL_REASON (anh chốt 16/10; app.cancel_session cũng xét cột này từ mig 973). */
+export const CANCEL_APPLIES_TO = { TT: 'TRUNG_TAM', HS: 'HOC_SINH' } as const;
 
 /** Đối số dời buổi; null khi thiếu hoặc giờ kết thúc không sau giờ bắt đầu (máy chủ vẫn kiểm lại). */
 export function moveArgsOf(
@@ -191,6 +192,19 @@ export function moveArgsOf(
 ): { date: string; start: string; end: string; roomId: string | null } | null {
   if (date === '' || start === '' || end === '' || end <= start) return null;
   return { date, start, end, roomId };
+}
+
+/**
+ * BUOI-05: nút Xác nhận của hộp Dời buổi bấm được khi nào. Khoá khi giờ chưa hợp lệ, trùng giờ người dạy (R-LOP-08),
+ * ngày đã qua (mig 944, máy chủ chặn) hoặc không đổi gì so với buổi hiện tại (Soi UX 22/12). Trước khai giảng chỉ cảnh báo, không khoá.
+ */
+export function canSubmitMove(m: {
+  validArgs: boolean;
+  teacherClashes: number;
+  pastDate: boolean;
+  unchanged: boolean;
+}): boolean {
+  return m.validArgs && m.teacherClashes === 0 && !m.pastDate && !m.unchanged;
 }
 
 /** BUOI-12: tìm theo mã lớp; lọc nhanh Quá hạn / Còn hạn (chọn cả hai = không lọc); cơ sở. */
@@ -250,8 +264,8 @@ export function absentGroupFilter(field: string, key: string): SessionFilters {
 
 const DONE_MODE_LABEL = {
   TU_DONG: 'Tự động',
-  TAY: 'Done tay',
-  HANG_LOAT: 'Done hàng loạt',
+  TAY: 'Hoàn thành tay',
+  HANG_LOAT: 'Hoàn thành hàng loạt',
 } as const;
 
 /** Câu "cách hoàn tất" của buổi Done (R-GIO-09, R-GIO-12); buổi Done trước khi có cột này thì trả null. */

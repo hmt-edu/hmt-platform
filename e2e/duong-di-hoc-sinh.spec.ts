@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { DB_URL } from './bao-gia-seed';
 import { DOMAIN, PASSWORD, enterAs, showAllColumns } from './helpers';
+import { donBuoiCuCuaBai, emailNguoiDayBai, nguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD || !DB_URL, 'Cần SEED_PASSWORD và DB_URL (dựng lớp, học sinh giả).');
 test.describe.configure({ mode: 'serial' });
@@ -55,6 +56,8 @@ async function balance(): Promise<number> {
 }
 
 test.beforeAll(async () => {
+  // Huỷ buổi còn sống cũ của giáo viên riêng của bài trước khi dựng lớp (R-LOP-08).
+  await donBuoiCuCuaBai();
   await withDb(async (db) => {
     await db.query('begin');
     const branch = "(select id from app.branch where code = 'CS5')";
@@ -65,7 +68,7 @@ test.beforeAll(async () => {
     );
     const gv = (
       await db.query<{ id: string }>('select id from auth.users where email = $1', [
-        `gv.cs5@${DOMAIN}`,
+        emailNguoiDayBai('gv'),
       ])
     ).rows[0]?.id;
     await actAs(db, 'quantri.cs5', 'aal2');
@@ -127,15 +130,15 @@ test.beforeAll(async () => {
   });
 });
 
-test('Đường đi trọn: ghi danh 3 giờ, chốt danh sách, điểm danh, nhận xét, Done trừ đúng một buổi', async ({
+test('Đường đi trọn: ghi danh 3 giờ, chốt lịch, điểm danh, nhận xét, Hoàn thành trừ đúng một buổi', async ({
   page,
 }) => {
   const first = sessionIds[0] ?? '';
-  await test.step('Ghi danh còn đủ 3 giờ trước khi có buổi nào Done', async () => {
+  await test.step('Ghi danh còn đủ 3 giờ trước khi có buổi nào Hoàn thành', async () => {
     expect(await balance()).toBe(START_HOURS);
   });
 
-  await test.step('CSKH chốt danh sách buổi 1 trên giao diện: em vào danh sách, chưa trừ giờ', async () => {
+  await test.step('CSKH chốt lịch buổi 1 trên giao diện: em vào danh sách, chưa trừ giờ', async () => {
     await enterAs(page, 'cskh.cs5');
     await page.goto(`/crm/buoi-hoc/${first}`);
     await page.getByRole('button', { name: 'Chốt danh sách' }).click();
@@ -148,7 +151,7 @@ test('Đường đi trọn: ghi danh 3 giờ, chốt danh sách, điểm danh, n
   await test.step('Giáo viên điểm danh Có mặt, nhận xét xong; vẫn chưa trừ giờ', async () => {
     await withDb(async (db) => {
       await db.query('begin');
-      await actAs(db, 'gv.cs5', 'aal1');
+      await actAs(db, nguoiDayBai('gv'), 'aal1');
       await db.query(
         `select app.set_attendance_teacher($1::uuid, jsonb_build_array(jsonb_build_object('student_id',
            (select id from app.student where code = $2), 'status_code', 'CO_MAT')))`,
@@ -170,6 +173,19 @@ test('Đường đi trọn: ghi danh 3 giờ, chốt danh sách, điểm danh, n
           where sa.session_id = $1 and sa.is_active and sa.teacher_status_code in ('CO_MAT', 'DI_MUON') on conflict do nothing`,
         [first],
       );
+      // R-V2-35 (14/12, mig 873): buổi thường phải chọn Giao hoặc Không giao BTVN mới đủ bước «Nội dung buổi».
+      await db.query(
+        `insert into app.session_content (session_id, branch_id, homework_mode)
+         select s.id, s.branch_id, 'KHONG_GIAO' from app.class_session s where s.id = $1
+         on conflict (session_id) do update set homework_mode = 'KHONG_GIAO'`,
+        [first],
+      );
+      await db.query(
+        `insert into app.session_content (session_id, branch_id, homework_mode)
+         select s.id, s.branch_id, 'KHONG_GIAO' from app.class_session s where s.id = $1
+         on conflict (session_id) do update set homework_mode = 'KHONG_GIAO'`,
+        [first],
+      );
       await db.query(
         `insert into app.session_content_line (session_id, branch_id, sort_order, line_text)
          select s.id, s.branch_id, 1, 'Nội dung buổi giả' from app.class_session s where s.id = $1 on conflict do nothing`,
@@ -180,7 +196,7 @@ test('Đường đi trọn: ghi danh 3 giờ, chốt danh sách, điểm danh, n
     expect(await balance()).toBe(START_HOURS);
   });
 
-  await test.step('Done buổi 1: trừ đúng 1,5 giờ một lần (R-GIO-01), buổi sang Done', async () => {
+  await test.step('Hoàn thành buổi 1: trừ đúng 1,5 giờ một lần (R-GIO-01), buổi sang Hoàn thành', async () => {
     await withDb((db) => db.query('select app.mark_session_done($1::uuid)', [first]));
     expect(await balance()).toBe(START_HOURS - SESSION_HOURS);
     const status = await withDb(
@@ -195,7 +211,7 @@ test('Đường đi trọn: ghi danh 3 giờ, chốt danh sách, điểm danh, n
     expect(status).toBe('DONE');
   });
 
-  await test.step('Done lần hai bị chặn, giờ không bị trừ hai lần', async () => {
+  await test.step('Hoàn thành lần hai bị chặn, giờ không bị trừ hai lần', async () => {
     await expect(
       withDb((db) => db.query('select app.mark_session_done($1::uuid)', [first])),
     ).rejects.toThrow();
@@ -209,13 +225,16 @@ test('Đường đi trọn: ghi danh 3 giờ, chốt danh sách, điểm danh, n
     await showAllColumns(page);
     const row = page.getByRole('row').filter({ hasText: STUDENT });
     await expect(row).toBeVisible();
-    await expect(row.getByText(String(START_HOURS - SESSION_HOURS), { exact: true })).toBeVisible();
+    // Mig 980: cột Giờ còn viết số kiểu Việt («1,5») như mọi ô giờ khác.
+    await expect(
+      row.getByText((START_HOURS - SESSION_HOURS).toLocaleString('vi-VN'), { exact: true }),
+    ).toBeVisible();
   });
 
-  await test.step('Màn buổi hiện tình trạng Done', async () => {
+  await test.step('Màn buổi hiện tình trạng Hoàn thành', async () => {
     await page.goto(`/crm/buoi-hoc/${first}`);
     // Bản ghi Buổi (T13, #551): «Buổi» và «Tình trạng» là hai ô riêng.
     await expect(page.getByText('Buổi 1', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('Done', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Hoàn thành', { exact: true }).first()).toBeVisible();
   });
 });

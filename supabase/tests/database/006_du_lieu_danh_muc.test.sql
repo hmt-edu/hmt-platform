@@ -39,9 +39,9 @@ select is(pg_temp.codes('LEVEL'), array['S', 'A', 'B', 'C'], 'Trình độ S, A,
 select is(pg_temp.codes('FRAMEWORK_LEVEL'), array['CB', 'NC'], 'Cấp độ khung CB, NC');
 
 -- Nguồn 3 tầng.
-select is((select count(*)::int from app.catalog_item where catalog_code = 'SOURCE_TYPE'), 6, 'Nguồn: 6 loại');
-select is((select count(*)::int from app.catalog_item where catalog_code = 'SOURCE'), 11, 'Nguồn: 11 nguồn');
-select is((select count(*)::int from app.catalog_item where catalog_code = 'SOURCE_CHANNEL'), 14, 'Nguồn: 14 kênh');
+select is((select count(*)::int from app.catalog_item where catalog_code = 'SOURCE_TYPE' and not extra ? 'renew_of'), 6, 'Nguồn: 6 loại gốc (mig 896 thêm 4 loại Renew riêng, kiểm ở bài 896)');
+select is((select count(*)::int from app.catalog_item where catalog_code = 'SOURCE'), 12, 'Nguồn: 12 nguồn (11 ban đầu + Transfer, mig 871)');
+select is((select count(*)::int from app.catalog_item where catalog_code = 'SOURCE_CHANNEL'), 15, 'Nguồn: 15 kênh (14 ban đầu + Sibling Transfer, mig 871)');
 select is((select p.code from app.catalog_item c join app.catalog_item p on p.id = c.parent_id
             where c.catalog_code = 'SOURCE' and c.code = 'HOTLINE'), 'MARKETING', 'Hotline thuộc Marketing (chốt 10/10)');
 select ok(exists (select from app.catalog_item where catalog_code = 'SOURCE' and code = 'BAN_GIAM_DOC'), 'Có nguồn Ban Giám Đốc');
@@ -53,7 +53,7 @@ select is((select name from app.catalog_item where catalog_code = 'OPP_SUBSTAGE'
           'L3H mới = Không nghe máy nhiều lần');
 select is((select legacy_ref from app.catalog_item where catalog_code = 'OPP_SUBSTAGE' and code = 'L3H'), 'L3I', 'L3H mới có mã cũ L3I');
 select ok(not exists (select from app.catalog_item where catalog_code = 'OPP_SUBSTAGE' and code = 'L3I'), 'Không còn L3I');
-select is((select count(*)::int from app.catalog_item where catalog_code = 'OPP_SUBSTAGE'), 62, 'Giai đoạn con cơ hội: 62 (49 + L5Q + L4E–H + L7M–S + L6G, Config 04/11; L5P, L5Q Ngừng)');
+select is((select count(*)::int from app.catalog_item where catalog_code = 'OPP_SUBSTAGE'), 63, 'Giai đoạn con cơ hội: 63 (49 + L5Q + L4E–H + L7M–S + L6G, Config 04/11; L5P, L5Q Ngừng; + L8D mig 850)');
 
 -- Lý do huỷ test nối với L5x.
 select is((select count(*)::int from app.catalog_item r join app.catalog_item l on l.id = r.linked_item_id

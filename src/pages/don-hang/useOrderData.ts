@@ -3,7 +3,7 @@ import type { TermInstallment } from '../dieu-khoan/termLogic';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useCallback } from 'react';
-import { rpc, useDb, toHmtError } from '../../lib/db';
+import { HmtError, rpc, useDb, toHmtError } from '../../lib/db';
 import { readNumberSetting } from '../../lib/auth/api';
 import { withFlexibleMax } from './orderEdit';
 import type { OrderFilters } from './orderFilters';
@@ -62,6 +62,13 @@ export function useRefreshOrders() {
   );
 }
 
+/** Địa chỉ /crm/don-hang/<id> phải là mã định danh (uuid); gõ mã đơn (DH-…) thì báo không tìm thấy thay vì để máy chủ trả 400. */
+const ORDER_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const ORDER_CODE_LOOKUP_LIMIT = 5; // allow-number: chỉ cần vài dòng đầu để tìm mã trùng hoàn toàn
+
+export const isOrderId = (id: string): boolean => ORDER_ID_PATTERN.test(id);
+
 /** Một đơn (BH-05). Quyền và phạm vi cơ sở kiểm trong get_order; đọc không bị chặn khi tắt Bán hàng (Đ181). */
 export function useOrder(id: string | undefined) {
   const supabase = useDb();
@@ -69,7 +76,39 @@ export function useOrder(id: string | undefined) {
     queryKey: ['order', id],
     enabled: id !== undefined,
     retry: false,
-    queryFn: () => rpc<OrderRecord>(supabase, 'get_order', { p_id: id }),
+    queryFn: () => {
+      if (id === undefined || !isOrderId(id))
+        return Promise.reject(
+          new HmtError(
+            'HMT_KHONG_TIM_THAY',
+            'Không tìm thấy đơn hàng. Mở đơn từ danh sách Đơn hàng.',
+          ),
+        );
+      return rpc<OrderRecord>(supabase, 'get_order', { p_id: id });
+    },
+  });
+}
+
+/**
+ * Địa chỉ /crm/don-hang/<mã DH-…>: tra mã thành id bằng list_orders (ô tìm q khớp mã đơn, theo quyền và phạm vi cơ sở như danh sách), lấy dòng
+ * có mã trùng hoàn toàn (không phân biệt hoa thường). Không thấy thì data là null (trang báo «Không tìm thấy đơn hàng»).
+ */
+export function useOrderIdByCode(code: string | undefined) {
+  const supabase = useDb();
+  const wanted = code !== undefined && !isOrderId(code) ? code.trim() : '';
+  return useQuery({
+    queryKey: ['order-id-by-code', wanted],
+    enabled: wanted !== '',
+    retry: false,
+    queryFn: async (): Promise<string | null> => {
+      const page = await rpc<OrderPage>(supabase, 'list_orders', {
+        p_filters: { q: wanted },
+        p_sort: 'created_desc',
+        p_limit: ORDER_CODE_LOOKUP_LIMIT,
+        p_offset: 0,
+      });
+      return page.rows.find((r) => r.code.toLowerCase() === wanted.toLowerCase())?.id ?? null;
+    },
   });
 }
 
@@ -140,6 +179,20 @@ export type OrderLineEdit =
  * Sửa đơn Nháp tại chỗ (anh chốt 06/11, B1): số giờ, hình thức, chính sách chiết khấu, bỏ dòng, điều khoản; kể cả đơn chuyển từ báo giá (nhật ký ghi
  * "Đơn đã sửa so với báo giá", Q-31). Máy chủ tính lại thành tiền, kiểm quyền, công tắc Bán hàng, trạng thái Nháp.
  */
+/** Đặt hoặc bỏ (null) tiền cọc, hạn phần còn lại riêng của đơn Nháp (migration 780). */
+export function setOrderDeposit(
+  supabase: SupabaseClient,
+  id: string,
+  amount: number | null,
+  days: number | null,
+): Promise<void> {
+  return rpc<void>(supabase, 'set_order_deposit', {
+    p_id: id,
+    p_deposit: amount,
+    p_balance_days: days,
+  });
+}
+
 export function editOrder(
   supabase: SupabaseClient,
   id: string,
@@ -246,11 +299,14 @@ export function createOrderFromQuotation(
   quotationId: string,
   lineNos: number[],
   paymentTermId: string,
+  /** Lớp và ngày vào lớp chọn ngay lúc tạo (mig 787); null thì không gửi, hàm 3 tham số cũ chạy như trước. */
+  lineClasses: { line_no: number; class_id: string; enrol_start_date: string }[] | null = null,
 ): Promise<CreatedOrder> {
   return rpc<CreatedOrder>(supabase, 'create_order_from_quotation', {
     p_quotation_id: quotationId,
     p_line_nos: lineNos,
     p_payment_term_id: paymentTermId,
+    ...(lineClasses ? { p_line_classes: lineClasses } : {}),
   });
 }
 

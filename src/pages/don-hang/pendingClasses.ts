@@ -28,3 +28,23 @@ export function mergeLineClasses(
   }
   return out;
 }
+
+/**
+ * Lưu đơn sửa dòng trước rồi mới lưu lớp, mà máy chủ đánh lại số dòng liên tục sau khi bỏ dòng (app.edit_order). Vì vậy lớp đang chọn phải đổi
+ * sang số dòng MỚI: dòng còn lại giữ thứ tự cũ, dòng đã bỏ thì bỏ luôn lựa chọn lớp của nó.
+ */
+export function renumberPending(
+  pending: Record<number, PendingClass>,
+  lineNos: number[],
+  removed: ReadonlySet<number>,
+): Record<number, PendingClass> {
+  const out: Record<number, PendingClass> = {};
+  [...lineNos]
+    .sort((a, b) => a - b)
+    .filter((n) => !removed.has(n))
+    .forEach((oldNo, i) => {
+      const pick = pending[oldNo];
+      if (pick) out[i + 1] = pick;
+    });
+  return out;
+}

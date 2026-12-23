@@ -27,17 +27,12 @@ export type Rubric = {
 
 export const LEVELS = ['1', '2', '3', '4', '5'] as const;
 
-/** Nhóm theo thứ tự hiện trên canvas (CH07_pc), kèm chữ phụ «Dùng chung mọi môn» / «Riêng môn Toán» / «Bộ môn phụ». */
+/** Nhóm theo thứ tự hiện trên canvas (CH07_pc). Rubric 08/12 (KHO 2.6): giữ mã nhóm, tên hiển thị Thái độ · Kiến thức · Kỹ năng. */
 export const GROUPS: { code: string; label: string }[] = [
   { code: 'THAI_DO', label: 'Thái độ' },
-  { code: 'TIEP_THU', label: 'Tiếp thu kiến thức' },
-  { code: 'VAN_DUNG', label: 'Năng lực vận dụng' },
+  { code: 'TIEP_THU', label: 'Kiến thức' },
+  { code: 'VAN_DUNG', label: 'Kỹ năng' },
 ];
-
-export function groupNote(group: string, subjectSet: 'TOAN' | 'MON_PHU'): string {
-  if (group === 'THAI_DO') return 'Dùng chung mọi môn';
-  return subjectSet === 'TOAN' ? 'Riêng môn Toán' : 'Bộ môn phụ';
-}
 
 export function versionLabel(v: RubricVersion): string {
   return `Phiên bản ${v.version_no} · ${v.status === 'DANG_DUNG' ? 'đang dùng' : 'đã ngừng'}`;
@@ -76,11 +71,6 @@ export function changedCells(
 /** Ô nào bị xoá trắng (máy chủ không cho mô tả trống). */
 export function emptyCells(changes: { description: string }[]): boolean {
   return changes.some((c) => c.description === '');
-}
-
-/** Môn thuộc bộ nào: theo bảng review_subject_set; môn không có trong bảng dùng bộ môn phụ (Q-189). */
-export function subjectSetOf(subjectCode: string, map: Record<string, string>): 'TOAN' | 'MON_PHU' {
-  return map[subjectCode] === 'TOAN' ? 'TOAN' : 'MON_PHU';
 }
 
 // ---- Câu mẫu lời nhắn phụ huynh (R-V2-39): 2 loại buổi × mức 1–4 × 3 câu ----

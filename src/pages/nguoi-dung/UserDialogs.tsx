@@ -161,6 +161,66 @@ function BranchForm({
   );
 }
 
+/** Thành viên cơ sở (mig 861): chọn nhiều cơ sở ngoài cơ sở chính. Có hiệu lực ngay, người đó không bị đăng xuất. */
+export function BranchMembersDialog(
+  props: Common & {
+    branches: { code: string; label: string }[];
+    primary: string;
+    current: string[];
+    onSave: (branchCodes: string[]) => Promise<void>;
+  },
+) {
+  return props.open ? <BranchMembersForm {...props} /> : null;
+}
+
+function BranchMembersForm({
+  open,
+  onOpenChange,
+  name,
+  onDone,
+  branches,
+  primary,
+  current,
+  onSave,
+}: Common & {
+  branches: { code: string; label: string }[];
+  primary: string;
+  current: string[];
+  onSave: (branchCodes: string[]) => Promise<void>;
+}) {
+  const [selected, setSelected] = useState<string[]>(current);
+  const action = useAction(onOpenChange, onDone);
+  const changed = [...selected].sort().join(',') !== [...current].sort().join(',');
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Thành viên cơ sở"
+      subtitle={name}
+      confirmLabel="Lưu"
+      canSubmit={changed}
+      busy={action.busy}
+      error={action.error}
+      onSubmit={() => void action.run(() => onSave(selected))}
+    >
+      <Combobox
+        label="Cơ sở thành viên"
+        multiple
+        placeholder="Chọn cơ sở…"
+        value={selected}
+        onChange={setSelected}
+        options={branches
+          .filter((b) => b.code !== primary)
+          .map((b) => ({ value: b.code, label: b.label }))}
+        help="Ngoài cơ sở chính, người này còn thao tác được dữ liệu các cơ sở chọn ở đây. Vai trò giữ chung."
+      />
+      <p className="mt-2 text-caption text-fg-muted">
+        Có hiệu lực ngay, người này không phải đăng nhập lại.
+      </p>
+    </FormDialog>
+  );
+}
+
 /** Quản lý trực tiếp (R-HT-06): tìm một nhân viên đang hoạt động ở máy chủ; để trống là bỏ quản lý. */
 export function ManagerDialog(
   props: Common & {
@@ -336,13 +396,18 @@ export function ActionConfirmDialog({
 export function TempPasswordDialog({
   password,
   name,
+  loginName,
   onClose,
 }: {
   /** Có mật khẩu thì hộp mở; null thì đóng. */
   password: string | null;
   name: string;
+  /** Học sinh, phụ huynh: tên đăng nhập (HS/PH + số điện thoại) và mật khẩu là mật khẩu mặc định; không truyền thì là mật khẩu tạm của nhân viên. */
+  loginName?: string | null | undefined;
   onClose: () => void;
 }) {
+  const initial = loginName !== undefined && loginName !== null;
+  const passwordLabel = initial ? 'Mật khẩu ban đầu' : 'Mật khẩu tạm';
   const [copied, setCopied] = useState(false);
   const [warned, setWarned] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
@@ -366,7 +431,7 @@ export function TempPasswordDialog({
     <Dialog
       open={password !== null}
       dismissible={false}
-      title="Mật khẩu tạm"
+      title={passwordLabel}
       description={`Của ${name}. Chỉ hiện một lần, không lưu ở đâu.`}
       footer={
         <>
@@ -387,15 +452,21 @@ export function TempPasswordDialog({
       }
     >
       <div className="flex flex-col gap-3">
+        {initial && (
+          <p className="text-body">
+            Tên đăng nhập: <b className="font-mono">{loginName}</b>
+          </p>
+        )}
         <p
-          aria-label="Mật khẩu tạm"
+          aria-label={passwordLabel}
           className="select-all rounded-control border border-border bg-surface-subtle px-3 py-3 text-center font-mono text-h3 tracking-wider"
         >
           {password}
         </p>
         <p className="text-body text-fg-muted">
-          Giao mật khẩu này cho người dùng. Họ phải đổi mật khẩu ở lần đăng nhập đầu. Mật khẩu cũ đã
-          hết hiệu lực.
+          {initial
+            ? 'Giao tên đăng nhập và mật khẩu này cho người dùng. Đây là mật khẩu mặc định dùng chung, họ bắt buộc đổi ở lần đăng nhập đầu. Mật khẩu cũ (nếu có) đã hết hiệu lực.'
+            : 'Giao mật khẩu này cho người dùng. Họ phải đổi mật khẩu ở lần đăng nhập đầu. Mật khẩu cũ đã hết hiệu lực.'}
         </p>
         {copyFailed && (
           <Alert tone="warning">Không chép được vào bộ nhớ tạm. Bôi đen và chép tay.</Alert>

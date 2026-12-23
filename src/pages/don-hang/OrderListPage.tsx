@@ -1,18 +1,25 @@
 // BH-06 Đơn hàng (danh sách): khuôn K03 nối với list_orders. Lọc, sắp xếp, phân trang làm ở máy chủ; trình duyệt chỉ giữ trang đang xem.
 // Không có nút Tạo (đơn sinh từ báo giá, cơ hội, phiếu tái tục; R-CRM-19, R-TIEN-02); có nút Xuất cho vai có quyền Xuất (Trưởng cơ sở, Kế toán, Admin, Đ105).
 // Giao diện không tính tiền: tổng tiền do hàm cơ sở dữ liệu trả. Chưa có màn bản ghi đơn (BH-05) nên dòng chưa mở được.
+import { withViewBranch } from '../../nav/viewBranch';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useNavigateFrom } from '../../layout/crumbTrail';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedSort,
+  useRememberedView,
+} from '../../list/listMemory';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { listForbiddenOf } from '../../list/forbiddenSpec';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState, ViewMode } from '../../list/types';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { formatDateTime } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
 import { useAccess } from '../../nav/AccessContext';
-import type { SortState } from '../../ui/Data';
 import { useToast } from '../../ui/toastContext';
 import { downloadText, toCsv } from '../lead/csv';
 import { useLeadCatalogs } from '../lead/useCatalogs';
@@ -55,10 +62,10 @@ export function OrderListPage() {
   const config = useMemo(() => buildOrderConfig(catalogs, access), [catalogs, access]);
   const pageSize = useIntSetting('list_page_size_default');
 
-  const [state, setState] = useState<ListState>(EMPTY_ORDER_STATE);
-  const [view, setView] = useState<ViewMode>('list');
-  const [sort, setSort] = useState<SortState>(null);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_ORDER_STATE);
+  const [view, setView] = useRememberedView('list');
+  const [sort, setSort] = useRememberedSort();
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const [exporting, setExporting] = useState(false);
 
   const [params, setParams] = useSearchParams();
@@ -66,14 +73,20 @@ export function OrderListPage() {
   const parentTicket = params.get('phieu');
   const parentCode = params.get('ma') ?? '';
   const debouncedSearch = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách; mở từ bản ghi gốc (chip) thì theo gốc đó, không thu hẹp thêm.
+  const viewBranch = parentOpp || parentTicket ? null : access.branchFilter;
   const filters = useMemo(
-    () => ({
-      ...buildOrderFilters({ ...state, search: debouncedSearch }),
-      // Mở từ nút số đếm của trang Cơ hội hoặc Phiếu tái tục (K3): chỉ bản ghi của gốc đó; bỏ chip thì về danh sách chung.
-      ...(parentOpp ? { opportunity_id: parentOpp } : {}),
-      ...(parentTicket ? { upsale_ticket_id: parentTicket } : {}),
-    }),
-    [state, debouncedSearch, parentOpp, parentTicket],
+    () =>
+      withViewBranch(
+        {
+          ...buildOrderFilters({ ...state, search: debouncedSearch }),
+          // Mở từ nút số đếm của trang Cơ hội hoặc Phiếu tái tục (K3): chỉ bản ghi của gốc đó; bỏ chip thì về danh sách chung.
+          ...(parentOpp ? { opportunity_id: parentOpp } : {}),
+          ...(parentTicket ? { upsale_ticket_id: parentTicket } : {}),
+        },
+        viewBranch,
+      ),
+    [state, debouncedSearch, parentOpp, parentTicket, viewBranch],
   );
   const sortValue = orderSortParam(sort);
   const pagingKey = `${JSON.stringify(filters)}|${sortValue}`;
@@ -157,6 +170,7 @@ export function OrderListPage() {
 
   return (
     <ListScreen
+      belowToolbar={<ViewBranchChip branchId={viewBranch} />}
       parent={
         parentOpp || parentTicket
           ? {
@@ -178,6 +192,7 @@ export function OrderListPage() {
       onViewChange={setView}
       rows={rows}
       rowKey={(r) => r.id}
+      onRowClick={(r) => openFrom(`/crm/don-hang/${r.id}`)}
       rowLabel={(r) => `${r.code} ${r.parent_name}`}
       loading={activeQuery.isPending || activeQuery.isPlaceholderData}
       error={errorText}

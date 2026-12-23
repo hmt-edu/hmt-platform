@@ -30,7 +30,7 @@ export function ticketListConfig(
 ): ListConfig<TicketListRow> {
   const byKey = (c: TicketListRow) => c.group_key ?? '';
   return {
-    screenCode: 'GV2-06',
+    screenCode: 'GV-206', // mã lưu bộ lọc: DB chỉ nhận «CHỮ-SỐ» (khung GV2-06)
     title: 'Hỗ trợ',
     searchPlaceholder: 'Tìm mã, tiêu đề, tên học sinh…',
     columns,
@@ -58,6 +58,8 @@ export function ticketListConfig(
     ],
     dateFields: [{ key: 'created_at', label: 'Ngày tạo' }],
     views: ['list', 'kanban'],
+    // Hàm máy chủ chỉ nhận một trường nhóm (Chat quyết giữ một cấp, 20/12).
+    maxGroupLevels: 1, // allow-number: số trường nhóm hàm máy chủ nhận
   };
 }
 

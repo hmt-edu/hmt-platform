@@ -12,11 +12,36 @@ export type EnrollmentRow = {
   delivery_mode_name: string | null;
   class_id: string | null;
   class_code: string | null;
+  /** Mig 1029: lớp đã học của ghi danh Hoàn thành, Dừng không còn ở lớp nào (chỉ để hiện chữ, không phải lớp đang xếp). */
+  past_class?: PastClass | null;
+  /** Mig 1057: môn, khối, phân loại, trình độ của lớp đang xếp (tên hiển thị lớp ở tab Học tập); chưa có lớp thì null. */
+  class_info?: {
+    subject_code: string;
+    subject_name: string | null;
+    grade_code: string;
+    class_type_name: string | null;
+    private_type_name: string | null;
+    level_name: string | null;
+  } | null;
   granted_hours: number;
   used_hours: number;
+  /** Mig 980 (GD-01 dòng 40): giờ tặng, ngày vào lớp hiện tại, hết giờ dự kiến (lịch buổi thật, thiếu thì Time Table). */
+  gifted_hours?: number;
+  class_start_date?: string | null;
+  expected_end?: string | null;
   remaining_hours: number;
   status_code: string;
   status_name: string;
+  /** Cờ «Lệch lịch» (mig 784): dòng xếp lớp đang mở chưa vào buổi nào và ngày vào lớp không còn buổi. */
+  schedule_off?: boolean;
+  schedule_off_reason?: string | null;
+  /** Mig 991 (Soi UX Đào tạo dòng 39): cơ sở, môn của ghi danh; khối của lớp đang xếp (chưa có lớp thì null). */
+  branch_id?: string;
+  branch_code?: string;
+  subject_code?: string | null;
+  subject_name?: string | null;
+  grade_code?: string | null;
+  grade_name?: string | null;
 };
 export type EnrollmentPage = { total: number; rows: EnrollmentRow[] };
 
@@ -53,6 +78,8 @@ export type EnrollmentRecord = {
     granted: number;
     gifted: number;
     used: number;
+    /** Mig 980: giờ điều chỉnh và chuyển phí (± ), để Cấp + Tặng − Học ± Điều chỉnh = Còn lại. */
+    adjusted?: number;
     remaining: number;
     negative_limit_sessions?: number | null;
     negative_limit_hours?: number | null;
@@ -65,8 +92,13 @@ export type EnrollmentRecord = {
     end_reason: string | null;
     studied_hours: number;
   }[];
+  /** Mig 1029: lớp đã học (Hoàn thành, Dừng không còn ở lớp nào); không có dòng xếp lớp thì là lớp ghi khi nạp dữ liệu cũ, không có ngày. */
+  past_class?: PastClass | null;
   tickets: number;
 };
+
+/** Mig 1029: lớp đã học, trả kèm ghi danh Hoàn thành, Dừng không còn dòng xếp lớp đang mở. */
+export type PastClass = { class_id: string; class_code: string };
 
 export type LedgerRow = {
   id: string;
@@ -119,6 +151,10 @@ export type AssignOptions = {
     student_name: string;
     package_id: string | null;
     delivery_mode_code: string | null;
+    /** Môn của ghi danh (migration 931). */
+    subject_code?: string | null;
+    /** Khối hiện tại của học sinh (mã K02..K12, migration 931); null khi chưa biết. */
+    student_grade_code?: string | null;
   };
   /** Nhắc mềm thiếu môn Đại hoặc Hình (migration 591), không chặn. */
   sibling_hint?: {

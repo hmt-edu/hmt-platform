@@ -32,14 +32,25 @@ export const URGENCY_GROUPS: {
   },
 ];
 
+/** Cửa sổ một giây từ giờ hẹn (cắt tới mili giây) để tra đúng một lịch; null khi giờ không đọc được. */
+export function appointmentWindow(dueAt: string): { from: string; to: string } | null {
+  const at = new Date(dueAt).getTime();
+  if (Number.isNaN(at)) return null;
+  const SECOND = 1000; // allow-number: một giây tính bằng mili giây
+  return { from: new Date(at).toISOString(), to: new Date(at + SECOND).toISOString() };
+}
+
 /** Nút mở của một việc: màn nơi làm việc đó. Việc chờ duyệt đi qua màn «Việc chờ tôi duyệt» (màn chuyên). */
 export function itemLink(
-  item: Pick<WorkItem, 'signal' | 'entity_id'>,
+  item: Pick<WorkItem, 'signal' | 'entity_id'> & { due_at?: string | null },
   canTakeAttendance = false,
 ): { to: string; label: string } {
   switch (item.signal) {
     case 'APPOINTMENT':
-      return { to: '/crm/lich-hen', label: 'Mở lịch hẹn' };
+      return {
+        to: `/crm/viec-cua-toi?lich=${item.entity_id}&gio=${encodeURIComponent(item.due_at ?? '')}`,
+        label: 'Mở lịch hẹn',
+      };
     case 'TEST':
       return { to: `/crm/phieu-kiem-tra/${item.entity_id}`, label: 'Mở phiếu' };
     case 'APPROVAL':
@@ -59,12 +70,16 @@ export function itemLink(
       return { to: `/crm/ticket/${item.entity_id}`, label: 'Mở ticket' };
     case 'DEBT_OVERDUE':
       return { to: `/crm/don-hang/${item.entity_id}`, label: 'Mở đơn' };
+    case 'TASK_EXECUTE':
+      return { to: `/crm/phieu-nghiep-vu/${item.entity_id}`, label: 'Mở phiếu' };
+    case 'HOLD_DUE':
+      return { to: `/crm/ghi-danh/${item.entity_id}`, label: 'Mở ghi danh' };
   }
 }
 
-/** Việc đã quá hạn. Việc chờ duyệt không tính (mốc của nó là lúc đến lượt, luôn ở quá khứ). */
+/** Việc đã quá hạn. Việc chờ duyệt, chờ thực hiện không tính (mốc của nó là lúc đến lượt, luôn ở quá khứ). */
 export function isOverdue(item: Pick<WorkItem, 'signal' | 'due_at'>, now: Date): boolean {
-  if (item.signal === 'APPROVAL' || item.signal === 'ABSENT_TODAY' || item.signal === 'RENEWAL')
+  if (['APPROVAL', 'TASK_EXECUTE', 'ABSENT_TODAY', 'RENEWAL', 'HOLD_DUE'].includes(item.signal))
     return false;
   return item.due_at !== null && new Date(item.due_at).getTime() < now.getTime();
 }
@@ -74,7 +89,8 @@ export function dueText(
   item: Pick<WorkItem, 'signal' | 'due_at'>,
   now: Date = new Date(),
 ): string | null {
-  if (item.due_at === null || item.signal === 'RENEWAL') return null;
+  // Tái tục, bảo lưu đã ghi ngày trong lý do nên bỏ.
+  if (item.due_at === null || item.signal === 'RENEWAL' || item.signal === 'HOLD_DUE') return null;
   // Công nợ chỉ có ngày đến hạn, không có giờ.
   if (item.signal === 'DEBT_OVERDUE') return `Hạn ${formatDate(item.due_at)}`;
   const text =
@@ -84,9 +100,11 @@ export function dueText(
   const prefix =
     item.signal === 'APPROVAL'
       ? 'Gửi'
-      : item.signal === 'SESSION_PENDING' || item.signal === 'TICKET_OVERDUE'
-        ? 'Hạn'
-        : null;
+      : item.signal === 'TASK_EXECUTE'
+        ? 'Duyệt'
+        : item.signal === 'SESSION_PENDING' || item.signal === 'TICKET_OVERDUE'
+          ? 'Hạn'
+          : null;
   if (prefix) return `${prefix} ${text}`;
   return item.signal === 'APPOINTMENT' ? `Hẹn ${text}` : text;
 }
@@ -97,6 +115,7 @@ export function cardTitle(card: WorkCard): string {
   if (card.phone) return card.phone;
   const signal = card.items[0]?.signal;
   if (signal === 'TICKET_OVERDUE') return 'Ticket';
+  if (signal === 'TASK_EXECUTE') return 'Phiếu nghiệp vụ';
   return signal === 'APPROVAL' ? 'Việc chờ duyệt' : 'Buổi học';
 }
 

@@ -31,4 +31,18 @@ describe('GV2-05: thẻ lớp trên điện thoại', () => {
     for (const text of ['Toán · Khối 8', 'Đang học', 'Trợ giảng', '2/24', '8 em', '—', 'T2 18:00'])
       expect(link.textContent).toContain(text);
   });
+
+  it('dạng thẻ laptop: có mã lớp, nút «Vào lớp» (lớp đang học) hoặc «Xem chi tiết» (lớp khác)', () => {
+    render(
+      <MemoryRouter>
+        <ClassCards grid rows={[row, { ...row, class_id: 'c2', state: 'TAM_NGHI' }]} />
+      </MemoryRouter>,
+    );
+    const links = screen.getAllByRole('link');
+    expect(links[0]?.textContent).toContain('Vào lớp');
+    expect(links[0]?.textContent).toContain('CS5-X');
+    expect(links[1]?.textContent).toContain('Xem chi tiết');
+    expect(links[0]?.textContent).toContain('8 học sinh');
+    expect(links[0]?.textContent).toContain('Trợ giảng');
+  });
 });

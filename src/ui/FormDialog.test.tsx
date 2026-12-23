@@ -53,3 +53,68 @@ describe('FormDialog: không đóng khi hộp đã có dữ liệu', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });
+
+describe('FormDialog: nút phụ «Lưu nháp» (A-1205-04)', () => {
+  const render2 = (canSubmit: boolean, busy = false) => {
+    const onSubmit = vi.fn();
+    const onSecondary = vi.fn();
+    render(
+      <FormDialog
+        open
+        onOpenChange={() => undefined}
+        title="Tạo phiếu"
+        confirmLabel="Tạo và gửi duyệt"
+        secondaryLabel="Lưu nháp"
+        onSecondary={onSecondary}
+        canSubmit={canSubmit}
+        busy={busy}
+        onSubmit={onSubmit}
+      >
+        <TextField label="Lý do" />
+      </FormDialog>,
+    );
+    return { onSubmit, onSecondary };
+  };
+
+  it('bấm «Lưu nháp» gọi hàm phụ, không gọi nút chính', () => {
+    const { onSubmit, onSecondary } = render2(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }));
+    expect(onSecondary).toHaveBeenCalledTimes(1);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+  it('bấm «Tạo và gửi duyệt» gọi nút chính, không gọi nút phụ', () => {
+    const { onSubmit, onSecondary } = render2(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo và gửi duyệt' }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSecondary).not.toHaveBeenCalled();
+  });
+  it('chặn: không cho gửi (canSubmit sai) thì nút phụ cũng khoá', () => {
+    const { onSecondary } = render2(false);
+    const button = screen.getByRole('button', { name: 'Lưu nháp' });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(button);
+    expect(onSecondary).not.toHaveBeenCalled();
+  });
+  it('chặn: đang lưu (busy) thì nút phụ khoá, không bấm hai lần', () => {
+    const { onSecondary } = render2(true, true);
+    const button = screen.getByRole('button', { name: 'Lưu nháp' });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(button);
+    expect(onSecondary).not.toHaveBeenCalled();
+  });
+  it('không truyền nút phụ thì không hiện nút nào thêm', () => {
+    render(
+      <FormDialog
+        open
+        onOpenChange={() => undefined}
+        title="Giao sale"
+        confirmLabel="Giao"
+        canSubmit
+        onSubmit={() => undefined}
+      >
+        <TextField label="Ghi chú" />
+      </FormDialog>,
+    );
+    expect(screen.queryByRole('button', { name: 'Lưu nháp' })).toBeNull();
+  });
+});

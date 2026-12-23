@@ -47,7 +47,7 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
   await expectAccessible(page);
 
   // Nút Lưu nháp khi còn thiếu: báo từng trường.
-  await page.getByRole('button', { name: 'Lưu nháp' }).click();
+  await page.getByRole('button', { name: 'Lưu nháp', exact: true }).click();
   await expect(page.getByText('Chọn môn học.')).toBeVisible();
 
   const year = new Date().getFullYear();
@@ -59,16 +59,34 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
   await page.getByLabel('Khối', { exact: true }).selectOption({ index: 5 });
   await page.getByLabel('Phân loại', { exact: true }).selectOption({ label: 'Cơ bản' });
   await page.getByLabel('Trình độ', { exact: true }).selectOption({ index: 1 });
-  // LOP-03 (anh Trường chốt 20/11): Hình thức học là ô chọn (mặc định Offline); Tổ chức lớp không phải ô nhập, tự suy từ Phân loại (Cơ bản = Học chung).
+  // LOP-03: Hình thức học là ô chọn (mặc định Offline). Anh Trường 01/12: «Phân loại» chỉ Cơ bản / Nâng cao;
+  // «Hình thức tổ chức» là ô chọn Lớp chung / Lớp riêng (chọn Cơ bản thì là Lớp chung).
   await expect(page.getByLabel('Hình thức học')).toHaveValue('OFF');
   await page.getByLabel('Hình thức học').selectOption({ label: 'OMO' });
-  await expect(page.locator('dt', { hasText: 'Tổ chức lớp' }).locator('+ dd')).toHaveText(
-    'Học chung',
-  );
-  await expect(page.getByRole('combobox', { name: 'Tổ chức lớp' })).toHaveCount(0);
-  // A50: Khung chương trình và Bài bắt đầu là ô chọn (lấy từ khung ở CH-05). R-LOP-07: lớp chung bắt buộc có khung.
-  await page.getByRole('button', { name: 'Lưu nháp' }).click();
-  await expect(page.getByText('Lớp chung bắt buộc có khung chương trình.')).toBeVisible();
+  await expect(
+    page.getByLabel('Phân loại', { exact: true }).locator('option', { hasText: 'Lớp riêng' }),
+  ).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Hình thức tổ chức' })).toHaveValue('CHUNG');
+  // Chọn Lớp riêng (mig 771, anh 01/12 11:24): Phân loại VẪN chọn Cơ bản/Nâng cao, giữ lựa chọn cũ; Trình độ ẩn.
+  // Quay lại Lớp chung: Phân loại giữ nguyên, chọn lại Trình độ.
+  await page
+    .getByRole('combobox', { name: 'Hình thức tổ chức' })
+    .selectOption({ label: 'Lớp riêng' });
+  // Chú thích theo mẫu B3: biểu tượng (i) cạnh nhãn Phân loại, đọc qua aria-label.
+  await expect(page.getByRole('button', { name: 'Lớp riêng không có trình độ.' })).toBeVisible();
+  await expect(page.getByLabel('Phân loại', { exact: true })).toHaveValue('CB');
+  await page.getByLabel('Phân loại', { exact: true }).selectOption({ label: 'Nâng cao' });
+  await expect(page.getByLabel('Trình độ', { exact: true })).toHaveCount(0);
+  await page
+    .getByRole('combobox', { name: 'Hình thức tổ chức' })
+    .selectOption({ label: 'Lớp chung' });
+  await expect(page.getByLabel('Phân loại', { exact: true })).toHaveValue('NC');
+  await page.getByLabel('Phân loại', { exact: true }).selectOption({ label: 'Cơ bản' });
+  await page.getByLabel('Trình độ', { exact: true }).selectOption({ index: 1 });
+  // A50: Khung chương trình và Bài bắt đầu là ô chọn (lấy từ khung ở CH-05). R-LOP-07: lớp chung cần khung khi Trình (máy chủ kiểm);
+  // Lưu nháp không đòi khung (Soi UX 22/12), nên không có lỗi ở ô khung.
+  await page.getByRole('button', { name: 'Lưu nháp', exact: true }).click();
+  await expect(page.getByText('Lớp chung bắt buộc có khung chương trình.')).toHaveCount(0);
   await expect(page.getByText(/^Còn \d+ chỗ chưa hợp lệ/)).toBeVisible();
   await expect(page.getByLabel('Bài bắt đầu')).toBeDisabled();
   await page.getByRole('combobox', { name: 'Khung chương trình' }).selectOption({ index: 1 });
@@ -88,7 +106,7 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
   await expect(page.locator('dt', { hasText: 'Kết thúc dự kiến' }).locator('+ dd')).toHaveText(
     /^\d{2}\/\d{2}\/\d{4}$/,
   );
-  await page.getByRole('button', { name: 'Lưu nháp' }).click();
+  await page.getByRole('button', { name: 'Lưu nháp', exact: true }).click();
   await expect(page).toHaveURL(/\/crm\/lop\/[0-9a-f-]{36}$/);
   const recordUrl = page.url();
   await expect(page.getByText(/CS5-\d{4}-/).first()).toBeVisible();
@@ -98,9 +116,15 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
   await expect(page.getByText('Lớp ở Nháp: sửa được thông tin.')).toBeVisible();
   await expect(page.getByText('Chưa thuộc nhóm nào', { exact: true })).toBeVisible();
   await expect(page.getByText('có thể gắn vào một nhóm', { exact: false })).toHaveCount(0);
-  await expect(page.getByText('Học chung').first()).toBeVisible();
-  // Chi tiết lớp theo khuôn chung: Time Table 7 tab theo thứ; Học sinh và Buổi học là smart button (không còn bảng tab lặp bên dưới).
-  await expect(page.getByRole('tab', { name: /^Thứ 3/ })).toBeVisible();
+  await expect(page.locator('dt', { hasText: 'Hình thức tổ chức' }).locator('+ dd')).toHaveText(
+    'Lớp chung',
+  );
+  // Chi tiết lớp: Time Table màn xem gộp một bảng có cột Thứ (Soi UX Đào tạo vòng 2 dòng 148, thẻ thứ chỉ ở màn sửa);
+  // Học sinh và Buổi học là smart button (không còn bảng tab lặp bên dưới).
+  await expect(
+    page.getByRole('table', { name: 'Khung giờ của lớp' }).getByRole('cell', { name: 'Thứ 3' }),
+  ).toBeVisible();
+  await expect(page.getByRole('tab', { name: /^Thứ 3/ })).toHaveCount(0);
   await expect(page.getByRole('tab', { name: /^Học sinh/ })).toHaveCount(0);
   await expect(page.getByRole('tab', { name: /^Buổi học/ })).toHaveCount(0);
   // Nút Sửa hiện ở thanh trên (lớp Nháp), không chỉ trong menu Hành động.
@@ -108,12 +132,16 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
   // Smart button mở danh sách của lớp, có nút quay lại lớp.
   await page.getByRole('button', { name: /^Học sinh/ }).click();
   await expect(page).toHaveURL(/\/crm\/lop\/[0-9a-f-]{36}\/hoc-sinh$/);
-  // Đường dẫn trên thanh trên có tên trang (không «…»), và «Xếp thêm» mở danh sách Ghi danh lọc Chờ xếp lớp.
+  // Đường dẫn trên thanh trên có tên trang (không «…»), và «Xếp thêm» mở danh sách Ghi danh lọc Chờ xếp lớp của lớp này.
   const crumbs = page.getByRole('navigation', { name: 'Đường dẫn' }).first();
   await expect(crumbs).toContainText('· Học sinh');
   const studentsUrl = page.url();
   await page.getByRole('button', { name: 'Xếp thêm' }).click();
-  await expect(page).toHaveURL(/\/crm\/ghi-danh\?loc=cho-xep-lop$/);
+  // Soi UX LOP-03: «Xếp thêm» mang lớp đích và cơ sở của lớp; danh sách có chip «Lớp … › Xếp thêm».
+  await expect(page).toHaveURL(
+    /\/crm\/ghi-danh\?loc=cho-xep-lop&lop=[0-9a-f-]{36}&ma-lop=[^&]+&co-so=[0-9a-f-]{36}$/,
+  );
+  await expect(page.getByText('Xếp thêm', { exact: true }).first()).toBeVisible();
   await page.goto(studentsUrl);
   await page.getByRole('button', { name: /^Quay lại lớp/ }).click();
   await expect(page).toHaveURL(recordUrl);
@@ -126,7 +154,24 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
   await page.goto('/crm/lop');
   await expect(page.getByRole('heading', { level: 1, name: 'Lớp' })).toBeVisible();
   await page.getByPlaceholder('Tìm mã lớp hoặc mã cũ…').fill(mark);
-  await expect(page.getByRole('link', { name: /^CS5-/ }).first()).toBeVisible();
+  await expect(page.getByRole('main').getByText(/^CS5-/).first()).toBeVisible();
+  await expect(page.getByText(`mã cũ ${mark}`).first()).toBeVisible();
+  // Mig 775: lọc «Hình thức tổ chức» ở máy chủ. Lớp vừa tạo là Lớp chung: lọc Lớp riêng thì không còn, bỏ lọc thì hiện lại.
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  await page.getByRole('button', { name: /Lọc nâng cao/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Lọc nâng cao' });
+  await dialog.getByRole('button', { name: 'Thêm điều kiện' }).click();
+  await dialog.getByRole('combobox', { name: 'Trường, điều kiện 1' }).click();
+  await page.getByRole('option', { name: 'Hình thức tổ chức' }).click();
+  await dialog.getByRole('combobox', { name: 'Giá trị, điều kiện 1' }).click();
+  await page.getByRole('option', { name: 'Lớp riêng' }).click();
+  await dialog.getByRole('button', { name: 'Áp dụng' }).click();
+  const orgChip = page.getByRole('button', {
+    name: /Bỏ điều kiện: Hình thức tổ chức là Lớp riêng/,
+  });
+  await expect(orgChip).toBeVisible();
+  await expect(page.getByText(`mã cũ ${mark}`)).toHaveCount(0);
+  await orgChip.click();
   await expect(page.getByText(`mã cũ ${mark}`).first()).toBeVisible();
 
   // LOP-05 Trình, LOP-06 Huỷ ngay trên lớp vừa tạo.
@@ -142,6 +187,10 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
 
   await page.getByRole('button', { name: 'Hành động' }).click();
   await page.getByRole('menuitem', { name: 'Huỷ lớp' }).click();
+  // Mig 943: huỷ lớp bắt buộc lý do; chưa ghi thì nút Huỷ lớp khoá; hộp nêu số buổi sẽ huỷ.
+  await expect(page.getByRole('button', { name: 'Huỷ lớp' }).last()).toBeDisabled();
+  await expect(page.getByText(/^Sẽ huỷ \d+ buổi chưa Hoàn thành/)).toBeVisible();
+  await page.getByLabel('Lý do').fill('Lớp thử e2e, không mở nữa.');
   await page.getByRole('button', { name: 'Huỷ lớp' }).last().click();
   await expect(page.getByText('Huỷ lớp xong.').first()).toBeVisible();
 });

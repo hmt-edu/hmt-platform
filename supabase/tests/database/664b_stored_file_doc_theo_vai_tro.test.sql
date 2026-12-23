@@ -71,8 +71,9 @@ end $$;
 grant execute on all functions in schema pg_temp to public;
 select pg_temp.mkclass();
 -- Một buổi của lớp do gv1 dạy (buổi sinh khi có ghi danh; ở đây dựng thẳng cho bài giao).
+-- Giờ 20:00–21:30, lệch buổi 1 sinh lúc duyệt lớp (808: tránh trùng giờ giáo viên).
 select pg_temp.sudo($$insert into app.class_session (class_id, branch_id, session_date, start_time, end_time, teacher_id)
-  select cl.id, pg_temp.cs('CS1'), (date_trunc('week', current_date) + interval '14 days')::date, '18:00', '19:30', pg_temp.uid('gv1') from cl$$);
+  select cl.id, pg_temp.cs('CS1'), (date_trunc('week', current_date) + interval '14 days')::date, '20:00', '21:30', pg_temp.uid('gv1') from cl$$);
 
 -- Bài giao: A1 giao cho em 1 (còn hạn, nộp lại được); A2 quá hạn không nhận muộn; A3 không cho nộp lại, em 1 đã nộp; A4 giao cho em 3 (không phải em 1); A5 đã gỡ.
 select pg_temp.sudo($$insert into app.lms_assignment (class_id, session_id, branch_id, title, description, due_at, audience, allow_resubmit, allow_late, status)

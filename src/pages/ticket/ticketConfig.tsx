@@ -2,6 +2,7 @@
 // người phụ trách, trạng thái, hạn). Lọc nhanh: Loại, Hạn (Quá hạn, Sắp quá hạn, Chờ đóng), Trạng thái, Của tôi. Lọc, sắp xếp, phân trang làm ở máy chủ.
 import { formatDateTime } from '../../lib/format';
 import type { AccessView } from '../../nav/access';
+import { FromLink } from '../../layout/FromLink';
 import { Tag, type TagTone } from '../../ui/Data';
 import type { ListConfig } from '../../list/types';
 import type { LeadCatalogs } from '../lead/useCatalogs';
@@ -68,7 +69,15 @@ export function buildTicketConfig(
         label: 'Mã',
         locked: true,
         primary: true,
-        render: (r) => <span className="font-medium">{r.code}</span>,
+        // Soi UX CSKH 22/12 dòng 6, 40: mã là liên kết (bàn phím Tab tới, Enter mở) và không bẻ dòng.
+        render: (r) => (
+          <FromLink
+            to={`/crm/ticket/${r.id}`}
+            className="font-medium whitespace-nowrap text-link hover:underline"
+          >
+            {r.code}
+          </FromLink>
+        ),
       },
       { key: 'title', label: 'Tiêu đề', render: (r) => r.title },
       { key: 'type', label: 'Loại', render: (r) => TYPE_LABEL[r.ticket_type] ?? r.ticket_type },
@@ -104,9 +113,10 @@ export function buildTicketConfig(
         label: 'Hạn',
         render: (r) => slaCell(r.status_code, r.sla_state),
       },
+      // Kiểm staging 23/12: bật cột này thì đứng cạnh «Hạn» với tên gần trùng; tên nói rõ đây là ngày giờ.
       {
         key: 'due',
-        label: 'Hạn xử lý',
+        label: 'Ngày giờ hạn',
         defaultVisible: false,
         render: (r) => formatDateTime(r.resolve_due_at),
       },
@@ -116,7 +126,13 @@ export function buildTicketConfig(
         defaultVisible: false,
         render: (r) => r.sender_name ?? MUTED,
       },
-      { key: 'branch', label: 'Cơ sở', defaultVisible: false, render: (r) => r.branch_code },
+      // Soi UX CS-01: người xem nhiều cơ sở cần biết ticket của cơ sở nào nên cột hiện mặc định; người một cơ sở thì ẩn.
+      {
+        key: 'branch',
+        label: 'Cơ sở',
+        defaultVisible: access.seesAllBranches,
+        render: (r) => r.branch_code,
+      },
       { key: 'created', label: 'Tạo lúc', render: (r) => formatDateTime(r.created_at) },
     ],
     quickGroups: [
@@ -129,9 +145,10 @@ export function buildTicketConfig(
           { value: 'GV', label: 'Giáo viên' },
         ],
       },
+      // Lọc theo tình trạng hạn (cột «Hạn»), không theo ngày: cùng tên với cột.
       {
         key: 'sla',
-        label: 'Hạn xử lý',
+        label: 'Hạn',
         options: [
           { value: 'QUA_HAN', label: 'Quá hạn' },
           { value: 'SAP_QUA_HAN', label: 'Sắp quá hạn' },

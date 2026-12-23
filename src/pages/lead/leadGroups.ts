@@ -2,13 +2,27 @@
 // Hàm thuần, có kiểm thử. Nhóm lá tải dòng khi người dùng mở; "Xem thêm" tải trang kế tiếp.
 import type { TableGroup } from '../../ui/Data';
 import { GROUP_FIELD_OF, groupFilter, type LeadFilters } from './leadFilters';
-import type { GroupCounts } from './leadTypes';
+import type { GroupCounts, GroupTreeNode } from './leadTypes';
 import type { Leaf } from './useLeadData';
 
 /** Nhãn nhóm: giai đoạn kèm mã như ở cột và Kanban ("C1 Data mới"); khác thì tên máy chủ trả. */
 function labelOf(field: string | undefined, key: string | null, label: string | null): string {
   if (!label) return 'Chưa có';
   return field === 'stage' && key ? `${key} ${label}` : label;
+}
+
+/** Câu hiện ở nhóm lá chưa mở được dòng. TẠM (#1472, mig 891): khi #1472 gộp thì BỎ hẳn câu này, nhánh `hint` và `filters === null` ở `leaf`. */
+const UNSUPPORTED_HINT = 'Chưa mở được danh sách dòng của nhóm này.';
+
+/** Ghép bộ lọc của hai tầng nhóm: giá trị trống của các tầng cộng dồn (`empty_fields`), còn lại tầng sau ghi đè. */
+function joinFilters(upper: LeadFilters, lower: LeadFilters): LeadFilters {
+  const merged = { ...upper, ...lower };
+  const empty = [
+    ...((upper.empty_fields as string[] | undefined) ?? []),
+    ...((lower.empty_fields as string[] | undefined) ?? []),
+  ];
+  if (empty.length > 0) merged.empty_fields = empty;
+  return merged;
 }
 
 export type LeafSpec = { filters: LeadFilters };
@@ -25,17 +39,21 @@ export function buildLeadGroupTree<Row>(
   leaves: Record<string, Leaf<Row>>,
   onMore: (key: string, spec: LeafSpec) => void,
   /** Bộ lọc của một nhóm theo trường và khoá; mỗi màn có trường nhóm riêng (mặc định: trường của lead, cơ hội). */
-  filterOf: (field: string, key: string) => LeadFilters = groupFilter,
+  filterOf: (field: string, key: string) => LeadFilters | null = groupFilter,
 ): GroupTreeResult<Row> {
   const specs = new Map<string, LeafSpec>();
-  const [f1, f2] = fields.map((f) => GROUP_FIELD_OF[f] ?? f);
+  const names = fields.map((f) => GROUP_FIELD_OF[f] ?? f);
+  const [f1, f2] = names;
 
   const leaf = (
     key: string,
     label: string,
     count: number,
-    filters: LeadFilters,
+    filters: LeadFilters | null,
   ): TableGroup<Row> => {
+    // Máy chủ chưa có bộ lọc cho trường này (hoặc cho nhóm «Chưa có» của nó): chỉ hiện số đếm, không mở dòng.
+    if (filters === null)
+      return { key, label, count, children: [], rows: [], hint: UNSUPPORTED_HINT };
     const spec = { filters };
     specs.set(key, spec);
     const data = leaves[key];
@@ -53,6 +71,27 @@ export function buildLeadGroupTree<Row>(
           : undefined,
     };
   };
+
+  // Cây lồng từ máy chủ (ba hàm Lead, Cơ hội, Phiếu Test từ mig 890): số đếm từng tầng lấy từ máy chủ, không cộng ở giao diện.
+  if (counts.tree && names.length > 0) {
+    const walk = (nodes: GroupTreeNode[], depth: number, path: string, acc: LeadFilters | null) =>
+      nodes.map((n): TableGroup<Row> => {
+        const field = names[depth] ?? '';
+        const key = `${path}${depth === 0 ? '' : '/'}${depth === 0 ? 'g:' : ''}${field}=${n.key}`;
+        const mine = filterOf(field, n.key);
+        const filters = acc === null || mine === null ? null : joinFilters(acc, mine);
+        const label = labelOf(field, n.key, n.label);
+        if (n.children.length === 0) return leaf(key, label, n.count, filters);
+        return {
+          key,
+          label,
+          count: n.count,
+          children: walk(n.children, depth + 1, key, filters),
+          rows: [],
+        };
+      });
+    return { tree: walk(counts.tree, 0, '', {}), specs };
+  }
 
   if (!f2) {
     const tree = counts.groups.map((g) =>
@@ -78,4 +117,9 @@ export function buildLeadGroupTree<Row>(
     );
   }
   return { tree: [...parents.values()], specs };
+}
+
+/** Mọi dòng đã tải của cây nhóm, theo thứ tự hiển thị, ở bất kỳ tầng nào (chọn tất cả, chọn một dòng). */
+export function collectGroupRows<Row>(tree: TableGroup<Row>[]): Row[] {
+  return tree.flatMap((g) => [...g.rows, ...collectGroupRows(g.children)]);
 }

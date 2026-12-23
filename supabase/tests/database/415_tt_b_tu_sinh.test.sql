@@ -49,7 +49,7 @@ select pg_temp.sudo($$insert into app.student (code, parent_id, full_name, birth
   select s.code, p.id, s.name, 2012, p.branch_id from app.parent p,
     (values ('HS411A', 'Em A'), ('HS411B', 'Em B'), ('HS411C', 'Em C'), ('HS411D', 'Em D'), ('HS411E', 'Em E'), ('HS411F', 'Em F')) s (code, name) where p.code = 'PH411'$$);
 select pg_temp.sudo($$insert into app.class (code, branch_id, year_code, subject_code, grade_code, class_type_code, level_code, start_date, total_sessions)
-  select c.code, b.id, '2627', 'TOAN', 'K09', 'CB', 'A', current_date, 10 from app.branch b, (values ('LOP411'), ('LOP411B')) c (code) where b.code = 'CS1'$$);
+  select c.code, b.id, '2627', 'VAN', 'K09', 'CB', 'A', current_date, 10 from app.branch b, (values ('LOP411'), ('LOP411B')) c (code) where b.code = 'CS1'$$); -- Mig 963: môn Văn để giữ luật phiếu theo (em, lớp); Toán lớp chung thử ở bài 963
 select pg_temp.sudo($$insert into app.class_slot (class_id, branch_id, weekday, start_time, end_time, first_date)
   select c.id, c.branch_id, 1, '18:00', '19:30', date_trunc('week', current_date)::date from app.class c where c.code in ('LOP411', 'LOP411B')$$);
 -- Ngày dự kiến hết giờ theo lịch buổi thật (R-GD-13, 28/11): mỗi tuần một buổi 1,5 giờ.
@@ -108,7 +108,8 @@ select is((pg_temp.tk('HS411B')).id, null, 'Em B (50 giờ) chưa chạm ngưỡ
 select is((select count(*)::int from app.upsale_ticket where student_id = pg_temp.sid('HS411C')), 1, 'R-GD-13: em C đã L5 không tự sinh lại');
 select is((select count(*)::int from app.upsale_ticket where student_id = pg_temp.sid('HS411D')), 0, 'R-GD-13: em D bảo lưu dừng sinh');
 select is((pg_temp.tk('HS411E')).stage_code, 'L5', 'R-GD-13: em E dừng học thì phiếu mở được đóng ở L5');
-select is((pg_temp.tk('HS411E')).lost_reason_code || ':' || (pg_temp.tk('HS411E')).lost_note, 'KHAC:Học sinh đã dừng học (hệ thống đóng phiếu)', 'Phiếu đóng do dừng học ghi lý do Khác kèm ghi chú dừng học');
+select is((pg_temp.tk('HS411E')).lost_reason_code || ':' || (pg_temp.tk('HS411E')).lost_note, 'DUNG_HOC:Học sinh đã dừng học (hệ thống đóng phiếu)',
+          'Phiếu đóng do dừng học ghi lý do hệ thống DUNG_HOC kèm ghi chú dừng học (mig 918)');
 select is((pg_temp.tk('HS411F', 'LOP411B')).stage_code, 'L2', 'R-GD-13: em F chuyển lớp thì phiếu mở chuyển theo lớp mới (giữ giai đoạn)');
 select is((pg_temp.tk('HS411F')).id, null, 'Phiếu em F không còn ở lớp cũ');
 select is(pg_temp.nt(), 4, 'Tổng 4 phiếu sau lần chạy đầu');

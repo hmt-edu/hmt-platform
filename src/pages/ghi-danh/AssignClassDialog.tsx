@@ -1,5 +1,7 @@
 // GD-03 Xếp lớp cho ghi danh (hộp thoại, mở từ GD-01 danh sách và GD-02 Ghi danh): hai cách: "Theo nhóm lớp" (ghi danh Đại vào lớp Đại, ghi danh Hình
 // vào lớp Hình của cùng học sinh, một giao dịch) hoặc "Một lớp lẻ". Chỉ lớp đã duyệt, còn chỗ, đúng gói; lớp trùng buổi hiện mờ kèm lý do (R-GD-14, R-GD-15).
+// Ghi danh nạp đầu kỳ không có gói (mig 931): lớp đúng cơ sở, đúng môn của ghi danh, mọi khối; ô Khối điền sẵn khối của học sinh.
+// Mở từ «Xếp thêm» của một lớp (Soi UX LOP-03): lớp đó được chọn sẵn ở cách «Một lớp lẻ» nếu hợp với ghi danh; không hợp thì nói rõ.
 // Mọi luật kiểm cuối cùng ở máy chủ (app.assign_enrollment_class); trùng giờ thật vẫn báo lỗi có mã ở đó.
 import { useMemo, useState } from 'react';
 import { errorOf, useDb } from '../../lib/db';
@@ -12,6 +14,7 @@ import { ClassFilters } from './ClassFilters';
 import { ClassPicker, type ClassPick } from './ClassPicker';
 import {
   defaultStart,
+  targetClassChoice,
   filterClasses,
   initialClassFilter,
   upcomingLabel,
@@ -24,10 +27,13 @@ type Mode = 'group' | 'single';
 
 export function AssignClassDialog({
   enrollmentId,
+  targetClassId = null,
   onClose,
 }: {
   /** Mở khi có mã ghi danh; đóng khi null. */
   enrollmentId: string | null;
+  /** Lớp đích mang từ «Xếp thêm» (chọn sẵn nếu hợp). */
+  targetClassId?: string | null;
   onClose: () => void;
 }) {
   const options = useAssignOptions(enrollmentId);
@@ -46,27 +52,50 @@ export function AssignClassDialog({
       {options.isPending && <Spinner />}
       {options.isError && <Alert tone="danger">{errorOf(options.error).message}</Alert>}
       {options.data && (
-        <AssignBody key={options.data.enrollment.id} data={options.data} onClose={onClose} />
+        <AssignBody
+          key={options.data.enrollment.id}
+          data={options.data}
+          targetClassId={targetClassId}
+          onClose={onClose}
+        />
       )}
     </Dialog>
   );
 }
 
-function AssignBody({ data, onClose }: { data: AssignOptions; onClose: () => void }) {
+function AssignBody({
+  data,
+  targetClassId,
+  onClose,
+}: {
+  data: AssignOptions;
+  targetClassId: string | null;
+  onClose: () => void;
+}) {
   const supabase = useDb();
   const toast = useToast();
   const refresh = useRefreshEnrollments();
   const hasGroups = data.groups.length > 0;
-  const [mode, setMode] = useState<Mode>(hasGroups ? 'group' : 'single');
+  const { target, note: targetNote } = targetClassChoice(data.classes, targetClassId);
+  const [mode, setMode] = useState<Mode>(target ? 'single' : hasGroups ? 'group' : 'single');
   const [groupId, setGroupId] = useState<string | null>(data.groups[0]?.group_id ?? null);
   // Ngày vào lớp của từng ghi danh trong nhóm (mặc định buổi sắp tới đầu tiên của lớp được gợi ý).
   const [groupDates, setGroupDates] = useState<Record<string, string>>({});
-  const [pick, setPick] = useState<ClassPick>({ classId: null, date: '' });
+  const [pick, setPick] = useState<ClassPick>(
+    target ? { classId: target.id, date: defaultStart(target) } : { classId: null, date: '' },
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const catalogs = useLeadCatalogs();
   const [filter, setFilter] = useState<ClassFilter>(() =>
-    initialClassFilter(data.classes, data.enrollment.delivery_mode_code),
+    target
+      ? { subject: '', grade: '', level: '', mode: '' }
+      : initialClassFilter(
+          data.classes,
+          data.enrollment.delivery_mode_code,
+          // Ghi danh nạp không gói (mig 931): máy chủ trả lớp mọi khối của môn, điền sẵn khối của học sinh.
+          data.enrollment.package_id === null ? data.enrollment.student_grade_code : null,
+        ),
   );
   const shown = filterClasses(data.classes, filter);
 
@@ -198,6 +227,8 @@ function AssignBody({ data, onClose }: { data: AssignOptions; onClose: () => voi
         </div>
       )}
 
+      {targetNote && <Alert tone="warning">{targetNote}</Alert>}
+
       {mode === 'single' && (
         <div className="flex flex-col gap-2">
           {hasGroups && (
@@ -219,10 +250,10 @@ function AssignBody({ data, onClose }: { data: AssignOptions; onClose: () => voi
             name="lop-le"
             enrollMode={data.enrollment.delivery_mode_code}
             emptyText={
-              data.enrollment.package_id === null
-                ? 'Ghi danh chưa có gói: hệ thống chưa đưa ra được danh sách lớp để lọc cho trường hợp này.'
-                : data.classes.length > 0
-                  ? 'Không có lớp phù hợp với bộ lọc.'
+              data.classes.length > 0
+                ? 'Không có lớp phù hợp với bộ lọc.'
+                : data.enrollment.package_id === null
+                  ? 'Không có lớp phù hợp: chưa có lớp đã duyệt còn chỗ đúng môn, cơ sở của ghi danh này.'
                   : undefined
             }
           />

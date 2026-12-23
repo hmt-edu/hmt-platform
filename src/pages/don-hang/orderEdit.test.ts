@@ -1,6 +1,7 @@
+import { blankRow, type EditRow } from '../bao-gia/quoteEdit';
 import { describe, expect, it } from 'vitest';
 import {
-  addedError,
+  addedRowsError,
   flexibleLimitError,
   withFlexibleMax,
   allRemoved,
@@ -8,7 +9,6 @@ import {
   draftOf,
   hasChanges,
   lineError,
-  type AddedLine,
 } from './orderEdit';
 import type { OrderLine } from './orderTypes';
 
@@ -71,17 +71,17 @@ describe('orderEdit', () => {
   });
 
   describe('thêm dòng khi sửa (Q-67)', () => {
-    const added = (over: Partial<AddedLine> = {}): AddedLine => ({
-      key: 'new-1',
+    const added = (over: Partial<EditRow> = {}): EditRow => ({
+      ...blankRow(),
       studentId: 's1',
       packageId: 'pk1',
       packageCode: 'LC-TOAN-K09',
       packageName: 'Toán 9',
-      packageTypeCode: 'LC',
-      discounts: [],
+      packageType: 'LC',
+      unitCode: 'GIO',
       mode: 'OFF',
       modes: ['OFF', 'ONL'],
-      quantity: 4,
+      quantity: '4',
       ...over,
     });
     it('dòng mới hợp lệ gửi thành phần tử add sau các dòng cũ; chưa có em hoặc số lượng thì chưa gửi', () => {
@@ -91,7 +91,7 @@ describe('orderEdit', () => {
       draft.added = [
         added(),
         added({ key: 'new-2', studentId: '' }),
-        added({ key: 'new-3', quantity: null }),
+        added({ key: 'new-3', quantity: '' }),
       ];
       expect(buildEdits(lines, draft, fixed)).toEqual([
         {
@@ -112,8 +112,8 @@ describe('orderEdit', () => {
       draft.added = [
         added({
           discounts: [
-            { policy_id: 'p6', value: null },
-            { policy_id: 'p10', value: 8 },
+            { policyId: 'p6', name: 'A', value: '' },
+            { policyId: 'p10', name: 'B', value: '8' },
           ],
         }),
       ];
@@ -127,11 +127,14 @@ describe('orderEdit', () => {
         },
       });
     });
-    it('lỗi nhập: phải chọn em và số lượng lớn hơn 0', () => {
-      expect(addedError(added())).toBeNull();
-      expect(addedError(added({ studentId: '' }))).toBe('Chọn học sinh.');
-      expect(addedError(added({ quantity: 0 }))).toBe('Nhập số lượng lớn hơn 0.');
-      expect(addedError(added({ quantity: null }))).toBe('Nhập số lượng lớn hơn 0.');
+    it('lỗi nhập: dòng trống chưa chọn sản phẩm, em, số lượng lớn hơn 0', () => {
+      expect(addedRowsError([added()])).toBeNull();
+      expect(addedRowsError([])).toBeNull();
+      expect(addedRowsError([blankRow()])).toBe('Chọn học sinh.');
+      expect(addedRowsError([added({ packageId: '' })])).toBe('Chọn sản phẩm.');
+      expect(addedRowsError([added({ studentId: '' })])).toBe('Chọn học sinh.');
+      expect(addedRowsError([added({ quantity: '0' })])).toBe('Nhập số lượng lớn hơn 0.');
+      expect(addedRowsError([added({ quantity: '' })])).toBe('Nhập số lượng lớn hơn 0.');
     });
     it('bỏ hết dòng cũ nhưng còn dòng mới thêm thì đơn vẫn còn dòng', () => {
       const draft = draftOf({ lines }, 't1', fixed);

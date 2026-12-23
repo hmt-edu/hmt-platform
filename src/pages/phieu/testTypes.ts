@@ -12,7 +12,10 @@ export type TestRow = {
   student_code: string;
   student_name: string;
   student_birth_year: number | null;
-  parent_name: string;
+  /** Mig 1002 (R-GV-13): null khi người xem chỉ có phạm vi được phân công (giáo viên, trợ giảng chấm). */
+  parent_name: string | null;
+  /** Mig 1002 (Soi UX TS 42): SĐT phụ huynh để gọi nhắc test; null với giáo viên, trợ giảng chấm (R-GV-13). */
+  parent_phone: string | null;
   subject_code: string;
   grade_code: string;
   mode_code: string;
@@ -32,6 +35,12 @@ export type TestRow = {
   score: number | null;
   cancel_reason_code: string | null;
   created_at: string;
+  /** Mig 773: cơ sở tạo phiếu (khác cơ sở của cơ hội `branch_code`). */
+  created_branch_code: string;
+  suggested_level_code: string | null;
+  suggested_framework_code: string | null;
+  opportunity_stage_code: string;
+  opportunity_substage_code: string | null;
 };
 
 export type TestPage = { total: number; rows: TestRow[] };
@@ -130,6 +139,15 @@ export type TestRecord = {
   appointments_open: number;
 };
 
+/** Năm trạng thái theo thứ tự hiện (lọc nâng cao «Trạng thái»). */
+export const TEST_STATUSES: TestStatus[] = [
+  'DRAFT',
+  'TESTING',
+  'TEACHER_REVIEW',
+  'COMPLETED',
+  'CANCELLED',
+];
+
 export const STATUS_LABEL: Record<TestStatus, string> = {
   DRAFT: 'Nháp',
   TESTING: 'Đang test',
@@ -138,5 +156,5 @@ export const STATUS_LABEL: Record<TestStatus, string> = {
   CANCELLED: 'Huỷ',
 };
 
-/** Bốn trạng thái của thanh trạng thái trên trang phiếu (Huỷ nằm ngoài thanh, ở menu Hành động). */
+/** Bốn trạng thái của thanh trạng thái trên trang phiếu (Huỷ nằm ngoài thanh, ở nút «Huỷ phiếu»). */
 export const STATUS_FLOW: TestStatus[] = ['DRAFT', 'TESTING', 'TEACHER_REVIEW', 'COMPLETED'];

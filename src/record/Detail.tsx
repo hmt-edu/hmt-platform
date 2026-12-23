@@ -3,11 +3,11 @@
 // "Ghi chú & hoạt động". Ba chế độ: xem, sửa, tạo mới. Theo quyết định 13/10: mọi nút "Tạo" mở thẳng khuôn
 // này ở trạng thái trống; giai đoạn, nút liên kết, ghi chú mờ cho đến khi lưu (khác gói v4: không có ngăn
 // kéo "Tạo nhanh").
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button, IconButton } from '../ui/Button';
 import { cn } from '../ui/cn';
 import { Icon, type IconName } from '../ui/icons';
-import { DropdownMenu, type MenuItem } from '../ui/Overlays';
+import { DropdownMenu, Popover, type MenuItem } from '../ui/Overlays';
 import { UnsavedGuard } from '../ui/Dialogs';
 import { RefreshStatus } from '../ui/RefreshStatus';
 import { useRefreshAction } from '../ui/useRefreshAction';
@@ -21,6 +21,8 @@ export type SmartItem = {
   label: string;
   icon: IconName;
   count: number;
+  /** Chữ thay cho số khi không đếm được (ví dụ «—»: bản ghi không có nguồn sinh ra bản ghi liên quan). */
+  countText?: string | undefined;
   /** Ẩn hẳn nút (người xem không có quyền với bản ghi liên quan, ví dụ Kế toán không có Ghi danh): không hiện «0» gây hiểu nhầm. */
   hidden?: boolean | undefined;
   /** Nút chưa dùng được (chưa có màn đích): mờ, kèm chú thích. */
@@ -77,13 +79,18 @@ export function SmartButtons({
               {/* Tên đọc lấy từ chính chữ trong nút («Nhãn số», luật axe label-content-name-mismatch); chữ trong DOM là nhãn rồi số, hiển thị số trên nhãn dưới nhờ flex-col-reverse. */}
               <span className="flex min-w-0 flex-col">
                 <span className="flex min-w-0 flex-col-reverse">
-                  <span className="block truncate text-caption text-fg-muted">{item.label}</span>
-                  <b className="tabular block text-h3 font-semibold">{item.count}</b>
+                  {/* Soi UX Đào tạo dòng 53 (UX-C08): nhãn dài xuống dòng (tối đa hai dòng), không cắt «Nhận xét buổi (…». */}
+                  <span className="line-clamp-2 text-caption break-words text-fg-muted">
+                    {item.label}
+                  </span>
+                  <b className="tabular block text-h3 font-semibold">
+                    {item.countText ?? item.count}
+                  </b>
                 </span>
                 {item.note && (
                   <span
                     className={cn(
-                      'block truncate text-caption',
+                      'line-clamp-2 text-caption break-words',
                       item.tone === 'danger' ? 'text-danger' : 'text-fg-muted',
                     )}
                   >
@@ -99,17 +106,28 @@ export function SmartButtons({
   );
 }
 
-/** Chú thích thường trực thu vào biểu tượng (i): rê chuột hoặc dùng bàn phím để đọc (mẫu B3, rà soát 23/11). */
+/**
+ * Chú thích thường trực thu vào biểu tượng (i): rê chuột để đọc (mẫu B3, rà soát 23/11).
+ * Soi UX TS dòng 37 (kiểm staging 23/12): bấm (i) không ra gì, điện thoại không rê chuột được. Nay bấm mở ô chú thích nhỏ.
+ */
 export function InfoTip({ text }: { text: string }) {
   return (
-    <button
-      type="button"
-      title={text}
-      aria-label={text}
-      className="focus-ring ml-1.5 inline-flex align-middle text-fg-muted hover:text-fg-label"
+    <Popover
+      label={text}
+      className="max-w-72 text-caption text-fg"
+      trigger={
+        <button
+          type="button"
+          title={text}
+          aria-label={text}
+          className="focus-ring ml-1.5 inline-flex align-middle text-fg-muted hover:text-fg-label"
+        >
+          <Icon name="info" size={16} />
+        </button>
+      }
     >
-      <Icon name="info" size={16} />
-    </button>
+      {text}
+    </Popover>
   );
 }
 
@@ -138,7 +156,10 @@ export function DetailField({
   // Quyết định anh Trường 26/11/2026 (thay Mẫu B6): trường trống vẫn hiện nhãn, giá trị để trống (không «—»).
   // Trường chỉ áp dụng theo trạng thái, loại hay vai thì màn tự không dựng.
   return (
-    <div className="grid min-h-8 grid-cols-1 items-center gap-1 py-1 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-2">
+    <div
+      data-field-error={editing && error ? true : undefined}
+      className="grid min-h-8 grid-cols-1 items-center gap-1 py-1 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-2"
+    >
       <dt className="text-body font-semibold">
         {label}
         {required && editing && <span className="text-on-danger-subtle"> *</span>}
@@ -175,6 +196,18 @@ export function DetailSection({ title, children }: { title: string; children: Re
   );
 }
 
+/** Như DetailSection nhưng nội dung tự do (bảng, danh sách, đoạn chữ, nút), không bọc <dl>: <dl> chỉ được chứa cặp <dt>/<dd>. */
+export function DetailBlock({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex min-w-0 flex-col">
+      <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
+        {title}
+      </h3>
+      <div className="flex flex-col">{children}</div>
+    </section>
+  );
+}
+
 export type DetailPager = {
   index: number;
   total: number;
@@ -182,8 +215,11 @@ export type DetailPager = {
   onNext?: (() => void) | undefined;
 };
 
+const COPIED_MS = 1_500; // allow-number: thời gian hiện dấu tích sau khi chép, không phải số nghiệp vụ
+
 export function RecordDetail({
   kind,
+  code,
   title,
   mode,
   dirty = false,
@@ -218,6 +254,11 @@ export function RecordDetail({
 }: {
   /** Tên loại bản ghi ở thanh trên ("Cơ hội"). */
   kind: string;
+  /**
+   * Mã nghiệp vụ (LD000424, CO003856, PKT000130) cạnh chữ loại bản ghi, có nút chép (Soi UX 22/12, lô TS-L3):
+   * khách gọi đọc mã là đối chiếu được ngay trên màn. Bỏ trống khi Tạo mới.
+   */
+  code?: string | undefined;
   /** Tên bản ghi to ở đầu thân (rỗng khi Tạo mới). */
   title: string;
   mode: DetailMode;
@@ -254,8 +295,14 @@ export function RecordDetail({
         steps: StageStep[];
         current: string;
         forwardOnly?: boolean | undefined;
+        /** Thanh co vừa khung (không cuộn ngang): nhãn bước cắt «…», bước hiện tại rộng gấp đôi. Dùng cho thanh dài như L1–L8. */
+        fit?: boolean | undefined;
+        /** Rút gọn: chỉ bước hiện tại và bước kế ghi tên, bước khác chỉ mã (StageBar.abbreviate). */
+        abbreviate?: boolean | undefined;
         onSelect: (step: StageStep) => void;
         onLockedClick?: ((step: StageStep, reason: string) => void) | undefined;
+        /** Dải chỉ để xem: chuyển bước bằng nút trên thanh nút (ticket, Soi UX CSKH dòng 7). */
+        readOnly?: boolean | undefined;
       }
     | undefined;
   /** Dòng chú dưới thanh giai đoạn ("Stage chỉ đọc, đổi bằng nút bên dưới"). */
@@ -286,6 +333,7 @@ export function RecordDetail({
         )}
       >
         <h1 className="mr-1 font-display text-h2">{kind}</h1>
+        {code && !creating && <RecordCode code={code} />}
         {editing ? (
           <>
             <Button
@@ -368,7 +416,9 @@ export function RecordDetail({
         </div>
       </header>
 
-      <div className="flex flex-col gap-3.5 xl:flex-row xl:items-start">
+      {/* Máy tính: hai cột cao bằng nhau (anh 22:42, B4): cột phải lấy chiều cao cột trái, nội dung cột phải đặt tuyệt đối nên không
+          kéo dài hàng; Ghi chú & hoạt động tự cuộn bên trong. Tối thiểu 36rem để ô ghi chú và bộ lọc luôn đủ chỗ khi cột trái ngắn. */}
+      <div className="flex flex-col gap-3.5 xl:flex-row xl:items-stretch">
         <div className="flex min-w-0 flex-1 flex-col gap-3.5">
           {stage && (
             <div className="rounded-box border border-border bg-surface p-2">
@@ -377,8 +427,11 @@ export function RecordDetail({
                 showCode={stageShowCode}
                 current={stage.current}
                 forwardOnly={stage.forwardOnly}
+                fit={stage.fit}
+                abbreviate={stage.abbreviate}
                 onSelect={stage.onSelect}
                 onLockedClick={stage.onLockedClick}
+                readOnly={stage.readOnly}
                 disabled={creating || readOnly}
               />
               {stageNote && (
@@ -411,10 +464,47 @@ export function RecordDetail({
             {children}
           </article>
         </div>
-        <aside aria-label={asideLabel} className="w-full shrink-0 xl:w-[380px]">
-          {aside}
-        </aside>
+        {/* aside = null (ví dụ tạo ticket mới, chưa có ghi chú): không dựng cột phải để thân bản ghi giãn hết chiều ngang. */}
+        {aside !== null && (
+          <aside
+            aria-label={asideLabel}
+            className="w-full shrink-0 xl:relative xl:min-h-[36rem] xl:w-[380px]"
+          >
+            {/* Cột phải dài hơn cột trái thì cuộn cả cột; tabIndex để cuộn bằng bàn phím cả khi bên trong không có gì nhận focus. */}
+            <div
+              data-aside-body
+              tabIndex={0}
+              className="focus-ring flex flex-col xl:absolute xl:inset-0 xl:overflow-y-auto"
+            >
+              {aside}
+            </div>
+          </aside>
+        )}
       </div>
     </div>
+  );
+}
+
+/** Mã bản ghi ở thanh tiêu đề: chữ đều cột, nút chép đổi thành dấu tích trong chốc lát khi đã chép. */
+function RecordCode({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), COPIED_MS);
+    } catch {
+      setCopied(false);
+    }
+  }
+  return (
+    <span className="mr-1 inline-flex items-center gap-0.5 font-mono text-body text-fg-muted">
+      {code}
+      <IconButton
+        icon={copied ? 'checkMark' : 'copy'}
+        label={copied ? `Đã chép mã ${code}` : `Chép mã ${code}`}
+        onClick={() => void copy()}
+      />
+    </span>
   );
 }

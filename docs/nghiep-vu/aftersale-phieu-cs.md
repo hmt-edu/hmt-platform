@@ -18,7 +18,7 @@ Bổ sung cho `aftersale-lat-dau.md` (ticket) và `aftersale-phieu-a1.md` (phi�
 
 ## Chưa vào main lúc viết (PR #81, nhánh `code-b/phieu-bao-luu-chuyen-lop`)
 - `app.get_task_form_options(ticket)` (migration 350): tuỳ chọn cho biểu mẫu tạo phiếu Bảo lưu, Chuyển lớp: ghi danh của học sinh gắn ticket (kèm lớp hiện tại, giờ còn lại), lý do bảo lưu (`HOLD_REASON`), lý do và loại chuyển lớp (`TRANSFER_REASON`), lớp đã duyệt cùng cơ sở. Chỉ đọc; kiểm AFTERSALE và Ticket · Sửa.
-- `app.create_ticket_task`, `app.execute_ticket_task` (migration 262): phiếu **Bảo lưu** và **Chuyển lớp** kiểm dữ liệu lúc tạo (ghi danh của học sinh ticket, cùng cơ sở, lý do; Bảo lưu số tháng từ 1; Chuyển lớp cần lớp mới, ngày, loại) và thực hiện thẳng bằng `app.apply_enrollment_hold`, `app.apply_class_transfer` (Code D, migration 234), không duyệt lần hai (R-V2-24). Chuyển cơ sở chặn lúc tạo (`HMT_PHIEU_CHUA_LAM`, cần quản lý hai cơ sở, R-CS-07).
+- `app.create_ticket_task`, `app.execute_ticket_task` (migration 262): phiếu **Bảo lưu** và **Chuyển lớp** kiểm dữ liệu lúc tạo (ghi danh của học sinh ticket, cùng cơ sở, lý do; Bảo lưu ngày bắt đầu, ngày học lại từ migration 968, số tháng ở phiếu cũ; Chuyển lớp cần lớp mới, ngày, loại) và thực hiện thẳng bằng `app.apply_enrollment_hold`, `app.apply_class_transfer` (Code D, migration 234), không duyệt lần hai (R-V2-24). Chuyển cơ sở chặn lúc tạo (`HMT_PHIEU_CHUA_LAM`, cần quản lý hai cơ sở, R-CS-07).
 - Migration 353: phiếu **Hoàn học phí** thực hiện thẳng bằng `app.apply_refund_request` (migration 235): `execute_ticket_task` kiểm dữ liệu phiếu lúc thực hiện (ghi danh, lý do, hình thức TOAN_BO/MOT_PHAN, MOT_PHAN cần số giờ > 0), gắn mã ticket, ghi người duyệt cấp 1 và cấp 2 lấy từ nhật ký phiếu vào yêu cầu hoàn phí (`manager_by`, `accountant_by`). `apply_refund_request` thêm hai tham số `p_manager_by`, `p_accountant_by` (mặc định null). **Siết cấp duyệt** ở `approve_ticket_task`: cấp kế toán chỉ vai ACCOUNTANT; cấp quản lý của phiếu có cấp kế toán chỉ BRANCH_MANAGER; một người không duyệt hai cấp của cùng một phiếu (`HMT_PHIEU_MOT_NGUOI_HAI_CAP`). Kiểm thử: `354_phieu_hoan_phi.test.sql`.
 
 ## Còn lại
@@ -53,3 +53,24 @@ Luật: R-GD-10 (giữ nguyên số giờ), R-CS-07 / R-V2-24 (người duyệt 
 ## Cấp duyệt Quản lý cơ sở (migration 646, C-23-35, R-CS-07, anh chốt 24/11/2026)
 - `app.approve_ticket_task`: phiếu ở cấp `QUAN_LY_CO_SO` do Trưởng cơ sở đúng cơ sở phiếu **hoặc Admin** duyệt; **Kế toán không duyệt** (`HMT_KHONG_CO_QUYEN`). Trưởng cơ sở khác cơ sở vẫn bị chặn. Phiếu tiền (có cấp Kế toán) ở cấp quản lý vẫn chỉ Trưởng cơ sở duyệt, Admin không duyệt tiền (R-HT-01).
 - `app.get_ticket_task` (`can_approve`), `app.list_ticket_tasks` (bộ lọc «Chờ tôi duyệt»), `app.my_approval_items` («Việc chờ tôi duyệt»): cấp quản lý cơ sở chỉ hiện cho Trưởng cơ sở hoặc Admin; Kế toán không thấy nút Duyệt và phiếu đó biến khỏi danh sách chờ của Kế toán.
+
+## A-1205-03: đường duyệt thật trong hộp thoại tạo phiếu (migration 790)
+- `app.preview_task_route(p_ticket_id, p_dest_branch_id default null)`: trả `null` (nhóm con không dùng phiếu) hoặc `{task_type, steps:[{level, role, branch_name, approver}]}` theo cấp duyệt có hiệu lực hôm nay (QT-15). Chỉ đọc. Gọi: người có quyền Sửa ticket ở cơ sở của ticket (cùng điều kiện `create_ticket_task`); lỗi `HMT_KHONG_TIM_THAY`, `HMT_KHONG_CO_QUYEN`.
+- Chuyển lớp có cơ sở đích khác cơ sở ticket: hai cấp, quản lý cơ sở đi rồi quản lý cơ sở đến (R-CS-07). Tên người duyệt dùng `app.ticket_task_next_approver` (tối đa hai tên); chưa có ai giữ vai thì `approver` là `null` và giao diện chỉ ghi vai.
+- Giao diện: dòng «Sau khi gửi: ① … → ② … → bạn bấm Thực hiện» ở hộp thoại tạo phiếu (7 loại); các câu viết cứng «cần quản lý cơ sở rồi kế toán duyệt» đã bỏ.
+- Còn lại của thẻ (làm ở PR sau): nút «Tạo và gửi duyệt» + «Lưu nháp»; khối nội dung Chuyển phí và Đổi lịch trên màn phiếu.
+
+## A-1205-03 phần 3: bảng tính Chuyển phí và nội dung Đổi lịch trên màn phiếu (migration 791)
+- `app.preview_fee_transfer_task(p_task_id)`: bảng tính Chuyển phí từ dữ liệu chụp trong phiếu (ghi danh, phụ huynh nhận, đơn nhận); chỉ đọc. Gọi: người xem được phiếu ở cơ sở của phiếu (Ticket · Xem), trừ người chỉ là giáo viên (R-GV-25). Khác `preview_fee_transfer` (đòi Sửa ticket, dùng ở hộp thoại tạo phiếu) để Quản lý cơ sở và Kế toán duyệt xem được. Luật nghiệp vụ chặn (vd đơn nhận nhỏ hơn giá trị chuyển) trả `{error: mã}`; lỗi: `HMT_KHONG_TIM_THAY`, `HMT_KHONG_CO_QUYEN`, `HMT_PHIEU_DU_LIEU_SAI`.
+- Màn phiếu: khối «Chuyển phí» (kiểu chuyển + bảng tính khi phiếu còn mở) và khối «Nội dung đổi lịch» (hành động, buổi cần dời hoặc lớp học bù, ngày giờ mới; dữ liệu buổi, lớp lấy từ `get_task_form_options` nên chỉ người có quyền Sửa ticket thấy tên buổi/lớp, người khác vẫn thấy hành động và ngày giờ mới).
+
+## Group By màn Phiếu nghiệp vụ (migration 964, Code D 22/12/2026)
+
+- `app.ticket_task_filter_rows(bộ lọc)`: điều kiện lọc của danh sách tách ra một chỗ (chạy quyền người gọi, RLS như cũ); thêm lọc `created_by`. `app.list_ticket_tasks` dùng hàm này (chép bản 683, chỉ đổi phần lọc).
+- `app.ticket_task_group_counts(bộ lọc, trường)`: số phiếu theo nhóm, một hoặc hai cấp, trường `type`, `status`, `branch`, `creator` (lỗi `HMT_NHOM_SAI` khi sai). Nhãn Cơ sở, Người tạo do máy chủ gắn (`app.ticket_task_group_label`); nhãn Loại phiếu, Trạng thái do giao diện gắn.
+- Giao diện CS-05: Group By Loại phiếu, Trạng thái, Cơ sở (người xem nhiều cơ sở), Người tạo; mở nhóm thì tải dòng bằng `list_ticket_tasks` (phân trang theo nhóm).
+## Hạn riêng nhóm con theo mức độ; Kế toán toàn công ty (migration 1034, viết lại từ 955 ngày 23/12; Chat 15:47 22/12)
+- `app.ticket_resolve_hours(loại, mức độ, nhóm con)`: nhóm con có hạn riêng thì hạn riêng áp cho mức mặc định của nhóm con và các mức thấp hơn; mức cao hơn lấy số nhỏ hơn giữa hạn riêng và hạn theo bảng loại × mức độ. «Cao hơn» so theo thứ tự danh mục `TICKET_PRIORITY` (Khẩn, Cao, Thường, Thấp), không so số giờ. Ticket đang mở giữ hạn đã chụp.
+- Cấp duyệt Kế toán không chia theo cơ sở (giữ quyền như cũ): giao diện ghi «Kế toán (toàn công ty)» ở bảng cấp duyệt của phiếu, câu đường duyệt khi tạo phiếu và màn Người duyệt ticket.
+- Màn Cấu hình SLA: tiêu đề phần hạn riêng nêu luật mới.
+- Kiểm thử: `supabase/tests/database/1034_ticket_han_rieng_theo_muc_do.test.sql`, `routeNote.test.ts`, `approverConfig.test.ts`.

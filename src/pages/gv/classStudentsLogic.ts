@@ -13,7 +13,15 @@ export type StudentStat = {
   attention: { code: string; text: string }[];
 };
 
-export type ClassStudentStats = { rows: StudentStat[] };
+export type ClassStudentStats = {
+  /** Dòng cả lớp máy chủ tính cùng công thức với từng em. */
+  class?: {
+    attendance: StudentStat['attendance'];
+    homework: StudentStat['homework'];
+    review_avg: number | null;
+  };
+  rows: StudentStat[];
+};
 
 export type StudentRow = StudentStat & { full_name: string; no: number };
 
@@ -58,4 +66,68 @@ export function trendTag(
   if (!t) return null;
   if (trend === 'NGANG' || diff === null) return t;
   return { ...t, label: `${t.label} ${pointText(Math.abs(diff))}` };
+}
+
+/** Chữ cảnh báo do máy chủ ghép sẵn có số thập phân dấu chấm («giảm 2.4 mức»): đổi sang dấu phẩy kiểu vi-VN. */
+export function viDecimals(text: string): string {
+  return text.replace(/(\d)\.(\d)/g, '$1,$2');
+}
+
+export type StudentStatus = 'TOT' | 'CAN_QUAN_TAM' | 'DIEM_GIAM';
+
+const STATUS_TAGS: Record<StudentStatus, { label: string; tone: TagTone }> = {
+  TOT: { label: 'Tốt', tone: 'success' },
+  CAN_QUAN_TAM: { label: 'Cần quan tâm', tone: 'warning' },
+  DIEM_GIAM: { label: 'Điểm giảm', tone: 'danger' },
+};
+
+/**
+ * Trạng thái một em ở tab Học sinh (artifact GV11): xu hướng GIẢM → «Điểm giảm»; còn lại, máy chủ có cảnh báo «cần chú ý» →
+ * «Cần quan tâm»; không có gì → «Tốt». Chỉ gom hai tín hiệu máy chủ đã tính (trend, attention), không tính lại ở đây.
+ */
+export function studentStatus(s: Pick<StudentStat, 'trend' | 'attention'>): StudentStatus {
+  if (s.trend === 'GIAM') return 'DIEM_GIAM';
+  return s.attention.length > 0 ? 'CAN_QUAN_TAM' : 'TOT';
+}
+
+export const studentStatusTag = (status: StudentStatus) => STATUS_TAGS[status];
+export const STUDENT_STATUS_OPTIONS = (Object.keys(STATUS_TAGS) as StudentStatus[]).map((v) => ({
+  value: v,
+  label: STATUS_TAGS[v].label,
+}));
+
+/** Lọc danh sách em theo ô tìm (không dấu, không phân biệt hoa thường) và trạng thái; trạng thái rỗng là tất cả. */
+export function filterStudents(rows: StudentRow[], search: string, status: string): StudentRow[] {
+  const fold = (t: string) =>
+    t
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd');
+  const q = fold(search.trim());
+  return rows.filter(
+    (r) =>
+      (q === '' || fold(r.full_name).includes(q)) && (status === '' || studentStatus(r) === status),
+  );
+}
+
+/** Mã cảnh báo của app.student_attention theo từng tab (Nhận xét: điểm nhận xét giảm; BTVN: bỏ bài). */
+export const ATTENTION_CODES = { review: 'NHAN_XET_GIAM', homework: 'BO_BTVN' } as const;
+
+export type AttentionItem = { row: StudentRow; reason: string; status: StudentStatus };
+
+/**
+ * «Học sinh cần chú ý» của một tab (artifact GV11): các em có cảnh báo thuộc tab đó, lý do là chữ máy chủ đã ghép sẵn.
+ * Tab Nhận xét thêm em có xu hướng điểm GIẢM (trạng thái «Điểm giảm»), em khác là «Cần quan tâm». Không tính lại số ở đây.
+ */
+export function attentionItems(rows: StudentRow[], kind: 'review' | 'homework'): AttentionItem[] {
+  return rows.flatMap((row) => {
+    const reasons = row.attention
+      .filter((a) => a.code === ATTENTION_CODES[kind])
+      .map((a) => viDecimals(a.text));
+    const dropped = kind === 'review' && row.trend === 'GIAM';
+    if (reasons.length === 0 && !dropped) return [];
+    const reason = reasons.join('; ') || 'Điểm nhận xét giảm';
+    return [{ row, reason, status: dropped ? ('DIEM_GIAM' as const) : ('CAN_QUAN_TAM' as const) }];
+  });
 }

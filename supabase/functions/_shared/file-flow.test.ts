@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { FlowError, uploadFiles, viewFile, type FileDeps, type PendingRow, type UploadAuth, type UploadInput } from './file-flow';
 
 const auth: UploadAuth = {
-  branch_id: 'b', class_id: 'c', assignment_id: 'as', kind: 'BAI_NOP', submission_id: 's', student_id: 'st', is_color: false, delete_after: '2027-01-23',
+  branch_id: 'b', class_id: 'c', assignment_id: 'as', kind: 'BAI_NOP', submission_id: 's', student_id: 'st', test_id: null, is_color: false, delete_after: '2027-01-23',
   limits: { max_bytes: 1000, max_count: 2, max_total_bytes: 1500 },
 };
 const enc = (n: number) => 'x'.repeat(n); // "base64" giả: bộ giải mã giả đổi chuỗi thành mảng byte cùng độ dài
@@ -27,6 +27,7 @@ function makeDeps(over: Partial<FileDeps> = {}) {
     }),
     supersedePending: vi.fn(async () => 0),
     findReady: vi.fn(async () => null),
+    findReadyTest: vi.fn(async () => null),
     abandon: vi.fn(async (id: string) => {
       const r = rows.get(id);
       if (r) r.status = 'DA_XOA';
@@ -45,6 +46,47 @@ function makeDeps(over: Partial<FileDeps> = {}) {
   return { deps, rows };
 }
 const code = async (p: Promise<unknown>) => p.then(() => null, (e: FlowError) => e.code);
+
+// Ảnh bài làm của phiếu kiểm tra (mig 782): không có lớp, bài giao, học sinh; gắn mã phiếu.
+const testAuth: UploadAuth = {
+  ...auth, class_id: null, assignment_id: null, kind: 'BAI_TEST', submission_id: null, student_id: null, test_id: 't1', is_color: false,
+};
+const testInput = (files = [file()]): UploadInput => ({ kind: 'BAI_TEST', assignmentId: null, studentId: null, testId: 't1', files });
+
+describe('uploadFiles: ảnh bài làm của phiếu kiểm tra (BAI_TEST)', () => {
+  it('xin quyền theo mã phiếu; dòng sổ gắn phiếu, không lớp, không bài giao; lưu vào thư mục «phieu-test»/tháng', async () => {
+    const { deps, rows } = makeDeps({ authorizeUpload: vi.fn(async () => testAuth) });
+    const r = await uploadFiles(deps, 'u1', testInput());
+    expect(r.files).toEqual([{ id: 'id-1' }]);
+    expect(deps.authorizeUpload).toHaveBeenCalledWith('BAI_TEST', null, null, 't1');
+    expect(deps.store.save).toHaveBeenCalledWith(expect.objectContaining({ path: ['phieu-test', '2026-11'], name: 'id-1.webp' }));
+    expect(rows.get('id-1')).toMatchObject({
+      kind: 'BAI_TEST', student_test_id: 't1', class_id: null, assignment_id: null, student_id: null, submission_id: null, status: 'DANG_DUNG',
+    });
+  });
+  it('hàm DB chặn (không có quyền Sửa phiếu, phiếu Huỷ): không lưu gì vào kho', async () => {
+    const { deps } = makeDeps({ authorizeUpload: vi.fn(async () => { throw new FlowError('HMT_KHONG_CO_QUYEN', 'x', 403); }) });
+    expect(await code(uploadFiles(deps, 'u1', testInput()))).toBe('HMT_KHONG_CO_QUYEN');
+    expect(deps.store.save).not.toHaveBeenCalled();
+  });
+  it('trùng ảnh đã lưu của phiếu: lặp lại lệnh thì trả mã cũ; còn lại báo «đã có ở phiếu»; lần tải dở thì nộp lại được', async () => {
+    const again = makeDeps({ authorizeUpload: vi.fn(async () => testAuth), insertPending: vi.fn(async () => 'TRUNG' as const), findReadyTest: vi.fn(async () => 'old-t') });
+    expect((await uploadFiles(again.deps, 'u1', testInput())).files).toEqual([{ id: 'old-t' }]);
+    expect(again.deps.findReadyTest).toHaveBeenCalledWith('t1', 'sha400');
+    expect(again.deps.store.save).not.toHaveBeenCalled();
+    const dup = makeDeps({ authorizeUpload: vi.fn(async () => testAuth), insertPending: vi.fn(async () => 'TRUNG' as const) });
+    const err = await uploadFiles(dup.deps, 'u1', testInput()).catch((e: FlowError) => e);
+    expect(err).toMatchObject({ code: 'HMT_TEP_TRUNG', message: 'Ảnh này đã có ở phiếu rồi.' });
+    let first = true;
+    const retry = makeDeps({
+      authorizeUpload: vi.fn(async () => testAuth),
+      insertPending: vi.fn(async () => (first ? ((first = false), 'TRUNG' as const) : ('OK' as const))),
+      supersedePending: vi.fn(async () => 1),
+    });
+    expect((await uploadFiles(retry.deps, 'u1', testInput())).files).toHaveLength(1);
+    expect(retry.deps.supersedePending).toHaveBeenCalledWith(null, null, 'sha400', 't1');
+  });
+});
 
 describe('uploadFiles', () => {
   it('đủ điều kiện: lưu ảnh và ảnh thu nhỏ vào thư mục lớp/tháng, tên là uuid, dòng sổ thành DANG_DUNG với khoá thật, mã băm tính ở máy chủ', async () => {

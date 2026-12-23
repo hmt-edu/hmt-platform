@@ -1,22 +1,24 @@
 // GV-18 Chấm bài nộp online: chấm một em, bốn bước (cổng giáo viên, điện thoại trước), theo canvas bổ sung 20/11 (GV18_b1..b4, b1_*, b3_*, b4_*).
-// Bước 1 Xem bài nộp, 2 Điểm 1–5, 3 Trạng thái BTVN (đúng năm trạng thái), 4 Lời phê: Lưu, Lưu và em tiếp theo. Không tự lưu: mỗi em lưu riêng.
+// Bước 1 Xem bài nộp, 2 Điểm, 3 Trạng thái BTVN (đúng năm trạng thái), 4 Lời phê: Lưu, Lưu và em tiếp theo. Không tự lưu: mỗi em lưu riêng.
 // Máy chủ: app.lms_grading_sheet, app.lms_save_grade (ghi vào BTVN của buổi giao, Q1), app.lms_reopen_submission (hộp xác nhận, Q12), app.lms_grading_list (em tiếp theo, Q8).
-// Lệch khung có chủ đích (Chat 02:29, phương án B): chưa bật lưu tệp nên bước 1 chưa hiện ảnh bài nộp (nói rõ bằng chữ). Chưa làm bản máy tính «Lưu cả bảng» (Q9).
+// Lệch khung có chủ đích (Chat 02:29, phương án B): chưa bật lưu tệp nên bước 1 chưa hiện ảnh bài nộp (nói rõ bằng chữ). Bản máy tính «Lưu cả bảng» nằm ở LmsGradingTable (danh sách em, B-1205-01).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
+import { useCrumbTail } from '../../layout/CrumbTail';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { formatDateTime } from '../../lib/format';
 import { Button } from '../../ui/Button';
+import { FileThumbs } from '../../ui/FileThumbs';
 import { Tag } from '../../ui/Data';
 import { ConfirmDialog, UnsavedGuard } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { TextAreaField } from '../../ui/Field';
 import { ChoiceCards } from '../../ui/Lms';
 import { QueryErrorView } from '../../ui/QueryErrorView';
-import { cn } from '../../ui/cn';
 import { useToast } from '../../ui/toastContext';
-import { SCORES, type HomeworkStatus } from './homework';
+import type { HomeworkStatus } from './homework';
+import { ScorePicker } from './ScorePicker';
 import {
   STATUS_HELP,
   gradeError,
@@ -43,11 +45,7 @@ export function LmsGradingPage() {
       }),
   });
   const listPath = `/gv/lop/${classId}/bai-giao/${assignmentId}/cham`;
-  const back = (
-    <Link className="text-link underline" to={listPath}>
-      Chấm bài nộp
-    </Link>
-  );
+  useCrumbTail(sheet.data?.student.full_name ?? null);
   if (sheet.isPending)
     return (
       <div className="mx-auto flex max-w-xl flex-col gap-3 p-3">
@@ -73,7 +71,6 @@ export function LmsGradingPage() {
       assignmentId={assignmentId}
       studentId={studentId}
       listPath={listPath}
-      back={back}
       onReload={() => void sheet.refetch()}
     />
   );
@@ -85,7 +82,6 @@ function GradingForm({
   assignmentId,
   studentId,
   listPath,
-  back,
   onReload,
 }: {
   sheet: GradingSheet;
@@ -93,7 +89,6 @@ function GradingForm({
   assignmentId: string;
   studentId: string;
   listPath: string;
-  back: React.ReactNode;
   onReload: () => void;
 }) {
   const supabase = useDb();
@@ -184,9 +179,6 @@ function GradingForm({
         title="Rời màn khi chưa lưu?"
         description="Kết quả chấm của em này chưa được lưu. Rời màn thì các thay đổi này mất."
       />
-      <p className="text-caption text-fg-muted">
-        {back} › {sheet.student.full_name}
-      </p>
       <div>
         <h1 className="text-h2">{sheet.student.full_name}</h1>
         <p className="text-fg-muted">Chấm bài · {sheet.assignment.title}</p>
@@ -233,10 +225,7 @@ function GradingForm({
       {step === 1 && (
         <section className="flex flex-col gap-2" aria-label="Xem bài nộp">
           {submitted ? (
-            <Alert tone="info" title="Chưa bật lưu tệp.">
-              Bài nộp có {sub?.pages.length ?? 0} trang nhưng chưa xem được ảnh ở bản này. Bạn vẫn
-              chấm điểm và trạng thái ở các bước sau.
-            </Alert>
+            <SubmissionPages pages={sub?.pages ?? []} />
           ) : (
             <StateView kind="empty" title="Em chưa nộp bài">
               Tới lúc chấm, chọn Nộp sau hoặc Không làm
@@ -251,23 +240,14 @@ function GradingForm({
 
       {step === 2 && (
         <section className="flex flex-col gap-2" aria-label="Điểm">
-          <h2 className="text-h3">Điểm 1–5</h2>
-          <div role="group" aria-label="Điểm từ 1 đến 5" className="flex gap-2">
-            {SCORES.map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={score === s}
-                disabled={!submitted || locked}
-                onClick={() => mark(setScore)(score === s ? null : s)}
-                className={cn(
-                  'focus-ring min-h-target min-w-12 rounded-control border px-3 text-body font-semibold disabled:cursor-not-allowed disabled:opacity-50',
-                  score === s ? 'border-border-selected bg-selected' : 'border-border bg-surface',
-                )}
-              >
-                {s}
-              </button>
-            ))}
+          <h2 className="text-h3">Điểm</h2>
+          <div>
+            <ScorePicker
+              label="Điểm BTVN"
+              value={score}
+              disabled={!submitted || locked}
+              onChange={(next) => mark(setScore)(next)}
+            />
           </div>
           <p className="text-caption text-fg-muted">
             Điểm tính khi trạng thái ở bước sau là Đã chấm hoặc Làm chưa xong.
@@ -383,6 +363,34 @@ function GradingForm({
         busy={reopenMut.isPending}
         onConfirm={() => void onReopen()}
       />
+    </div>
+  );
+}
+
+/** Bài nộp của em ở lần nộp mới nhất (lần cũ bị thay khi nộp lại). Ảnh mở qua file-view; ảnh quá hạn lưu đã bị dọn thì nói rõ. */
+function SubmissionPages({ pages }: { pages: NonNullable<GradingSheet['submission']>['pages'] }) {
+  const latest = pages.reduce((max, p) => Math.max(max, p.attempt), 0);
+  const current = pages.filter((p) => p.attempt === latest);
+  const files = current.flatMap((p) =>
+    p.file_id && !p.removed
+      ? [{ id: p.file_id, mime_type: p.mime_type, has_thumb: p.has_thumb }]
+      : [],
+  );
+  const removed = current.filter((p) => p.removed).length;
+  return (
+    <div className="flex flex-col gap-2">
+      {files.length > 0 && <FileThumbs files={files} label="Trang bài nộp" />}
+      {removed > 0 && (
+        <Alert tone="info" title="Ảnh đã được dọn.">
+          {removed} trang đã bị xoá theo thời hạn lưu trữ. Bạn vẫn chấm điểm và trạng thái ở các
+          bước sau.
+        </Alert>
+      )}
+      {current.length === 0 && (
+        <Alert tone="info" title="Chưa có ảnh để xem.">
+          Bài nộp này chưa có trang nào ở kho tệp. Bạn vẫn chấm điểm và trạng thái ở các bước sau.
+        </Alert>
+      )}
     </div>
   );
 }

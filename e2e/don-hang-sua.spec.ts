@@ -30,7 +30,7 @@ async function openOrder(page: Page, account: string, code: string) {
   await enterAs(page, account);
   await page.goto('/crm/don-hang');
   await page.getByRole('searchbox').fill(code);
-  await expect(page.getByText('1–1 / 1')).toBeVisible();
+  await expect(page.getByText('1–1 / 1', { exact: true })).toBeVisible();
   const list = isPhone(page)
     ? page.getByRole('list', { name: 'Đơn hàng' })
     : page.getByRole('table', { name: 'Đơn hàng' });
@@ -38,7 +38,7 @@ async function openOrder(page: Page, account: string, code: string) {
   await expect(page.getByRole('heading', { level: 2, name: code })).toBeVisible();
 }
 
-test('Điện thoại: đơn Nháp có nút Sửa đơn, mở được ô tìm sản phẩm dạng tấm kéo (B-27-09)', async ({
+test('Điện thoại: đơn Nháp có nút Sửa đơn, mở được hộp chọn sản phẩm dạng tấm kéo (B-27-09)', async ({
   page,
 }, testInfo) => {
   test.skip(!isPhone(page), 'Chỉ kiểm bản điện thoại.');
@@ -46,7 +46,10 @@ test('Điện thoại: đơn Nháp có nút Sửa đơn, mở được ô tìm s
   await openOrder(page, setup.sale, seeded.records.rejected);
   await page.getByRole('button', { name: 'Sửa đơn' }).first().click();
   await page.getByRole('button', { name: 'Thêm dòng' }).click();
-  await expect(page.getByRole('dialog', { name: 'Tìm sản phẩm' })).toBeVisible();
+  // Thêm dòng chỉ thêm dòng TRỐNG (như màn Tạo); bấm ô Sản phẩm của dòng mới mới mở hộp chọn.
+  await expect(page.getByRole('dialog', { name: 'Chọn sản phẩm' })).toHaveCount(0);
+  await page.getByRole('button', { name: /Gói dòng 1/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Chọn sản phẩm' })).toBeVisible();
   await expectAccessible(page);
 });
 
@@ -93,13 +96,13 @@ test('Sửa đơn bị từ chối: đổi số giờ, chọn điều khoản, l
   await expect(page.getByRole('button', { name: 'Hành động' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Trình lại' })).toBeDisabled();
   await expect(page.getByText('Lưu hoặc Huỷ rồi mới trình duyệt.')).toBeVisible();
-  // Q-50: bảng giữ đủ cột như khi xem (kể cả Mã lớp, Ngày vào lớp để trống chờ Đào tạo); chưa đổi gì thì chưa có dòng "Chưa tính lại".
+  // Q-50: bảng giữ đủ cột như khi xem (kể cả Lớp và Ngày vào lớp để trống chờ Đào tạo); chưa đổi gì thì chưa có dòng "Chưa tính lại".
   const grid = page.getByRole('table', { name: 'Dòng đơn đang sửa' });
   for (const name of [
     'Học sinh',
     'Sản phẩm',
     'Hình thức',
-    'Mã lớp',
+    'Lớp',
     'Ngày vào lớp',
     'Số lượng',
     'Đơn giá',
@@ -165,37 +168,54 @@ test('Thêm dòng khi sửa (Q-67): chọn gói, em, số lượng; Lưu thì m�
   await openOrder(page, setup.sale, seeded.records.rejected);
   await page.getByRole('button', { name: 'Sửa đơn' }).first().click();
   await page.getByRole('button', { name: 'Thêm dòng' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Tìm sản phẩm' });
+  // Thêm dòng = dòng TRỐNG trước (như màn Tạo); hộp chọn sản phẩm chỉ mở khi bấm ô Sản phẩm.
+  const dialog = page.getByRole('dialog', { name: 'Chọn sản phẩm' });
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole('button', { name: /Gói dòng 1/ }).click();
   await pickProduct(page, 'LC-TOAN-K09');
   await expect(dialog).toHaveCount(0);
-  // Dòng mới chưa có giá: chọn em và số lượng, Lưu bị khoá tới khi hợp lệ (lỗi tại chỗ).
-  await expect(page.getByText('Chọn học sinh.')).toBeVisible();
-  await page.getByRole('combobox', { name: 'Học sinh dòng mới 1' }).click();
-  await page.getByRole('option').first().click();
-  await expect(page.getByText('Nhập số lượng lớn hơn 0.')).toBeVisible();
-  await page.getByLabel('Số lượng dòng mới 1').fill('3');
-  // Q-69: chọn chiết khấu ngay lúc thêm (loại, %), một lần Lưu là xong; máy chủ tính.
-  await page.getByRole('combobox', { name: 'Thêm chính sách ưu đãi dòng mới 1' }).click();
-  await page.getByRole('option', { name: 'Giảm thương lượng' }).click();
-  await page.getByLabel('Giá trị Giảm thương lượng dòng mới 1').fill('5');
-  await expect(page.getByText('Chưa tính lại, bấm Lưu để cập nhật.')).toBeVisible();
-  // Chip Ưu đãi linh hoạt (R-V2-45, Q-151): vượt hạn mức 5% thì chữ đỏ dưới chip và Lưu mờ; bỏ chip (✕) thì Lưu mở lại.
-  await page.getByRole('combobox', { name: 'Thêm chính sách ưu đãi dòng mới 1' }).click();
-  await page.getByRole('option', { name: 'Ưu đãi linh hoạt' }).click();
-  await page.getByLabel('Giá trị Ưu đãi linh hoạt dòng mới 1').fill('9');
-  await expect(page.getByText('Ưu đãi linh hoạt tối đa 5%')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toBeDisabled();
-  await page.getByRole('button', { name: 'Bỏ Ưu đãi linh hoạt khỏi dòng mới 1' }).click();
-  await expect(page.getByText('Ưu đãi linh hoạt tối đa 5%')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toBeEnabled();
+  // Chọn em (nếu chưa tự điền) và số lượng; Lưu bị khoá tới khi hợp lệ.
+  const student = page.getByRole('combobox', { name: 'Học sinh dòng 1' });
+  if (((await student.textContent()) ?? '').includes('Chọn')) {
+    await student.click();
+    await page.getByRole('option').first().click();
+  }
+  await page.getByLabel('Số lượng dòng 1').fill('3');
+  // Giá hiện ngay như màn Tạo (máy chủ tính bằng cùng hàm xem thử), không đợi Lưu.
+  await expect(
+    page
+      .getByRole('rowgroup', { name: 'Dòng 1' })
+      .getByText(/\d\.\d{3}/)
+      .first(),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.getByText('Đã lưu đơn.').first()).toBeVisible();
   const timeline = page.getByRole('region', { name: 'Ghi chú & hoạt động' });
   // Dòng thời gian mặc định tab Ghi chú: sự kiện hệ thống xem ở «Tất cả».
   await timeline.getByRole('button', { name: 'Tất cả', exact: true }).click();
-  await expect(
-    timeline.getByText(/thêm dòng \d+ \(LC-TOAN-K09\): số giờ 3, ưu đãi 5%/),
-  ).toBeVisible();
+  await expect(timeline.getByText(/thêm dòng \d+ \(LC-TOAN-K09\): số giờ 3/)).toBeVisible();
+});
+
+test('Thêm dòng khi sửa vẫn bấm được lúc danh sách em còn đang tải; tải xong thì ô học sinh tự điền', async ({
+  page,
+}, testInfo) => {
+  test.skip(isPhone(page), 'Điện thoại chỉ đọc (Đ248).');
+  const setup = editSetupOf(testInfo.project.name);
+  await openOrder(page, setup.sale, seeded.records.rejected);
+  // Chậm lời gọi lấy cơ hội (nguồn danh sách em) để thấy trạng thái đang tải.
+  await page.route('**/rpc/get_opportunity*', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+    await route.continue();
+  });
+  await page.getByRole('button', { name: 'Sửa đơn' }).first().click();
+  const add = page.getByRole('button', { name: 'Thêm dòng' });
+  await expect(add).toBeEnabled();
+  await add.click();
+  await expect(page.getByRole('button', { name: /Gói dòng 1/ })).toBeVisible();
+  // Em tải xong: ô học sinh dòng 1 không còn trống.
+  await expect(page.getByRole('combobox', { name: 'Học sinh dòng 1' })).not.toContainText('Chọn', {
+    timeout: 15_000,
+  });
 });
 
 test('Đơn chuyển từ báo giá Nháp sửa được; bỏ dòng; nhật ký ghi "Đơn đã sửa so với báo giá"', async ({

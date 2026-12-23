@@ -146,4 +146,4 @@ Quay lại là **mất mọi thay đổi** sau điểm sao lưu (cả thao tác 
 4. **Người chuẩn bị file** của CS5 và người ký đối soát (người phụ trách dữ liệu cơ sở).
 5. **Cách thử cấu trúc file thật trước ngày nạp** mà không đưa dữ liệu thật lên staging: Xem trước ở bản chạy thật (không ghi gì), hay tự kiểm bằng script ẩn danh trên máy anh.
 6. **Dung sai đối soát giờ:** đề xuất 0,01 giờ (kiểu dữ liệu); anh xác nhận hay nới.
-7. **Chế độ Done buổi học** lúc vào dùng thật: giữ Tắt (đang đặt Tắt bằng migration 110) hay bật chấm nhận xét (nap-du-lieu-17-11 mục 7).
+7. **Chế độ Hoàn thành buổi học** lúc vào dùng thật: giữ Tắt (đang đặt Tắt bằng migration 110) hay bật chấm nhận xét (nap-du-lieu-17-11 mục 7).

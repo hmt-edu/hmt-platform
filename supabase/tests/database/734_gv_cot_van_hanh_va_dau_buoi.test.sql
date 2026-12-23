@@ -137,6 +137,7 @@ select is(app.session_overview(pg_temp.s('p', 1)) ->> 'assistant_name', 'Giả g
 select is(app.session_overview(pg_temp.s('p', 2)) ->> 'assistant_name', null, 'Buổi không có trợ giảng thì để trống, không bịa');
 select is((app.session_overview(pg_temp.s('p', 1)) ->> 'attendance_marked')::int, 3, 'Phần tiến độ của buổi giữ nguyên sau khi bọc hàm');
 select ok(not (app.session_overview(pg_temp.s('p', 1)) ?| array['phone', 'parent', 'fee']), 'R-GV-13: không có thông tin phụ huynh, học phí');
+select is(app.session_overview(pg_temp.s('p', 1)) ->> 'class_id', pg_temp.c('p')::text, '767 Đầu màn trả mã lớp của buổi (ngăn kéo nhận xét dùng để vẽ radar)');
 
 -- ================= Bị chặn (R-GV-08) =================
 select pg_temp.sudo($$update app.class_session set assistant_id = null where id = pg_temp.s('p', 1)$$);

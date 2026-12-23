@@ -3,14 +3,16 @@
 // tình trạng gợi ý. Không sinh phiếu tái tục (R-V2-25), không có nút tạo tay (R-TIEN-02). Phân hệ SAP_HET_GIO tắt mặc định (cờ theo cơ sở).
 // Máy chủ quyết quyền, cờ và tính toán (app.list_expiring_enrollments); phân trang ở máy chủ. Cột «Phiếu tái tục» (canvas GD07, F51) lấy mã phiếu đang mở do máy chủ trả (migration 561).
 import { useMemo, useState } from 'react';
+import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
 import { ListScreen } from '../../list/ListScreen';
 import type { ListConfig, ListState } from '../../list/types';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
-import { Tag } from '../../ui/Data';
+import { Tag, type SortState } from '../../ui/Data';
 import { StateView } from '../../ui/Feedback';
 import {
   dateText,
+  projectedEndText,
   hoursText,
   statusName,
   statusTone,
@@ -19,6 +21,8 @@ import {
   expiringIntro,
   noUpsaleText,
   EXPIRING_GROUP_FIELD_OF,
+  expiringBranchCondition,
+  expiringConditionFilters,
   expiringGroupFilter,
 } from './expiringLogic';
 import { useExpiringGroupCounts, useExpiringPage } from './useExpiringData';
@@ -28,6 +32,10 @@ import { useToast } from '../../ui/toastContext';
 import { formatDate } from '../../lib/format';
 import { vnToday } from '../../list/calendarLogic';
 import { FromLink } from '../../layout/FromLink';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
+import { useAccess } from '../../nav/AccessContext';
+import { withViewBranch } from '../../nav/viewBranch';
+import { useClassCatalogs, useClassFormOptions } from '../lop/useClassData';
 
 const STATUS_OPTIONS: { value: ExpiringStatus; label: string }[] = [
   { value: 'SAP_HET_GIO', label: statusName('SAP_HET_GIO') },
@@ -56,7 +64,15 @@ const CONFIG: ListConfig<ExpiringRow> = {
       label: 'Học sinh',
       locked: true,
       primary: true,
-      render: (r) => <span className="font-medium">{r.student_name}</span>,
+      // Soi UX GD-07 (dòng 73): tên học sinh mở hồ sơ học sinh.
+      render: (r) => (
+        <FromLink
+          className="font-medium text-link hover:underline"
+          to={`/crm/hoc-sinh/${r.student_id}`}
+        >
+          {r.student_name}
+        </FromLink>
+      ),
     },
     {
       key: 'class',
@@ -72,11 +88,19 @@ const CONFIG: ListConfig<ExpiringRow> = {
       label: 'Ghi danh',
       render: (r) => r.enrollment_codes.join(', '),
     },
-    { key: 'hours', label: 'Giờ còn', numeric: true, render: (r) => hoursText(r.hours_left) },
+    {
+      key: 'hours',
+      label: 'Giờ còn',
+      numeric: true,
+      sortable: true,
+      render: (r) => hoursText(r.hours_left),
+    },
     {
       key: 'end',
       label: 'Hết giờ dự kiến',
-      render: (r) => <span className="tabular">{dateText(r.projected_end)}</span>,
+      render: (r) => (
+        <span className="tabular">{projectedEndText(r.projected_end, r.hours_left)}</span>
+      ),
     },
     {
       key: 'validity',
@@ -103,22 +127,37 @@ const CONFIG: ListConfig<ExpiringRow> = {
   ],
   quickGroups: [{ key: 'status', label: 'Tình trạng', options: STATUS_OPTIONS }],
   filterFields: [],
-  // Canvas GD07: nhóm Tình trạng (máy chủ đếm, migration 614).
-  groupFields: [{ key: 'status', label: 'Tình trạng', value: (r) => r.status_code }],
+  // Canvas GD07: nhóm Tình trạng (máy chủ đếm, migration 614); Cơ sở, Lớp (mig 1027, Soi UX Đào tạo dòng 68).
+  groupFields: [
+    { key: 'status', label: 'Tình trạng', value: (r) => r.status_code },
+    // Dòng không mang cơ sở; nhóm, số đếm, nhãn đều do máy chủ trả (expiring_group_counts), giá trị này không dùng để xếp.
+    { key: 'branch', label: 'Cơ sở', value: () => '' },
+    { key: 'class', label: 'Lớp', value: (r) => r.class_id },
+  ],
   dateFields: [],
   views: ['list'],
 };
 
 export function ExpiringListPage() {
+  const access = useAccess();
+  const { branchFilter } = access;
   const pageSize = useIntSetting('list_page_size_default');
   const hoursThreshold = useIntSetting('upsale_hours_left_threshold');
   const daysThreshold = useIntSetting('upsale_days_left_threshold');
-  const [state, setState] = useState<ListState>(EMPTY_STATE);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_STATE);
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const search = useDebounced(state.search).trim();
   const status = state.quick.status ?? [];
   const statusKey = status.join(',');
-  const pagingKey = `${search}|${statusKey}`;
+  // Mig 980 (Soi UX GD-07 dòng 72): sắp theo Giờ còn ở máy chủ, mặc định tăng dần.
+  const [sort, setSort] = useState<SortState>({ key: 'hours', direction: 'asc' });
+  const sortParam = sort?.direction === 'desc' ? 'hours_desc' : 'hours_asc';
+  // Lọc nâng cao Cơ sở (mig 940 đã nhận branch_id); ô «Cơ sở đang xem» ở thanh trên vẫn thắng (withViewBranch).
+  const branchCond = expiringBranchCondition(state.conditions);
+  // Mig 1059 (Soi UX dòng 67): thêm lọc nâng cao Môn, CSKH phụ trách lớp.
+  const condFilters = expiringConditionFilters(state.conditions);
+  const condKey = JSON.stringify(condFilters);
+  const pagingKey = `${search}|${statusKey}|${branchFilter ?? ''}|${condKey}|${sortParam}`;
   const page = paging.key === pagingKey ? paging.page : 0;
   const setPage = (next: number) => setPaging({ key: pagingKey, page: next });
   // Group By ở máy chủ: số đếm từ expiring_group_counts, dòng tải khi mở nhóm lá (list_expiring_enrollments).
@@ -128,13 +167,23 @@ export function ExpiringListPage() {
   );
   const grouped = groupFields.length > 0;
   const [tick, setTick] = useState(0);
+  // UX-K02 (mig 940): ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách (như Lead, Lớp, Ghi danh).
   const filters = useMemo(
-    () => ({ status: status.length > 0 ? status : null, search }),
+    () =>
+      withViewBranch(
+        {
+          status: status.length > 0 ? status : null,
+          search,
+          sort: sortParam,
+          ...condFilters,
+        },
+        branchFilter,
+      ),
     // statusKey đổi khi bộ lọc nhanh đổi.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [statusKey, search],
+    [statusKey, search, branchFilter, condKey, sortParam],
   );
-  const list = useExpiringPage(filters.status, search, page * (pageSize ?? 0), pageSize, !grouped);
+  const list = useExpiringPage(filters, page * (pageSize ?? 0), pageSize, !grouped);
   const counts = useExpiringGroupCounts(filters, groupFields);
   const leaves = useLeafRows<ExpiringRow>(
     filters,
@@ -162,7 +211,53 @@ export function ExpiringListPage() {
   const query = grouped ? counts : list;
   const rows = list.data?.rows ?? [];
   const total = grouped ? (counts.data?.total ?? 0) : (list.data?.total ?? 0);
-  const config = useMemo(() => CONFIG, []);
+  // Lọc nâng cao: Cơ sở chỉ khi người xem thấy nhiều cơ sở (như Ghi danh); Môn luôn có;
+  // CSKH phụ trách khi đã biết cơ sở (ô cơ sở đang xem hoặc điều kiện Cơ sở), như Giáo viên ở LOP-01.
+  const catalogs = useClassCatalogs();
+  const formOptions = useClassFormOptions(branchFilter ?? branchCond ?? '');
+  const cskhOptions = (formOptions.data?.cskh ?? []).map((u) => ({ value: u.id, label: u.name }));
+  const config = useMemo<ListConfig<ExpiringRow>>(
+    () => ({
+      ...CONFIG,
+      filterFields: [
+        ...(access.seesAllBranches
+          ? [
+              {
+                key: 'branch',
+                label: 'Cơ sở',
+                type: 'select' as const,
+                ops: ['eq' as const],
+                options: access.teachingBranches.map((b) => ({
+                  value: b.id,
+                  label: `${b.code} ${b.name}`,
+                })),
+              },
+            ]
+          : []),
+        {
+          key: 'subject',
+          label: 'Môn',
+          type: 'select' as const,
+          ops: ['eq' as const],
+          options: catalogs.options('SUBJECT'),
+        },
+        ...(cskhOptions.length > 0
+          ? [
+              {
+                key: 'cskh',
+                label: 'CSKH phụ trách',
+                type: 'select' as const,
+                ops: ['eq' as const],
+                options: cskhOptions,
+              },
+            ]
+          : []),
+      ],
+    }),
+    // cskhOptions dựng lại mỗi lần vẽ; theo dữ liệu gốc formOptions.data.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [access.seesAllBranches, access.teachingBranches, catalogs, formOptions.data],
+  );
 
   // Phân hệ chưa bật ở cơ sở này: câu riêng, không phải lỗi chung.
   if (query.isError && errorOf(query.error).code === 'HMT_TINH_NANG_TAT') {
@@ -210,12 +305,15 @@ export function ExpiringListPage() {
             }
       }
       belowToolbar={
-        <p className="px-4 pt-2 text-caption text-fg-muted">
-          {expiringIntro(hoursThreshold, daysThreshold, formatDate(vnToday()))}
-        </p>
+        <>
+          <ViewBranchChip branchId={branchFilter} />
+          <p className="px-4 pt-2 text-caption text-fg-muted">
+            {expiringIntro(hoursThreshold, daysThreshold, formatDate(vnToday()))}
+          </p>
+        </>
       }
-      sort={null}
-      onSortChange={() => undefined}
+      sort={sort}
+      onSortChange={(next) => setSort(next?.key === 'hours' ? next : null)}
       emptyMessage={{
         title: 'Chưa có học sinh sắp hết giờ',
         hint: 'Dự báo theo từng ghi danh (từng lớp). Hạn gói chỉ để dự báo: quá hạn gói mà còn giờ vẫn học.',

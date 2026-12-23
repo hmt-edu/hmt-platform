@@ -50,13 +50,20 @@ async function openTicket(page: Page, title: string) {
   await expect(page).toHaveURL(/\/crm\/ticket\/[0-9a-f-]{36}$/);
 }
 
+// 968 (Q-135): phiếu Bảo lưu chọn ngày; ngày tính theo giờ Việt Nam, cách hôm nay n ngày (YYYY-MM-DD).
+function vnDay(n: number): string {
+  const d = new Date(Date.now() + 7 * 3600 * 1000 + n * 86400 * 1000);
+  return d.toISOString().slice(0, 10);
+}
+
 // CSKH tạo phiếu từ ticket theo hình thức đã chọn, trình duyệt; Trưởng cơ sở duyệt và thực hiện.
 async function runTask(
   browser: Browser,
   page: Page,
   title: string,
   mode: 'Bảo lưu mới' | 'Gia hạn bảo lưu' | 'Tiếp tục học',
-  months: string | null,
+  /** Ngày học lại cách hôm nay bao nhiêu ngày; null với Tiếp tục học. */
+  returnInDays: number | null,
 ) {
   await enterAs(page, 'cskh.cs5');
   await openTicket(page, title);
@@ -69,9 +76,10 @@ async function runTask(
     new RegExp(`GDE2E${tag}`),
   );
   await pickOption(page, dialog.getByRole('combobox', { name: /Lý do \(danh mục\)/ }), /thi|bận/i);
-  if (months !== null) await dialog.getByLabel(/Số tháng/).fill(months);
+  if (mode === 'Bảo lưu mới') await dialog.getByLabel('Ngày bắt đầu').fill(vnDay(0));
+  if (returnInDays !== null) await dialog.getByLabel(/^Ngày học lại/).fill(vnDay(returnInDays));
   await dialog.getByLabel('Lý do', { exact: true }).fill(`Lý do E2E ${mode}`);
-  await dialog.getByRole('button', { name: 'Tạo phiếu', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Lưu nháp', exact: true }).click();
   await expect(page).toHaveURL(/\/crm\/phieu-nghiep-vu\/[0-9a-f-]{36}$/);
   await page.getByRole('button', { name: 'Gửi duyệt' }).click();
   await showAllTimeline(page);
@@ -180,7 +188,7 @@ test('Bảo lưu mới: phiếu duyệt và thực hiện → ghi danh Bảo lư
   browser,
   page,
 }) => {
-  await runTask(browser, page, titles.hold, 'Bảo lưu mới', '2');
+  await runTask(browser, page, titles.hold, 'Bảo lưu mới', 60);
   expect(await enrollmentState(`GDE2E${tag}`)).toEqual({ status: 'BAO_LUU', hours: '5.00' });
 });
 
@@ -188,7 +196,7 @@ test('Gia hạn bảo lưu: nối tiếp bản đang chạy, ghi danh vẫn Bả
   browser,
   page,
 }) => {
-  await runTask(browser, page, titles.extend, 'Gia hạn bảo lưu', '1');
+  await runTask(browser, page, titles.extend, 'Gia hạn bảo lưu', 90);
   expect(await enrollmentState(`GDE2E${tag}`)).toEqual({ status: 'BAO_LUU', hours: '5.00' });
   const holds = await withDb(
     async (db) =>

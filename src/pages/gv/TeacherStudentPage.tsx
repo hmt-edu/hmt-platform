@@ -8,16 +8,42 @@ import { errorOf, rpc, useDb } from '../../lib/db';
 import { vnDayBounds } from '../../lib/vnDay';
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { Button, ButtonLink } from '../../ui/Button';
+import { DateInput } from '../../ui/Inputs';
+import { toIsoDate } from '../../lib/dateText';
 import { Tag } from '../../ui/Data';
 import { Alert, Spinner } from '../../ui/Feedback';
-import { Tabs } from '../../ui/Overlays';
-import { AttendanceTab, MessagesTab, OverviewTab, type RangeStats } from './StudentDashboardTabs';
-import { inRange, rangeOptions, scopeSessions } from './studentDashboardLogic';
+import { GvAvatar } from '../../ui/GvAvatar';
+import { Select } from '../../ui/Overlays';
+import { GvPillTabs } from '../../ui/GvPillTabs';
+import { scheduleOfClass } from '../../nav/teacherNav';
+import {
+  AttendanceTab,
+  MessagesTab,
+  OverviewTab,
+  SummaryCards,
+  type RangeStats,
+} from './StudentDashboardTabs';
+import {
+  customRange,
+  inRange,
+  latestReviewedSessionId,
+  onlyCurrentCriteria,
+  rangeOptions,
+  scopeSessions,
+} from './studentDashboardLogic';
+import { reviewSheetQuery } from './sessionSheets';
+import { ReviewTab } from './StudentReviewTab';
+import { HomeworkTab } from './StudentHomeworkTab';
 import type { StudentProfile } from './studentProfileLogic';
 import type { StudentDashboard } from './studentDashboardData';
 import { ExamTab } from './StudentExamTab';
+import { ReviewCharts } from './StudentDashboardCharts';
 import type { StudentStat } from './studentStatText';
-import type { ClassOverview } from './classOverviewLogic';
+import {
+  classSessionProgress,
+  sessionByOtherTeacher,
+  type ClassOverview,
+} from './classOverviewLogic';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
 
@@ -62,6 +88,9 @@ function useDashboard(
   });
 }
 
+/** "2026-11-05" → Date 00:00 giờ máy, cho ô ngày. */
+const dayOf = (iso: string | null) => (iso === null ? null : new Date(`${iso}T00:00:00`));
+
 export function TeacherStudentPage() {
   const supabase = useDb();
   const { classId = '', studentId = '' } = useParams();
@@ -80,12 +109,31 @@ export function TeacherStudentPage() {
     queryFn: () => rpc<ClassOverview>(supabase, 'teacher_class_overview', { p_class_id: classId }),
   });
   const scope = scopeSessions(query.data?.sessions ?? [], vnDayBounds().dateKey);
-  const ranges = rangeOptions(scope);
+  const ranges = [...rangeOptions(scope), customRange(params.get('tu'), params.get('den'))];
   const range = ranges.find((r) => r.key === params.get('khoang')) ?? ranges[0]!;
   const stats = useRangeStats(classId, range.from, range.to, query.isSuccess);
   const courseStats = useRangeStats(classId, null, null, query.isSuccess);
-  const board = useDashboard(classId, studentId, range.from, range.to, query.isSuccess);
-  const courseBoard = useDashboard(classId, studentId, null, null, query.isSuccess);
+  // V3 (Ra soát, Tester 13/12): chỉ hiện tiêu chí của bộ đang dùng, tên lấy từ phiếu nhận xét của buổi GẦN NHẤT ĐÃ CÓ nhận xét
+  // (buổi mới nhất chưa mở nhận xét thì phiếu rỗng). Giáo viên không đọc được cấu hình rubric (chỉ quản trị), nên không có nguồn khác ở giao diện.
+  const rawBoard = useDashboard(classId, studentId, range.from, range.to, query.isSuccess);
+  const rawCourseBoard = useDashboard(classId, studentId, null, null, query.isSuccess);
+  // Nhóm 1(b) RS-1409: buổi do giáo viên khác dạy thì review_grading_sheet trả 400; bỏ các buổi đó (cờ is_mine từ lớp, mig 844).
+  const notMine = new Set(
+    (overview.data?.sessions ?? []).filter(sessionByOtherTeacher).map((s) => s.id),
+  );
+  const reviewedSession = latestReviewedSessionId(rawCourseBoard.data?.sessions ?? [], notMine);
+  const currentSheet = useQuery({
+    ...reviewSheetQuery(supabase, reviewedSession ?? undefined),
+    enabled: reviewedSession !== null,
+    retry: false,
+  });
+  const currentNames = currentSheet.data?.criteria.map((c) => c.name);
+  const onlyCurrent = <T extends { data?: StudentDashboard | undefined }>(q: T): T =>
+    q.data
+      ? { ...q, data: { ...q.data, criteria: onlyCurrentCriteria(q.data.criteria, currentNames) } }
+      : q;
+  const board = onlyCurrent(rawBoard);
+  const courseBoard = onlyCurrent(rawCourseBoard);
   useCrumbTail(query.data?.student.full_name ?? null);
   const back = (
     <Link className="text-link underline" to={`/gv/lop/${classId}`}>
@@ -94,14 +142,14 @@ export function TeacherStudentPage() {
   );
   if (query.isPending)
     return (
-      <div className="mx-auto flex max-w-5xl flex-col gap-3">
+      <div className="flex max-w-5xl flex-col gap-3">
         <h1 className="text-h2">Học sinh</h1>
         <Spinner />
       </div>
     );
   if (query.isError)
     return (
-      <div className="mx-auto flex max-w-5xl flex-col gap-3">
+      <div className="flex max-w-5xl flex-col gap-3">
         <h1 className="text-h2">Học sinh</h1>
         {isForbidden(query.error) ? (
           <GvForbidden kind="generic" />
@@ -119,7 +167,8 @@ export function TeacherStudentPage() {
   const own = courseStats.data ? ownRow(courseStats.data) : null;
   const grade = (overview.data?.class as { grade_name?: string | null } | undefined)?.grade_name;
   const total = overview.data?.class.total_sessions ?? null;
-  const lastNo = scope[0]?.session_no ?? null;
+  // F3: cùng chuẩn «Buổi Done / tổng» với Chi tiết lớp và Danh sách lớp.
+  const progress = overview.data ? classSessionProgress(overview.data) : null;
   const shown = inRange(scope, range);
   const setParam = (key: string, value: string) =>
     setParams(
@@ -159,72 +208,101 @@ export function TeacherStudentPage() {
     ) : (
       withBoard(b, (d) => render({ own: ownRow(q.data), class: q.data.class }, d))
     );
-  const filter = (
-    <div className="flex flex-col gap-1">
-      <p className="text-caption text-fg-muted max-md:text-[14px]">Khoảng thời gian</p>
-      <div role="group" aria-label="Khoảng thời gian" className="flex flex-wrap gap-2">
-        {ranges.map((r) => (
-          <button
-            key={r.key}
-            type="button"
-            aria-pressed={r.key === range.key}
-            onClick={() => setParam('khoang', r.key)}
-            className="focus-ring tap h-control shrink-0 rounded-full border border-border-strong bg-surface px-3 text-body whitespace-nowrap aria-pressed:border-brand-600 aria-pressed:bg-brand-100 aria-pressed:font-semibold aria-pressed:text-brand-800 max-md:h-11 max-md:text-[14px]"
-          >
-            {r.label}
-          </button>
-        ))}
-      </div>
-    </div>
+  // Artifact GV13 (Ra soát 00:59): ô «Tháng 12/2026 ⌄» cùng hàng với hai nút, không chữ nhìn thấy phía trên; ô ngày hiện dưới khi «Tự chọn».
+  const filterSelect = (
+    <Select
+      label="Khoảng thời gian"
+      icon="calendar"
+      className="w-full max-w-xs md:w-56"
+      value={range.key}
+      onChange={(v) => setParam('khoang', v)}
+      options={ranges.map((r) => ({ value: r.key, label: r.label }))}
+    />
   );
+  const filterDates =
+    range.key === 'custom' ? (
+      <div className="flex flex-wrap gap-3">
+        <DateInput
+          label="Từ ngày"
+          value={dayOf(range.from)}
+          max={dayOf(range.to) ?? undefined}
+          onChange={(d) => setParam('tu', d ? toIsoDate(d) : '')}
+        />
+        <DateInput
+          label="Đến ngày"
+          value={dayOf(range.to)}
+          min={dayOf(range.from) ?? undefined}
+          onChange={(d) => setParam('den', d ? toIsoDate(d) : '')}
+        />
+      </div>
+    ) : null;
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4">
+    <div className="flex flex-col gap-4">
       {/* Điện thoại (ảnh GV2-05_dt_ho_so): một thẻ đầu trang, nút rộng hết thẻ nằm trong thẻ. */}
       <div className="flex flex-wrap items-start justify-between gap-3 max-md:rounded-control max-md:border max-md:border-border max-md:bg-surface max-md:p-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-h2">{p.student.full_name}</h1>
-          <p className="flex flex-wrap gap-2 empty:hidden">
-            {own?.attention.map((a) => (
-              <Tag key={a.code} tone="warning" icon="warning">
-                {a.text}
+        <div className="flex items-start gap-3">
+          <GvAvatar name={p.student.full_name} size="lg" />
+          <div className="flex flex-col gap-1">
+            <h1 className="text-h2">{p.student.full_name}</h1>
+            {/* Artifact GV13: chip trạng thái học «Đang học» (không phải cảnh báo điểm). */}
+            <p className="flex flex-wrap gap-2">
+              <Tag tone={own === null && courseStats.data ? 'neutral' : 'success'}>
+                {own === null && courseStats.data ? 'Không còn xếp lớp' : 'Đang học'}
               </Tag>
-            ))}
-          </p>
-          <p className="flex flex-wrap gap-x-3 text-body text-fg-muted max-md:text-[14px] max-md:leading-5">
-            {p.class.subject_name && (
-              <span>
-                Môn <b className="text-fg">{p.class.subject_name}</b>
-              </span>
-            )}
-            {lastNo !== null && total !== null && (
-              <span>
-                Buổi{' '}
-                <b className="text-fg">
-                  {lastNo}/{total}
-                </b>
-              </span>
-            )}
-            {grade && (
-              <span>
-                Khối <b className="text-fg">{grade.replace(/^Khối\s+/i, '')}</b>
-              </span>
-            )}
-          </p>
-          <p className="text-caption text-fg-muted max-md:text-[14px] max-md:leading-5">
-            {[p.class.code, p.student.code, p.branch_name].filter(Boolean).join(' · ')}
-          </p>
+            </p>
+            <p className="flex flex-wrap gap-x-3 text-body text-fg-muted max-md:text-[14px] max-md:leading-5">
+              {p.class.subject_name && (
+                <span>
+                  Môn <b className="text-fg">{p.class.subject_name}</b>
+                </span>
+              )}
+              {progress !== null && (
+                <span>
+                  Buổi <b className="text-fg">{progress}</b>
+                </span>
+              )}
+              {grade && (
+                <span>
+                  Khối <b className="text-fg">{grade.replace(/^Khối\s+/i, '')}</b>
+                </span>
+              )}
+            </p>
+            <p className="text-caption text-fg-muted max-md:text-[14px] max-md:leading-5">
+              {[p.class.code, p.student.code, p.branch_name].filter(Boolean).join(' · ')}
+            </p>
+          </div>
         </div>
-        <ButtonLink
-          to={`/gv/ho-tro/tao?class_id=${classId}&student_id=${studentId}`}
-          icon="plus"
-          className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
-        >
-          Tạo yêu cầu về em này
-        </ButtonLink>
+        {/* UX HS-1, HS-2 (khung GV2-05_ho_so_dashboard, ảnh GV2-05_dt_ho_so_*): hai nút đứng cạnh nhau bên phải;
+            artifact GV13: nút cam «Gửi yêu cầu» đứng cuối bên phải (laptop); điện thoại đảo ngược nên nằm trên. */}
+        <div className="flex flex-col gap-3 max-md:w-full md:items-end">
+          <div className="flex flex-wrap items-center gap-2 max-md:w-full max-md:flex-col-reverse md:justify-end">
+            {filterSelect}
+            {/* Canvas GV13: «Mở buổi học của lớp» mở Lịch dạy lọc theo lớp. */}
+            <ButtonLink
+              to={scheduleOfClass(classId)}
+              icon="calendar"
+              className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
+            >
+              Mở buổi học của lớp
+            </ButtonLink>
+            <ButtonLink
+              to={`/gv/ho-tro/tao?class_id=${classId}&student_id=${studentId}&tu=ho-so`}
+              variant="primary"
+              icon="send"
+              className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
+            >
+              Gửi yêu cầu
+            </ButtonLink>
+          </div>
+          {filterDates}
+        </div>
       </div>
+      {withData(stats, board, (s, d) => (
+        <SummaryCards stats={s} dashboard={d} />
+      ))}
       <div className="max-md:[&_[role=tab]]:min-h-11 max-md:[&_[role=tab]]:text-[14px] max-md:[&_section_div]:text-[14px]">
-        <Tabs
+        <GvPillTabs
           label="Hồ sơ học sinh"
           value={params.get('tab') ?? 'tong-quan'}
           onChange={(v) => setParam('tab', v)}
@@ -235,18 +313,48 @@ export function TeacherStudentPage() {
               // Hàng nút lọc đứng ngoài phần chờ số, để không biến mất mỗi lần đổi khoảng.
               content: (
                 <div className="flex flex-col gap-4">
-                  {filter}
-                  {withData(stats, board, (s, d) => (
-                    <OverviewTab stats={s} dashboard={d} sessions={shown} />
+                  {withData(stats, board, (s) => (
+                    <OverviewTab
+                      stats={s}
+                      classId={classId}
+                      studentId={studentId}
+                      range={{ from: range.from, to: range.to }}
+                    />
                   ))}
                 </div>
               ),
             },
             {
               value: 'chuyen-can',
-              label: 'Chuyên cần',
+              label: 'Lịch sử chuyên cần',
               content: withData(courseStats, courseBoard, (s, d) => (
                 <AttendanceTab stats={s} dashboard={d} sessions={scope} total={total} />
+              )),
+            },
+            {
+              value: 'nhan-xet',
+              label: 'Nhận xét',
+              content: (
+                <div className="flex flex-col gap-4">
+                  {withBoard(board, (d) => (
+                    <ReviewCharts dashboard={d} />
+                  ))}
+                  {withData(stats, board, (s, d) => (
+                    <ReviewTab
+                      sessions={shown}
+                      criteria={d.criteria}
+                      series={d.sessions}
+                      average={s.own?.review_avg ?? null}
+                    />
+                  ))}
+                </div>
+              ),
+            },
+            {
+              value: 'btvn',
+              label: 'Bài tập về nhà',
+              content: withData(courseStats, courseBoard, (s, d) => (
+                <HomeworkTab stats={s} sessions={d.sessions} />
               )),
             },
             {

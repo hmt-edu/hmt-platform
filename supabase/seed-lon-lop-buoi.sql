@@ -2,7 +2,14 @@
 -- KHÔNG chạy ở thử nghiệm hay chạy thật, KHÔNG nằm trong seed.sql thường, KHÔNG dùng dữ liệu thật: tên ghép giả, SĐT 0998xxxxxx giả.
 -- Tạo 600 lớp (mã LPL…), 30.000 buổi (50 buổi/lớp, trải 2 năm), 20.000 học sinh (HSB…) và 20.000 ghi danh (GDB…), 15.000 dòng điểm danh.
 -- Chạy: npm run db:seed-lon-lop-buoi (sau db:reset). Chạy lại sẽ báo lỗi (đã có); muốn làm lại thì npm run db:reset.
+-- Chốt chặn môi trường (15/12/2026, Chat giao 03:12, trước mốc deploy bản chạy thật CS4): file này CHỈ cho máy local,
+-- chỉ chạy khi lệnh truyền -v cho_phep_local=1 (npm run db:seed-lon-lop-buoi truyền sẵn). Chạy nhầm vào thử nghiệm hay chạy thật: in một dòng và dừng, không ghi gì.
 \set ON_ERROR_STOP on
+\if :{?cho_phep_local}
+\else
+\echo 'seed-lon-lop-buoi: chỉ chạy ở máy local (npm run db:seed-lon-lop-buoi), bỏ qua.'
+\quit
+\endif
 \timing on
 
 do $$

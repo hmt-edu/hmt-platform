@@ -137,11 +137,9 @@ select is((app.session_overview(pg_temp.s('p', 3)) ->> 'grading_done')::int, 1, 
 select is(pg_temp.err($$select app.save_exam_grading(pg_temp.s('p', 3), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(2), 'total', 11)), '[]')$$), 'HMT_DIEM_VUOT_TOI_DA', 'Chặn: điểm vượt điểm tối đa');
 select is(pg_temp.err($$select app.save_exam_grading(pg_temp.s('p', 3), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(3), 'total', 5)), '[]')$$), 'HMT_EM_KHONG_CO_MAT', 'Chặn: em vắng không nhập điểm, không tự nhận 0 (R-GV-04)');
 
--- ================= Lưu theo 3 nhóm =================
-select is(app.save_exam_grading(pg_temp.s('p', 2), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'memory', 3, 'understand', 4, 'apply', 2)), '[]'), 1, 'Nhập theo 3 nhóm');
-select is((select (e -> 'score' ->> 'total')::numeric from jsonb_array_elements(app.exam_grading_sheet(pg_temp.s('p', 2)) -> 'students') e where e ->> 'student_id' = pg_temp.st(1)::text), 9::numeric, 'Tổng tự cộng ba nhóm (3 + 4 + 2)');
-select is(pg_temp.err($$select app.save_exam_grading(pg_temp.s('p', 2), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(2), 'memory', 4, 'understand', 4, 'apply', 2)), '[]')$$), 'HMT_DIEM_VUOT_TOI_DA', 'Chặn: điểm một nhóm vượt tối đa của nhóm');
-select is(pg_temp.err($$select app.save_exam_grading(pg_temp.s('p', 2), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(2), 'memory', 2, 'understand', 2)), '[]')$$), 'HMT_DIEM_KHONG_HOP_LE', 'Chặn: thiếu điểm một nhóm có đề');
+-- ================= Mig 905 (Q-58): bỏ nhập theo 3 nhóm =================
+select is(pg_temp.err($$select app.save_exam_grading(pg_temp.s('p', 2), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'memory', 3, 'understand', 4, 'apply', 2)), '[]')$$), 'HMT_DIEM_KHONG_HOP_LE', 'Chặn: không còn nhập theo 3 nhóm, phải gửi điểm tổng');
+select is(app.save_exam_grading(pg_temp.s('p', 2), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'total', 9)), '[]'), 1, 'Buổi trước đây đặt Theo 3 nhóm vẫn chấm được bằng điểm tổng');
 
 -- ================= Loại buổi, quyền, Done =================
 select is(pg_temp.err($$select app.save_exam_grading(pg_temp.s('p', 1), '[]', '[]')$$), 'HMT_SAI_LOAI_BUOI', 'Chặn: buổi thường không chấm bằng điểm kiểm tra');

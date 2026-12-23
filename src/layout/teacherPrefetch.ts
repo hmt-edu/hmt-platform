@@ -7,11 +7,13 @@ import { useEffect } from 'react';
 export const TEACHER_SCREENS: (() => Promise<unknown>)[] = [
   () => import('../pages/gv/TeacherTodayPage'),
   () => import('../pages/gv/TeacherLichPage'),
-  () => import('../pages/gv/SessionPage'),
+  () => import('../pages/gv/SessionOverviewPage'),
   () => import('../pages/gv/TeacherAttendancePage'),
   () => import('../pages/gv/SessionContentPage'),
   () => import('../pages/gv/ReviewGradingPage'),
   () => import('../pages/gv/HomeworkGradingPage'),
+  () => import('../pages/gv/HomeworkToGradePage'),
+  () => import('../pages/gv/ParentReportPage'),
   () => import('../pages/gv/ExamGradingPage'),
   () => import('../pages/gv/TestGradingPage'),
   () => import('../pages/gv/TeacherClassesPage'),
@@ -21,10 +23,7 @@ export const TEACHER_SCREENS: (() => Promise<unknown>)[] = [
   () => import('../pages/gv/TeacherTicketDetailPage'),
   () => import('../pages/gv/TeacherTicketCreatePage'),
   () => import('../pages/gv/TeacherReportPage'),
-  () => import('../pages/gv/LmsAssignmentsPage'),
-  () => import('../pages/gv/LmsAssignmentFormPage'),
-  () => import('../pages/gv/LmsGradingListPage'),
-  () => import('../pages/gv/LmsGradingPage'),
+  () => import('../pages/gv/TeacherNotificationsPage'),
 ];
 
 // Chờ màn đầu gọi dữ liệu xong rồi mới nạp; nạp từng nhóm nhỏ để cú bấm của người dùng không phải xếp hàng sau.

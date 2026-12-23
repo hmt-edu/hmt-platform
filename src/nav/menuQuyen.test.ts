@@ -49,8 +49,7 @@ describe('menu Cấu hình theo phân hệ quyền (PR 6e)', () => {
     expect(menuFor(['CONFIG_SALES', 'HOLIDAY'])).not.toContain('QT-18');
   });
 
-  it('Lịch hẹn theo phân hệ Lịch hẹn, không còn đi theo Cơ hội', () => {
-    expect(menuFor(['APPOINTMENT'])).toContain('TS-11');
-    expect(menuFor(['OPPORTUNITY'])).not.toContain('TS-11');
+  it('Không còn mục menu Lịch hẹn (màn danh sách đã bỏ)', () => {
+    expect(menuFor(['APPOINTMENT'])).not.toContain('TS-11');
   });
 });

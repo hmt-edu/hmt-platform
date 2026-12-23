@@ -1,6 +1,9 @@
 // Màn «Điểm danh» (BUOI-11, R-DD-07, anh Trường 28/11): MỘT bảng khuôn K03, mỗi dòng một học sinh trong một buổi. Xem cần Buổi học · Xem,
 // ghi cần Điểm danh · Sửa. Không theo công tắc DIEM_DANH_TRONG_NGAY. Lọc, nhóm, phân trang ở máy chủ.
+import { withViewBranch } from '../../nav/viewBranch';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useMemo, useState } from 'react';
+import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { formatDate } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
@@ -9,24 +12,21 @@ import { listForbiddenOf } from '../../list/forbiddenSpec';
 import { ListScreen } from '../../list/ListScreen';
 import type { ListState } from '../../list/types';
 import { useAccess } from '../../nav/AccessContext';
-import { AttendanceLegend } from '../../ui/AttendanceStatus';
 import { Button } from '../../ui/Button';
 import { BulkActionBar } from '../../ui/Data';
+import { Alert } from '../../ui/Feedback';
 import { cn } from '../../ui/cn';
 import { useToast } from '../../ui/toastContext';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { buildAttendanceConfig, COLUMN_KEYS } from './attendanceConfig';
 import {
-  activePreset,
   attendanceFilters,
   boardGroups,
   classGroupLabel,
-  PRESETS,
-  presetDateKey,
   rowKey,
   toggleQuick,
 } from './attendanceLogic';
-import { useBoard, useBulkOps } from './useAttendanceData';
+import { useBoard, useBulkOps, useVisibleNotes } from './useAttendanceData';
 
 const INITIAL: ListState = {
   search: '',
@@ -55,22 +55,17 @@ export function AttendancePage() {
   const pageSize = useIntSetting('list_page_size_default');
   const canEdit = access.can('ATTENDANCE', 'SUA');
   const today = vnDayBounds().dateKey;
-  // Mặc định lọc theo cơ sở đang chọn ở thanh trên (như trước).
-  const [state, setState] = useState<ListState>(() =>
-    access.selectedBranch !== 'all'
-      ? {
-          ...INITIAL,
-          conditions: [{ id: 'branch', field: 'branch', op: 'eq', value: access.selectedBranch }],
-        }
-      : INITIAL,
-  );
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(INITIAL);
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const bulk = useBulkOps();
 
   // Ô tìm chờ người dùng gõ xong mới gửi máy chủ.
   const search = useDebounced(state.search);
-  const filters = attendanceFilters({ ...state, search }, today);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của bảng (đổi ô thì bảng đổi theo), như Lead, Lớp, Ghi danh.
+  // Trước đây ô trên chỉ được chép một lần vào bộ lọc lúc mở màn, đổi ô sau đó bảng không theo.
+  const viewBranch = access.branchFilter;
+  const filters = withViewBranch(attendanceFilters({ ...state, search }, today), viewBranch);
   // Đổi bộ lọc thì về trang đầu.
   const pagingKey = JSON.stringify(filters);
   const page = paging.key === pagingKey ? paging.page : 0;
@@ -79,7 +74,12 @@ export function AttendancePage() {
   const statuses = catalogs.options('ATTENDANCE_STATUS');
   const reasons = catalogs.options('ATTENDANCE_CONTACT_REASON');
   const data = board.data;
-  const rows = data?.rows ?? [];
+  const boardRows = data?.rows ?? [];
+  const notes = useVisibleNotes([...new Set(boardRows.map((r) => r.session_id))].sort());
+  const rows = boardRows.map((r) => ({
+    ...r,
+    ops_visible_note: notes.data && (notes.data.get(rowKey(r)) ?? null),
+  }));
   const total = data?.total ?? 0;
   const branchOptions = access.viewableBranches.map((b) => ({
     value: b.id,
@@ -113,7 +113,6 @@ export function AttendancePage() {
     if (field === 'class' && key !== '') return classGroupLabel(rows, key);
     return key === '' ? 'Chưa có' : key;
   };
-  const preset = activePreset(state.datePreset, today);
   const quickOn = state.quick.quick ?? [];
 
   async function assign(status: string) {
@@ -133,19 +132,10 @@ export function AttendancePage() {
 
   const toolbar = (
     <div className="flex flex-col gap-2">
-      <div role="group" aria-label="Chọn nhanh ngày" className="flex flex-wrap gap-1">
-        {PRESETS.map((p) => (
-          <Button
-            key={p.key}
-            variant="secondary"
-            aria-pressed={preset === p.key}
-            className={cn(preset === p.key && 'bg-selected font-semibold text-on-selected')}
-            onClick={() => setState({ ...state, datePreset: presetDateKey(p.key, today) })}
-          >
-            {p.label}
-          </Button>
-        ))}
-      </div>
+      <ViewBranchChip branchId={viewBranch} />
+      {notes.isError && (
+        <Alert tone="danger">Không tải được ghi chú gửi giáo viên. Bấm Làm mới để thử lại.</Alert>
+      )}
       {data && (
         <div role="group" aria-label="Số đếm" className="flex flex-wrap gap-x-2 gap-y-1 text-body">
           {COUNTS.map(([label, field, code]) => {
@@ -178,7 +168,6 @@ export function AttendancePage() {
           })}
         </div>
       )}
-      <AttendanceLegend statuses={statuses} />
     </div>
   );
 
@@ -196,7 +185,7 @@ export function AttendancePage() {
       error={board.isError ? errorOf(board.error).message : null}
       forbidden={listForbiddenOf(board.error, 'điểm danh', 'Đào tạo')}
       onRetry={() => void board.refetch()}
-      onRefresh={() => board.refetch()}
+      onRefresh={() => Promise.all([board.refetch(), notes.refetch()])}
       belowToolbar={toolbar}
       groupTree={
         state.group.length > 0

@@ -38,7 +38,7 @@ describe('kiểm tra ô bắt buộc của biểu mẫu Lead (chặn sớm, lu�
     );
     expect(errors.parent_name).toBe('Nhập họ tên phụ huynh.');
     expect(errors.parent_phone).toBe('Số điện thoại cần đủ 10 số, bắt đầu bằng 0.');
-    expect(errors.source_code).toBe('Chọn channel.');
+    expect(errors.source_code).toBe('Chọn Channel.');
     expect(errors.channel_code).toBeUndefined();
   });
   it('SĐT nhận cách viết có dấu cách, chấm, gạch và đầu số +84', () => {
@@ -56,7 +56,7 @@ describe('kiểm tra ô bắt buộc của biểu mẫu Lead (chặn sớm, lu�
     ).toBeDefined();
   });
   it('nguồn có kênh con thì bắt chọn medium; nguồn không có kênh thì không bắt', () => {
-    expect(validateDraft({ ...filled, channel_code: '' }, opts).channel_code).toBe('Chọn medium.');
+    expect(validateDraft({ ...filled, channel_code: '' }, opts).channel_code).toBe('Chọn Medium.');
     expect(
       validateDraft({ ...filled, channel_code: '' }, { ...opts, channelRequired: false })
         .channel_code,
@@ -64,7 +64,7 @@ describe('kiểm tra ô bắt buộc của biểu mẫu Lead (chặn sớm, lu�
   });
   it('chưa chọn Source (source_type_code) thì chặn tại ô đó', () => {
     expect(validateDraft({ ...filled, source_type_code: '' }, opts).source_type_code).toBe(
-      'Chọn source.',
+      'Chọn Source.',
     );
   });
   it('năm sinh nếu có phải đủ bốn chữ số', () => {
@@ -153,7 +153,7 @@ describe('lịch sử thay đổi của lead hiện chữ dễ đọc', () => {
     expect(value('substage_code', 'C4C')).toBe('C4C Đủ điều kiện tạo cơ hội');
     expect(value('source_code', 'WEBSITE')).toBe('Website');
     expect(value('campaign_id', 'c1')).toBe('Ôn thi vào 10');
-    expect(value('campaign_id', 'khac')).toBe('chiến dịch khác');
+    expect(value('campaign_id', 'khac')).toBe('Campaign khác');
   });
   it('người phụ trách hiện tên nếu là người hiện tại, còn lại là "nhân sự khác"; mã lạ giữ mã', () => {
     expect(value('owner_id', 'u1')).toBe('Trần Thu Hà');

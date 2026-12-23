@@ -9,6 +9,7 @@ import {
   expectAccessible,
   isPhone,
   pickOption,
+  showAllTimeline,
 } from './helpers';
 
 const DB_URL = process.env.DB_URL ?? '';
@@ -139,7 +140,8 @@ test('Trang Lead: thông tin, thanh giai đoạn, nút liên kết, ghi chú và
   await expect(page.getByRole('button', { name: /^Đính kèm \(\d+\)$/ })).toHaveCount(0);
   await expect(page.getByText(/^Hoạt động sắp tới \(0\)/)).toBeVisible();
   await page.getByRole('button', { name: 'Hành động' }).click();
-  await expect(page.getByRole('menuitem', { name: 'Giao người phụ trách' })).toBeVisible();
+  // Giao người phụ trách chỉ còn nút «Assign» đầu trang (Soi UX 22/12, TS-L9 dòng 21).
+  await expect(page.getByRole('menuitem', { name: 'Giao người phụ trách' })).toHaveCount(0);
   await expect(page.getByRole('menuitem', { name: 'Gộp trùng' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expectAccessible(page);
@@ -322,9 +324,15 @@ test('Tạo lead: ô bắt buộc báo tại ô; tạo xong về trang Lead; SĐ
   );
   // Chưa chọn Source thì ô Channel khoá (Source → Channel → Medium phụ thuộc nhau).
   await expect(page.getByRole('combobox', { name: 'Channel', exact: true })).toBeDisabled();
+  // Soi UX 22/12 (TS-L2 dòng 17): đang mở tab khác mà bấm Lưu thì tự mở tab «Nguồn và phụ trách» có ô lỗi.
+  await page.getByRole('tab', { name: 'Mốc thời gian' }).click();
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Nguồn và phụ trách' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   await expect(page.getByText('Nhập họ tên phụ huynh.')).toBeVisible();
-  await expect(page.getByText('Chọn channel.')).toBeVisible();
+  await expect(page.getByText('Chọn Channel.')).toBeVisible();
   await expect(page.getByLabel('Họ tên', { exact: true })).toHaveAttribute('aria-invalid', 'true');
   await expect(page.getByRole('combobox', { name: 'Channel', exact: true })).toHaveAttribute(
     'aria-invalid',
@@ -414,6 +422,8 @@ test('Lịch hẹn: tạo, dời (Tuyển sinh không đổi được người p
   await move.getByLabel('Ghi chú').fill('PH bận E2E');
   await move.getByRole('button', { name: 'Dời lịch' }).click();
   await expect(toastText(page, 'Đã dời lịch hẹn.')).toBeVisible();
+  // Mig 978 (lô C6): dòng «Dời lịch hẹn…» là ghi chú hệ thống, nằm ở «Hệ thống»/«Tất cả», không ở «Ghi chú» mặc định.
+  await showAllTimeline(page);
   await expect(
     page.getByText(/Dời lịch hẹn "Gọi lại E2E một" từ .* Ghi chú: PH bận E2E/),
   ).toBeVisible();
@@ -457,6 +467,8 @@ test('Trưởng cơ sở đổi người phụ trách khi dời lịch hẹn', a
   await move.getByRole('button', { name: 'Dời lịch' }).click();
   await expect(toastText(page, 'Đã dời lịch hẹn.')).toBeVisible();
   await expect(upcoming.getByText(/· Sale CS5 \(giả\)/)).toBeVisible();
+  // Mig 978: dòng «Dời lịch hẹn…» là ghi chú hệ thống, xem ở «Tất cả».
+  await showAllTimeline(page);
   await expect(page.getByText(/Người phụ trách mới: Sale CS5 \(giả\)\./)).toBeVisible();
 });
 
@@ -477,4 +489,34 @@ test('Lead đã gộp chỉ đọc; không có lead thì báo không tìm thấy
   await expect(page.getByRole('button', { name: 'Lên lịch hẹn' })).toHaveCount(0);
   await page.goto('/crm/lead/00000000-0000-0000-0000-000000000000');
   await expect(page.getByRole('heading', { name: 'Không tìm thấy lead' })).toBeVisible();
+});
+
+test('Máy tính: nhiều ghi chú thì dòng thời gian cuộn bên trong khung, ô ghi chú đứng yên (B4)', async ({
+  page,
+}, testInfo) => {
+  const setup = setupOf(testInfo.project.name);
+  test.skip(testInfo.project.name === 'dien-thoai', 'Điện thoại: khung cao theo nội dung.');
+  const db = new pg.Client({ connectionString: DB_URL });
+  await db.connect();
+  try {
+    await db.query(
+      `insert into app.note (entity_type, entity_id, body)
+       select 'LEAD', $1::uuid, 'Gọi tư vấn Toán 7 lần ' || g || ' ${setup.mark}' from generate_series(1, 30) g`,
+      [seeded.mainId],
+    );
+  } finally {
+    await db.end();
+  }
+  await openRecord(page, setup.low, seeded.mainId);
+  const chatter = page.getByRole('region', { name: 'Ghi chú & hoạt động' });
+  const timeline = chatter.locator('[data-chatter-timeline]');
+  await expect(timeline.getByText(`Gọi tư vấn Toán 7 lần 30 ${setup.mark}`)).toBeVisible();
+  const box: { scroll: number; client: number } = await page.evaluate(
+    "(() => { const el = document.querySelector('[data-chatter-timeline]'); return { scroll: el.scrollHeight, client: el.clientHeight }; })()",
+  );
+  // Cuộn bên trong: nội dung dài hơn vùng nhìn thấy, vùng nhìn thấy vẫn ≥ 12rem.
+  expect(box.scroll).toBeGreaterThan(box.client);
+  expect(box.client).toBeGreaterThanOrEqual(190);
+  // Ô ghi chú vẫn trong màn hình khi trang chưa cuộn (khung không nở theo dòng thời gian).
+  await expect(chatter.getByPlaceholder(/Viết ghi chú/)).toBeInViewport();
 });

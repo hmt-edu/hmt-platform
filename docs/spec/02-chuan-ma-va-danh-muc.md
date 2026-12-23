@@ -45,7 +45,7 @@
 
 ## Tình trạng
 - **Học sinh** (một giá trị cho một em): Tiềm năng, Đang học, Bảo lưu, Dừng học.
-- **Ghi danh** (mỗi ghi danh một giá trị; dưới ghi danh là các dòng xếp lớp): Chờ xếp lớp, Đã xếp lớp **(12/10)**, Đang học, Bảo lưu, Hoàn thành, Chuyển lớp, Dừng, Hoàn phí. Chờ xếp lớp = chưa có dòng xếp lớp đang mở; Đã xếp lớp = có lớp nhưng chưa có buổi Done; Đang học từ buổi Done đầu tiên (R-GD-05).
+- **Ghi danh** (mỗi ghi danh một giá trị; dưới ghi danh là các dòng xếp lớp): Chờ xếp lớp, Đã xếp lớp **(12/10)**, Đang học, Bảo lưu, Hoàn thành, Chuyển lớp, Dừng, Hoàn phí. Chờ xếp lớp = chưa có dòng xếp lớp đang mở; Đã xếp lớp = có lớp nhưng chưa có buổi Hoàn thành; Đang học từ buổi Hoàn thành đầu tiên (R-GD-05).
 - Tạm nghỉ = Bảo lưu. Không có "Lớp phụ". Loại hình cũ "LC+HR" tách thành hai ghi danh.
 
 ## Điểm danh
@@ -70,7 +70,7 @@
 3. Ghi danh Toán khối 7+ vào lớp chung: gợi ý xếp một lớp `DAI` và một lớp `HINH`. Chỉ một lớp thì cảnh báo, không chặn. *[CHỜ anh quyết 17/10: chuyển gợi ý Đại + Hình lên bước lập đơn; chưa đổi chữ.]*
 4. Đổi lớp Hình thì đóng dòng xếp lớp Hình, mở dòng mới; lớp Đại giữ nguyên. Đại và Hình được ở hai lớp khác số.
 5. Bảo lưu, dừng, hết giờ, hoàn phí thao tác ở cấp ghi danh, áp cho mọi lớp đang xếp. *[CHỜ anh quyết 17/10: một ticket đề nghị chọn nhiều ghi danh; chưa đổi chữ.]*
-6. Buổi Done ở lớp nào cũng trừ cùng một quỹ. Số giờ Đại/Hình xem trong báo cáo. *[CHỜ anh quyết 17/10: quỹ theo từng ghi danh; chưa đổi chữ.]*
+6. Buổi Hoàn thành ở lớp nào cũng trừ cùng một quỹ. Số giờ Đại/Hình xem trong báo cáo. *[CHỜ anh quyết 17/10: quỹ theo từng ghi danh; chưa đổi chữ.]*
 7. Dự báo ngày hết giờ cộng lịch mọi lớp đang xếp. *[CHỜ anh quyết 17/10: dự báo theo từng ghi danh; chưa đổi chữ.]*
 8. Hợp lệ khi xếp: đúng môn của gói (gói `TOAN` → lớp `TOAN`, `DAI`, `HINH`), đúng loại lớp, đúng cơ sở, không trùng giờ với bất kỳ lớp nào em đang học (chặn, R-GD-15) **(12/10)**.
 9. Lớp riêng khối 7+ giữ một lớp `TOAN`.

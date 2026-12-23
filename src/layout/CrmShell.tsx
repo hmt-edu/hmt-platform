@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { useAuth } from '../lib/auth/authContext';
 import { ALL_BRANCHES } from '../nav/access';
@@ -7,6 +7,7 @@ import {
   CRM_MENU,
   routeModes,
   routeTabs,
+  sidebarEntries,
   visibleMenu,
   type MenuEntry,
   type MenuGroup,
@@ -23,6 +24,7 @@ import { CrmMenuGroup } from './CrmMenuGroup';
 import { CrumbTailContext, FilteredListContext } from './CrumbTail';
 import { GlobalSearch } from './GlobalSearch';
 import { NotificationBell } from './NotificationBell';
+import { OpenMenuContext } from './openMenuContext';
 import { Sidebar } from './Sidebar';
 import { CrumbsContext, fromOf, mergeTrail, type Crumb } from './crumbTrail';
 import { useProduct } from './useProduct';
@@ -33,11 +35,11 @@ const crmPath = (slug: string) => (slug ? `/crm/${slug}` : '/crm');
 function BranchPicker({ className }: { className?: string }) {
   const access = useAccess();
   // Người một cơ sở không chọn cơ sở: cơ sở của mình nằm ở dòng dưới tên (xem AccountMenu).
-  if (!access.seesAllBranches) return null;
+  if (!access.seesAllBranches && access.pickableBranches.length < 2) return null;
   // Ô chọn cơ sở của dữ liệu nghiệp vụ không có Hội sở CS3 (R-HT-02).
   const options = [
     { value: ALL_BRANCHES, label: 'Tất cả cơ sở' },
-    ...access.teachingBranches.map((b) => ({ value: b.id, label: `${b.code} ${b.name}` })),
+    ...access.pickableBranches.map((b) => ({ value: b.id, label: `${b.code} ${b.name}` })),
   ];
   return (
     <Select
@@ -110,7 +112,10 @@ export function CrmShell() {
   const access = useAccess();
   const [collapsed, toggleCollapsed] = useSidebarCollapsed();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const openMenu = useCallback(() => setDrawerOpen(true), []);
   const menu = useMemo(() => visibleMenu(CRM_MENU, access), [access]);
+  // Thanh bên: bỏ nhóm mà mọi mục người dùng thấy đều đã ẩn khỏi menu (vd chỉ có quyền các báo cáo cũ, 14.6).
+  const sideMenu = useMemo(() => menu.filter((g) => sidebarEntries(g).length > 0), [menu]);
   const [tail, setTail] = useState<string | null>(null);
   const crumbs = useBreadcrumb(menu, tail);
   const location = useLocation();
@@ -132,7 +137,7 @@ export function CrmShell() {
 
   const menuList = (onNavigate?: () => void) => (
     <ul className="flex flex-col gap-0.5">
-      {menu.map((group) => (
+      {sideMenu.map((group) => (
         <CrmMenuGroup key={group.id} group={group} onNavigate={onNavigate} />
       ))}
     </ul>
@@ -151,7 +156,7 @@ export function CrmShell() {
             >
               {collapsed ? (
                 <ul className="flex flex-col items-center gap-0.5">
-                  {menu.map((group) => (
+                  {sideMenu.map((group) => (
                     <li key={group.id}>
                       <button
                         type="button"
@@ -210,7 +215,9 @@ export function CrmShell() {
                       ))}
                     </nav>
                   )}
-                  <Outlet />
+                  <OpenMenuContext.Provider value={openMenu}>
+                    <Outlet />
+                  </OpenMenuContext.Provider>
                 </div>
               </main>
             </div>

@@ -22,8 +22,8 @@ for (const [account, portal, heading] of [
   ['sale.cs5', '/crm', 'Trang chủ'],
   ['truongcs.cs5', '/crm', 'Trang chủ'],
   ['cskh.cs1', '/crm', 'Trang chủ'],
-  ['gv.cs5', '/gv', 'Trang chủ'],
-  ['tg.cs5', '/gv', 'Trang chủ'],
+  ['gv.cs5', '/gv', /xin chào/i],
+  ['tg.cs5', '/gv', /xin chào/i],
 ] as const) {
   test(`${account} đăng nhập vào đúng cổng ${portal}`, async ({ page }) => {
     await loginStaff(page, account);
@@ -113,13 +113,13 @@ test('GV-01: giáo viên chỉ có cổng Giáo viên; điện thoại có thanh
   await loginStaff(page, 'gv.cs5');
   await expect(page).toHaveURL(/\/gv$/);
   const nav = page.getByRole('navigation', {
-    name: isPhone(page) ? 'Thanh điều hướng Cổng Giáo viên' : 'Menu Cổng Giáo viên',
+    name: isPhone(page) ? 'Thanh điều hướng Cổng giáo viên' : 'Menu Cổng giáo viên',
   });
   // Mục «Lịch dạy» có thể kèm số việc còn nợ (R-V2-37) tuỳ dữ liệu giả lúc chạy: nhãn chấp nhận số sau chữ.
   await expect(nav.getByRole('link')).toHaveText([
     'Trang chủ',
     /^Lịch dạy\d*\+?$/,
-    'Lớp học',
+    'Lớp của tôi',
     'Hỗ trợ',
     'Báo cáo',
   ]);
@@ -294,12 +294,12 @@ test('Admin, Kế toán: không bắt hai bước (D41), vào CRM bằng mật k
   // Tự nguyện thêm thiết bị đầu tiên.
   await page.getByRole('button', { name: 'Thêm thiết bị' }).click();
   await enrollDevice(page);
-  await expect(page.getByText('Thiết bị 1')).toBeVisible();
+  await expect(page.getByText('Thiết bị 1', { exact: true })).toBeVisible();
   // Chỉ còn một thiết bị thì không gỡ được.
   await expect(page.getByRole('button', { name: 'Gỡ' })).toBeDisabled();
   await page.getByRole('button', { name: 'Thêm thiết bị' }).click();
   await enrollDevice(page);
-  await expect(page.getByText('Thiết bị 2')).toBeVisible();
+  await expect(page.getByText('Thiết bị 2', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Thêm thiết bị' })).toBeDisabled();
   await expect(page.getByText('Đã đủ 2 thiết bị.')).toBeVisible();
   await expectAccessible(page);

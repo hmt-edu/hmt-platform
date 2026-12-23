@@ -150,7 +150,7 @@ select is(pg_temp.err($$select app.save_session_content(pg_temp.s('p', 1), array
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 select is(pg_temp.err($$select app.save_session_content(pg_temp.s('p', 1), array[]::text[], 'BTVN')$$), 'HMT_THIEU_NOI_DUNG', 'Chặn: không có dòng nội dung nào (R-V2-35)');
 select is(pg_temp.err($$select app.save_session_content(pg_temp.s('p', 1), array['  ', ''], null)$$), 'HMT_THIEU_NOI_DUNG', 'Chặn: dòng trống không tính là nội dung (R-V2-35)');
-select is(app.save_session_content(pg_temp.s('f', 1), array['Phương trình bậc nhất', '  ', 'Bài tập 1 đến 5'], null), 2, 'Lưu được nội dung khi buổi chưa chốt; dòng trống bị bỏ (R-GIO-08)');
+select is(app.save_session_content(pg_temp.s('f', 1), array['Phương trình bậc nhất', '  ', 'Bài tập 1 đến 5'], null, null, null, true, 'KHONG_GIAO'), 2, 'Lưu được nội dung khi buổi chưa chốt; dòng trống bị bỏ (R-GIO-08)');
 select is((app.session_overview(pg_temp.s('f', 1)) ->> 'has_content')::boolean, true, 'Tiến độ: bước nội dung đã xong sau khi lưu');
 select is(app.session_overview(pg_temp.s('f', 1)) ->> 'homework_text', null, 'BTVN để trống = buổi này không giao, vẫn lưu được (R-V2-35)');
 select is(app.save_session_content(pg_temp.s('f', 1), array['Phương trình bậc nhất'], '  Bài 6 đến 10  '), 1, 'Lưu lại thay cả bộ dòng, ghi BTVN');
@@ -168,9 +168,9 @@ select is(pg_temp.session_pending_reason(pg_temp.s('p', 1)), 'Giáo viên chưa 
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
 select is(pg_temp.err($$select pg_temp.sudo('select app.mark_session_done(''' || pg_temp.s('p', 1) || '''::uuid)')$$), 'HMT_BUOI_CHUA_DONE_DUOC', 'Tắt: chốt Done bị chặn khi thiếu nội dung buổi (Q-208)');
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
-select is(app.save_session_content(pg_temp.s('p', 1), array['Ôn tập chương 1'], null), 1, 'Giáo viên nhập nội dung, không BTVN');
+select is(app.save_session_content(pg_temp.s('p', 1), array['Ôn tập chương 1'], null, null, null, true, 'KHONG_GIAO'), 1, 'Giáo viên nhập nội dung, chọn Không giao BTVN (mig 873)');
 select is((select status_code from app.class_session where id = pg_temp.s('p', 1)), 'DONE', 'Tắt: có nội dung (BTVN trống) là đủ, giáo viên lưu xong thì Done ngay (R-V2-35, Q-208, A-23-12)');
-select is(pg_temp.session_pending_reason(pg_temp.s('p', 2)), null, 'Tắt: buổi Kiểm tra không đòi dòng nội dung (khung GV-06 kiểm tra, Q-231)');
+select is(pg_temp.session_pending_reason(pg_temp.s('p', 2)), 'Buổi kiểm tra chưa đặt điểm tối đa và cách nhập điểm.', 'Tắt: buổi Kiểm tra không đòi dòng nội dung (Q-231), chỉ đòi điểm (Q-59)');
 select is((select status_code from app.class_session where id = pg_temp.s('p', 1)), 'DONE', 'Tắt: có nội dung thì buổi Done được');
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 select is(pg_temp.err($$select app.save_session_content(pg_temp.s('p', 1), array['Sửa'], null)$$), 'HMT_BUOI_DA_DONE', 'Chặn: buổi Done thì giáo viên không sửa nội dung (R-GV-08)');
@@ -183,6 +183,7 @@ select is(pg_temp.session_pending_reason(pg_temp.s('p', 3)), 'Buổi kiểm tra 
 select pg_temp.sudo($$update app.class_session set type_code = 'CHINH' where id = pg_temp.s('p', 3)$$);
 select ok(pg_temp.session_pending_reason(pg_temp.s('p', 3)) like 'Giáo viên chưa nhập nội dung buổi.%', 'Bật: buổi thường thiếu nội dung thì chặn Done (Q-231)');
 select pg_temp.sudo($$insert into app.session_content_line (session_id, branch_id, sort_order, line_text) select id, branch_id, 1, 'Nội dung giả' from app.class_session where id = pg_temp.s('p', 3)$$);
+select pg_temp.sudo($$insert into app.session_content (session_id, branch_id, homework_mode) select id, branch_id, 'KHONG_GIAO' from app.class_session where id = pg_temp.s('p', 3)$$); -- mig 873: đã chọn Không giao BTVN
 select is(pg_temp.session_pending_reason(pg_temp.s('p', 3)), 'Giáo viên chưa mở phần nhận xét của buổi.', 'Bật: đã có nội dung thì chuyển sang điều kiện nhận xét như D2 (Q-231)');
 
 select * from finish();

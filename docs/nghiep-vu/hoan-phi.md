@@ -16,7 +16,7 @@ Code D, 16/11/2026. Luật: R-TIEN-28, R-TIEN-31. Chỉ là lõi **tính**; bả
 ## Chỗ tự chọn (chờ Chat xác nhận)
 
 - Phí của hoàn một phần tính trên `giờ hoàn × giá sau chiết khấu` (R-TIEN-31 không nói rõ số nền).
-- «Giờ đã học» = tổng giờ trừ theo buổi Done của ghi danh (giờ tặng đã dùng nằm trong đó).
+- «Giờ đã học» = tổng giờ trừ theo buổi Hoàn thành của ghi danh (giờ tặng đã dùng nằm trong đó).
 
 ## Hoàn phí, dừng học bắt buộc qua ticket (migration 459, R-V2-24A)
 

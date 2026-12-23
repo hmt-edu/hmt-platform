@@ -4,9 +4,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { useToast } from '../../ui/toastContext';
-import { sessionExportKey } from './classReport';
+import { refreshSession } from './sessionCache';
+import { isRetryableCode } from './useAutoSave';
 import {
   buildEntries,
+  clearAll,
   fillRemaining,
   needsAbsenceConfirm,
   setDraft,
@@ -43,20 +45,20 @@ export function useAttendanceDraft(sessionId: string, sheet: AttendanceSheet | u
       rpc<SaveResult>(supabase, 'save_attendance_teacher', {
         p_session_id: sessionId,
         p_entries: entries,
+        // Mig 822: lưu điểm danh (tự lưu) không chốt buổi; chốt khi bấm «Tiếp: Nhận xét» (useCompleteSession).
+        p_complete: false,
       }),
   });
 
-  function reload() {
-    return Promise.all([
-      client.invalidateQueries({ queryKey: ['gv-attendance', sessionId] }),
-      client.invalidateQueries({ queryKey: ['gv-session-overview', sessionId] }),
-      client.invalidateQueries({ queryKey: ['gv-review-sheet', sessionId] }),
-      client.invalidateQueries({ queryKey: sessionExportKey(sessionId) }),
-    ]);
-  }
+  const reload = () => refreshSession(client, sessionId);
 
   /** Trả true khi đã ghi xong; false khi hỏng hoặc có ô xung đột. */
-  async function send(entries: ReturnType<typeof buildEntries>): Promise<boolean> {
+  // `sent`: bản nháp lúc gửi. Lưu xong chỉ bỏ các ô đã gửi mà chưa đổi tiếp: ô chọn thêm trong lúc đang lưu (tự lưu) vẫn giữ để lưu lần sau.
+  async function send(
+    entries: ReturnType<typeof buildEntries>,
+    sent: Draft,
+    quiet = false,
+  ): Promise<boolean> {
     setSaveError(null);
     try {
       const result = await mutation.mutateAsync(entries);
@@ -65,12 +67,19 @@ export function useAttendanceDraft(sessionId: string, sheet: AttendanceSheet | u
         return false;
       }
       setConflicts(null);
-      setDraftState({});
+      setDraftState((current) =>
+        Object.fromEntries(
+          Object.entries(current).filter(([k, v]) => !(k in sent) || sent[k] !== v),
+        ),
+      );
       await reload();
-      toast({ tone: 'success', title: 'Đã lưu điểm danh' });
+      if (!quiet) toast({ tone: 'success', title: 'Đã lưu điểm danh' });
       return true;
     } catch (e) {
-      setSaveError(errorOf(e).message);
+      const { code, message } = errorOf(e);
+      setSaveError(message);
+      // Tự lưu gặp lỗi mạng: ném tiếp để tự lưu thử lại một lần (useAutoSave).
+      if (quiet && isRetryableCode(code)) throw e;
       return false;
     }
   }
@@ -93,7 +102,29 @@ export function useAttendanceDraft(sessionId: string, sheet: AttendanceSheet | u
     fillEmpty(code: string) {
       setDraftState((d) => fillRemaining(students, d, code));
     },
-    save: () => send(buildEntries(students, draft, baseMarked)),
+    /**
+     * «↺ Làm lại» (artifact S05, Chat 02:56 15/12): xoá trạng thái, lý do và ghi chú của giáo viên cho cả buổi.
+     * Trạng thái về «chưa điểm danh» qua bản nháp (tự lưu gửi mã rỗng, máy chủ xoá, mig 822);
+     * ghi chú và lý do xoá bằng set_attendance_teacher_note với giá trị rỗng (mig 872, 904): xoá cùng lúc vì «Khác» không để trống ghi chú. Trả false khi xoá ghi chú lỗi.
+     */
+    async reset(): Promise<boolean> {
+      setDraftState((d) => clearAll(students, d));
+      const noted = students.filter((s) => s.teacher_note || s.teacher_reason_code);
+      if (noted.length === 0) return true;
+      try {
+        await rpc<number>(supabase, 'set_attendance_teacher_note', {
+          p_session_id: sessionId,
+          p_entries: noted.map((s) => ({ student_id: s.student_id, note: '', reason_code: '' })),
+        });
+        await reload();
+        return true;
+      } catch (e) {
+        toast({ tone: 'danger', title: errorOf(e).message });
+        return false;
+      }
+    },
+    /** quiet: tự lưu, không hiện thông báo «Đã lưu điểm danh». */
+    save: (quiet = false) => send(buildEntries(students, draft, baseMarked), draft, quiet),
     confirmAbsence() {
       if (absence) setDraftState((d) => setDraft(d, absence.student, absence.code));
       setAbsence(null);
@@ -107,7 +138,7 @@ export function useAttendanceDraft(sessionId: string, sheet: AttendanceSheet | u
         ...Object.fromEntries(list.map((c) => [c.student_id, c.marked_at])),
       };
       setBaseMarked(bases);
-      await send(buildEntries(students, draft, bases));
+      await send(buildEntries(students, draft, bases), draft);
     },
     /** "Lấy của …": bỏ ô vênh khỏi bản nháp, ghi các ô còn lại. */
     async takeTheirs(list: AttendanceConflict[]) {
@@ -119,7 +150,7 @@ export function useAttendanceDraft(sessionId: string, sheet: AttendanceSheet | u
         await reload();
         return;
       }
-      await send(buildEntries(students, rest, baseMarked));
+      await send(buildEntries(students, rest, baseMarked), rest);
     },
   };
 }

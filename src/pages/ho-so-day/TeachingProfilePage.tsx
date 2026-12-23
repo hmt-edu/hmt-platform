@@ -1,8 +1,11 @@
 // QT-16 Hồ sơ giáo viên, trợ giảng (khuôn K03 danh sách + hộp thoại K08 Tạo, Sửa; không có khung canvas, theo khuôn chung). Admin tạo, sửa môn, khối, cơ sở thường dạy, ghi chú,
 // Ngừng hoặc Dùng lại (không xoá). Trưởng cơ sở, CSKH chỉ xem. Hồ sơ chỉ tham khảo khi xếp lịch (R-LOP-08, R-LOP-10), không chặn chọn giáo viên khi tạo lớp.
+import { withViewBranch } from '../../nav/viewBranch';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useMemo, useState } from 'react';
+import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListConfig, ListState } from '../../list/types';
+import type { ListConfig } from '../../list/types';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { useAccess } from '../../nav/AccessContext';
@@ -69,7 +72,13 @@ function buildConfig(opts: {
         key: 'status',
         label: 'Tình trạng',
         render: (r) =>
-          r.is_active ? <Tag tone="success">Đang dạy</Tag> : <Tag tone="neutral">Ngừng</Tag>,
+          r.has_profile === false ? (
+            <Tag tone="warning">Chưa lập</Tag>
+          ) : r.is_active ? (
+            <Tag tone="success">Đang dạy</Tag>
+          ) : (
+            <Tag tone="neutral">Ngừng</Tag>
+          ),
       },
       ...(opts.canEdit
         ? [
@@ -78,12 +87,25 @@ function buildConfig(opts: {
               label: '',
               render: (r: TeachingProfile) => (
                 <span className="flex flex-nowrap justify-end gap-1.5 whitespace-nowrap">
-                  <Button size="sm" onClick={() => opts.onEdit(r)}>
-                    Sửa
-                  </Button>
-                  <Button size="sm" loading={opts.busyId === r.id} onClick={() => opts.onToggle(r)}>
-                    {r.is_active ? 'Ngừng' : 'Dùng lại'}
-                  </Button>
+                  {/* Mig 969: dòng «Chưa lập» chỉ có Lập hồ sơ (mở hộp Tạo, chọn sẵn người này). */}
+                  {r.has_profile === false ? (
+                    <Button size="sm" onClick={() => opts.onEdit(r)}>
+                      Lập hồ sơ
+                    </Button>
+                  ) : (
+                    <>
+                      <Button size="sm" onClick={() => opts.onEdit(r)}>
+                        Sửa
+                      </Button>
+                      <Button
+                        size="sm"
+                        loading={opts.busyId === r.id}
+                        onClick={() => opts.onToggle(r)}
+                      >
+                        {r.is_active ? 'Ngừng' : 'Dùng lại'}
+                      </Button>
+                    </>
+                  )}
                 </span>
               ),
             },
@@ -105,6 +127,7 @@ function buildConfig(opts: {
         options: [
           { value: 'DANG_DAY', label: 'Đang dạy' },
           { value: 'NGUNG', label: 'Ngừng' },
+          { value: 'CHUA_LAP', label: 'Chưa lập' },
         ],
       },
     ],
@@ -133,15 +156,17 @@ export function TeachingProfilePage() {
   const catalogs = useClassCatalogs();
   const pageSize = useIntSetting('list_page_size_default');
   const canEdit = access.can('ADMIN', 'SUA');
-  const [state, setState] = useState<ListState>(EMPTY_TEACHING_STATE);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_TEACHING_STATE);
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editing, setEditing] = useState<TeachingProfile | 'new' | null>(null);
 
   const debounced = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách (như Lead, Lớp, Ghi danh).
+  const viewBranch = access.branchFilter;
   const filters = useMemo(
-    () => buildTeachingFilters({ ...state, search: debounced }),
-    [state, debounced],
+    () => withViewBranch(buildTeachingFilters({ ...state, search: debounced }), viewBranch),
+    [state, debounced, viewBranch],
   );
   const pagingKey = JSON.stringify(filters);
   const page = paging.key === pagingKey ? paging.page : 0;
@@ -155,9 +180,11 @@ export function TeachingProfilePage() {
   const branches = access.allBranches.map((b) => ({ value: b.id, label: `${b.code} ${b.name}` }));
 
   async function toggle(row: TeachingProfile) {
-    setBusyId(row.id);
+    if (row.id === null) return;
+    const id = row.id;
+    setBusyId(id);
     try {
-      await setTeachingActive(supabase, row.id, !row.is_active);
+      await setTeachingActive(supabase, id, !row.is_active);
       await refresh();
       toast({
         tone: 'success',
@@ -189,13 +216,14 @@ export function TeachingProfilePage() {
   return (
     <>
       <ListScreen
+        belowToolbar={<ViewBranchChip branchId={viewBranch} />}
         config={config}
         state={state}
         onStateChange={setState}
         view="list"
         onViewChange={() => undefined}
         rows={rows}
-        rowKey={(r) => r.id}
+        rowKey={(r) => r.id ?? `chua-lap-${r.user_id}`}
         rowLabel={(r) => r.name}
         loading={list.isPending || list.isPlaceholderData}
         error={list.isError ? errorOf(list.error).message : null}
@@ -226,7 +254,7 @@ export function TeachingProfilePage() {
       />
       {editing !== null && (
         <ProfileDialog
-          key={editing === 'new' ? 'new' : editing.id}
+          key={editing === 'new' ? 'new' : (editing.id ?? `lap-${editing.user_id}`)}
           profile={editing === 'new' ? null : editing}
           subjects={subjects}
           grades={grades}
@@ -287,9 +315,12 @@ function ProfileDialog({
   onSaved: (message: string) => void;
 }) {
   const supabase = useDb();
-  const creating = profile === null;
+  // Mig 969: «Lập hồ sơ» ở dòng «Chưa lập» là hộp Tạo, chọn sẵn người của dòng.
+  const creating = profile === null || profile.has_profile === false;
   const candidates = useTeachingCandidates(creating);
-  const [userId, setUserId] = useState('');
+  const [userId, setUserId] = useState(
+    profile && profile.has_profile === false ? profile.user_id : '',
+  );
   const [subs, setSubs] = useState<string[]>(profile?.subject_codes ?? []);
   const [grs, setGrs] = useState<string[]>(profile?.grade_codes ?? []);
   const [brs, setBrs] = useState<string[]>(profile?.branch_ids ?? []);
@@ -305,7 +336,7 @@ function ProfileDialog({
       await saveTeachingProfile(
         supabase,
         profilePayload({
-          ...(profile ? { id: profile.id } : { userId }),
+          ...(profile?.id ? { id: profile.id } : { userId }),
           subjects: subs,
           grades: grs,
           branchIds: brs,

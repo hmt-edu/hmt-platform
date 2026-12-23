@@ -3,11 +3,13 @@ import type { ListState } from '../../list/types';
 import {
   classGroupTree,
   classKanbanColumns,
+  classListConfig,
   classListParams,
   type ClassListResult,
   type ClassListRow,
 } from './classesList';
 import { singleChoice } from './listChoice';
+import { ticketListConfig } from './ticketList';
 
 const state = (quick: ListState['quick'] = {}, group: string[] = []): ListState => ({
   search: '',
@@ -34,6 +36,12 @@ describe('Lớp học theo khuôn chung', () => {
       'MOI',
       'DA_GIAO',
     ]);
+  });
+
+  it('Lớp của tôi và Hỗ trợ khai một cấp Group By, khớp một trường máy chủ nhận', () => {
+    expect(classListConfig([], [], []).maxGroupLevels).toBe(1);
+    const options = { priorities: [], categoryGroups: [], classes: [] };
+    expect(ticketListConfig([], options).maxGroupLevels).toBe(1);
   });
 
   it('đổi trạng thái khuôn thành tham số máy chủ; Kanban mặc định chia theo trạng thái', () => {

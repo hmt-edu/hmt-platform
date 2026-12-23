@@ -5,12 +5,14 @@ import { getSupabaseConfig } from '../supabase';
  * Gọi thẳng điểm cuối Auth bằng `fetch`, KHÔNG dùng client chính để không đụng phiên đang mở và không lưu phiên.
  * Đăng nhập thử thành công vẫn tạo một phiên bên Supabase: gọi logout phạm vi `local` bằng access_token vừa nhận để huỷ nó.
  * Mật khẩu chỉ nằm trong thân yêu cầu này, không lưu, không ghi log.
+ * Phải gửi kèm mã chống máy: Supabase Auth bật captcha (thử nghiệm, chạy thật) từ chối lời gọi không có mã. Mỗi mã dùng một lần.
  * Kết quả: 'ok' (đúng), 'wrong' (sai mật khẩu), 'error' (không kiểm được: mạng, cấu hình, bị giới hạn lượt, captcha, tài khoản bị cấm...).
  * Chỉ mã lỗi `invalid_credentials` mới là sai mật khẩu; mọi mã khác không được nói là sai mật khẩu.
  */
 export async function verifyCurrentPassword(
   email: string,
   password: string,
+  captchaToken: string,
 ): Promise<'ok' | 'wrong' | 'error'> {
   const cfg = getSupabaseConfig();
   if (cfg.status !== 'ok') return 'error';
@@ -19,7 +21,11 @@ export async function verifyCurrentPassword(
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: cfg.config.publishableKey },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({
+        email,
+        password,
+        gotrue_meta_security: { captcha_token: captchaToken },
+      }),
     });
     if (res.ok) {
       await endProbeSession(res, cfg.config.url, cfg.config.publishableKey);

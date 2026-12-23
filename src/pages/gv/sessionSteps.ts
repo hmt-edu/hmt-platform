@@ -20,12 +20,23 @@ export const STATE_LABEL: Record<StepState, string> = {
   SKIP: 'Bỏ qua',
 };
 
+/**
+ * Tên bước như trên thanh bước (SessionStepBar): hộp báo chặn, hộp Hoàn tất buổi và chỗ nêu bước thiếu đều dùng đúng tên này
+ * (Chat 20:21 17/12, Ra soát mục 1), không dùng tên dài của thẻ ở màn Buổi dạy.
+ */
+export function barTitle(step: Pick<SessionStep, 'key' | 'title'>): string {
+  if (step.key === 'attendance') return 'Điểm danh';
+  if (step.key === 'content') return 'Nội dung buổi';
+  if (step.key === 'homework') return 'Chấm BTVN cũ';
+  return step.title.includes('kiểm tra') ? 'Chấm điểm' : 'Nhận xét HS';
+}
+
 export function buildSteps(o: SessionOverview): SessionStep[] {
   const listed = o.status_code === 'DA_CHOT' || o.status_code === 'DONE';
   const isExam = o.review_form === EXAM_FORM;
 
   const attendance: SessionStep = !listed
-    ? { key: 'attendance', title: 'Điểm danh', state: 'WAIT', detail: 'Chờ chốt danh sách' }
+    ? { key: 'attendance', title: 'Điểm danh', state: 'WAIT', detail: 'Chờ chốt lịch' }
     : {
         key: 'attendance',
         title: 'Điểm danh',
@@ -39,12 +50,12 @@ export function buildSteps(o: SessionOverview): SessionStep[] {
       };
 
   const hasHomework = Boolean(o.homework_text);
-  // Buổi Kiểm tra không đòi dòng nội dung (Q-252): bước này xong khi đã có nội dung hoặc BTVN.
+  // Buổi Kiểm tra không đòi dòng nội dung (Q-231, Q-252, Q-59): có nội dung hoặc BTVN thì xong, chưa có thì bỏ qua, không chặn bước sau.
   const contentDone = o.has_content || (isExam && hasHomework);
   const content: SessionStep = {
     key: 'content',
     title: 'Nội dung buổi và BTVN',
-    state: contentDone ? 'DONE' : 'TODO',
+    state: contentDone ? 'DONE' : isExam ? 'SKIP' : 'TODO',
     detail: !listed && !contentDone ? 'Nhập được trước' : contentDetail(o, isExam),
   };
 
@@ -60,7 +71,9 @@ export function buildSteps(o: SessionOverview): SessionStep[] {
           key: 'grading',
           title: isExam ? 'Chấm điểm kiểm tra' : 'Chấm nhận xét từng em',
           state:
-            o.grading_present > 0 && o.grading_done === o.grading_present
+            // Buổi Kiểm tra cả lớp Kiểm tra bù hoặc Vắng: điểm danh đủ rồi thì không còn gì để chấm.
+            (o.grading_present > 0 || (isExam && attendance.state === 'DONE')) &&
+            o.grading_done === o.grading_present
               ? 'DONE'
               : o.grading_done > 0
                 ? 'DOING'
@@ -90,28 +103,22 @@ export function buildSteps(o: SessionOverview): SessionStep[] {
               state: 'WAIT',
               detail: 'Chờ điểm danh',
             }
-          : // Bước chấm BTVN buổi trước (GV-08): mỗi em có mặt cần một trong 5 trạng thái; em vắng buổi giao bài được đặt sẵn Không áp dụng.
-            attendance.state === 'TODO' || attendance.state === 'WAIT'
-            ? {
-                key: 'homework',
-                title: 'Chấm BTVN buổi trước',
-                state: 'WAIT',
-                detail: 'Chờ điểm danh',
-              }
-            : {
-                key: 'homework',
-                title: 'Chấm BTVN buổi trước',
-                state:
-                  o.homework_done === o.homework_present
-                    ? 'DONE'
-                    : o.homework_done > 0
-                      ? 'DOING'
-                      : 'TODO',
-                detail:
-                  o.homework_present === 0
-                    ? 'Không có em có mặt cần chấm'
-                    : `${o.homework_done}/${o.homework_present} em có mặt đã có trạng thái`,
-              };
+          : // Bước chấm BTVN buổi trước (GV-08, mig 888, anh Trường 00:17 16/12): mở tự do, không chờ điểm danh; danh sách là CẢ LỚP theo buổi
+            // giao bài. «Đủ» = mỗi em có một trong 5 trạng thái (em vắng buổi giao bài đặt sẵn Không áp dụng, vắng hôm nay đặt sẵn Nộp sau).
+            {
+              key: 'homework',
+              title: 'Chấm BTVN buổi trước',
+              state:
+                o.homework_done === o.homework_present
+                  ? 'DONE'
+                  : o.homework_done > 0
+                    ? 'DOING'
+                    : 'TODO',
+              detail:
+                o.homework_present === 0
+                  ? 'Chưa có danh sách lớp để chấm'
+                  : `${o.homework_done}/${o.homework_present} em đã có trạng thái`,
+            };
 
   return [attendance, content, grading, homework];
 }
@@ -151,4 +158,19 @@ export function nextStep(steps: SessionStep[]): SessionStep | null {
 export function stepCountWord(n: number): string {
   const words: Record<number, string> = { 3: 'ba', 4: 'bốn' };
   return words[n] ?? String(n);
+}
+
+/** 0 = Buổi dạy (tổng quan), 1 đến 4 = bốn việc của buổi, 5 = Gửi phụ huynh (xuất phiếu, không phải việc bắt buộc để hoàn tất). */
+export type SessionStepNo = 0 | 1 | 2 | 3 | 4 | 5;
+
+export const STEP_NO: Record<SessionStep['key'], SessionStepNo> = {
+  attendance: 1,
+  content: 2,
+  grading: 3,
+  homework: 4,
+};
+
+/** Các bước đã xong theo MỘT nguồn: chi tiết buổi từ máy chủ (cùng hàm buildSteps với màn Buổi dạy và hộp Hoàn tất). */
+export function doneStepNumbers(steps: SessionStep[]): SessionStepNo[] {
+  return steps.filter((st) => st.state === 'DONE').map((st) => STEP_NO[st.key]);
 }

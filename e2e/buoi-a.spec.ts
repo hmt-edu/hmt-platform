@@ -1,10 +1,11 @@
 // Cụm Buổi A: BUOI-01 danh sách buổi, BUOI-02 bản ghi, BUOI-03 điểm danh vận hành, BUOI-11 vắng / chưa đến, và cột "Ghi chú vận hành (chỉ xem)" của GV-05.
-// Dữ liệu giả dựng bằng gv-diem-danh-seed.ts (lớp CS5, buổi hôm nay do gv.cs5 dạy). Máy tính: cổng CRM ưu tiên máy tính nên chỉ chạy dự án may-tinh.
+// Dữ liệu giả dựng bằng gv-diem-danh-seed.ts (lớp CS5, buổi hôm nay do giáo viên riêng của bài dạy, xem nguoi-day-rieng.ts). Máy tính: cổng CRM ưu tiên máy tính nên chỉ chạy dự án may-tinh.
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { PASSWORD, enterAs, loginStaff, pickOption } from './helpers';
 import { DB_URL } from './bao-gia-seed';
 import { markAsAssistant, seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
+import { donBuoiCuCuaBai, nguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
 test.skip(({ isMobile }) => isMobile, 'Cổng CRM ưu tiên máy tính.');
@@ -14,6 +15,7 @@ let seed: AttendanceSeed;
 let classCode = '';
 // eslint-disable-next-line no-empty-pattern
 test.beforeAll(async ({}, testInfo) => {
+  await donBuoiCuCuaBai();
   seed = await seedAttendance(testInfo.project.name);
   const db = new pg.Client({ connectionString: DB_URL });
   await db.connect();
@@ -57,7 +59,7 @@ test('BUOI-01: danh sách mặc định hôm nay, tìm theo mã lớp thấy bu�
   await expect(page).toHaveURL(new RegExp(`/crm/buoi-hoc/${seed.chot}$`));
 });
 
-test('BUOI-02: bản ghi buổi Đã chốt có danh sách, hai cột điểm danh và nút Điểm danh vận hành', async ({
+test('BUOI-02: bản ghi buổi Chốt lịch có danh sách, hai cột điểm danh và nút Điểm danh vận hành', async ({
   page,
 }) => {
   await enterAs(page, 'cskh.cs5');
@@ -77,7 +79,7 @@ test('BUOI-02: bản ghi buổi Đã chốt có danh sách, hai cột điểm da
   await expect(page.getByText('Người xuất gần nhất', { exact: true })).toBeVisible();
 });
 
-test('BUOI-02: buổi Nháp có nút Chốt danh sách; chốt xong thì thành Đã chốt', async ({ page }) => {
+test('BUOI-02: buổi Nháp có nút Chốt lịch; chốt xong thì thành Chốt lịch', async ({ page }) => {
   await enterAs(page, 'cskh.cs5');
   await page.goto(`/crm/buoi-hoc/${seed.nhap}`);
   await expect(page.getByText('Buổi ở Nháp: danh sách chưa chốt', { exact: false })).toBeVisible();
@@ -87,20 +89,22 @@ test('BUOI-02: buổi Nháp có nút Chốt danh sách; chốt xong thì thành 
   await expect(page.getByRole('button', { name: 'Điểm danh vận hành' })).toBeVisible();
 });
 
-test('BUOI-03: ghi trạng thái trung tâm, Lưu, tải lại vẫn còn; không tự lưu', async ({ page }) => {
+test('BUOI-03: bấm là lưu, Hoàn tác một bước, «Còn lại: Có mặt» (khung BUOI15)', async ({
+  page,
+}) => {
   await enterAs(page, 'cskh.cs5');
   await page.goto(`/crm/diem-danh/buoi/${seed.chot}`);
-  await expect(page.getByText('Đã ghi 0/3 học sinh')).toBeVisible();
-  await pickOption(
-    page,
-    page.getByRole('combobox', { name: `Trung tâm điểm danh · ${seed.names[0]}` }),
-    'Có mặt',
-  );
-  await expect(page.getByText('Chưa lưu', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
-  await expect(page.getByText('Đã lưu điểm danh vận hành', { exact: true })).toBeVisible();
+  await expect(page.getByText('Còn 3 chưa điểm danh', { exact: true })).toBeVisible();
+  const first = page.getByRole('group', { name: `Điểm danh ${seed.names[0]}` });
+  await first.getByRole('button', { name: 'Muộn' }).click();
+  await expect(first.getByRole('button', { name: 'Muộn' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await expect(page.getByText('Còn 3 chưa điểm danh', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Còn lại: Có mặt' }).click();
+  await expect(page.getByText('3 có mặt', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Còn lại: Có mặt' })).toHaveCount(0);
   await page.reload();
-  await expect(page.getByText('Đã ghi 1/3 học sinh')).toBeVisible();
+  await expect(page.getByText('3 có mặt', { exact: true })).toBeVisible();
 });
 
 test('Điểm danh: một bảng, lọc Vắng hiện em giáo viên ghi Vắng, không hiện em Có mặt; ghi liên hệ rồi đọc lại', async ({
@@ -138,11 +142,69 @@ test('Điểm danh: một bảng, lọc Vắng hiện em giáo viên ghi Vắng,
 test('GV-05: giáo viên không thấy lý do liên hệ phụ huynh do vận hành ghi (R-DD-05)', async ({
   page,
 }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/buoi/${seed.chot}/diem-danh`);
   const li = page.getByRole('listitem').filter({ hasText: seed.names[1] });
   await expect(li).toBeVisible();
   await expect(li).not.toContainText('Không nghe máy');
-  await expect(li).not.toContainText('Ghi chú vận hành');
+  // S05 (mig 872): cột «Ghi chú vận hành» nay có, nhưng chỉ chứa «Ghi chú gửi giáo viên» (ops_visible_note), không phải ops_note ở trên.
+  await expect(li).toContainText('Ghi chú vận hành: —');
+});
+
+test('Điểm danh: cskh gõ «Ghi chú gửi GV», tải lại còn chữ; giáo viên thấy ở «Ghi chú vận hành»', async ({
+  page,
+  browser,
+}) => {
+  const name = seed.names[0];
+  await enterAs(page, 'cskh.cs5');
+  await page.goto('/crm/diem-danh');
+  await page.getByRole('searchbox').fill(name);
+  // Em này có cả ở buổi «khác»: chỉ ghi ở dòng của buổi Chốt lịch do giáo viên của bài dạy.
+  const row = page
+    .getByRole('table', { name: 'Điểm danh' })
+    .getByRole('row')
+    .filter({ has: page.locator(`a[href="/crm/buoi-hoc/${seed.chot}"]`) })
+    .filter({ hasText: name });
+  await row.getByRole('button', { name: `Sửa ghi chú gửi giáo viên ${name}` }).click();
+  await row.getByRole('textbox', { name: `Ghi chú gửi giáo viên ${name}` }).fill('Em xin về sớm');
+  await row.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.getByText('Đã lưu ghi chú gửi giáo viên', { exact: true })).toBeVisible();
+  await page.reload();
+  await page.getByRole('searchbox').fill(name);
+  await expect(row).toContainText('Em xin về sớm');
+
+  // Giáo viên đăng nhập ở trình duyệt riêng để không dính phiên CSKH.
+  const gv = await (await browser.newContext()).newPage();
+  await loginStaff(gv, nguoiDayBai('gv'));
+  await expect(gv).toHaveURL(/\/gv$/);
+  await gv.goto(`/gv/buoi/${seed.chot}/diem-danh`);
+  await expect(gv.getByRole('listitem').filter({ hasText: name })).toContainText(
+    'Ghi chú vận hành: Em xin về sớm',
+  );
+  await gv.context().close();
+});
+
+test('BUOI-02: buổi Kiểm tra có khối «Bài kiểm tra», sửa Phạm vi và Điểm tối đa, tải lại còn', async ({
+  page,
+}) => {
+  const db = new pg.Client({ connectionString: DB_URL });
+  await db.connect();
+  try {
+    await db.query("update app.class_session set type_code = 'KIEM_TRA' where id = $1", [
+      seed.khac,
+    ]);
+  } finally {
+    await db.end();
+  }
+  await enterAs(page, 'cskh.cs5');
+  await page.goto(`/crm/buoi-hoc/${seed.khac}`);
+  await page.getByRole('button', { name: 'Sửa bài kiểm tra' }).click();
+  const form = page.getByRole('form', { name: 'Bài kiểm tra' });
+  await form.getByLabel('Phạm vi kiến thức').fill('Phân thức đại số');
+  await form.getByLabel('Điểm tối đa').fill('20');
+  await form.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.getByText('Đã lưu bài kiểm tra', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Phân thức đại số', { exact: true })).toBeVisible();
 });

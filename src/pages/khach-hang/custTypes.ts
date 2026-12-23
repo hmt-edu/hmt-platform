@@ -8,6 +8,18 @@ export const STUDENT_STATUS_LABEL: Record<StudentStatus, string> = {
   TIEM_NANG: 'Tiềm năng',
 };
 
+/** Màu thẻ tình trạng học sinh: đang học xanh, bảo lưu vàng, tiềm năng xanh dương, dừng học xám. */
+export const studentStatusTone = (
+  status: StudentStatus,
+): 'success' | 'warning' | 'info' | 'neutral' =>
+  status === 'DANG_HOC'
+    ? 'success'
+    : status === 'BAO_LUU'
+      ? 'warning'
+      : status === 'TIEM_NANG'
+        ? 'info'
+        : 'neutral';
+
 export type ParentRow = {
   id: string;
   code: string;
@@ -16,7 +28,11 @@ export type ParentRow = {
   branch_code: string;
   is_studying: boolean;
   children_count: number;
+  /** Mig 1024: tên các con đang dùng hồ sơ (cột «Các con»); máy chủ cũ chưa trả thì rỗng. */
+  children_names?: string[];
   studying_at: string[];
+  /** Mig 975: có con chỉ có ghi danh Chờ xếp lớp (máy chủ cũ chưa trả thì coi như không). */
+  waiting_class?: boolean;
 };
 export type ParentPage = { total: number; rows: ParentRow[] };
 
@@ -33,6 +49,8 @@ export type StudentRow = {
   parent_phone: string | null;
   studying_at: string[];
   classes: string[];
+  /** Mig 975: có ghi danh Chờ xếp lớp (chưa có lớp). */
+  waiting_class?: boolean;
 };
 export type StudentPage = { total: number; rows: StudentRow[] };
 
@@ -136,7 +154,10 @@ export type StudentRecord = {
     scheduled_at: string | null;
     score: number | null;
   }[];
-  counts: { enrollments: number; classes: number; tests: number };
+  /** Mig 981: opportunities = số cơ hội gắn em mà người xem thấy được. */
+  counts: { enrollments: number; classes: number; tests: number; opportunities?: number };
+  /** Mig 981: cơ hội gần nhất người xem thấy được (ô đếm «Cơ hội» mở thẳng). */
+  last_opportunity_id?: string | null;
 };
 
 export const ATTENDANCE_LABEL: Record<string, string> = {

@@ -2,31 +2,47 @@
 // Lọc, sắp xếp, phân trang, Group By, số đếm Kanban đều tính ở máy chủ. Phiếu chỉ tạo từ trang Cơ hội (TS-15, R-CRM-05) nên không
 // có nút Tạo; đổi trạng thái bằng nút trên thẻ (Bắt đầu test, Nộp bài) hoặc ở trang phiếu, không kéo thả.
 import { useNavigateFrom } from '../../layout/crumbTrail';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedSort,
+  useRememberedView,
+} from '../../list/listMemory';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { CalendarView, type CalendarKind, type CalendarMode } from '../../list/Calendar';
 import { calendarWindowVn, vnToday, type CalendarEvent } from '../../list/calendarLogic';
 import { KanbanBoard } from '../../list/Kanban';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState, ViewMode } from '../../list/types';
 import { useAssignableStaff } from '../../features/assign/useAssignableStaff';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
-import { formatDate, formatDateTime } from '../../lib/format';
+import { formatDate, formatDateTime, formatDateTimeWeekday } from '../../lib/format';
 import { useAuth } from '../../lib/auth/authContext';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
+import { branchAwareEmpty } from '../../nav/branchEmpty';
 import { useAccess } from '../../nav/AccessContext';
+import { withViewBranch } from '../../nav/viewBranch';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Code, Tag, type SortState } from '../../ui/Data';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { Icon } from '../../ui/icons';
 import { useToast } from '../../ui/toastContext';
-import { downloadText, toCsv } from '../lead/csv';
-import { buildLeadGroupTree } from '../lead/leadGroups';
+import { downloadText, toCsv, visibleCsvColumns } from '../lead/csv';
+import { groupDateLevelsParam } from '../../list/state';
+import { buildLeadGroupTree, collectGroupRows } from '../lead/leadGroups';
 import { useLeafRows } from '../lead/useLeadData';
 import { useLeadCatalogs } from '../lead/useCatalogs';
-import { EMPTY_TEST_STATE, TEST_TONE, buildTestConfig } from './testConfig';
-import { TEST_GROUP_FIELD_OF, buildTestFilters, testGroupFilter } from './testFilters';
+import { EMPTY_TEST_STATE, TEST_EXPORT_KEYS, TEST_TONE, buildTestConfig } from './testConfig';
+import {
+  TEST_GROUP_FIELD_OF,
+  buildTestFilters,
+  mergeTestFilters,
+  testGroupFilter,
+  upgradeTestGroups,
+} from './testFilters';
 import { formatScore } from './testLogic';
 import { STATUS_LABEL, type TestBoardCard, type TestRow } from './testTypes';
 import {
@@ -38,6 +54,7 @@ import {
   useTestCalendar,
   useTestGroupCounts,
   useTestPage,
+  useTestRooms,
 } from './useTestData';
 import { FromLink } from '../../layout/FromLink';
 
@@ -51,34 +68,8 @@ const BAR_SEGMENTS = [
   { key: 'overdue', label: 'Quá giờ', tone: 'danger' },
 ] as const;
 
-const EXPORT_COLUMNS = [
-  { key: 'code', label: 'Mã PKT' },
-  { key: 'opportunity', label: 'Cơ hội' },
-  { key: 'student_name', label: 'Học sinh' },
-  { key: 'student_birth_year', label: 'Năm sinh' },
-  { key: 'parent_name', label: 'Phụ huynh' },
-  { key: 'parent_phone', label: 'SĐT' },
-  { key: 'subject', label: 'Môn' },
-  { key: 'grade', label: 'Khối' },
-  { key: 'mode', label: 'Hình thức' },
-  { key: 'level', label: 'Cấp độ' },
-  { key: 'exam_name', label: 'Đề test' },
-  { key: 'scheduled_at', label: 'Ngày giờ test' },
-  { key: 'status', label: 'Trạng thái' },
-  { key: 'branch', label: 'Cơ sở' },
-  { key: 'test_branch', label: 'Cơ sở test' },
-  { key: 'room', label: 'Phòng' },
-  { key: 'grader', label: 'GV chấm' },
-  { key: 'owner', label: 'Người phụ trách' },
-  { key: 'created_by', label: 'Người tạo' },
-  { key: 'score', label: 'Điểm' },
-  { key: 'suggested_level', label: 'Trình độ đề xuất' },
-  { key: 'suggested_framework', label: 'Phân loại đề xuất' },
-  { key: 'cancel_reason', label: 'Lý do huỷ' },
-  { key: 'created_at', label: 'Ngày tạo' },
-];
-
 // Phiếu chỉ có giờ bắt đầu: khối trên lưới Lịch vẽ cao một giờ, chỉ để hiển thị (không lưu).
+const CALENDAR_SCROLL_PX = 560; // allow-number: chiều cao vùng lịch Ngày, Tuần theo khung SOI2_TS05_lich_tuan
 const EVENT_MINUTES = 60; // allow-number: độ cao hiển thị của một phiếu trên lưới Lịch
 const MS_PER_MINUTE = 60_000; // allow-number: số mili giây trong một phút
 const CALENDAR_START_HOUR = 7; // allow-number: giờ đầu của lưới Lịch
@@ -118,17 +109,18 @@ export function TestListPage() {
   const pageSize = useIntSetting('list_page_size_default');
   const maxPage = useIntSetting('list_page_size_max');
   const cardsPerColumn = useIntSetting('kanban_cards_per_column');
+  const groupMaxLevels = useIntSetting('list_group_by_max_levels');
 
   // Mở từ nút "Kiểm tra" của trang Cơ hội: chỉ phiếu của cơ hội đó, mọi thời gian (bỏ chip thì về danh sách chung).
   const [params, setParams] = useSearchParams();
   const parentOpp = params.get('co-hoi');
   const parentCode = params.get('ma') ?? '';
-  const [state, setState] = useState<ListState>(() =>
+  const [state, setState] = useRememberedListState(() =>
     parentOpp ? { ...EMPTY_TEST_STATE, datePreset: '' } : EMPTY_TEST_STATE,
   );
-  const [view, setView] = useState<ViewMode>('list');
-  const [sort, setSort] = useState<SortState>(null);
-  const [paging, setPaging] = useState({ key: '', page: 0, more: 0 });
+  const [view, setView] = useRememberedView('list');
+  const [sort, setSort] = useRememberedSort();
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0, more: 0 }, isPlainObject);
   const [calMode, setCalMode] = useState<CalendarMode>('week');
   const [anchor, setAnchor] = useState(() => vnToday());
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -143,22 +135,44 @@ export function TestListPage() {
     () => (staff.data ?? []).map((s) => ({ value: s.id, label: s.display_name })),
     [staff.data],
   );
+  // Ô lọc «Phòng»: phòng của cơ sở test đang lọc, chưa lọc thì cơ sở mặc định. list_test_rooms cần quyền Tạo hoặc Sửa phiếu.
+  const roomBranch =
+    state.conditions.find((c) => c.field === 'test_branch' && c.op === 'eq')?.value ?? null;
+  const rooms = useTestRooms(
+    (typeof roomBranch === 'string' && roomBranch !== '' ? roomBranch : null) ??
+      access.defaultBranchId ??
+      null,
+    canEdit || access.can('STUDENT_TEST', 'TAO'),
+  );
+  const roomOptions = useMemo(
+    () => (rooms.data ?? []).map((r) => ({ value: r.id, label: `${r.branch_code} · ${r.name}` })),
+    [rooms.data],
+  );
   const config = useMemo(
-    () => buildTestConfig(catalogs, access, people),
-    [catalogs, access, people],
+    () => ({
+      ...buildTestConfig(catalogs, access, people, roomOptions),
+      maxGroupLevels: groupMaxLevels ?? undefined,
+    }),
+    [catalogs, access, people, roomOptions, groupMaxLevels],
   );
 
   const debounced = useDebounced(state.search);
   const searchState = useMemo(() => ({ ...state, search: debounced }), [state, debounced]);
   const parentFilter = useMemo(() => (parentOpp ? { opportunity_id: parentOpp } : {}), [parentOpp]);
   const window = useMemo(() => windowOf(calMode, anchor), [calMode, anchor]);
+  // Phiếu của một Cơ hội (mở từ bản ghi) không lọc theo ô «Cơ sở đang xem».
+  const viewBranch = parentOpp ? null : access.branchFilter;
   const filters = useMemo(
-    () => ({ ...buildTestFilters(searchState), ...parentFilter }),
-    [searchState, parentFilter],
+    () => withViewBranch({ ...buildTestFilters(searchState), ...parentFilter }, viewBranch),
+    [searchState, parentFilter, viewBranch],
   );
   const calendarFilters = useMemo(
-    () => ({ ...buildTestFilters(searchState, new Date(), window), ...parentFilter }),
-    [searchState, window, parentFilter],
+    () =>
+      withViewBranch(
+        { ...buildTestFilters(searchState, new Date(), window), ...parentFilter },
+        viewBranch,
+      ),
+    [searchState, window, parentFilter, viewBranch],
   );
   const filtersKey = JSON.stringify(filters);
   const sortValue = sortParam(sort);
@@ -180,11 +194,15 @@ export function TestListPage() {
     pageSize,
     view === 'list' && !grouped,
   );
-  const counts = useTestGroupCounts(filters, groupFields, view === 'list');
+  const dateLevels = useMemo(() => groupDateLevelsParam(config, state), [config, state]);
+  const counts = useTestGroupCounts(filters, groupFields, view === 'list', dateLevels);
   const cardLimit =
     cardsPerColumn === null
       ? null
-      : Math.min(cardsPerColumn * (moreCards + 1), maxPage ?? cardsPerColumn);
+      : // Rà dữ liệu thật 23/12: «Xem thêm» nạp thẳng tới trần một cột (list_page_size_max), không 20 thẻ mỗi lần.
+        moreCards > 0
+        ? (maxPage ?? cardsPerColumn)
+        : Math.min(cardsPerColumn, maxPage ?? cardsPerColumn);
   const board = useTestBoard(filters, cardLimit, view === 'kanban');
   const calendar = useTestCalendar(
     calendarFilters,
@@ -199,6 +217,9 @@ export function TestListPage() {
     `${filtersKey}|${sortValue}|${tick}`,
     (message) => toast({ tone: 'danger', title: message }),
     'list_student_tests',
+    undefined,
+    // Khoảng ngày của nhóm ngày/tuần lấy phần giao với bộ lọc đang chọn LÚC GỌI (cả khi đổi bộ lọc sau khi mở nhóm).
+    mergeTestFilters,
   );
   const grouping = useMemo(
     () =>
@@ -208,21 +229,16 @@ export function TestListPage() {
             groupFields,
             leaves.leaves,
             (key, spec) => leaves.more(key, spec.filters),
-            testGroupFilter,
+            (field, key) => testGroupFilter(field, key, dateLevels),
           )
         : null,
     // groupFields suy ra từ state.group; leaves.more đổi theo bộ lọc.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [grouped, counts.data, state.group, leaves.leaves, leaves.more],
+    [grouped, counts.data, state.group, dateLevels, leaves.leaves, leaves.more],
   );
 
   const listRows: TestRow[] = useMemo(
-    () =>
-      grouping
-        ? grouping.tree
-            .flatMap((g) => (g.children.length > 0 ? g.children : [g]))
-            .flatMap((g) => g.rows)
-        : (list.data?.rows ?? []),
+    () => (grouping ? collectGroupRows(grouping.tree) : (list.data?.rows ?? [])),
     [grouping, list.data],
   );
   const total = grouped ? (counts.data?.total ?? 0) : (list.data?.total ?? 0);
@@ -254,13 +270,16 @@ export function TestListPage() {
     if (exporting) return;
     setExporting(true);
     try {
-      const result = await exportTests(supabase, filters);
+      const result = await exportTests(supabase, filters, sortValue);
       const rows = result.rows.map((r) => ({
         ...r,
         scheduled_at: r.scheduled_at ? formatDateTime(String(r.scheduled_at)) : '',
         created_at: formatDateTime(String(r.created_at)),
       }));
-      downloadText(`phieu-kiem-tra-${vnDayBounds().dateKey}.csv`, toCsv(rows, EXPORT_COLUMNS));
+      downloadText(
+        `phieu-kiem-tra-${vnDayBounds().dateKey}.csv`,
+        toCsv(rows, visibleCsvColumns(config, state, TEST_EXPORT_KEYS)),
+      );
       toast(
         result.truncated
           ? {
@@ -312,9 +331,10 @@ export function TestListPage() {
 
   return (
     <ListScreen
+      belowToolbar={<ViewBranchChip branchId={viewBranch} />}
       config={config}
       state={state}
-      onStateChange={setState}
+      onStateChange={(next) => setState(upgradeTestGroups(next))}
       view={view}
       onViewChange={setView}
       rows={listRows}
@@ -344,7 +364,12 @@ export function TestListPage() {
       onRefresh={refresh}
       pager={
         view === 'kanban'
-          ? { from: shownCards === 0 ? 0 : 1, to: shownCards, total: boardTotal }
+          ? {
+              from: shownCards === 0 ? 0 : 1,
+              to: shownCards,
+              total: boardTotal,
+              cards: true as const,
+            }
           : view === 'calendar' || grouped
             ? undefined
             : {
@@ -359,10 +384,16 @@ export function TestListPage() {
       }
       sort={sort}
       onSortChange={(next) => setSort(next?.key === 'time' ? next : null)}
-      emptyMessage={{
-        title: 'Chưa có phiếu Test',
-        hint: 'Phiếu được tạo từ trang Cơ hội (từ L5 trở đi). Khi có phiếu, danh sách sẽ hiện ở đây.',
-      }}
+      emptyMessage={branchAwareEmpty(
+        {
+          title: 'Chưa có phiếu Test',
+          hint: 'Phiếu được tạo từ trang Cơ hội (từ L5 trở đi). Khi có phiếu, danh sách sẽ hiện ở đây.',
+        },
+        'phiếu Test',
+        access.branchFilter,
+        access.pickableBranches,
+        access.setSelectedBranch,
+      )}
       parent={
         parentOpp
           ? {
@@ -406,6 +437,7 @@ export function TestListPage() {
             onMove={() => undefined}
             onBlocked={(reason) => toast({ tone: 'warning', title: reason })}
             onLoadMore={() => setPaging({ ...current, more: moreCards + 1 })}
+            loadCap={maxPage}
             note={NOTE}
             renderCard={(c) => (
               <TestCard
@@ -437,6 +469,8 @@ export function TestListPage() {
             anchor={anchor}
             onAnchorChange={setAnchor}
             startHour={CALENDAR_START_HOUR}
+            // Soi UX 2 (khung SOI2_TS05_lich_tuan): lưới cuộn trong khung, mở sẵn ở giờ phiếu sớm nhất.
+            scrollHeight={CALENDAR_SCROLL_PX}
             endHour={CALENDAR_END_HOUR}
             now={new Date()}
             renderDetail={(event) => {
@@ -497,7 +531,7 @@ function TestCard({
         }
       >
         <Icon name="calendar" size={16} className="mr-1 inline-block align-text-bottom" />
-        {formatDateTime(card.scheduled_at)}
+        {formatDateTimeWeekday(card.scheduled_at)}
         {overdue ? ' · Quá giờ' : ''}
       </p>
       <p className="text-caption text-fg-muted">
@@ -535,7 +569,7 @@ function TestDetail({ row, subtitle }: { row: TestRow; subtitle: string }) {
         <Code>{row.code}</Code> {subtitle}
       </p>
       <p className="text-caption text-fg-muted">
-        {formatDateTime(row.scheduled_at)} · {row.test_branch_code}
+        {formatDateTimeWeekday(row.scheduled_at)} · {row.test_branch_code}
         {row.room_name ? ` · ${row.room_name}` : ''}
         {row.owner_name ? ` · ${row.owner_name}` : ''}
       </p>

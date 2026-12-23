@@ -30,8 +30,8 @@ select is((select array_agg(value order by key) from app.setting_def where key i
 select is((select value from app.setting_def where key = 'file_storage_min_free_gb'), '3', 'Tham số: chặn mềm khi còn trống dưới 3 GB');
 select is((select count(*)::int from app.setting_def where key in ('file_storage_soft_limit_percent', 'file_storage_free_gb')), 0, 'Tham số cũ theo phần trăm đã bỏ');
 select is((select value from app.setting_def where key = 'file_log_keep_days'), '180', 'Tham số: giữ dòng sổ tệp đã xoá 180 ngày rồi dọn');
-select is((select count(*)::int from pg_indexes where schemaname = 'app' and tablename = 'stored_file' and indexname ~ '_(idx|uq)$'), 5,
-          'Hiệu năng: chỉ giữ 5 chỉ mục cần (bài giao, bài nộp, chặn trùng, tới hạn, dọn dòng đã xoá), mỗi cái có lý do trong migration');
+select is((select count(*)::int from pg_indexes where schemaname = 'app' and tablename = 'stored_file' and indexname ~ '_(idx|uq)$'), 6,
+          'Hiệu năng: chỉ giữ 6 chỉ mục cần (bài giao, bài nộp, chặn trùng bài nộp, chặn trùng ảnh phiếu test (mig 782), tới hạn, dọn dòng đã xoá), mỗi cái có lý do trong migration');
 
 -- Ràng buộc: dựng dòng giả, bỏ kiểm khoá ngoại (replica) chỉ để thử check và chỉ mục duy nhất.
 set local session_replication_role = replica;

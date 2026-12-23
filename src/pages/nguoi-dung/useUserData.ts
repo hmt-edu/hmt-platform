@@ -51,6 +51,29 @@ export function useRefreshUsers() {
   }, [client]);
 }
 
+/** Thành viên cơ sở (mig 861): cơ sở ngoài cơ sở chính mà người này được thao tác dữ liệu. Khoá bắt đầu bằng user-record nên làm mới bản ghi cũng làm mới mục này. */
+export type BranchMember = { code: string; name: string };
+
+export function useUserBranchMembers(userId: string) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['user-record', 'branch-members', userId],
+    queryFn: () => rpc<BranchMember[]>(supabase, 'get_user_branch_members', { p_user_id: userId }),
+  });
+}
+
+/** Lưu cả danh sách thành viên cơ sở trong một giao dịch (không cần đăng xuất: hiệu lực ngay). */
+export async function setUserBranchMembers(
+  supabase: SupabaseClient,
+  userId: string,
+  branchCodes: string[],
+): Promise<void> {
+  await rpc<string[]>(supabase, 'admin_set_branch_members', {
+    p_user_id: userId,
+    p_branch_codes: branchCodes,
+  });
+}
+
 export function exportUsers(supabase: SupabaseClient, filters: UserFilters): Promise<UserExport> {
   return rpc<UserExport>(supabase, 'export_users', { p_filters: filters });
 }
@@ -87,12 +110,30 @@ export async function unlockUser(supabase: SupabaseClient, userId: string): Prom
 
 /** Đặt lại mật khẩu: máy chủ sinh mật khẩu tạm, trả MỘT lần (hiện ở hộp mật khẩu tạm, không lưu ở đâu); người đó phải đổi ở lần đăng nhập đầu. */
 export async function resetUserPassword(supabase: SupabaseClient, userId: string): Promise<string> {
-  const result = await callFunction<{ ok: boolean; password?: string }>(supabase, 'admin-users', {
-    action: 'reset_password',
-    userId,
-  });
+  return (await resetUserPasswordFull(supabase, userId)).password;
+}
+
+/** Như trên, trả thêm tên đăng nhập khi là học sinh, phụ huynh (mật khẩu ban đầu = mật khẩu mặc định, bắt đổi lần đầu). */
+export async function resetUserPasswordFull(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<{ password: string; loginName: string | null }> {
+  const result = await callFunction<{ ok: boolean; password?: string; loginName?: string }>(
+    supabase,
+    'admin-users',
+    { action: 'reset_password', userId },
+  );
   if (!result.password) throw new Error('Máy chủ không trả mật khẩu tạm.');
-  return result.password;
+  return { password: result.password, loginName: result.loginName ?? null };
+}
+
+/** Đặt mật khẩu tay cho nhân viên không nhận được thư (Admin): máy chủ kiểm chính sách, bắt đổi lần đầu, thu hồi phiên; không trả mật khẩu lại. */
+export async function setUserPassword(
+  supabase: SupabaseClient,
+  userId: string,
+  password: string,
+): Promise<void> {
+  await callFunction(supabase, 'admin-users', { action: 'set_password', userId, password });
 }
 
 /** Đổi quản lý trực tiếp (R-HT-06): người quản lý trống là bỏ quản lý. */

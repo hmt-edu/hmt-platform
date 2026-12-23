@@ -23,24 +23,38 @@ export function Tag({
   tone = 'neutral',
   icon,
   dot = false,
+  wrap = false,
+  pill = false,
   children,
 }: {
   tone?: TagTone | undefined;
   icon?: IconName | undefined;
+  /** Cho xuống dòng (rộng tối đa 8rem, cao tự giãn, chữ canh trái). Mặc định tắt: thẻ một dòng cao 22px. */
+  wrap?: boolean | undefined;
   /** Chấm tròn cùng màu chữ ở đầu thẻ (kiểu "Hôm nay 16:00"). */
   dot?: boolean | undefined;
+  /** Viên thuốc bo tròn hẳn (chip học sinh cổng Giáo viên, artifact S03). Mặc định bo 4px theo .hmt-tag. */
+  pill?: boolean | undefined;
   children: ReactNode;
 }) {
   return (
     <span
       className={cn(
-        'inline-flex h-[22px] items-center gap-1 rounded-tag px-2 text-caption font-medium whitespace-nowrap',
-        TAG_TONES[tone],
+        'inline-flex items-center gap-1 text-caption',
+        // Artifact S03 .sl .p: cao 24, bo tròn, chữ 12/600.
+        pill ? 'h-6 min-w-0 rounded-full px-2.5 font-semibold' : 'rounded-tag px-2 font-medium',
+        wrap ? 'min-h-[22px] max-w-32 py-0.5 text-left' : !pill && 'h-[22px]',
+        !wrap && 'whitespace-nowrap',
+        // Viên thuốc trung tính của cổng GV dùng xám LẠNH của canvas (S03 .sl .p; Chat 10:50 17/12), không xám ấm chung.
+        pill && tone === 'neutral'
+          ? 'bg-[var(--gv-cool-100)] text-[var(--gv-cool-700)]'
+          : TAG_TONES[tone],
       )}
     >
       {dot && <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-current" />}
       {icon && <Icon name={icon} size={16} />}
-      {children}
+      {/* Viên thuốc co được khi hàng chật: chữ dài (ghi chú vận hành) cắt bằng dấu ba chấm thay vì tràn dòng. */}
+      {pill ? <span className="truncate">{children}</span> : children}
     </span>
   );
 }
@@ -125,13 +139,16 @@ export type TableGroup<Row> = {
   /** Nhóm lá tải dòng khi mở (Group By ở máy chủ): đang tải, và nút "Xem thêm" khi còn dòng chưa tải. */
   loading?: boolean | undefined;
   more?: { remaining: number; loading: boolean; onMore: () => void } | undefined;
+  /** TẠM (#1472, mig 891): bỏ khi #1472 gộp. Nhóm lá chưa mở được dòng (máy chủ chưa có bộ lọc cho trường này): hiện câu này thay cho dòng. */
+  hint?: string | undefined;
 };
 
 type DisplayItem<Row> =
   | { kind: 'group'; group: TableGroup<Row>; depth: number; open: boolean }
   | { kind: 'row'; row: Row }
   | { kind: 'more'; group: TableGroup<Row>; depth: number }
-  | { kind: 'loading'; group: TableGroup<Row>; depth: number };
+  | { kind: 'loading'; group: TableGroup<Row>; depth: number }
+  | { kind: 'hint'; group: TableGroup<Row>; depth: number };
 
 /** `toggled`: các nhóm người dùng đã đảo trạng thái so với mặc định (mặc định mở, hoặc đóng khi `defaultOpen` sai). */
 function flatten<Row>(
@@ -148,6 +165,7 @@ function flatten<Row>(
         ? [{ kind: 'loading' as const, group, depth: depth + 1 }]
         : []),
       ...(group.more ? [{ kind: 'more' as const, group, depth: depth + 1 }] : []),
+      ...(group.hint ? [{ kind: 'hint' as const, group, depth: depth + 1 }] : []),
     ];
     const inner: DisplayItem<Row>[] = open
       ? group.children.length > 0
@@ -198,6 +216,8 @@ export function BulkActionBar({
 
 // Theo .hmt-table của gói: đầu cột 32px nền xám nhạt, hàng 36px, lề ô 10px (ô đầu, ô cuối 16px).
 const CELL = 'px-2.5 align-middle first:pl-4 last:pr-4';
+/** Bề rộng tối thiểu mỗi cột của bảng danh sách (rem): đủ cho SĐT, mã, ngày một dòng. */
+const LIST_COLUMN_MIN_REM = 7.5; // allow-number: kích thước giao diện; 9 cột ≈ 1080px vừa laptop 1366 có thanh bên (Ra soát 17:11)
 const CHECKBOX = 'size-4 accent-[var(--action-primary-bg)]';
 
 /**
@@ -224,6 +244,7 @@ export function Table<Row>({
   rowMuted,
   onRowClick,
   keepHeader = false,
+  fitViewport = false,
 }: {
   /** Tên bảng cho trình đọc màn hình. */
   caption: string;
@@ -255,6 +276,12 @@ export function Table<Row>({
   onRowClick?: ((row: Row) => void) | undefined;
   /** Không có dòng nào vẫn hiện đủ đầu cột, `empty` nằm trong thân bảng (hồ sơ 360°: tab trống vẫn thấy cột). */
   keepHeader?: boolean | undefined;
+  /**
+   * Bảng của màn danh sách (Soi UX 22/12, lô TS-L4): khung bảng cao tối đa vừa màn và tự cuộn cả hai chiều,
+   * nên hàng tiêu đề dính trên khi cuộn dọc; mỗi cột có bề rộng tối thiểu nên bật thêm cột thì bảng cuộn ngang
+   * trong khung thay vì ép chữ gãy nhiều dòng.
+   */
+  fitViewport?: boolean | undefined;
 }) {
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
   const items: DisplayItem<Row>[] = groups
@@ -327,7 +354,12 @@ export function Table<Row>({
               if (item.kind === 'group') {
                 return (
                   <li key={item.group.key} style={{ paddingLeft: `${item.depth * 12}px` }}>
-                    <GroupToggle group={item.group} open={item.open} onToggle={toggleGroup} />
+                    <GroupToggle
+                      group={item.group}
+                      depth={item.depth}
+                      open={item.open}
+                      onToggle={toggleGroup}
+                    />
                   </li>
                 );
               }
@@ -335,6 +367,17 @@ export function Table<Row>({
                 return (
                   <li key={`${item.group.key}#loading`} className="p-3">
                     <Skeleton className="w-3/4" />
+                  </li>
+                );
+              }
+              if (item.kind === 'hint') {
+                return (
+                  <li
+                    key={`${item.group.key}#hint`}
+                    className="p-2 text-caption text-fg-muted"
+                    style={{ paddingLeft: `${item.depth * 12}px` }}
+                  >
+                    {item.group.hint}
                   </li>
                 );
               }
@@ -398,14 +441,28 @@ export function Table<Row>({
 
   return (
     <div
-      className="overflow-x-auto rounded-box border border-border bg-surface"
-      {...(scrollFocusable ? { tabIndex: 0, role: 'region', 'aria-label': caption } : {})}
+      className={cn(
+        'overflow-x-auto rounded-box border border-border bg-surface',
+        fitViewport && 'max-h-[calc(100dvh-14rem)] overflow-y-auto',
+      )}
+      {...(scrollFocusable || fitViewport
+        ? {
+            tabIndex: 0,
+            role: 'region',
+            // Khung cuộn của danh sách ghi «Bảng …» để không trùng nhãn với ô lọc cùng chữ (e2e Sắp hết giờ, CI #1637).
+            'aria-label': scrollFocusable ? caption : `Bảng ${caption}`,
+          }
+        : {})}
     >
-      <table className="w-full border-collapse text-body" aria-busy={loading || undefined}>
+      <table
+        className="w-full border-collapse text-body"
+        style={fitViewport ? { minWidth: `${columns.length * LIST_COLUMN_MIN_REM}rem` } : undefined}
+        aria-busy={loading || undefined}
+      >
         <caption id={headingId} className="sr-only">
           {caption}
         </caption>
-        <thead className="sticky top-0 bg-surface-subtle text-caption font-semibold text-fg-label">
+        <thead className="sticky top-0 z-10 bg-surface-subtle text-caption font-semibold text-fg-label">
           <tr className="h-table-head">
             {selectable && (
               <th scope="col" className="w-11 px-3 text-left">
@@ -478,12 +535,24 @@ export function Table<Row>({
             : items.map((item) => {
                 if (item.kind === 'group') {
                   return (
-                    <tr key={item.group.key} className="h-[34px] bg-canvas">
+                    // Khuôn K1_nhom_bang: chỉ nhóm cấp 1 nền be; cấp sau nền trắng; mỗi dòng nhóm có đường kẻ.
+                    <tr
+                      key={item.group.key}
+                      className={cn(
+                        'h-[34px] border-b border-border',
+                        item.depth === 0 ? 'bg-canvas' : 'bg-surface',
+                      )}
+                    >
                       <td
                         colSpan={columns.length + (selectable ? 1 : 0)}
                         style={{ paddingLeft: `${16 + item.depth * 20}px` }}
                       >
-                        <GroupToggle group={item.group} open={item.open} onToggle={toggleGroup} />
+                        <GroupToggle
+                          group={item.group}
+                          depth={item.depth}
+                          open={item.open}
+                          onToggle={toggleGroup}
+                        />
                       </td>
                     </tr>
                   );
@@ -496,6 +565,19 @@ export function Table<Row>({
                         style={{ paddingLeft: `${16 + item.depth * 20}px` }}
                       >
                         <Skeleton className="w-1/3" />
+                      </td>
+                    </tr>
+                  );
+                }
+                if (item.kind === 'hint') {
+                  return (
+                    <tr key={`${item.group.key}#hint`} className="h-[34px]">
+                      <td
+                        colSpan={columns.length + (selectable ? 1 : 0)}
+                        className="text-caption text-fg-muted"
+                        style={{ paddingLeft: `${16 + item.depth * 20}px` }}
+                      >
+                        {item.group.hint}
                       </td>
                     </tr>
                   );
@@ -561,10 +643,12 @@ export function Table<Row>({
 
 function GroupToggle<Row>({
   group,
+  depth,
   open,
   onToggle,
 }: {
   group: TableGroup<Row>;
+  depth: number;
   open: boolean;
   onToggle: (key: string) => void;
 }) {
@@ -573,7 +657,10 @@ function GroupToggle<Row>({
       type="button"
       aria-expanded={open}
       onClick={() => onToggle(group.key)}
-      className="focus-ring tap inline-flex min-h-8 items-center gap-1.5 rounded-control text-left text-body font-semibold"
+      className={cn(
+        'focus-ring tap inline-flex min-h-8 items-center gap-1.5 rounded-control text-left text-body',
+        depth === 0 ? 'font-semibold' : 'font-medium',
+      )}
     >
       <Icon name={open ? 'chevronDown' : 'chevronRight'} size={16} />
       {group.label}

@@ -34,6 +34,9 @@ import { QuoteLineEditor } from '../bao-gia/QuoteLineEditor';
 import type { QuotationLine } from '../bao-gia/quoteTypes';
 import { useDiscountPolicies, useOpportunityStudents, useQuotation } from '../bao-gia/useQuoteData';
 import { useOpportunity, useRefreshOppRecord } from '../co-hoi/useOppData';
+import { ChooseClassDialog, type ChooseClassTarget } from '../ghi-danh/ChooseClassDialog';
+import { percentText } from '../bao-gia/quotePreview';
+import { pickDateLabel, quotationLineClasses, type LinePick } from './createLineClass';
 import { formatPhone } from '../lead/leadFormat';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import {
@@ -226,6 +229,7 @@ function FromOpportunity({
       opportunityCode={opp.code}
       parent={`${opp.parent_name} · ${opp.parent_code} · ${formatPhone(opp.parent_phone)}`}
       branch={`${opp.branch_code} ${opp.branch_name}`}
+      branchId={opp.branch_id}
     />
   );
 }
@@ -235,11 +239,13 @@ function OpportunityForm({
   opportunityCode,
   parent,
   branch,
+  branchId,
 }: {
   opportunityId: string;
   opportunityCode: string;
   parent: string;
   branch: string;
+  branchId: string;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -257,6 +263,8 @@ function OpportunityForm({
   const [seeded, setSeeded] = useState(false);
   const [saved, setSaved] = useState(false);
   const [termId, setTermId] = useState('');
+  // Chọn lớp và ngày vào lớp ngay trên dòng (anh 11:11 02/12): hộp chọn lớp của dòng đang mở.
+  const [classFor, setClassFor] = useState<ChooseClassTarget | null>(null);
   // BH-11 (R-TIEN-39): cơ hội đã có đơn Nháp thì hỏi Mở đơn cũ hay Vẫn tạo thêm.
   const [existing, setExisting] = useState<{
     message: string;
@@ -361,19 +369,45 @@ function OpportunityForm({
               saving={saving}
               layout="tao"
               totalLabel="Tổng cộng đơn hàng"
+              onPickClass={(row, index) =>
+                setClassFor({
+                  orderId: '',
+                  lineNo: index + 1,
+                  packageId: row.packageId,
+                  packageName: row.packageName,
+                  studentName:
+                    students.data?.find((s) => s.id === row.studentId)?.full_name ?? null,
+                  branchId,
+                  deliveryModeCode: row.mode,
+                  current: row.classPick
+                    ? { classId: row.classPick.classId, date: row.classPick.date }
+                    : null,
+                })
+              }
             />
             <p className="text-caption text-fg-muted">
-              Chưa thấy học sinh? Thêm học sinh ở cơ hội. Lớp và ngày vào lớp chọn sau khi tạo đơn.
+              Chưa thấy học sinh? Thêm học sinh ở cơ hội. Lớp và ngày vào lớp có thể chọn ngay ở hai
+              cột «Lớp» và «Ngày vào lớp», hoặc để trống và xếp sau khi tạo đơn.
             </p>
           </section>
+          {/* Bỏ nút «Về cơ hội» cuối form (anh 22:42, B5): quay lại bằng Huỷ trên thanh trên hoặc đường dẫn. */}
           <TermSection termId={termId} onChange={setTermId} />
-          <p>
-            <Button variant="text" onClick={() => openFrom(`/crm/co-hoi/${opportunityId}`)}>
-              Về cơ hội
-            </Button>
-          </p>
         </div>
       </Shell>
+      <ChooseClassDialog
+        target={classFor}
+        onClose={() => setClassFor(null)}
+        onSaved={() => undefined}
+        onPicked={(lineNo, pick, chosen) => {
+          const index = lineNo - 1;
+          const picked: LinePick | null =
+            pick.classId !== null && chosen
+              ? { classId: pick.classId, classCode: chosen.code, date: pick.date }
+              : null;
+          setRows((cur) => cur.map((r, i) => (i === index ? { ...r, classPick: picked } : r)));
+          setClassFor(null);
+        }}
+      />
       <ConfirmDialog
         open={existing !== null}
         onOpenChange={(o) => !o && setExisting(null)}
@@ -479,7 +513,12 @@ function FromQuotation({
       quotationCode={q.code}
       parent={`${q.parent_name} · ${q.parent_code} · ${formatPhone(q.parent_phone)}`}
       branch={branchLabel(q.branch_code, access.teachingBranches)}
+      branchId={q.branch_id}
+      // Đơn từ báo giá của phiếu tái tục xếp đúng lớp của phiếu (R-GD-13): không chọn lớp ở đây.
+      canPickClass={q.upsale_ticket_id === null}
       lines={open}
+      // Tổng báo giá do máy chủ tính chỉ đúng là tổng đơn khi mọi dòng báo giá đều chưa lên đơn.
+      quoteTotal={open.length === q.lines.length ? q.total_amount : null}
     />
   );
 }
@@ -489,13 +528,20 @@ function QuotationForm({
   quotationCode,
   parent,
   branch,
+  branchId,
+  canPickClass,
   lines,
+  quoteTotal,
 }: {
   quotationId: string;
   quotationCode: string;
   parent: string;
   branch: string;
+  branchId: string;
+  canPickClass: boolean;
   lines: QuotationLine[];
+  /** Tổng tiền báo giá (máy chủ tính); null khi một phần báo giá đã lên đơn khác. */
+  quoteTotal: number | null;
 }) {
   const navigate = useNavigate();
   const openFrom = useNavigateFrom();
@@ -509,6 +555,9 @@ function QuotationForm({
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [termId, setTermId] = useState('');
+  // Lớp và ngày vào lớp chọn ngay lúc tạo, theo số dòng báo giá (mig 787).
+  const [picks, setPicks] = useState<Record<number, LinePick | undefined>>({});
+  const [classFor, setClassFor] = useState<ChooseClassTarget | null>(null);
   const kept = lines.filter((l) => !removed.has(l.line_no));
   const students = new Set(kept.map((l) => l.prospect_student_id ?? l.student_name ?? l.line_no))
     .size;
@@ -523,6 +572,10 @@ function QuotationForm({
         quotationId,
         kept.map((l) => l.line_no),
         termId,
+        quotationLineClasses(
+          picks,
+          kept.map((l) => l.line_no),
+        ),
       );
       await refreshOrders();
       toast({ title: `Đã tạo đơn hàng ${created.code}.` });
@@ -541,7 +594,7 @@ function QuotationForm({
   return (
     <Shell
       mode="quotation"
-      dirty={removed.size > 0 && !saved}
+      dirty={(removed.size > 0 || Object.values(picks).some(Boolean)) && !saved}
       saving={saving}
       saveDisabled={kept.length === 0 || termId === ''}
       onSave={() => void save()}
@@ -581,14 +634,19 @@ function QuotationForm({
           </p>
           <div className="overflow-x-auto rounded-control border border-border">
             <table aria-label="Dòng đơn" className="w-full text-body">
-              <thead className="bg-surface-subtle text-left text-caption text-fg-muted">
+              <thead className="bg-surface-subtle text-left text-caption whitespace-nowrap text-fg-muted">
                 <tr>
                   <th className="px-3 py-2">#</th>
                   <th className="px-3 py-2">Học sinh</th>
                   <th className="px-3 py-2">Sản phẩm</th>
                   <th className="px-3 py-2">Hình thức</th>
                   <th className="px-3 py-2 text-right">Số lượng</th>
+                  {canPickClass && <th className="px-3 py-2">Lớp</th>}
+                  {canPickClass && <th className="px-3 py-2">Ngày vào lớp</th>}
                   <th className="px-3 py-2 text-right">Đơn giá</th>
+                  {/* Soi UX Bán hàng BH-L3 (dòng 12): ưu đãi của báo giá thấy ngay khi tạo, không phải Lưu mới biết. */}
+                  <th className="px-3 py-2 text-right">Ưu đãi %</th>
+                  <th className="px-3 py-2 text-right">Giảm</th>
                   <th className="px-3 py-2 text-right">Thành tiền</th>
                   <th className="px-3 py-2">
                     <span className="sr-only">Bỏ dòng</span>
@@ -599,14 +657,93 @@ function QuotationForm({
                 {kept.map((l, i) => (
                   <tr key={l.line_no} className="border-t border-border">
                     <td className="px-3 py-2">{i + 1}</td>
-                    <td className="px-3 py-2">{l.student_name ?? '—'}</td>
-                    <td className="px-3 py-2">{l.package_name}</td>
-                    <td className="px-3 py-2">
+                    {/* Soi UX BH-L3 (dòng 12): tên học sinh, lớp không gãy giữa chữ. Code F 10:11 23/12: «Lớp chung Toán 9» gãy 3 dòng, «220.000 đ» gãy 2 dòng: tên gói có bề rộng tối thiểu, tiền và tiêu đề không gãy. */}
+                    <td className="px-3 py-2 whitespace-nowrap">{l.student_name ?? '—'}</td>
+                    <td className="min-w-48 px-3 py-2">{l.package_name}</td>
+                    <td className="px-3 py-2 whitespace-nowrap">
                       {catalogs.name('STUDY_MODE', l.delivery_mode_code) ?? l.delivery_mode_code}
                     </td>
-                    <td className="tabular px-3 py-2 text-right">{formatNumber(l.quantity)}</td>
-                    <td className="tabular px-3 py-2 text-right">{formatMoney(l.unit_price)}</td>
-                    <td className="tabular px-3 py-2 text-right">{formatMoney(l.line_total)}</td>
+                    <td className="tabular px-3 py-2 text-right whitespace-nowrap">
+                      {formatNumber(l.quantity)}
+                    </td>
+                    {canPickClass && (
+                      <td className="px-3 py-2">
+                        {l.line_kind === 'ENROL' ? (
+                          <button
+                            type="button"
+                            disabled={saving}
+                            aria-label={`${picks[l.line_no]?.classCode ?? 'Chọn lớp…'} (lớp dòng ${String(i + 1)})`}
+                            className="focus-ring tap min-h-9 text-left whitespace-nowrap text-link hover:underline"
+                            onClick={() =>
+                              setClassFor({
+                                orderId: '',
+                                lineNo: l.line_no,
+                                packageId: l.package_id,
+                                packageName: l.package_name,
+                                studentName: l.student_name,
+                                branchId,
+                                deliveryModeCode: l.delivery_mode_code,
+                                current: picks[l.line_no]
+                                  ? {
+                                      classId: picks[l.line_no]?.classId ?? '',
+                                      date: picks[l.line_no]?.date ?? '',
+                                    }
+                                  : null,
+                              })
+                            }
+                          >
+                            {picks[l.line_no]?.classCode ?? 'Chọn lớp…'}
+                          </button>
+                        ) : (
+                          <span className="text-fg-muted">—</span>
+                        )}
+                      </td>
+                    )}
+                    {canPickClass && (
+                      <td className="px-3 py-2">
+                        {l.line_kind === 'ENROL' && picks[l.line_no] ? (
+                          <button
+                            type="button"
+                            disabled={saving}
+                            aria-label={`${formatDate(picks[l.line_no]?.date)} (ngày vào lớp dòng ${String(i + 1)})`}
+                            className="focus-ring tap tabular min-h-9 text-left text-link hover:underline"
+                            onClick={() =>
+                              setClassFor({
+                                orderId: '',
+                                lineNo: l.line_no,
+                                packageId: l.package_id,
+                                packageName: l.package_name,
+                                studentName: l.student_name,
+                                branchId,
+                                deliveryModeCode: l.delivery_mode_code,
+                                current: picks[l.line_no]
+                                  ? {
+                                      classId: picks[l.line_no]?.classId ?? '',
+                                      date: picks[l.line_no]?.date ?? '',
+                                    }
+                                  : null,
+                              })
+                            }
+                          >
+                            {pickDateLabel(picks[l.line_no] as LinePick)}
+                          </button>
+                        ) : (
+                          <span className="text-fg-muted">—</span>
+                        )}
+                      </td>
+                    )}
+                    <td className="tabular px-3 py-2 text-right whitespace-nowrap">
+                      {formatMoney(l.unit_price)}
+                    </td>
+                    <td className="tabular px-3 py-2 text-right whitespace-nowrap">
+                      {l.discount_percent > 0 ? `${percentText(l.discount_percent)}%` : '—'}
+                    </td>
+                    <td className="tabular px-3 py-2 text-right whitespace-nowrap">
+                      {l.discount_amount > 0 ? formatMoney(l.discount_amount) : '—'}
+                    </td>
+                    <td className="tabular px-3 py-2 text-right whitespace-nowrap">
+                      {formatMoney(l.line_total)}
+                    </td>
                     <td className="px-3 py-2">
                       <Button
                         size="sm"
@@ -624,14 +761,41 @@ function QuotationForm({
             </table>
           </div>
           <p className="text-caption text-fg-muted">
-            {students} học sinh · {kept.length} dòng. Lớp và ngày vào lớp chọn sau khi tạo đơn. Tổng
-            tiền do hệ thống tính khi Lưu.
+            {students} học sinh · {kept.length} dòng.{' '}
+            {canPickClass
+              ? 'Lớp và ngày vào lớp chọn được ngay ở hai cột «Lớp» và «Ngày vào lớp», hoặc để trống và xếp sau khi tạo đơn. '
+              : 'Đơn tái tục xếp đúng lớp của phiếu. '}
+            {removed.size === 0 && quoteTotal !== null
+              ? 'Tổng như báo giá; hệ thống tính lại khi Lưu.'
+              : 'Bỏ bớt dòng hoặc báo giá đã lên đơn một phần: tổng tiền do hệ thống tính khi Lưu.'}
           </p>
+          {removed.size === 0 && quoteTotal !== null && (
+            <p className="flex flex-wrap items-baseline justify-end gap-2 text-body">
+              <span>Tổng cộng đơn hàng</span>
+              <span className="text-caption text-fg-muted">(hệ thống tính)</span>
+              <b className="tabular">{formatMoney(quoteTotal)}</b>
+            </p>
+          )}
           {kept.length === 0 && (
             <Alert tone="warning">Đơn cần ít nhất một dòng: bỏ hết thì không lưu được.</Alert>
           )}
         </section>
       </div>
+      <ChooseClassDialog
+        target={classFor}
+        onClose={() => setClassFor(null)}
+        onSaved={() => undefined}
+        onPicked={(lineNo, pick, chosen) => {
+          setPicks((cur) => ({
+            ...cur,
+            [lineNo]:
+              pick.classId !== null && chosen
+                ? { classId: pick.classId, classCode: chosen.code, date: pick.date }
+                : undefined,
+          }));
+          setClassFor(null);
+        }}
+      />
     </Shell>
   );
 }
