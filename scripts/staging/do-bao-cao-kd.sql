@@ -142,4 +142,45 @@ select ham, co_so,
        max(ms) filter (where lan = 2) as ms_lan2
   from kq2 group by 1, 2 order by ms_lan2 desc nulls last, 1, 2;
 
+\echo === 5. enrollment_list trước và sau ANALYZE (Code E 07:08): Admin và CSKH CS9, trang 25 và 50, sắp mã giảm và giờ còn tăng. ms tốt nhất của 3 lần.
+-- ANALYZE chạy trong cùng giao dịch nên bị ROLLBACK cùng mọi thứ khác (thống kê không đổi sau bước đo).
+create temp table u2 (id uuid primary key default gen_random_uuid());
+insert into u2 default values;
+insert into auth.users (id, aud, role, email) select id, 'authenticated', 'authenticated', 'do-gd-cs9@kiem-staging.invalid' from u2;
+insert into app.user_account (id, display_name, login_name, branch_id, must_change_password)
+select u2.id, 'Giả đo ghi danh', 'do-gd-cs9@kiem-staging.invalid', (select id from app.branch where code = 'CS9'), false from u2;
+insert into app.user_role (user_id, role_code) select id, 'CSKH' from u2;
+create temp table kq3 (dot text, vai text, trang int, sap text, ms numeric);
+grant select on u2 to authenticated;
+grant select, insert on kq3 to authenticated;
+create function pg_temp.do_gd(p_dot text) returns void language plpgsql as $$
+declare
+  t0 timestamptz;
+  v jsonb;
+  r record;
+begin
+  for r in
+    select x.vai, x.uid, t.trang, s.sap, l.lan
+      from (select 'ADMIN' as vai, (select id from u) as uid union all select 'CSKH_CS9', (select id from u2)) x
+      cross join unnest(array[25, 50]) as t (trang)
+      cross join unnest(array['code_desc', 'remaining_asc']) as s (sap)
+      cross join generate_series(1, 3) as l (lan)
+     order by 1, 3, 4, 5
+  loop
+    perform pg_temp.claims(r.uid);
+    set local role authenticated;
+    t0 := clock_timestamp();
+    v := app.enrollment_list('{}'::jsonb, r.sap, r.trang, 0);
+    insert into kq3 values (p_dot, r.vai, r.trang, r.sap, round(extract(epoch from clock_timestamp() - t0)::numeric * 1000, 1));
+    reset role;
+  end loop;
+end $$;
+select pg_temp.do_gd('truoc');
+analyze app.enrollment, app.enrollment_class, app.hour_ledger, app.class_session;
+select pg_temp.do_gd('sau');
+select vai, trang, sap,
+       min(ms) filter (where dot = 'truoc') as ms_truoc,
+       min(ms) filter (where dot = 'sau') as ms_sau
+  from kq3 group by 1, 2, 3 order by 1, 2, 3;
+
 rollback;
