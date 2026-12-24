@@ -1,6 +1,7 @@
 import type { DraftError } from './requestLogic';
 import { describe, expect, it } from 'vitest';
 import {
+  lastAbsenceMap,
   kindName,
   shiftedSessions,
   statusName,
@@ -139,6 +140,15 @@ describe('BUOI-08 xem trước dời số buổi (R-BUOI-04)', () => {
   it('chưa chọn đủ ngày giờ, hoặc buổi đã huỷ không tính phí: không liệt kê', () => {
     expect(shiftedSessions(all, '2026-11-05', '')).toEqual([]);
     expect(shiftedSessions([s(4, '2026-11-24', 'HUY')], '2026-11-05', '18:00')).toEqual([]);
+  });
+});
+
+describe('Buổi vắng gần nhất (mig 1065)', () => {
+  it('tra theo id học sinh; chưa có dữ liệu thì bảng rỗng', () => {
+    const m = lastAbsenceMap([{ student_id: 'a', session_date: '2026-12-01' }]);
+    expect(m.get('a')).toBe('2026-12-01');
+    expect(m.get('b')).toBeUndefined();
+    expect(lastAbsenceMap(undefined).size).toBe(0);
   });
 });
 
