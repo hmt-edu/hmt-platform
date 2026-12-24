@@ -7,9 +7,15 @@ import type { BoardRow, GroupCount } from './attendanceTypes';
 export const rowKey = (r: { session_id: string; student_id: string }) =>
   `${r.session_id}:${r.student_id}`;
 
+const groupKeys = (r: { k1: string | null; k2: string | null; k3?: string | null | undefined }) => [
+  r.k1 ?? '',
+  r.k2 ?? '',
+  r.k3 ?? '',
+];
+
 /**
- * Cây nhóm của trang đang xem: máy chủ đã xếp dòng theo nhóm và trả số đếm của cả bộ lọc, ở đây chỉ gắn dòng của trang vào nhóm.
- * Nhóm không có dòng nào ở trang này thì không hiện.
+ * Cây nhóm của trang đang xem (tối đa ba tầng, mig 1079): máy chủ đã xếp dòng theo nhóm và trả số đếm của cả bộ lọc,
+ * ở đây chỉ gắn dòng của trang vào nhóm. Nhóm không có dòng nào ở trang này thì không hiện.
  */
 export function boardGroups(
   rows: BoardRow[],
@@ -17,33 +23,35 @@ export function boardGroups(
   fields: string[],
   label: (field: string, key: string) => string,
 ): TableGroup<BoardRow>[] {
-  const [f1, f2] = fields;
-  if (!f1) return [];
-  const total = (k1: string, k2?: string) =>
+  if (fields.length === 0) return [];
+  // Số đếm của nhóm = tổng các dòng đếm có cùng khoá ở mọi tầng phía trên và tầng đó.
+  const total = (prefix: string[]) =>
     counts
-      .filter((c) => (c.k1 ?? '') === k1 && (k2 === undefined || (c.k2 ?? '') === k2))
+      .filter((c) => prefix.every((k, i) => groupKeys(c)[i] === k))
       .reduce((sum, c) => sum + c.count, 0);
   const tree: TableGroup<BoardRow>[] = [];
   for (const row of rows) {
-    const k1 = row.k1 ?? '';
-    let top = tree.at(-1);
-    const topKey = `g:${f1}=${k1}`;
-    if (top?.key !== topKey) {
-      top = { key: topKey, label: label(f1, k1), count: total(k1), children: [], rows: [] };
-      tree.push(top);
-    }
-    if (!f2) {
-      top.rows.push(row);
-      continue;
-    }
-    const k2 = row.k2 ?? '';
-    const subKey = `${topKey}/${f2}=${k2}`;
-    let sub = top.children.at(-1);
-    if (sub?.key !== subKey) {
-      sub = { key: subKey, label: label(f2, k2), count: total(k1, k2), children: [], rows: [] };
-      top.children.push(sub);
-    }
-    sub.rows.push(row);
+    const keys = groupKeys(row);
+    let level = tree;
+    let node: TableGroup<BoardRow> | undefined;
+    let path = 'g:';
+    fields.forEach((field, i) => {
+      const key = keys[i] ?? '';
+      path = `${path}${i === 0 ? '' : '/'}${field}=${key}`;
+      node = level.at(-1);
+      if (node?.key !== path) {
+        node = {
+          key: path,
+          label: label(field, key),
+          count: total(keys.slice(0, i + 1)),
+          children: [],
+          rows: [],
+        };
+        level.push(node);
+      }
+      level = node.children;
+    });
+    node?.rows.push(row);
   }
   return tree;
 }

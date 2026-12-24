@@ -9,30 +9,37 @@ import { isMismatch } from './attendanceLogic';
 import { NoteCell, OpsCell, ReasonCell, VisibleNoteCell, type Option } from './AttendanceCells';
 import type { BoardRow } from './attendanceTypes';
 
-/** Đủ cột theo canvas: khung K03 mặc định chỉ hiện 8 cột nên màn đặt sẵn cả danh sách. */
+/**
+ * Đủ cột, theo thứ tự anh Trường chốt 09:42 24/12 (thư Chat 09:43): Giờ · Lớp · Học sinh (ghim) | Phụ huynh · SĐT |
+ * GV điểm danh · Lý do (GV) | Vận hành · Lệch | Lý do liên hệ · Ghi chú | Ghi chú gửi GV · Giáo viên · Phụ trách.
+ * Khung K03 mặc định chỉ hiện 8 cột nên màn đặt sẵn cả danh sách. Bộ cột người dùng đã lưu (Favorites) giữ thứ tự của họ.
+ */
 export const COLUMN_KEYS = [
   'time',
   'class',
   'student',
   'parent',
-  'teacher',
   'teacher_status',
-  'mismatch',
   'teacher_note',
-  'visible_note',
+  'ops',
+  'mismatch',
   'reason',
   'note',
+  'visible_note',
+  'teacher',
   'cskh',
-  // Vận hành đứng cuối và ghim phải (Chat chốt 07:08 24/12, Soi UX Đào tạo dòng 171): nút Có/Muộn/Phép/Vắng luôn thấy ở 1280.
-  'ops',
 ];
 
 export const GROUP_LABELS: Record<string, string> = {
-  date: 'Ngày',
-  class: 'Lớp',
-  teacher: 'Giáo viên',
   cskh: 'Phụ trách',
+  start_time: 'Giờ bắt đầu',
+  class: 'Lớp',
+  date: 'Ngày',
+  teacher: 'Giáo viên',
 };
+
+/** Nhóm mặc định (anh Trường 24/12): Phụ trách › Giờ bắt đầu › Lớp. Máy chủ cũng lấy bộ này khi không gửi khoá group (mig 1079). */
+export const DEFAULT_GROUP = ['cskh', 'start_time', 'class'];
 
 /** Trường lọc (Filters) của màn: lọc ở máy chủ, xem attendanceFilters. */
 export type AttendanceFilterOptions = {
@@ -47,12 +54,16 @@ export function buildAttendanceConfig(options: {
   reasons: Option[];
   canEdit: boolean;
   filters: AttendanceFilterOptions;
-  /** Trường đang nhóm (Group By): nhóm theo Ngày thì dòng không lặp ngày, nhóm theo Lớp thì bỏ cột Lớp (Soi UX dòng 65). */
+  /** Trường đang nhóm (Group By): nhóm theo Lớp, Phụ trách thì bỏ cột đó (Soi UX dòng 65, anh Trường 24/12). */
   groupBy?: string[] | undefined;
+  /** Khoảng ngày đang xem dài hơn một ngày: cột Giờ hiện thêm ngày dưới giờ (trừ khi đang nhóm theo Ngày). */
+  multiDay?: boolean | undefined;
 }): ListConfig<BoardRow> {
   const { statuses, reasons, canEdit, filters } = options;
   const byDate = options.groupBy?.includes('date') ?? false;
   const byClass = options.groupBy?.includes('class') ?? false;
+  const byOwner = options.groupBy?.includes('cskh') ?? false;
+  const showDate = (options.multiDay ?? false) && !byDate;
   const statusName = (code: string) => statuses.find((s) => s.value === code)?.label ?? code;
   const two = (main: React.ReactNode, sub: React.ReactNode) => (
     <span className="flex flex-col whitespace-nowrap">
@@ -100,15 +111,18 @@ export function buildAttendanceConfig(options: {
     groupFields: Object.entries(GROUP_LABELS).map(([key, label]) => ({
       key,
       label,
-      // Nhóm ở máy chủ: giá trị nhóm đi theo dòng (k1, k2), khung không tự nhóm.
+      // Nhóm ở máy chủ: giá trị nhóm đi theo dòng (k1, k2, k3), khung không tự nhóm.
       value: () => '',
     })),
+    // Ba tầng (anh Trường 24/12; máy chủ chặn từ tầng thứ tư, HMT_NHOM_SAI).
+    maxGroupLevels: 3, // allow-number: số tầng nhóm của màn, khớp app.attendance_board (mig 1079)
     columns: [
       {
         key: 'time',
         label: 'Giờ',
         locked: true,
-        // Soi UX dòng 62: Giờ, Lớp, Học sinh ghim trái khi cuộn sang các cột bên phải.
+        // Soi UX dòng 62: Giờ, Lớp, Học sinh ghim trái khi cuộn sang các cột bên phải. Luôn giữ (kể cả khi nhóm theo Giờ bắt đầu):
+        // là liên kết vào buổi và có giờ kết thúc. Xem nhiều ngày thì ngày nằm dưới giờ.
         pinned: true,
         render: (r) => {
           const time = (
@@ -116,10 +130,10 @@ export function buildAttendanceConfig(options: {
               {r.start_time}–{r.end_time}
             </FromLink>
           );
-          return byDate ? (
-            <span className="whitespace-nowrap">{time}</span>
-          ) : (
+          return showDate ? (
             two(time, formatDate(r.session_date))
+          ) : (
+            <span className="whitespace-nowrap">{time}</span>
           );
         },
       },
@@ -159,11 +173,6 @@ export function buildAttendanceConfig(options: {
           ),
       },
       {
-        key: 'teacher',
-        label: 'Giáo viên',
-        render: (r) => <span className="whitespace-nowrap">{r.teacher_name ?? '—'}</span>,
-      },
-      {
         key: 'teacher_status',
         label: 'GV điểm danh',
         render: (r) =>
@@ -178,11 +187,6 @@ export function buildAttendanceConfig(options: {
                 r.teacher_marked_at ? `tích lúc ${formatDateTime(r.teacher_marked_at)}` : '',
               )
             : 'Chưa điểm danh',
-      },
-      {
-        key: 'mismatch',
-        label: 'Lệch',
-        render: (r) => (isMismatch(r) ? <Tag tone="warning">Lệch</Tag> : '—'),
       },
       {
         // Lý do giáo viên chọn, dưới là ghi chú của giáo viên. Chỉ xem (R-DD-05, R-DD-08); dài thì cắt, rê chuột xem đủ. Cột Vận hành đứng cuối, ghim phải nên luôn thấy.
@@ -208,9 +212,17 @@ export function buildAttendanceConfig(options: {
           ),
       },
       {
-        key: 'visible_note',
-        label: 'Ghi chú gửi GV',
-        render: (r) => <VisibleNoteCell row={r} canEdit={canEdit} />,
+        key: 'ops',
+        label: 'Vận hành',
+        // Đứng sau hai cột của giáo viên để so ngay (anh Trường 24/12). Bảng chung chỉ ghim phải khi cột đứng cuối:
+        // người dùng tự kéo Vận hành ra cuối thì cột được ghim như dòng 171.
+        pinnedEnd: true,
+        render: (r) => <OpsCell row={r} statuses={statuses} canEdit={canEdit} />,
+      },
+      {
+        key: 'mismatch',
+        label: 'Lệch',
+        render: (r) => (isMismatch(r) ? <Tag tone="warning">Lệch</Tag> : '—'),
       },
       {
         key: 'reason',
@@ -223,17 +235,26 @@ export function buildAttendanceConfig(options: {
         render: (r) => <NoteCell row={r} canEdit={canEdit} />,
       },
       {
-        key: 'cskh',
-        label: 'Phụ trách',
-        render: (r) => <span className="whitespace-nowrap">{r.cskh_name ?? 'Chưa giao'}</span>,
+        key: 'visible_note',
+        label: 'Ghi chú gửi GV',
+        render: (r) => <VisibleNoteCell row={r} canEdit={canEdit} />,
       },
       {
-        key: 'ops',
-        label: 'Vận hành',
-        // Cột cuối, ghim phải (dòng 171): bảng chung chỉ ghim khi cột đứng cuối, nên người dùng sắp cột khác ra sau thì cột cuộn như thường.
-        pinnedEnd: true,
-        render: (r) => <OpsCell row={r} statuses={statuses} canEdit={canEdit} />,
+        key: 'teacher',
+        label: 'Giáo viên',
+        render: (r) => <span className="whitespace-nowrap">{r.teacher_name ?? '—'}</span>,
       },
+      ...(byOwner
+        ? []
+        : [
+            {
+              key: 'cskh',
+              label: 'Phụ trách',
+              render: (r: BoardRow) => (
+                <span className="whitespace-nowrap">{r.cskh_name ?? 'Chưa giao'}</span>
+              ),
+            },
+          ]),
     ],
   };
 }

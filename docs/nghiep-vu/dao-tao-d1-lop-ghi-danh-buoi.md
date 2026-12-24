@@ -179,6 +179,7 @@ Không đổi luật ghi; chỉ thêm hàm đọc (security definer, kiểm quy�
 | `set_attendance_teacher_note(buổi, [{student_id, note?, reason_code?}])` (bản 904) | như trên | ghi thêm lý do đi muộn, vắng (R-DD-08); khoá vắng thì giữ nguyên. `HMT_LY_DO_SAI_TRANG_THAI` khi em Có mặt hoặc chưa điểm danh, `HMT_CAN_GHI_CHU` khi mục cần ghi chú, `HMT_DANH_MUC_KHONG_CO` khi mục đã Ngừng |
 | `teacher_attendance_sheet(buổi)` (bản 904) | như trên | thêm `reasons` (mục còn dùng), `teacher_reason_code`, `teacher_reason_name` từng em; `ops_synced_at`: giờ gần nhất vận hành tự tích trong buổi, một mốc chung |
 | `attendance_board` (bản 904) | như bản 903 | thêm `teacher_reason_name` từng dòng, chỉ xem |
+| `attendance_board` (bản 1079) | như bản 904 | nhóm tối đa **ba** tầng, thêm trường `start_time` (giờ bắt đầu, khoá HH24:MI); không gửi `group` thì mặc định `[cskh, start_time, class]` (anh Trường 24/12); dòng và `groups` trả thêm `k3`; sắp: ngày mới trước, trường chữ tăng dần, «Chưa giao» sau cùng. Hàm con `attendance_group_key` (không cấp cho ai gọi thẳng) |
 | `set_attendance_ops_visible_note(buổi, [{student_id, note}])` (872) | vận hành có quyền Điểm danh · Sửa (không phải giáo viên) | ghi `ops_visible_note`; buổi phải Đã chốt. Màn Điểm danh CRM có cột «Ghi chú gửi GV» gọi hàm này |
 
 Chưa có: lý do huỷ buổi (cụm Buổi B, BUOI-04), "Báo nghỉ trước", dòng thời gian của buổi, ghi lý do hàng loạt, lọc theo giáo viên ở BUOI-01.
