@@ -1,5 +1,5 @@
 begin;
--- Migration 1091 (Q-190): xoá ảnh bài làm của Phiếu Test (app.delete_test_file) và việc dọn đêm nhận ảnh xoá tay. Dữ liệu giả.
+-- Migration 1091 (Q-190), 1095 (câu báo khi mở ảnh đã xoá tay): xoá ảnh bài làm của Phiếu Test (app.delete_test_file) và việc dọn đêm nhận ảnh xoá tay. Dữ liệu giả.
 -- Luật: chỉ người Sửa được phiếu, phiếu chưa Huỷ; chỉ ảnh BAI_TEST đang dùng; không xoá cứng; ghi ai xoá, lúc nào, nhật ký;
 -- tải lại đúng ảnh đó sau khi xoá được; học sinh, phụ huynh không gọi được; tệp trên Drive do việc dọn đêm xoá (không để mồ côi).
 create extension if not exists pgtap with schema extensions;
@@ -125,6 +125,7 @@ select ok((pg_temp.row_of('a1')).cleaned_at is null, '1091: chưa cleaned_at (t�
 select is(pg_temp.audits(pg_temp.fid('a1')), 1, '1091: nhật ký ghi lần đổi DA_XOA');
 select is((select count(*)::int from app.list_test_files((select id from pkt))), 1, '1091: danh sách ảnh của phiếu không còn ảnh đã xoá');
 select is(pg_temp.err($$select app.delete_test_file(pg_temp.fid('a1'))$$), 'HMT_TEP_DA_XOA', '1091 chặn: xoá lần hai báo đã xoá');
+select is(pg_temp.err($$select app.file_authorize_view(pg_temp.fid('a1'))$$), 'HMT_TEP_DA_XOA', '1095: mở ảnh vừa xoá tay báo «đã được xoá», không phải «đã được dọn»');
 
 select pg_temp.claims(pg_temp.uid('teacher1'), 'aal1');
 select lives_ok($$select app.delete_test_file(pg_temp.fid('b1'))$$, '1091: giáo viên chấm của phiếu xoá được');
@@ -139,6 +140,12 @@ select is(pg_temp.cleanup_keys(), 'drive-x91-a1,drive-x91-b1', '1091: việc d�
 select pg_temp.cleanup_mark('a1');
 select ok((pg_temp.row_of('a1')).cleaned_at is not null and (pg_temp.row_of('a1')).status = 'DA_XOA', '1091: dọn xong ghi cleaned_at, giữ DA_XOA');
 select ok((pg_temp.row_of('a1')).deleted_by = pg_temp.uid('sales1'), '1091: dọn xong vẫn giữ người xoá');
+select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
+select is(pg_temp.err($$select app.file_authorize_view(pg_temp.fid('a1'))$$), 'HMT_TEP_DA_XOA', '1095: ảnh xoá tay đã dọn Drive vẫn báo «đã được xoá»');
+-- Ảnh việc dọn theo hạn lưu trữ (DA_XOA, không có người xoá) vẫn báo «đã được dọn».
+select pg_temp.add('d1', 'd', 'DA_XOA');
+select pg_temp.sudo($$update app.stored_file set cleaned_at = now() where storage_key = 'drive-x91-d1'$$);
+select is(pg_temp.err($$select app.file_authorize_view(pg_temp.fid('d1'))$$), 'HMT_TEP_DA_DON', '1095: ảnh dọn theo hạn lưu trữ vẫn báo «đã được dọn»');
 select is(pg_temp.cleanup_keys(), 'drive-x91-b1', '1091: lần dọn sau không chọn lại ảnh đã dọn');
 
 -- ================= Phiếu Huỷ: chỉ xem, không xoá =================
