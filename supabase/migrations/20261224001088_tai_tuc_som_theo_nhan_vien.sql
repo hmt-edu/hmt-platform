@@ -28,14 +28,19 @@ as $$
       from app.bckd_e_tickets(p_branches) t
       join mo on mo.m = t.due_month
       join app.upsale_ticket u on u.id = t.ticket_id
-     where t.outcome <> 'DUNG')
-  select tk.k, tk.m, tk.owner_id, count(*), count(*) filter (where tk.outcome = 'CHOT')
-    from tk group by tk.k, tk.m, tk.owner_id
-  union all
-  -- Em đến lượt chưa có phiếu: chưa ai phụ trách (owner_id null, đánh dấu riêng ở hàm ngoài).
-  select mo.k, mo.m, null::uuid, d.no_ticket, 0::bigint
-    from mo cross join lateral app.bckd_e_due(p_branches, mo.m) d
-   where d.branch_id is null and d.no_ticket > 0; -- dòng tổng các cơ sở (grouping sets của bckd_e_due)
+     where t.outcome <> 'DUNG'),
+  parts as (
+    select tk.k, tk.m, tk.owner_id, count(*) as due, count(*) filter (where tk.outcome = 'CHOT') as chot
+      from tk group by tk.k, tk.m, tk.owner_id
+    union all
+    -- Em đến lượt chưa có phiếu: chưa ai phụ trách (owner_id null).
+    select mo.k, mo.m, null::uuid, d.no_ticket, 0::bigint
+      from mo cross join lateral app.bckd_e_due(p_branches, mo.m) d
+     where d.branch_id is null and d.no_ticket > 0) -- dòng tổng các cơ sở (grouping sets của bckd_e_due)
+  -- Luật: mỗi (người phụ trách, tháng) đúng một dòng. Phiếu chưa giao ai và em chưa có phiếu cùng owner_id null nên cộng
+  -- chung một dòng «chưa có phiếu hoặc chưa giao» (Chat 14:42: trước đây ra hai dòng cùng tháng, màn chỉ lấy dòng đầu).
+  select p.k, p.m, p.owner_id, sum(p.due)::bigint, sum(p.chot)::bigint
+    from parts p group by p.k, p.m, p.owner_id;
 $$;
 revoke all on function app.bckd_e_renew_future_staff(uuid[], date) from public, anon, authenticated;
 
@@ -77,7 +82,7 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object(
            'owner_id', s.owner_id,
            'name', case when s.owner_id is null then null else app.staff_display_name(s.owner_id) end,
-           'no_ticket', s.owner_id is null,
+           'no_ticket', s.owner_id is null, -- phiếu chưa giao ai hoặc em chưa có phiếu (một dòng)
            'months', s.months) order by s.owner_id is null, app.staff_display_name(s.owner_id)), '[]')
     into v_staff
     from (select x.owner_id,

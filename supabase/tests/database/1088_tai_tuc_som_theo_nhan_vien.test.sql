@@ -202,5 +202,28 @@ select is((select sum(due) from app.bckd_e_renew_future_staff(array[pg_temp.id('
           (select f.due from app.bckd_e_renew_future(array[pg_temp.id('X'), pg_temp.id('Y')], pg_temp.t()) f where f.k = 12 and f.branch_id is null),
           '1088: nhiều cơ sở (Tổng quan) cộng các dòng = tổng các cơ sở');
 
+-- Chat 14:42: phiếu CHƯA GIAO AI và em CHƯA CÓ PHIẾU cùng tháng phải gộp MỘT dòng (owner_id null), không ra hai phần tử cùng tháng.
+-- s0 dựng lúc chưa gắn người: tf1, tf2 chưa giao + s20 chưa có phiếu đều ở tháng tới.
+select is((select count(*)::integer from s0 where k = 12 and owner_id is null), 1, '1088: chưa giao và chưa có phiếu cùng tháng là một dòng');
+select is((select due from s0 where k = 12 and owner_id is null),
+          (select f.due from app.bckd_e_renew_future(array[pg_temp.id('X')], pg_temp.t()) f where f.k = 12 and f.branch_id = pg_temp.id('X')),
+          '1088: dòng chưa giao + chưa có phiếu cộng đủ em đến lượt khi chưa ai được giao');
+-- Trên màn: bỏ người phụ trách của tf2 (còn mở) → tháng tới có cả phiếu chưa giao và em chưa có phiếu.
+set local session_replication_role = replica;
+update app.upsale_ticket set owner_id = null where id = pg_temp.id('tf2');
+set local session_replication_role = origin;
+set local role authenticated;
+create temp table rv2 as select app.report_renew_preview('T2', pg_temp.id('X'), pg_temp.t()) as j;
+reset role;
+select is((select count(*)::integer from rv2, jsonb_array_elements(j -> 'staff') e, jsonb_array_elements(e -> 'months') mth
+            where e ->> 'owner_id' is null and mth ->> 'month' = (select j -> 'series' -> 12 ->> 'month' from rv2)), 1,
+          '1088: dòng chưa giao / chưa có phiếu có đúng một phần tử mỗi tháng');
+select is((select sum((mth ->> 'due')::bigint) from rv2, jsonb_array_elements(j -> 'staff') e, jsonb_array_elements(e -> 'months') mth
+            where mth ->> 'month' = (select j -> 'series' -> 12 ->> 'month' from rv2))::bigint,
+          (select (j -> 'series' -> 12 ->> 'due')::bigint from rv2),
+          '1088: trên màn, cộng các dòng nhân viên = dòng cả cơ sở (có phiếu chưa giao và em chưa có phiếu)');
+select is((select count(*)::integer from rv2, jsonb_array_elements(j -> 'staff') e where e ->> 'owner_id' is null), 1,
+          '1088: chỉ một dòng không người phụ trách');
+
 select * from finish();
 rollback;
