@@ -190,9 +190,9 @@ test('KH-05: Admin thấy khối tài khoản app; em chưa ghi danh thì nút C
   await page.getByPlaceholder('Tìm tên, mã, mã cũ…').fill(name);
   await page.getByRole('link', { name }).first().click();
   await expect(page.getByText('Chưa có tài khoản', { exact: true })).toBeVisible();
-  // R-CRM-32, KH05_tk_chua_co: chỉ có nút Cấp, ở đầu hồ sơ và trong khối; không còn trong menu Hành động.
+  // R-CRM-32, KH05_tk_chua_co: chỉ có nút Cấp, MỘT chỗ trong khối Tài khoản app (Soi UX Khách hàng dòng 19: bỏ nút trùng ở đầu hồ sơ).
   const issue = page.getByRole('button', { name: 'Cấp tài khoản', exact: true });
-  await expect(issue).toHaveCount(2);
+  await expect(issue).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Khoá tài khoản' })).toHaveCount(0);
   // KH 12 (mig 1053): em chưa có ghi danh đang hiệu lực thì nút mờ; bấm ra hộp nêu lý do, không mở hộp cấp.
   await expect(issue.first()).toHaveAttribute('data-blocked', 'true');

@@ -18,3 +18,25 @@ export function responseDue(
     return { kind: 'overdue', at: t.response_due_at };
   return { kind: 'due', at: t.response_due_at };
 }
+
+const MINUTE_MS = 60_000; // allow-number: đổi đơn vị thời gian để hiển thị, không phải ngưỡng nghiệp vụ
+const MINUTES_PER_HOUR = 60; // allow-number: đổi đơn vị thời gian để hiển thị, không phải ngưỡng nghiệp vụ
+const HOURS_PER_DAY = 24; // allow-number: đổi đơn vị thời gian để hiển thị, không phải ngưỡng nghiệp vụ
+// Từ 2 ngày trở lên thì đếm ngày cho gọn («còn 3 ngày»), dưới đó đếm giờ để người xử lý thấy gấp.
+const DAYS_FROM_HOURS = 2 * HOURS_PER_DAY; // allow-number: cách viết cho dễ đọc, không phải ngưỡng nghiệp vụ
+
+/** Độ dài từ bây giờ tới hạn (hoặc từ hạn tới bây giờ): «15 giờ», «40 phút», «3 ngày». */
+export function dueSpan(at: string, now: Date): string {
+  const minutes = Math.floor(Math.abs(new Date(at).getTime() - now.getTime()) / MINUTE_MS);
+  const hours = Math.floor(minutes / MINUTES_PER_HOUR);
+  if (hours >= DAYS_FROM_HOURS) return `${Math.floor(hours / HOURS_PER_DAY)} ngày`;
+  return hours >= 1 ? `${hours} giờ` : `${Math.max(1, minutes)} phút`;
+}
+
+/**
+ * Khoảng cách tới hạn để đọc nhanh (Soi UX CSKH dòng 46): «còn 15 giờ», «quá 3 giờ».
+ * Chỉ để hiển thị: trạng thái quá hạn vẫn lấy từ máy chủ (sla_state).
+ */
+export function dueDistance(at: string, now: Date): string {
+  return `${new Date(at).getTime() >= now.getTime() ? 'còn' : 'quá'} ${dueSpan(at, now)}`;
+}

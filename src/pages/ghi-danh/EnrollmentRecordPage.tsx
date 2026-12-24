@@ -21,7 +21,12 @@ import { AdjustHoursDialog } from './AdjustHoursDialog';
 import { AssignClassDialog } from './AssignClassDialog';
 import { ScheduleOffNotice } from './ScheduleOffNotice';
 import { statusTone } from './enrollConfig';
-import { enrollmentNotice, pastClassDateNote, pastClassLabel } from './enrollLogic';
+import {
+  enrollmentNotice,
+  legacyStudiedNote,
+  pastClassDateNote,
+  pastClassLabel,
+} from './enrollLogic';
 import {
   useEnrollmentLedger,
   useEnrollmentOff,
@@ -88,6 +93,8 @@ export function EnrollmentRecordPage() {
     );
   }
   const { enrollment: e, hours, classes } = query.data;
+  // Mig 1071 (Soi UX Đào tạo 163): ghi danh nạp từ hệ cũ ghi giờ đã học trước khi nạp.
+  const legacyNote = legacyStudiedNote(query.data.legacy_studied_hours);
   const field = (label: string, value: ReactNode) => (
     <DetailField
       label={label}
@@ -250,6 +257,7 @@ export function EnrollmentRecordPage() {
               />
               <HourTile label="Còn lại" value={`${formatNumber(hours.remaining)} giờ`} highlight />
             </dl>
+            {legacyNote && <p className="text-caption text-fg-muted">{legacyNote}</p>}
           </section>
 
           <section className="flex flex-col gap-2" aria-labelledby="gd02-classes">
@@ -296,7 +304,7 @@ export function EnrollmentRecordPage() {
                           {/* Soi UX Đào tạo dòng 152 (Chat chốt 21:16, 21:54 23/12): một nhãn chung với LOP-09, LOP-02;
                               lý do rời là chữ phụ nhỏ dưới nhãn (máy tính bảng không rê chuột được). */}
                           <span className="flex flex-col">
-                            <span>{placementLabel(c)}</span>
+                            <span>{placementLabel(c, e.status_code)}</span>
                             {c.end_reason && (
                               <span className="text-caption text-fg-muted">
                                 {END_REASON[c.end_reason] ?? c.end_reason}

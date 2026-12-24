@@ -94,6 +94,8 @@ export type EnrollmentRecord = {
   }[];
   /** Mig 1029: lớp đã học (Hoàn thành, Dừng không còn ở lớp nào); không có dòng xếp lớp thì là lớp ghi khi nạp dữ liệu cũ, không có ngày. */
   past_class?: PastClass | null;
+  /** Mig 1071: giờ «Đã học» ghi trong file cũ trước khi nạp (chỉ ghi danh nạp, khác 0). */
+  legacy_studied_hours?: number | null;
   tickets: number;
 };
 

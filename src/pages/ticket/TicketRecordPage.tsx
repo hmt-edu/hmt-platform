@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { useParams } from 'react-router';
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
-import { formatDate, formatDateTime } from '../../lib/format';
+import { formatDate, formatDateTime, formatDateTimeWeekday } from '../../lib/format';
 import { useAccess } from '../../nav/AccessContext';
 import { DetailBlock, DetailField, DetailSection, RecordDetail } from '../../record/Detail';
 import { Chatter } from '../../ui/Chatter';
@@ -24,7 +24,7 @@ import { useDebounced } from '../../lib/useDebounced';
 import { toPersonOption, usePeople } from './ticketPeople';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import type { StageStep } from '../../ui/Stage';
-import { responseDue } from './ticketDue';
+import { dueDistance, dueSpan, responseDue } from './ticketDue';
 import { useToast } from '../../ui/toastContext';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import {
@@ -830,11 +830,19 @@ export function TicketRecordPage() {
                 mode="view"
                 value={(() => {
                   // Soi UX CSKH dòng 7: không lặp chữ của nhãn; quá hạn thì báo đỏ như ô Hạn xử lý.
-                  const due = responseDue(ticket, new Date());
+                  const now = new Date();
+                  const due = responseDue(ticket, now);
                   if (due.kind === 'done') return `Đã phản hồi ${formatDateTime(due.at)}`;
+                  // Dòng 46: có thứ và còn, quá bao lâu.
                   if (due.kind === 'overdue')
-                    return <Tag tone="danger">Quá hạn {formatDateTime(due.at)}</Tag>;
-                  return due.kind === 'due' ? formatDateTime(due.at) : '';
+                    return (
+                      <Tag tone="danger">
+                        Quá hạn {dueSpan(due.at, now)} · {formatDateTimeWeekday(due.at)}
+                      </Tag>
+                    );
+                  return due.kind === 'due'
+                    ? `${formatDateTimeWeekday(due.at)} · ${dueDistance(due.at, now)}`
+                    : '';
                 })()}
               />
               <DetailField
@@ -850,14 +858,19 @@ export function TicketRecordPage() {
                     `Xử lý xong ${formatDateTime(ticket.resolved_at)}`
                   ) : ticket.resolve_due_at ? (
                     // Canvas CSN-03: «Sắp quá hạn · …», «Quá hạn …»; còn hạn thì chỉ ghi ngày (nhãn đã là «Hạn xử lý», Soi UX CSKH dòng 7).
+                    // Soi UX CSKH dòng 46: có thứ trong tuần và «còn N giờ / quá N giờ»; quá hạn vẫn theo sla_state của máy chủ.
                     ticket.sla_state === 'QUA_HAN' ? (
-                      <Tag tone="danger">Quá hạn {formatDateTime(ticket.resolve_due_at)}</Tag>
+                      <Tag tone="danger">
+                        Quá hạn {dueSpan(ticket.resolve_due_at, new Date())} ·{' '}
+                        {formatDateTimeWeekday(ticket.resolve_due_at)}
+                      </Tag>
                     ) : ticket.sla_state === 'SAP_QUA_HAN' ? (
                       <Tag tone="warning">
-                        Sắp quá hạn · {formatDateTime(ticket.resolve_due_at)}
+                        Sắp quá hạn · {dueDistance(ticket.resolve_due_at, new Date())} ·{' '}
+                        {formatDateTimeWeekday(ticket.resolve_due_at)}
                       </Tag>
                     ) : (
-                      formatDateTime(ticket.resolve_due_at)
+                      `${formatDateTimeWeekday(ticket.resolve_due_at)} · ${dueDistance(ticket.resolve_due_at, new Date())}`
                     )
                   ) : (
                     ''

@@ -175,7 +175,11 @@ export function buildClassConfig(opts: {
         key: 'teacher',
         label: 'Giáo viên',
         sortable: true,
-        render: (r) => classTeacherText(r.teacher_names, r.planned_teacher_name, ''),
+        // Soi UX Đào tạo dòng 134: lớp chưa có giáo viên (cả giáo viên dự kiến) ghi chữ mờ «Chưa phân công» như hồ sơ lớp.
+        render: (r) =>
+          classTeacherText(r.teacher_names, r.planned_teacher_name, '') || (
+            <span className="text-fg-muted">Chưa phân công</span>
+          ),
       },
       {
         key: 'size',

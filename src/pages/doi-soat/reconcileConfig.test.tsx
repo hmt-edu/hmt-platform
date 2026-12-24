@@ -82,3 +82,10 @@ describe('TC-15 cột Tài khoản nhận (soi UX KT vòng hai)', () => {
     expect(textOf(cell)).toBe('TK_GIA');
   });
 });
+
+describe('Soi UX Kế toán dòng 10: bảng cuộn ngang vẫn thấy cột Sao kê', () => {
+  it('cột Sao kê ghim phải, cột khác không', () => {
+    const pinned = config.columns.filter((c) => c.pinnedEnd === true).map((c) => c.key);
+    expect(pinned).toEqual(['matched']);
+  });
+});

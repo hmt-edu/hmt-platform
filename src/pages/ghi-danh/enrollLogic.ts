@@ -256,6 +256,13 @@ export function pastClassLabel(classCode: string): string {
   return `Lớp đã học: ${classCode}`;
 }
 
+/** Mig 1071 (Soi UX Đào tạo 163): ghi danh nạp từ hệ cũ chỉ nạp giờ còn lại (luật 08/12), nên «Đã học» ở web không gồm giờ đã học trước khi nạp.
+ * Chú thích dưới Quỹ giờ để nhân viên không hiểu nhầm. Không phải ghi danh nạp, hoặc file ghi 0 giờ, thì không có chú thích. */
+export function legacyStudiedNote(hours: number | null | undefined): string | null {
+  if (hours === null || hours === undefined || hours <= 0) return null;
+  return `Nạp từ hệ cũ: đã học trước đó ${formatNumber(hours)} giờ`;
+}
+
 /**
  * Mig 1087: chữ phụ cạnh «Lớp đã học» ở hồ sơ ghi danh. Ghi danh nạp cũ không có dòng xếp lớp nhưng file có ngày vào (lưu ở ngày bắt đầu
  * của ghi danh) thì hiện ngày đó; không có thì giữ chữ cũ. Không có ngày rời (không đoán).
