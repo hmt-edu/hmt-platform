@@ -429,7 +429,8 @@ Luật gợi ý (Chat chốt 16:04): khung giờ lấy từ Time Table của ch�
 Giao diện: ba biểu mẫu Học bù, Củng cố, Bổ trợ có cột phải «Lịch lớp tháng M/YYYY» (bấm ngày để điền ngày) và «Gợi ý khung trống» (bấm Chọn thì điền ngày, giờ, phòng); cảnh báo trùng giờ giáo viên hiện dưới ô giờ.
 
 ## Mig 1082: chặn xếp phòng sai (Q-176, anh chốt 10:02 24/12; thay phần phòng của R-LOP-08)
-- Trigger `class_session_room_rule_ins`, `class_session_room_rule_upd` (hàm `app.assert_session_room_rule`) trên `app.class_session`: một chỗ cho đổi buổi, xếp lịch, sinh buổi, yêu cầu buổi, buổi bù. Chỉ kiểm buổi vừa thêm, vừa đổi phòng, ngày, giờ hoặc vừa sống lại; bỏ qua khi chạy migration (`hmt.migration`) hoặc đang nạp (`hmt.import_run`).
+- Trigger `class_session_room_rule_ins`, `class_session_room_rule_upd` (hàm `app.assert_session_room_rule`) trên `app.class_session`: một chỗ cho đổi buổi, xếp lịch, sinh buổi, yêu cầu buổi, buổi bù. Chỉ kiểm buổi vừa thêm, vừa đổi phòng, ngày, giờ hoặc vừa sống lại; bỏ qua khi chạy migration (`hmt.migration`), đang nạp theo gói (`hmt.import_run`) hoặc nạp lẻ một tab qua hàm cổng (`hmt.import_gate`).
+- Hàm cổng nạp (Chat 14:29, cách (a)): `app.import_records`, `app.import_training_records` nay là vỏ mỏng cùng chữ ký, đặt `hmt.import_gate = 'on'` trong lúc gọi bản `app.import_records_core`, `app.import_training_records_core` (thân nạp cũ, đổi tên), xong trả cờ về giá trị cũ. Cờ chỉ nới luật phòng. **Sửa thân nạp sau này thì sửa bản `*_core`.**
 - `app.room_rule_violation(phòng, ngày, giờ đầu, giờ cuối, lớp, buổi bỏ qua)` (nội bộ) trả `{code, message}` hoặc NULL:
   - `HMT_PHONG_SAI_LOAI_LOP`: phòng khai chỉ lớp nhóm mà xếp lớp riêng, hoặc ngược lại.
   - `HMT_PHONG_TRUNG_LOP_NHOM`: hai lớp nhóm chồng giờ trong một phòng.

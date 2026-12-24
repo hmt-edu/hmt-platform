@@ -11,7 +11,8 @@
 -- Làm ở MỘT chỗ: trigger AFTER INSERT/UPDATE trên app.class_session (như trùng người dạy, mig 808, 1058), nên phủ đủ đổi buổi, xếp lịch lớp,
 --   sinh buổi tự động, yêu cầu buổi, buổi bù. Chỉ kiểm dòng vừa thêm, vừa đổi phòng, ngày, giờ, hoặc vừa sống lại: dữ liệu cũ đang sai
 --   không bị khoá (chỉ báo ở cảnh báo lớp).
--- Bộ nạp không chặn: bỏ qua khi đang chạy migration (hmt.migration = on) hoặc một lần nạp (hmt.import_run, mig 816).
+-- Bộ nạp không chặn: bỏ qua khi đang chạy migration (hmt.migration = on), một lần nạp theo gói (hmt.import_run, mig 816), hoặc nạp lẻ
+--   một tab qua hai hàm cổng import_records, import_training_records (cờ riêng hmt.import_gate, Chat 14:29 chọn cách (a)).
 -- Đổi thêm: app.session_move_check (chép mig 944) trả câu chặn hoặc nhắc của luật mới thay danh sách trùng phòng cũ;
 --   app.class_clash_warnings (chép mig 100) chỉ đếm cặp buổi vi phạm luật mới: hai lớp riêng chung phòng trong mức không còn báo nhầm.
 -- Chỉ mục: thêm class_session (room_id, session_date) cho tra buổi cùng phòng cùng ngày (trigger chạy mỗi lần lưu buổi).
@@ -146,6 +147,10 @@ declare
   v jsonb;
 begin
   if coalesce(current_setting('hmt.migration', true), '') = 'on' or nullif(current_setting('hmt.import_run', true), '') is not null then
+    return null;
+  end if;
+  -- Luật (Chat 14:29): nạp lẻ một tab đi qua hàm cổng (cờ hmt.import_gate chỉ sống trong lúc hàm nạp chạy) thì không chặn phòng.
+  if coalesce(current_setting('hmt.import_gate', true), '') = 'on' then
     return null;
   end if;
   v := app.room_rule_violation(new.room_id, new.session_date, new.start_time, new.end_time, new.class_id, new.id);
@@ -299,4 +304,58 @@ comment on function app.session_request_clash_check(uuid) is 'G21: cảnh báo t
 revoke execute on function app.session_request_clash_check(uuid) from public, anon;
 grant execute on function app.session_request_clash_check(uuid) to authenticated;
 
+-- ---------------------------------------------------------------------------
+-- (9) Cờ nạp lẻ ở hai hàm cổng (Chat 14:29 24/12, cách (a)).
+-- Hộp nạp một tab (useImportData.runImport) gọi thẳng import_records / import_training_records, không qua import_run_batch nên không có
+-- hmt.import_run (Code A 14:15). Không chép thân hai hàm dài: đổi tên bản đang chạy thành *_core, hàm cổng cùng tên, cùng chữ ký,
+-- cùng mặc định đặt cờ hmt.import_gate = 'on' (chỉ trong giao dịch), gọi bản *_core, rồi TRẢ cờ về giá trị cũ, để lệnh lưu tay sau đó
+-- trong cùng giao dịch vẫn bị chặn. Lỗi ở bản *_core thì giao dịch (hoặc điểm lưu của người gọi) lùi lại cả cờ.
+-- Cờ chỉ được app.assert_session_room_rule đọc: chỉ nới luật PHÒNG, không nới luật khác.
+-- Ghi chú cho người sửa sau: thân nạp nay ở app.import_records_core, app.import_training_records_core (sửa ở đó, không ghi đè hàm cổng).
+-- Quyền: hàm cổng security invoker, cấp như cũ; bản *_core giữ quyền cũ (gọi thẳng chỉ mất phần nới phòng, không thêm quyền gì).
+-- ---------------------------------------------------------------------------
+alter function app.import_records(text, jsonb, boolean, text) rename to import_records_core;
+alter function app.import_training_records(text, jsonb, boolean, text) rename to import_training_records_core;
+
+create function app.import_records(p_kind text, p_rows jsonb, p_commit boolean default false, p_file_name text default null)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_old text := current_setting('hmt.import_gate', true);
+  v jsonb;
+begin
+  perform set_config('hmt.import_gate', 'on', true);
+  v := app.import_records_core(p_kind, p_rows, p_commit, p_file_name);
+  -- Trả cờ về giá trị cũ: không để dính sang lệnh sau trong cùng giao dịch.
+  perform set_config('hmt.import_gate', coalesce(v_old, ''), true);
+  return v;
+end;
+$$;
+revoke execute on function app.import_records(text, jsonb, boolean, text) from public, anon;
+grant execute on function app.import_records(text, jsonb, boolean, text) to authenticated;
+
+create function app.import_training_records(p_kind text, p_rows jsonb, p_commit boolean default false, p_file_name text default null)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_old text := current_setting('hmt.import_gate', true);
+  v jsonb;
+begin
+  perform set_config('hmt.import_gate', 'on', true);
+  v := app.import_training_records_core(p_kind, p_rows, p_commit, p_file_name);
+  -- Trả cờ về giá trị cũ: không để dính sang lệnh sau trong cùng giao dịch.
+  perform set_config('hmt.import_gate', coalesce(v_old, ''), true);
+  return v;
+end;
+$$;
+revoke execute on function app.import_training_records(text, jsonb, boolean, text) from public, anon;
+grant execute on function app.import_training_records(text, jsonb, boolean, text) to authenticated;
+
 select set_config('hmt.migration', '', false);
+

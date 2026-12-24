@@ -107,6 +107,29 @@ select is(pg_temp.err(format('update app.class_session set room_id = %L where id
 select set_config('hmt.import_run', gen_random_uuid()::text, true);
 select is(pg_temp.try('g2old', 'g2', 'P1082A', '18:00', '19:30'), 'KHONG_LOI', 'Đang nạp (hmt.import_run): không chặn');
 select set_config('hmt.import_run', '', true);
+
+-- Nạp lẻ một tab qua hàm cổng (Chat 14:29, cách (a)). Bộ nạp thật chưa ghi phòng (không có cột phòng, Code A 14:15), nên thay tạm
+-- bản *_core bằng hàm tạo một buổi sai phòng (lùi lại cuối bài): kiểm đúng phần cờ của hàm cổng.
+create or replace function app.import_training_records_core(p_kind text, p_rows jsonb, p_commit boolean default false, p_file_name text default null)
+returns jsonb language plpgsql security definer set search_path = '' as $f$
+begin
+  perform pg_temp.mk(p_rows ->> 'key', p_rows ->> 'cls', p_rows ->> 'room', (p_rows ->> 'st')::time, (p_rows ->> 'en')::time);
+  return jsonb_build_object('gate', current_setting('hmt.import_gate', true));
+end $f$;
+create or replace function app.import_records_core(p_kind text, p_rows jsonb, p_commit boolean default false, p_file_name text default null)
+returns jsonb language plpgsql security definer set search_path = '' as $f$
+begin
+  perform pg_temp.mk(p_rows ->> 'key', p_rows ->> 'cls', p_rows ->> 'room', (p_rows ->> 'st')::time, (p_rows ->> 'en')::time);
+  return jsonb_build_object('gate', current_setting('hmt.import_gate', true));
+end $f$;
+select is(pg_temp.err($$select app.import_training_records('BUOI', '{"key":"g2gate","cls":"g2","room":"P1082A","st":"18:00","en":"19:30"}'::jsonb, true)$$),
+          'KHONG_LOI', 'Nạp lẻ tab Buổi qua hàm cổng: phòng sai không chặn');
+select is(pg_temp.err($$select app.import_records('LOP', '{"key":"g2gate2","cls":"g2","room":"P1082A","st":"18:10","en":"19:20"}'::jsonb, true)$$),
+          'KHONG_LOI', 'Nạp lẻ qua import_records: phòng sai không chặn');
+select is((app.import_training_records('BUOI', '{"key":"g2gate3","cls":"g2","room":"P1082A","st":"18:20","en":"19:10"}'::jsonb, true)) ->> 'gate',
+          'on', 'Trong lúc nạp, cờ hmt.import_gate bật');
+select is(coalesce(current_setting('hmt.import_gate', true), ''), '', 'Hàm cổng xong thì trả cờ về giá trị cũ');
+select is(pg_temp.try('g2hand', 'g2', 'P1082A', '18:00', '19:30'), 'HMT_PHONG_TRUNG_LOP_NHOM', 'Chặn: lưu tay ngay sau lần nạp lẻ (cùng giao dịch) vẫn bị chặn');
 select is(pg_temp.err(format('update app.class_session set status_code = %L where id = %L', 'DA_CHOT', (select id from se where key = 'g2old'))),
           'KHONG_LOI', 'Buổi cũ đã sai: đổi trạng thái giữa các trạng thái sống không bị khoá');
 select ok((select jsonb_array_length(app.class_clash_warnings((select id from cl where key = 'g2'))) >= 1),
@@ -138,6 +161,11 @@ select is(app.room_capacity_note((select id from app.room where code = 'P1082A')
 select ok(not has_function_privilege('authenticated', 'app.room_rule_violation(uuid, date, time, time, uuid, uuid)', 'execute'),
           'Chặn: hàm luật phòng không cấp cho người dùng');
 select ok(not has_function_privilege('authenticated', 'app.room_capacity_note(uuid, uuid)', 'execute'), 'Chặn: hàm nhắc sĩ số không cấp cho người dùng');
+
+select ok(has_function_privilege('authenticated', 'app.import_records(text, jsonb, boolean, text)', 'execute')
+           and has_function_privilege('authenticated', 'app.import_training_records(text, jsonb, boolean, text)', 'execute'),
+          'Hàm cổng nạp vẫn cấp cho người đăng nhập');
+select ok(not has_function_privilege('anon', 'app.import_records(text, jsonb, boolean, text)', 'execute'), 'Chặn: khách không gọi được hàm cổng nạp');
 
 select * from finish();
 rollback;
