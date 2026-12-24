@@ -84,7 +84,10 @@ select is(pg_temp.err($$select app.save_room(jsonb_build_object('branch_id', pg_
 select is(pg_temp.err($$select app.save_room(jsonb_build_object('branch_id', pg_temp.bid('CS5'), 'code', 'PT01', 'name', 'Tên khác', 'capacity', 10))$$), 'HMT_PHONG_MA_TRUNG', 'Chặn: mã phòng trùng trong cơ sở');
 select is(pg_temp.err($$select app.save_room(jsonb_build_object('branch_id', pg_temp.bid('CS5'), 'code', 'PT02', 'name', 'PHONG THU 01', 'capacity', 10))$$), 'HMT_PHONG_TEN_TRUNG', 'Chặn: tên phòng trùng trong cơ sở (không phân biệt hoa thường, dấu)');
 select is(pg_temp.err($$select app.save_room(jsonb_build_object('branch_id', pg_temp.bid('CS5'), 'code', 'PT03', 'name', 'Phòng thử 03', 'capacity', 0))$$), 'HMT_PHONG_SUC_CHUA_SAI', 'Chặn: sức chứa bằng 0');
-select is(pg_temp.err($$select app.save_room(jsonb_build_object('branch_id', pg_temp.bid('CS5'), 'code', 'PT03', 'name', 'Phòng thử 03'))$$), 'HMT_PHONG_SUC_CHUA_SAI', 'Chặn: bỏ trống sức chứa');
+-- Mig 1078 (Q-174, Chat chốt 10:53 24/12): sức chứa để trống được; chữ không phải số vẫn bị chặn.
+select is(pg_temp.err($$select app.save_room(jsonb_build_object('branch_id', pg_temp.bid('CS5'), 'code', 'PT05', 'name', 'Phòng thử 05'))$$), null, 'Sức chứa để trống được (Q-174)');
+select is((select capacity from app.room where code = 'PT05' and branch_id = pg_temp.bid('CS5')), null, 'Phòng thêm không sức chứa: sức chứa trống');
+select is(pg_temp.err($$select app.save_room(jsonb_build_object('branch_id', pg_temp.bid('CS5'), 'code', 'PT03', 'name', 'Phòng thử 03', 'capacity', 'abc'))$$), 'HMT_PHONG_SUC_CHUA_SAI', 'Chặn: sức chứa không phải số');
 select is(pg_temp.err($$select app.save_room(jsonb_build_object('branch_id', pg_temp.bid('CS5'), 'code', 'PT03', 'name', '', 'capacity', 5))$$), 'HMT_THIEU_THONG_TIN', 'Chặn: tên phòng trống');
 select is(pg_temp.err($$select app.save_room(jsonb_build_object('branch_id', gen_random_uuid(), 'code', 'PT03', 'name', 'Phòng thử 03', 'capacity', 5))$$), 'HMT_KHONG_TIM_THAY', 'Chặn: cơ sở không có');
 select ok(exists (select from app.room where code = 'PT01' and branch_id = pg_temp.bid('CS1')) = false, 'Cùng mã ở cơ sở khác là việc khác: không thấy PT01 ở CS1');
