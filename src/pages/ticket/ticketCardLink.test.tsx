@@ -28,6 +28,16 @@ describe('Liên kết mở bản ghi', () => {
       '/crm/ticket/t1',
     );
   });
+  it('xem lại 24/12: bấm thân thẻ ticket cũng mở (liên kết mã phủ cả thẻ)', () => {
+    render(
+      <MemoryRouter>
+        <TicketCard row={ticket} priorityName={(c) => c} />
+      </MemoryRouter>,
+    );
+    const link = screen.getAllByRole('link', { name: 'DN-CS9-2612-0001' })[0];
+    expect(link?.className).toContain('after:absolute');
+    expect(link?.className).toContain('after:inset-0');
+  });
   it('thẻ Kanban tái tục mở phiếu', () => {
     const row = { id: 'u1', code: 'TT000008', student_name: 'Em giả' } as unknown as UpsaleRow;
     render(
