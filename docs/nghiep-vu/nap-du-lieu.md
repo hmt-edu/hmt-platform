@@ -79,6 +79,11 @@ Chat giao 00:10 23/12, chọn a và x lúc 00:36. Kiểm thử: `997_xep_lop_da_
 - `app.import_enrollment_reattach` (961) đặt lại môn của ghi danh theo lớp được gắn.
 - Mig 971: `app.import_enrollment_reattach_block` chặn gắn lại vào lớp Đã đóng («Cần xem … lớp đã kết thúc»), vì lớp riêng đã kết thúc từng báo `HMT_NAP_LOP_DONG` nên lọt điều kiện nhánh gắn lại của mig 961.
 - Bộ gom (`Gom.gs`): lớp riêng đã kết thúc tính vào `so_lop`, lịch để trống, `so_buoi` trống thì 0. Đối soát từng dòng (`tung-dong.ts`): lịch của lớp riêng đã kết thúc so như ô trống.
+- **Mig 1069 (24/12, Chat chốt 08:26):** số buổi, giờ chưa rõ ở file cũ không thành số 0 giả.
+  - Lớp đã kết thúc mà `so_buoi_da_hoc` trống hoặc `so_buoi_chua_ro` = «Có»: nạp được, cờ `app.class.legacy_sessions_unknown` bật, `legacy_sessions_done` giữ 0, tổng số buổi đúng file (có thể 0; ràng buộc `total_sessions > 0` nới riêng cho lớp có cờ), cảnh báo `[SO_BUOI_CHUA_RO]`. Ghi rõ «0» mà không đánh dấu thì vẫn `HMT_NAP_SO_SAI`. Hồ sơ lớp (`app.get_class_record`) trả cờ; ô «Tổng số buổi» hiện «Chưa rõ số buổi đã học».
+  - Ghi danh có `gio_chua_ro` = «Có»: dòng đối chiếu `app.legacy_enrollment_check.hours_unknown` bật (cột giờ giữ số).
+  - `app.compute_refund` báo `HMT_GIO_CHUA_RO` «Giờ chưa rõ…» khi cờ bật: xem trước tiền hoàn, tạo phiếu Hoàn học phí và thực hiện cùng bị khoá. Điều chỉnh giờ (dòng `DIEU_CHINH` ở sổ giờ, trigger `hour_ledger_dieu_chinh_tat_gio_chua_ro`) tắt cờ, hoàn phí mở lại. Ghi danh Dừng vốn không Điều chỉnh giờ, không Hoàn phí được (mig 690, 1043).
+  - Kiểm thử: `supabase/tests/database/1069_nap_gio_so_buoi_chua_ro.test.sql`.
 
 ## Lớp Toán hai buổi thành lớp Đại số + Hình học trong nhóm lớp (Code A, 22/12/2026, migration 959)
 Q-130 anh OK, Chat giao 16:08 22/12; mã trung gian theo thư Chat 16:06 (migrate.md). Luật R-LOP-14, R-GD-14. Kiểm thử: `959_nap_dai_hinh_nhom_lop.test.sql`.
