@@ -171,7 +171,7 @@ export function achievedTotals(rows: SalesTargetRow[]): Required<SalesTargetRow[
 }
 
 /** Phần nghìn của 100%: tỉ lệ lưu số nguyên phần nghìn để có một chữ số lẻ (mig 1075). */
-export const PER_MILLE = 1000;
+export const PER_MILLE = 1000; // allow-number: đơn vị lưu (phần nghìn) do mig 1075 chốt, không phải số nghiệp vụ
 
 /**
  * Đọc tỉ lệ người dùng gõ («85,5», «85.5», «85»): tối đa một chữ số lẻ, trả PHẦN NGHÌN; rỗng thì null.
