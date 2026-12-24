@@ -198,3 +198,11 @@ export function sessionCountText(counts: Record<string, number>): {
     text: cancelled > 0 ? `${active} + ${cancelled} huỷ` : undefined,
   };
 }
+
+/** Ô «Tổng số buổi» ở hồ sơ lớp: lớp nạp đã kết thúc mà file cũ không ghi số buổi đã học (mig 1069) thì nói rõ, không hiện số 0 như số thật. */
+export function totalSessionsText(r: {
+  total_sessions: number;
+  legacy_sessions_unknown?: boolean;
+}): string | number {
+  return r.legacy_sessions_unknown ? 'Chưa rõ số buổi đã học' : r.total_sessions;
+}

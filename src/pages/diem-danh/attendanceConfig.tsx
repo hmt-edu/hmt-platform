@@ -17,13 +17,14 @@ export const COLUMN_KEYS = [
   'parent',
   'teacher',
   'teacher_status',
-  'ops',
   'mismatch',
   'teacher_note',
   'visible_note',
   'reason',
   'note',
   'cskh',
+  // Vận hành đứng cuối và ghim phải (Chat chốt 07:08 24/12, Soi UX Đào tạo dòng 171): nút Có/Muộn/Phép/Vắng luôn thấy ở 1280.
+  'ops',
 ];
 
 export const GROUP_LABELS: Record<string, string> = {
@@ -179,18 +180,12 @@ export function buildAttendanceConfig(options: {
             : 'Chưa điểm danh',
       },
       {
-        key: 'ops',
-        label: 'Vận hành',
-        // Không ghim phải (Soi UX Đào tạo dòng 171): cột nằm giữa bảng, ghim phải làm nó trượt đè Giờ, Học sinh khi cuộn ngang.
-        render: (r) => <OpsCell row={r} statuses={statuses} canEdit={canEdit} />,
-      },
-      {
         key: 'mismatch',
         label: 'Lệch',
         render: (r) => (isMismatch(r) ? <Tag tone="warning">Lệch</Tag> : '—'),
       },
       {
-        // Lý do giáo viên chọn, dưới là ghi chú của giáo viên. Chỉ xem (R-DD-05, R-DD-08); dài thì cắt, rê chuột xem đủ. Đứng sau «Lệch» để các nút Vận hành không bị đẩy ra ngoài màn 1440.
+        // Lý do giáo viên chọn, dưới là ghi chú của giáo viên. Chỉ xem (R-DD-05, R-DD-08); dài thì cắt, rê chuột xem đủ. Cột Vận hành đứng cuối, ghim phải nên luôn thấy.
         key: 'teacher_note',
         label: 'Lý do (GV)',
         render: (r) =>
@@ -231,6 +226,13 @@ export function buildAttendanceConfig(options: {
         key: 'cskh',
         label: 'Phụ trách',
         render: (r) => <span className="whitespace-nowrap">{r.cskh_name ?? 'Chưa giao'}</span>,
+      },
+      {
+        key: 'ops',
+        label: 'Vận hành',
+        // Cột cuối, ghim phải (dòng 171): bảng chung chỉ ghim khi cột đứng cuối, nên người dùng sắp cột khác ra sau thì cột cuộn như thường.
+        pinnedEnd: true,
+        render: (r) => <OpsCell row={r} statuses={statuses} canEdit={canEdit} />,
       },
     ],
   };

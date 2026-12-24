@@ -79,6 +79,11 @@ Chat giao 00:10 23/12, chọn a và x lúc 00:36. Kiểm thử: `997_xep_lop_da_
 - `app.import_enrollment_reattach` (961) đặt lại môn của ghi danh theo lớp được gắn.
 - Mig 971: `app.import_enrollment_reattach_block` chặn gắn lại vào lớp Đã đóng («Cần xem … lớp đã kết thúc»), vì lớp riêng đã kết thúc từng báo `HMT_NAP_LOP_DONG` nên lọt điều kiện nhánh gắn lại của mig 961.
 - Bộ gom (`Gom.gs`): lớp riêng đã kết thúc tính vào `so_lop`, lịch để trống, `so_buoi` trống thì 0. Đối soát từng dòng (`tung-dong.ts`): lịch của lớp riêng đã kết thúc so như ô trống.
+- **Mig 1069 (24/12, Chat chốt 08:26):** số buổi, giờ chưa rõ ở file cũ không thành số 0 giả.
+  - Lớp đã kết thúc mà `so_buoi_da_hoc` trống hoặc `so_buoi_chua_ro` = «Có»: nạp được, cờ `app.class.legacy_sessions_unknown` bật, `legacy_sessions_done` giữ 0, tổng số buổi đúng file (có thể 0; ràng buộc `total_sessions > 0` nới riêng cho lớp có cờ), cảnh báo `[SO_BUOI_CHUA_RO]`. Ghi rõ «0» mà không đánh dấu thì vẫn `HMT_NAP_SO_SAI`. Hồ sơ lớp (`app.get_class_record`) trả cờ; ô «Tổng số buổi» hiện «Chưa rõ số buổi đã học».
+  - Ghi danh có `gio_chua_ro` = «Có»: dòng đối chiếu `app.legacy_enrollment_check.hours_unknown` bật (cột giờ giữ số).
+  - `app.compute_refund` báo `HMT_GIO_CHUA_RO` «Giờ chưa rõ…» khi cờ bật: xem trước tiền hoàn, tạo phiếu Hoàn học phí và thực hiện cùng bị khoá. Điều chỉnh giờ (dòng `DIEU_CHINH` ở sổ giờ, trigger `hour_ledger_dieu_chinh_tat_gio_chua_ro`) tắt cờ, hoàn phí mở lại. Ghi danh Dừng vốn không Điều chỉnh giờ, không Hoàn phí được (mig 690, 1043).
+  - Kiểm thử: `supabase/tests/database/1069_nap_gio_so_buoi_chua_ro.test.sql`.
 
 ## Lớp Toán hai buổi thành lớp Đại số + Hình học trong nhóm lớp (Code A, 22/12/2026, migration 959)
 Q-130 anh OK, Chat giao 16:08 22/12; mã trung gian theo thư Chat 16:06 (migrate.md). Luật R-LOP-14, R-GD-14. Kiểm thử: `959_nap_dai_hinh_nhom_lop.test.sql`.
@@ -153,6 +158,7 @@ Cột: `ma_cu`, `ho_ten`, `sdt`, `sdt_2`, `ho_ten_2` (người thân), `dia_chi`
 - Bắt buộc: mã cũ, họ tên, SĐT (10 số), cơ sở là mã có thật (CS1 đến CS5). SĐT thứ hai nếu có cũng 10 số; trùng số chính thì coi như không có.
 - **Trùng mã cũ → TRUNG.** **SĐT 1 của dòng** trùng hồ sơ có sẵn (số chính hoặc số thứ hai của hồ sơ đó) hoặc dòng trước trong file → TRUNG, bỏ qua, không tự gộp (gộp làm ở màn Gộp trùng).
 - **Mig 946 (22/12):** chỉ **SĐT 2 của dòng** trùng hồ sơ khác thì VẪN tạo phụ huynh, cảnh báo `[SDT_2_TRUNG_HO_SO_KHAC]` kèm mã hồ sơ có sẵn để gộp sau (trước đây coi là trùng, mất phụ huynh SĐT 1, học sinh Hoãn). Kiểm thử: `supabase/tests/database/946_nap_ph_hs_trung_sdt2_noi_ma_cu.test.sql`.
+- **Mig 1066 (24/12, Chat 21:03 23/12):** SĐT 1 trùng hồ sơ có sẵn mà hồ sơ đó **chưa có mã cũ** (phụ huynh do lượt nạp Cơ hội tạo) → gắn mã cũ của dòng vào hồ sơ, TRUNG kèm `[NOI_HO_SO]`; không đổi tên, địa chỉ, SĐT 2, email; tên ở file khác thì thêm `[TEN_FILE_KHAC]`. Hồ sơ **đã có mã cũ khác** → TRUNG như trước (Chat chốt; tài liệu diễn tập đề xuất LỖI). Kiểm thử: `supabase/tests/database/1066_nap_phu_huynh_noi_ma_cu.test.sql`.
 
 ## Học sinh (tab `02_HOCSINH`)
 Cột: `ma_cu`, `ho_ten`, `ngay_sinh` (yyyy-mm-dd), `gioi_tinh` (Nam/Nữ), `sdt_ph`, `truong`, `loai_truong`, `khoi` (1 đến 12), `ghi_chu` (mục tiêu), `co_so`.

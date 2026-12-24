@@ -507,7 +507,8 @@ test('Tạo cơ hội từ lead: hộp xác nhận; tạo xong mở cơ hội L1
   await expect(page.getByRole('heading', { level: 1, name: 'Lead' })).toBeVisible();
   await page.getByRole('button', { name: 'Tạo cơ hội' }).click();
   const dialog = dialogOf(page, 'Tạo cơ hội từ lead');
-  await expect(dialog.getByText(/bắt đầu ở giai đoạn L1/)).toBeVisible();
+  // Soi UX Tuyển sinh dòng 24: hộp không còn câu giải thích cơ chế (L1, C4D, khớp số điện thoại).
+  await expect(dialog.getByText(/bắt đầu ở giai đoạn L1/)).toHaveCount(0);
   await expect(dialog.getByText(/đã có .* cơ hội/)).toHaveCount(0);
   await expect(dialog.getByText('Học sinh đưa sang cơ hội')).toBeVisible();
   await dialog.getByRole('button', { name: 'Tạo cơ hội' }).click();

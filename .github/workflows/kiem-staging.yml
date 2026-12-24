@@ -6,6 +6,8 @@
 #   Ô «buoc» = do-bao-cao-kd: CHỈ chạy scripts/staging/do-bao-cao-kd.sql (đo thời gian, kế hoạch app.report_business; giao dịch hoàn tác,
 #   không in kết quả hàm). «buoc» = do-ham-nap: CHỈ chạy scripts/staging/do-ham-nap.sql (đọc pg_stat_statements, giao dịch read only).
 #   «buoc» = do-bckd-lop: CHỈ chạy scripts/staging/do-bckd-lop.sql (đo từng hàm con Báo cáo KD Tầng 1 phần Lớp; giao dịch hoàn tác).
+#   «buoc» = do-bckd-ts: CHỈ chạy scripts/staging/do-bckd-ts.sql (đo từng hàm con Báo cáo KD Tầng 1 phần Tuyển sinh; có file mig 1070
+#   thì nạp nó trong cùng giao dịch, đo lại, so mã băm kết quả; giao dịch hoàn tác).
 #   «buoc» = do-bckd-tt: CHỈ chạy scripts/staging/do-bckd-tt.sql (đo từng hàm con Báo cáo KD Tầng 1 phần Tái tục; có file mig 1072
 #   thì nạp nó trong cùng giao dịch, đo lại, so mã băm kết quả; giao dịch hoàn tác).
 #   «buoc» = quet-ham-definer: CHỈ chạy scripts/staging/quet-ham-definer.sql (đọc danh mục hệ thống: hàm security definer trả dòng bảng
@@ -19,9 +21,9 @@ on:
   workflow_dispatch:
     inputs:
       buoc:
-        description: 'kiem: ba bước kiểm như cũ; do-bao-cao-kd: đo tốc độ Báo cáo KD; do-ham-nap: thống kê câu chậm của hàm nạp; do-bckd-lop: đo từng hàm con Tổng quan phần Lớp; do-bckd-tt: đo từng hàm con Tổng quan phần Tái tục, trước và sau mig 1072; quet-ham-definer: hàm definer trả dòng bảng ai gọi được'
+        description: 'kiem: ba bước kiểm như cũ; do-bao-cao-kd: đo tốc độ Báo cáo KD; do-ham-nap: thống kê câu chậm của hàm nạp; do-bckd-lop: đo từng hàm con Tổng quan phần Lớp; do-bckd-ts: đo từng hàm con Tổng quan phần Tuyển sinh, trước và sau mig 1070; do-bckd-tt: đo từng hàm con Tổng quan phần Tái tục, trước và sau mig 1072; quet-ham-definer: hàm definer trả dòng bảng ai gọi được'
         type: choice
-        options: [kiem, do-bao-cao-kd, do-ham-nap, do-bckd-lop, do-bckd-tt, quet-ham-definer]
+        options: [kiem, do-bao-cao-kd, do-ham-nap, do-bckd-lop, do-bckd-ts, do-bckd-tt, quet-ham-definer]
         default: kiem
 
 # Không chạy cùng lúc với lượt triển khai staging (migration phải chạy trọn).
@@ -122,6 +124,19 @@ jobs:
           [ -z "$host" ] || echo "::add-mask::$host"
           [ -z "$user" ] || echo "::add-mask::$user"
           psql "$STAGING_DB_URL" -X -v ON_ERROR_STOP=1 -f scripts/staging/do-bckd-lop.sql
+
+      - name: Đo từng hàm con Báo cáo KD phần Tuyển sinh, trước và sau mig 1070 (giao dịch hoàn tác)
+        if: inputs.buoc == 'do-bckd-ts'
+        env:
+          STAGING_DB_URL: ${{ secrets.STAGING_DB_URL }}
+        run: |
+          host="$(printf '%s' "$STAGING_DB_URL" | sed -E 's#^[a-z]+://[^@]*@([^:/?]+).*#\1#')"
+          user="$(printf '%s' "$STAGING_DB_URL" | sed -E 's#^[a-z]+://([^:@]*).*#\1#')"
+          [ -z "$host" ] || echo "::add-mask::$host"
+          [ -z "$user" ] || echo "::add-mask::$user"
+          mig=()
+          [ -f supabase/migrations/20261224001070_bckd_tuyen_sinh_tinh_mot_lan.sql ] && mig=(-v mig=1)
+          psql "$STAGING_DB_URL" -X -v ON_ERROR_STOP=1 "${mig[@]}" -f scripts/staging/do-bckd-ts.sql
 
       - name: Đo từng hàm con Báo cáo KD phần Tái tục, trước và sau mig 1072 (giao dịch hoàn tác)
         if: inputs.buoc == 'do-bckd-tt'
