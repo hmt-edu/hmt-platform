@@ -1,0 +1,98 @@
+-- Migration 1088 (code-b, 24/12/2026; Chat 11:40 cấp số): màn «Tái tục, xem trước T+2» của Khối Kinh doanh (bản mẫu 24/12 anh duyệt).
+-- Một lần gọi cho cả màn: app.report_renew_preview(p_branch, p_to).
+--   series: 12 tháng tới tháng của p_to (luật cũ chuỗi M10: tử = đã chốt, mẫu = đã chốt + mất/quá hạn, theo tháng hết của phiếu)
+--           + 2 tháng tới còn ở tương lai (mig 1074, app.bckd_e_renew_future: tử = đã chốt sớm, mẫu = mọi em đến lượt, future = true).
+--   staff: bảng «Tái tục sớm theo nhân viên» cho hai tháng tới: mỗi NGƯỜI PHỤ TRÁCH phiếu một dòng (đến lượt, đã chốt sớm);
+--          em đến lượt chưa có phiếu (không ai phụ trách) gom một dòng riêng, để cộng các dòng = dòng cơ sở.
+--   threshold_pct: vạch ngưỡng xấu (tham số bc_renew_bad_pct của cơ sở).
+-- Ai gọi: người có quyền Báo cáo Chi tiết cơ sở · Xem ở cơ sở đó (app.bckd_scope('T2', ...), như app.report_business).
+-- Luật: đến lượt không tính phiếu dừng học (L5 DUNG_HOC, Q-84), như chuỗi tái tục; tỉ lệ từng người = đã chốt sớm ÷ đến lượt.
+-- Chỉ mục: không thêm. Phiếu đọc qua app.bckd_e_tickets (một cơ sở; chỉ mục upsale_ticket mig 929), tên nhân viên theo khoá chính.
+
+select set_config('hmt.migration', 'on', false);
+
+-- Hai tháng tới theo người phụ trách phiếu (nội bộ). k 12 = tháng sau, 13 = tháng sau nữa (như app.bckd_e_renew_future).
+create or replace function app.bckd_e_renew_future_staff(p_branch uuid, p_to date)
+returns table (k integer, m date, owner_id uuid, due bigint, chot bigint)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with mo as (
+    select f.k, f.m from app.bckd_e_renew_future(array[p_branch], p_to) f where f.branch_id is null),
+  tk as (
+    -- Phiếu đến hạn tháng đó, trừ dừng học (Q-84).
+    select mo.k, mo.m, u.owner_id, t.outcome
+      from app.bckd_e_tickets(array[p_branch]) t
+      join mo on mo.m = t.due_month
+      join app.upsale_ticket u on u.id = t.ticket_id
+     where t.outcome <> 'DUNG')
+  select tk.k, tk.m, tk.owner_id, count(*), count(*) filter (where tk.outcome = 'CHOT')
+    from tk group by tk.k, tk.m, tk.owner_id
+  union all
+  -- Em đến lượt chưa có phiếu: chưa ai phụ trách (owner_id null, đánh dấu riêng ở hàm ngoài).
+  select mo.k, mo.m, null::uuid, d.no_ticket, 0::bigint
+    from mo cross join lateral app.bckd_e_due(array[p_branch], mo.m) d
+   where d.branch_id = p_branch and d.no_ticket > 0;
+$$;
+revoke all on function app.bckd_e_renew_future_staff(uuid, date) from public, anon, authenticated;
+
+create or replace function app.report_renew_preview(p_branch uuid, p_to date)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_branches uuid[];
+  v_past jsonb;
+  v_future jsonb;
+  v_staff jsonb;
+begin
+  -- Luật quyền: Chi tiết cơ sở · Xem ở đúng cơ sở (báo lỗi có mã như app.report_business).
+  v_branches := app.bckd_scope('T2', p_branch);
+  if p_to is null then
+    perform app.raise_error('HMT_BAO_CAO_KHOANG_NGAY_SAI', 'Chọn kỳ báo cáo.');
+  end if;
+
+  -- 12 tháng (luật cũ M10): tử = đã chốt, mẫu = đã chốt + mất/quá hạn.
+  select coalesce(jsonb_agg(jsonb_build_object('month', mo.m, 'chot', coalesce(r.chot, 0), 'due', coalesce(r.chot, 0) + coalesce(r.lost, 0),
+                                               'value', app.bckd_pct(coalesce(r.chot, 0), coalesce(r.chot, 0) + coalesce(r.lost, 0)),
+                                               'future', false) order by mo.m), '[]')
+    into v_past
+    from app.bckd_e_months(p_to, 12) mo -- allow-number: đường 12 tháng như chuỗi M10
+    left join app.bckd_e_renew_months(v_branches, p_to) r on r.k = mo.k and r.branch_id = p_branch;
+
+  -- Hai tháng tới (mig 1074): tử = đã chốt sớm, mẫu = mọi em đến lượt.
+  select coalesce(jsonb_agg(jsonb_build_object('month', f.m, 'chot', f.chot, 'due', f.due, 'value', app.bckd_pct(f.chot, f.due),
+                                               'future', true) order by f.k), '[]')
+    into v_future
+    from app.bckd_e_renew_future(v_branches, p_to) f
+   where f.branch_id = p_branch;
+
+  -- Bảng theo nhân viên: mỗi dòng một người, hai tháng tới cạnh nhau.
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'owner_id', s.owner_id,
+           'name', case when s.owner_id is null then null else app.staff_display_name(s.owner_id) end,
+           'no_ticket', s.owner_id is null,
+           'months', s.months) order by s.owner_id is null, app.staff_display_name(s.owner_id)), '[]')
+    into v_staff
+    from (select x.owner_id,
+                 jsonb_agg(jsonb_build_object('month', x.m, 'due', x.due, 'chot', x.chot, 'value', app.bckd_pct(x.chot, x.due)) order by x.k) as months
+            from app.bckd_e_renew_future_staff(p_branch, p_to) x
+           group by x.owner_id) s;
+
+  return jsonb_build_object(
+    'branch_id', p_branch,
+    'to', p_to,
+    'series', v_past || v_future,
+    'staff', v_staff,
+    'threshold_pct', app.get_setting_int('bc_renew_bad_pct', p_branch));
+end;
+$$;
+revoke all on function app.report_renew_preview(uuid, date) from public, anon;
+grant execute on function app.report_renew_preview(uuid, date) to authenticated;
+
+select set_config('hmt.migration', '', false);
