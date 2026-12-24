@@ -112,6 +112,14 @@ select is((pg_temp.row1('GD1098-AM') ->> 'file_hours_left')::numeric, -6::numeri
 select pg_temp.claims(pg_temp.uid('gv'), 'aal2');
 select is(coalesce(jsonb_array_length(app.enrollment_list('{"hours_check": true}'::jsonb) -> 'rows'), 0), 0,
           'Chặn: giáo viên không đọc được danh sách Ghi danh có dấu «Cần kiểm giờ»');
+-- Ra soát 21:34: giáo viên dạy lớp đọc được danh sách học sinh của lớp (CLASS·XEM DUOC_PHAN_CONG) nhưng không thấy dấu.
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+select pg_temp.sudo(format($$update app.class_slot set teacher_id = %L where class_id = %L$$, pg_temp.uid('gv'), (pg_temp.c('9Z98-A')).id));
+select pg_temp.sudo(format($$update app.legacy_enrollment_check set hours_unknown = true where enrollment_id = %L$$, (pg_temp.e('GD1098-AM')).id));
+select is(pg_temp.student_row('GD1098-AM') ->> 'hours_unknown', 'true', 'Dựng: nhân viên thấy lại dấu ở học sinh của lớp');
+select pg_temp.claims(pg_temp.uid('gv'), 'aal2');
+select ok(jsonb_array_length(app.list_class_students((pg_temp.c('9Z98-A')).id) -> 'rows') > 0, 'Dựng: giáo viên dạy lớp đọc được học sinh của lớp');
+select is(pg_temp.student_row('GD1098-AM') ->> 'hours_unknown', 'false', 'Chặn: giáo viên dạy lớp không thấy dấu «Cần kiểm giờ»');
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 
 select * from finish();

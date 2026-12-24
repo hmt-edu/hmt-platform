@@ -10,7 +10,8 @@
 --       khi ghi danh là ghi danh nạp có dấu hoặc đã kiểm; không thì null.
 --   (4) app.list_class_students: mỗi dòng trả hours_unknown.
 -- Ai thấy: như hàm đọc gốc (nhân viên có quyền xem ghi danh, lớp, theo phạm vi cơ sở). Các hàm của cổng Giáo viên, Học tập, Phụ huynh
--- không đổi nên giáo viên, học sinh, phụ huynh không thấy dấu hay số giờ file cũ.
+-- không đổi. app.list_class_students cho giáo viên đọc lớp được phân công (CLASS·XEM DUOC_PHAN_CONG) nên với phạm vi đó luôn trả false
+-- (Ra soát 21:34): giáo viên, học sinh, phụ huynh không thấy dấu hay số giờ file cũ.
 -- Chỉ mục: không thêm. Dòng đối chiếu đọc theo enrollment_id (unique, chỉ mục sẵn có): lọc dùng exists theo khoá đó; cột, nhãn chỉ tính
 -- cho dòng của trang.
 -- Cách vá: thay trên THÂN ĐANG CHẠY (pg_get_functiondef), mỗi chỗ thay phải khớp đúng một lần, không thì dừng (bài học #1733).
@@ -85,7 +86,8 @@ select pg_temp.patch_fn('app.enrollment_record(uuid)'::regprocedure,
 select pg_temp.patch_fn('app.list_class_students(uuid,jsonb,text,integer,integer)'::regprocedure,
   $o$'enrollment_id', p.enrollment_id, $o$,
   $n$'enrollment_id', p.enrollment_id,
-             'hours_unknown', coalesce((select k.hours_unknown from app.legacy_enrollment_check k where k.enrollment_id = p.enrollment_id), false), -- 1098 (Q-192)
+             -- 1098 (Q-192, Ra soát 21:34): chỉ nhân viên thấy dấu; giáo viên (phạm vi DUOC_PHAN_CONG) luôn nhận false.
+             'hours_unknown', v_scope <> 'DUOC_PHAN_CONG' and coalesce((select k.hours_unknown from app.legacy_enrollment_check k where k.enrollment_id = p.enrollment_id), false),
              $n$);
 
 drop function pg_temp.patch_fn(regprocedure, text, text);
