@@ -274,6 +274,7 @@ const BranchDetailPage = lazyScreen(
   () => import('../pages/bao-cao-kd/ReportPages'),
   'BranchDetailPage',
 );
+const DebtReportPage = lazyScreen(() => import('../pages/bao-cao-kd/thu-no/DebtPage'), 'DebtPage');
 const PermissionMatrixPage = lazyScreen(
   () => import('../pages/ma-tran/PermissionMatrixPage'),
   'PermissionMatrixPage',
@@ -516,11 +517,29 @@ export const routes: RouteObject[] = [
               </GatedCrmEntry>
             ),
           },
+          // BC-1 Thu nợ (mig 1077): dưới đường dẫn của loại báo cáo, cùng quyền và bộ lọc.
+          {
+            path: 'tong-quan/thu-no',
+            element: (
+              <GatedCrmEntry slug="bao-cao-kd/tong-quan">
+                <DebtReportPage />
+              </GatedCrmEntry>
+            ),
+          },
           {
             path: 'co-so',
             element: (
               <GatedCrmEntry slug="bao-cao-kd/co-so">
                 <BranchDetailPage />
+              </GatedCrmEntry>
+            ),
+          },
+          // BC-1 Thu nợ (mig 1077): dưới đường dẫn của loại báo cáo, cùng quyền và bộ lọc.
+          {
+            path: 'co-so/thu-no',
+            element: (
+              <GatedCrmEntry slug="bao-cao-kd/co-so">
+                <DebtReportPage />
               </GatedCrmEntry>
             ),
           },

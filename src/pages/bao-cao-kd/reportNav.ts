@@ -178,6 +178,14 @@ export function reportHref(
   return `${TIER_PATH[tier]}${q ? `?${q}` : ''}${section ? `#${section}` : ''}`;
 }
 
+/** Màn Thu nợ (BC-1, bản mẫu bổ sung 24/12): nằm dưới đường dẫn của từng loại báo cáo, giữ bộ lọc Cơ sở, Kỳ. */
+export const DEBT_SLUG = 'thu-no';
+export const isDebtPath = (pathname: string): boolean => /\/thu-no\/?$/.test(pathname);
+export function debtHref(tier: Tier, f: ReportFilters, today: string): string {
+  const q = writeFilters(f, today, tier).toString();
+  return `${TIER_PATH[tier]}/${DEBT_SLUG}${q ? `?${q}` : ''}`;
+}
+
 /** Phần đang xem khi cuộn: phần cuối cùng có mép trên đã qua vạch `line` (px từ đỉnh cửa sổ); cuộn tới đáy thì phần cuối. */
 export function activeSection(
   tops: { key: SectionKey; top: number }[],

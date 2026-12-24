@@ -26,6 +26,7 @@ import {
   IcBranch,
   IcChevron,
   IcCollapse,
+  IcMoney,
   IcOverview,
   IcRefresh,
   IcTeacher,
@@ -40,6 +41,8 @@ import {
   TIER_PATH,
   TIER_SLUG,
   activeSection,
+  debtHref,
+  isDebtPath,
   isSection,
   monthChoices,
   monthLabel,
@@ -181,6 +184,8 @@ export function ReportShell() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const tier = tierOfPath(location.pathname);
+  // Màn Thu nợ (BC-1) nằm dưới đường dẫn của loại báo cáo: đổi bộ lọc thì ở lại màn này.
+  const onDebt = isDebtPath(location.pathname);
   const today = useMemo(() => vnToday(), []);
 
   // Mục sidebar theo đúng luật của menu CRM: quyền xem (BC_KD_*), công tắc Báo cáo của cơ sở, Admin xem được mọi mục.
@@ -317,9 +322,12 @@ export function ReportShell() {
   const setFilters = useCallback(
     (next: Partial<ReportFilters>) => {
       if (!tier) return;
-      void navigate(reportHref(tier, { ...filters, ...next }, today), { replace: true });
+      const f = { ...filters, ...next };
+      void navigate(onDebt ? debtHref(tier, f, today) : reportHref(tier, f, today), {
+        replace: true,
+      });
     },
-    [navigate, tier, filters, today],
+    [navigate, tier, onDebt, filters, today],
   );
   const goTo = useCallback(
     (to: Tier, opts?: { section?: SectionKey; branch?: string }) => {
@@ -473,9 +481,9 @@ export function ReportShell() {
                     {canT1 && (
                       <Link
                         to={reportHref('t1', filters, today)}
-                        className={`it${tier === 't1' ? ' on' : ''}`}
+                        className={`it${tier === 't1' && !onDebt ? ' on' : ''}`}
                         data-label="Tổng quan công ty"
-                        aria-current={tier === 't1' ? 'page' : undefined}
+                        aria-current={tier === 't1' && !onDebt ? 'page' : undefined}
                         onClick={() => window.scrollTo(0, 0)}
                       >
                         <IcOverview />
@@ -486,9 +494,9 @@ export function ReportShell() {
                       <>
                         <Link
                           to={reportHref('t2', filters, today)}
-                          className={`it${tier === 't2' ? ' on' : ''}`}
+                          className={`it${tier === 't2' && !onDebt ? ' on' : ''}`}
                           data-label="Chi tiết cơ sở"
-                          aria-current={tier === 't2' ? 'page' : undefined}
+                          aria-current={tier === 't2' && !onDebt ? 'page' : undefined}
                           onClick={() => window.scrollTo(0, 0)}
                         >
                           <IcBranch />
@@ -506,7 +514,7 @@ export function ReportShell() {
                             <a
                               key={s.key}
                               href={reportHref('t2', filters, today, s.key)}
-                              className={`sub${tier === 't2' && current === s.key ? ' on' : ''}`}
+                              className={`sub${tier === 't2' && !onDebt && current === s.key ? ' on' : ''}`}
                               onClick={(e) => {
                                 e.preventDefault();
                                 goTo('t2', { section: s.key });
@@ -517,6 +525,18 @@ export function ReportShell() {
                           ))}
                         </div>
                       </>
+                    )}
+                    {(canT1 || canT2) && (
+                      <Link
+                        to={debtHref(tier ?? (canT1 ? 't1' : 't2'), filters, today)}
+                        className={`it${onDebt ? ' on' : ''}`}
+                        data-label="Thu nợ"
+                        aria-current={onDebt ? 'page' : undefined}
+                        onClick={() => window.scrollTo(0, 0)}
+                      >
+                        <IcMoney />
+                        <span className="lab">Thu nợ</span>
+                      </Link>
                     )}
                   </div>
                 </div>
