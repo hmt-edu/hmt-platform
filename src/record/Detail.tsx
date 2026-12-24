@@ -60,7 +60,11 @@ export function SmartButtons({
         return (
           <li
             key={item.key}
-            className="border-r border-b border-border last:border-r-0 xl:border-b-0"
+            className={cn(
+              'border-r border-b border-border last:border-r-0 xl:border-b-0',
+              // Tester 24/12: ô có dòng phụ (Buổi học: Nhận xét buổi, Phiếu từng em) chỉ rộng 1/6 nên chữ bị cắt; ở màn rộng chiếm hai cột.
+              item.note && 'xl:col-span-2',
+            )}
           >
             <button
               type="button"
@@ -89,10 +93,10 @@ export function SmartButtons({
                 </span>
                 {item.note && (
                   <span
-                    // Dòng 156: dòng phụ dài bị cắt ở hai dòng thì rê chuột đọc đủ.
+                    // Dòng 156: rê chuột đọc đủ. Soi UX Đào tạo 54 (tester 24/12): dòng phụ không cắt ở hai dòng nữa («Mở màn Buổi dạy…»), xuống dòng đủ chữ.
                     title={item.note}
                     className={cn(
-                      'line-clamp-2 text-caption break-words',
+                      'text-caption break-words',
                       item.tone === 'danger' ? 'text-danger' : 'text-fg-muted',
                     )}
                   >

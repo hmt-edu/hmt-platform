@@ -1,7 +1,7 @@
 // YC-01 Yêu cầu buổi (khuôn K03, mig 994; Soi UX Đào tạo dòng 122, 81): cột như bảng cũ (Mã, Loại, Học sinh, Lớp, Ngày giờ, Ngày đề nghị,
 // Người tạo, Tình trạng, Xử lý) thêm Cơ sở. Lọc nhanh Tình trạng, Loại; Filters Cơ sở, Ngày buổi; Group By Loại, Tình trạng, Cơ sở, Lớp ở máy chủ.
 import type { ReactNode } from 'react';
-import { formatDate } from '../../lib/format';
+import { formatDateWeekday } from '../../lib/format';
 import type { ListConfig } from '../../list/types';
 import type { AccessView } from '../../nav/access';
 import { Tag } from '../../ui/Data';
@@ -45,7 +45,12 @@ export function buildRequestConfig(
       sortable: true,
       render: (r) => <span className="whitespace-nowrap">{whenText(r)}</span>,
     },
-    { key: 'created', label: 'Ngày đề nghị', render: (r) => formatDate(r.created_at) },
+    // Soi UX Đào tạo 165: ngày có thứ như cột Ngày giờ.
+    {
+      key: 'created',
+      label: 'Ngày đề nghị',
+      render: (r) => <span className="whitespace-nowrap">{formatDateWeekday(r.created_at)}</span>,
+    },
     { key: 'creator', label: 'Người tạo', render: (r) => r.created_by_name ?? MUTED },
     ...(access.seesAllBranches
       ? [{ key: 'branch', label: 'Cơ sở', render: (r: RequestRow) => r.branch_code ?? MUTED }]

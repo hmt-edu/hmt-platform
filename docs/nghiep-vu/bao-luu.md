@@ -39,6 +39,7 @@ Phiếu Bảo lưu chọn **Ngày bắt đầu** và **Ngày học lại** thay 
 | `start_enrollment_hold(id)`, `run_enrollment_hold_schedule()` | Nội bộ; lịch pg_cron `hmt-enrollment-hold-daily` 00:05 giờ Việt Nam | R-GD-09 |
 | `enrollment_on_hold_at(ghi danh, ngày)` | Nội bộ, dùng trong `build_session_roster` | R-GIO-03 |
 | `hold_task_backdate_sessions(phiếu)` | Ticket · Xem ở cơ sở phiếu | Q-135 |
+| `hold_task_summary(phiếu)` (mig 1067) | Ticket · Xem ở cơ sở phiếu; chỉ đọc. Ngày bắt đầu, ngày học lại (bản ghi thật nếu đã thực hiện, không thì ngày trên phiếu; phiếu cũ chỉ có số tháng thì chưa có ngày), số tháng, giờ còn của ghi danh | R-V2-24, R-GD-09, Q-135 |
 
 - Luật ngày: ngày học lại sau ngày bắt đầu và sau hôm nay; khoảng không quá `reservation_max_months`; ngày bắt đầu lùi tối đa `reservation_backdate_max_days` (tham số mới, mặc định 30) và không trước buổi gần nhất em có mặt (Có mặt, Đi muộn). Mã lỗi `HMT_BAO_LUU_NGAY_SAI`, `HMT_BAO_LUU_QUA_THOI_GIAN`, `HMT_BAO_LUU_LUI_QUA_XA`, `HMT_BAO_LUU_TRUOC_BUOI_CO_MAT`, `HMT_BAO_LUU_DANG_MO`.
 - Ngày bắt đầu hôm nay hoặc đã qua: Đang bảo lưu ngay. Ngày sau: Chờ bắt đầu, ghi danh giữ tình trạng tới ngày đó.

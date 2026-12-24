@@ -226,7 +226,8 @@ export function buildSessionConfig(
         key: 'complete_due',
         label: 'Hạn hoàn tất',
         render: (r) =>
-          r.complete_due_at ? (
+          // Tester 24/12 (mig 1032): buổi «Không có em học» không có hạn hoàn tất; danh sách để «—» như chi tiết buổi.
+          r.complete_due_at && !r.labels?.some((l) => l.code === 'KHONG_CO_EM') ? (
             // Soi UX Đào tạo dòng 49: «T3 01/12 05:15» (ngày giờ ngắn như khung GV2-08, thêm thứ, không xuống dòng).
             <span className="whitespace-nowrap">
               {formatWeekday(r.complete_due_at)} {shortDateTime(r.complete_due_at)}

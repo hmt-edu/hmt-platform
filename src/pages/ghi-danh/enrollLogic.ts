@@ -262,3 +262,13 @@ export function legacyStudiedNote(hours: number | null | undefined): string | nu
   if (hours === null || hours === undefined || hours <= 0) return null;
   return `Nạp từ hệ cũ: đã học trước đó ${formatNumber(hours)} giờ`;
 }
+
+/**
+ * Mig 1087: chữ phụ cạnh «Lớp đã học» ở hồ sơ ghi danh. Ghi danh nạp cũ không có dòng xếp lớp nhưng file có ngày vào (lưu ở ngày bắt đầu
+ * của ghi danh) thì hiện ngày đó; không có thì giữ chữ cũ. Không có ngày rời (không đoán).
+ */
+export function pastClassDateNote(startDate: string | null | undefined): string {
+  return startDate
+    ? `(dữ liệu cũ, vào lớp ${formatDate(startDate)}, không có ngày rời)`
+    : '(dữ liệu cũ, không có ngày)';
+}

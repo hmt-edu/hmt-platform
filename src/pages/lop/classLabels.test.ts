@@ -3,9 +3,11 @@ import {
   APPROVED_EDIT_SHORT,
   APPROVED_EDIT_TEXT,
   classNotes,
+  classTeacherText,
   classStageCodes,
   recordSlotSummary,
   sessionCountText,
+  totalSessionsText,
 } from './classLabels';
 
 describe('classNotes (câu theo tình trạng duyệt, LOP-02)', () => {
@@ -96,5 +98,30 @@ describe('Soi UX Đào tạo dòng 118: đầu màn Sửa lớp Đã duyệt g�
     expect(APPROVED_EDIT_SHORT.length).toBeLessThan(APPROVED_EDIT_TEXT.length / 3);
     expect(APPROVED_EDIT_SHORT).toMatch(/^Lớp đã duyệt/);
     expect(APPROVED_EDIT_TEXT).toMatch(/Vẫn khoá/);
+  });
+});
+
+describe('Tổng số buổi khi file cũ không ghi số buổi đã học (mig 1069)', () => {
+  it('lớp có cờ: hiện «Chưa rõ số buổi đã học», không hiện 0', () => {
+    expect(totalSessionsText({ total_sessions: 0, legacy_sessions_unknown: true })).toBe(
+      'Chưa rõ số buổi đã học',
+    );
+  });
+  it('lớp thường hoặc máy chủ cũ không trả cờ: hiện số', () => {
+    expect(totalSessionsText({ total_sessions: 24, legacy_sessions_unknown: false })).toBe(24);
+    expect(totalSessionsText({ total_sessions: 24 })).toBe(24);
+  });
+});
+
+describe('classTeacherText (mig 1080: giáo viên phụ trách khi lớp chưa có lịch)', () => {
+  it('có giáo viên ở khung giờ thì hiện như cũ', () => {
+    expect(classTeacherText('Cô An', 'Thầy Bình', '')).toBe('Cô An');
+  });
+  it('lớp chưa có khung giờ mà có giáo viên phụ trách thì ghi kèm «chưa có lịch»', () => {
+    expect(classTeacherText(null, 'Thầy Bình', 'Chưa phân công')).toBe('Thầy Bình (chưa có lịch)');
+  });
+  it('không có ai thì giữ chữ cũ', () => {
+    expect(classTeacherText(null, null, 'Chưa phân công')).toBe('Chưa phân công');
+    expect(classTeacherText('', undefined, '')).toBe('');
   });
 });

@@ -2,7 +2,7 @@
 import { Link } from 'react-router';
 import { Code } from '../../ui/Data';
 import { classPath } from './classConfig';
-import { classDisplayName } from './classLabels';
+import { classDisplayName, classTeacherText } from './classLabels';
 import { OPERATING_LABEL, type ClassRow } from './classTypes';
 
 export function ClassCard({ row }: { row: ClassRow }) {
@@ -15,7 +15,7 @@ export function ClassCard({ row }: { row: ClassRow }) {
       <Code>{row.code}</Code>
       <span className="text-caption text-fg-muted">
         {[
-          row.teacher_names,
+          classTeacherText(row.teacher_names, row.planned_teacher_name, ''),
           row.branch_code,
           row.max_students > 0 ? `${row.enrolled}/${row.max_students}` : `${row.enrolled} học sinh`,
           row.group_name && `nhóm ${row.group_name}`,

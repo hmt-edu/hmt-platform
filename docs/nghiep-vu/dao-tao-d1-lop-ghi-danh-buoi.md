@@ -121,6 +121,8 @@ Luật: R-GD-05 (hàng chờ CHỈ ghi danh Chờ xếp lớp), R-GD-04 (sổ gi
 | `enrollment_matching_classes(gói, cơ sở, học sinh, môn)` | Ghi danh · Sửa hoặc Đơn hàng · Sửa | BH-08, GD-03. Lớp đã duyệt, còn chỗ, đúng môn, khối của gói; kèm lịch, giáo viên, buổi sắp tới, số buổi trùng với lớp em đang học. Không có gói (ghi danh nạp đầu kỳ, mig 931): lọc theo `môn` truyền vào, mọi khối. |
 | `enrollment_assign_options(ghi danh)` | Ghi danh · Sửa | GD-03. Ghi danh cùng học sinh đang chờ, lớp phù hợp, nhóm lớp (mỗi ghi danh một lớp trong nhóm, không trùng buổi). Mig 931: ghi danh không gói vẫn có lớp (cơ sở + môn của ghi danh); khối `enrollment` thêm `subject_code`, `student_grade_code` (khối hiện tại của học sinh) để điền sẵn ô Khối. Mig 933: học sinh chưa có khối thì lấy khối lớp gần nhất (`app.student_recent_class_grade`: lớp xếp có ngày vào lớp mới nhất, không có thì lớp cũ ghi khi nạp); chỉ gợi ý, không ghi vào hồ sơ. |
 | `assign_enrollments_to_classes([{enrollment_id, class_id, start_date}])` | Ghi danh · Sửa | GD-03. Xếp nhiều ghi danh một giao dịch, gọi lại `assign_enrollment_class`; một dòng lỗi thì không xếp dòng nào. |
+| `class_assign_precheck(lớp, ghi danh[], ngày vào)` | Ghi danh · Sửa (cơ sở của lớp) | LOP-03 «Xếp thêm» nhiều em (mig 1063). CHỈ ĐỌC: gọi lại các bước kiểm của `assign_enrollment_class` (R-GD-05, R-GD-08, ngày vào lớp, trùng giờ) cho từng em, chỗ trống tính dồn trong lô; trả từng em `ok` hoặc mã lỗi và câu. Giao diện chỉ xếp các em `ok` bằng `assign_enrollments_to_classes`. |
+| `class_assign_dates(lớp)` | Ghi danh · Sửa (cơ sở của lớp) | Buổi sắp tới của một lớp cho ô «Ngày vào lớp» ở hộp Xếp n em (cùng cách tính `upcoming` của `enrollment_matching_classes`). |
 | `set_order_line_class(đơn, số dòng, lớp, ngày)` | Đơn hàng · Sửa | BH-08. Gắn lớp, ngày vào lớp cho dòng đơn Nháp; lớp null = chưa chọn lớp. Ghi nhật ký đơn. |
 | `order_line_classes(đơn)` | Đơn hàng · Xem | Mã lớp, ngày vào lớp của từng dòng đơn. |
 
@@ -179,6 +181,7 @@ Không đổi luật ghi; chỉ thêm hàm đọc (security definer, kiểm quy�
 | `set_attendance_teacher_note(buổi, [{student_id, note?, reason_code?}])` (bản 904) | như trên | ghi thêm lý do đi muộn, vắng (R-DD-08); khoá vắng thì giữ nguyên. `HMT_LY_DO_SAI_TRANG_THAI` khi em Có mặt hoặc chưa điểm danh, `HMT_CAN_GHI_CHU` khi mục cần ghi chú, `HMT_DANH_MUC_KHONG_CO` khi mục đã Ngừng |
 | `teacher_attendance_sheet(buổi)` (bản 904) | như trên | thêm `reasons` (mục còn dùng), `teacher_reason_code`, `teacher_reason_name` từng em; `ops_synced_at`: giờ gần nhất vận hành tự tích trong buổi, một mốc chung |
 | `attendance_board` (bản 904) | như bản 903 | thêm `teacher_reason_name` từng dòng, chỉ xem |
+| `attendance_board` (bản 1079) | như bản 904 | nhóm tối đa **ba** tầng, thêm trường `start_time` (giờ bắt đầu, khoá HH24:MI); không gửi `group` thì mặc định `[cskh, start_time, class]` (anh Trường 24/12); dòng và `groups` trả thêm `k3`; sắp: ngày mới trước, trường chữ tăng dần, «Chưa giao» sau cùng. Hàm con `attendance_group_key` (không cấp cho ai gọi thẳng) |
 | `set_attendance_ops_visible_note(buổi, [{student_id, note}])` (872) | vận hành có quyền Điểm danh · Sửa (không phải giáo viên) | ghi `ops_visible_note`; buổi phải Đã chốt. Màn Điểm danh CRM có cột «Ghi chú gửi GV» gọi hàm này |
 
 Chưa có: lý do huỷ buổi (cụm Buổi B, BUOI-04), "Báo nghỉ trước", dòng thời gian của buổi, ghi lý do hàng loạt, lọc theo giáo viên ở BUOI-01.
@@ -356,6 +359,7 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 - `app.enrollment_record`: `hours.adjusted` (Điều chỉnh + Chuyển phí), để Cấp + Tặng − Học ± Điều chỉnh = Còn lại.
 - `app.enrollment_list`: `gifted_hours`, `class_start_date`, `expected_end` (chỉ dòng của trang).
 - `app.list_expiring_enrollments`: sắp theo Giờ còn (`p_filters.sort` = `hours_asc` mặc định | `hours_desc`); ngày hiện ra tính như trên chỉ cho dòng của trang. Cờ tình trạng (Sắp hết giờ…) vẫn theo ước tính Time Table của `app.expiring_enrollment_rows` (tính cho mọi dòng). Không sắp theo Hết giờ dự kiến (phải tính cho mọi dòng).
+- Mig 1068 (Soi UX Đào tạo dòng 72, 73): `app.list_expiring_enrollments` sắp thêm `end_asc` | `end_desc` (Hết giờ dự kiến, theo đúng ngày đang hiện; chỉ khi chọn sắp này mới tính ngày cho mọi dòng trong phạm vi; dòng chưa có ngày xếp cuối) và `validity_asc` | `validity_desc` (Hạn gói). Mỗi dòng trả thêm `enrollments` [{id, code}] để cột Ghi danh là liên kết; `enrollment_codes` giữ nguyên.
 - `app.list_class_students`: `expected_end`, `below_threshold` (giờ còn ≤ `upsale_hours_left_threshold` của cơ sở lớp).
 
 ## Đào tạo Lô 3 phần máy chủ (migration 973, Code D 22/12/2026)

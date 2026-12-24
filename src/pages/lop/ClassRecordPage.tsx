@@ -22,10 +22,12 @@ import {
   NO_GROUP_TEXT,
   classDisplayName,
   classNotes,
+  classTeacherText,
   classStageCodes,
   recordSlotSummary,
   sessionCountText,
   timeText,
+  totalSessionsText,
 } from './classLabels';
 import { editClassPath } from './classConfig';
 import { PRIVATE_TYPE, organizationText, remainingClassPath } from './classForm';
@@ -328,9 +330,18 @@ function ClassView({ record }: { record: ClassRecord }) {
                 />
                 <DetailField mode="view" label="Lịch học" value={summary.schedule} />
                 <DetailField mode="view" label="Phòng học" value={summary.rooms} />
-                <DetailField mode="view" label="Giáo viên" value={summary.teachers} />
+                <DetailField
+                  mode="view"
+                  label="Giáo viên"
+                  value={
+                    // Mig 1080: máy chủ chỉ trả tên phụ trách khi lớp không có khung giờ đang dùng.
+                    record.planned_teacher_name
+                      ? classTeacherText(null, record.planned_teacher_name, summary.teachers)
+                      : summary.teachers
+                  }
+                />
                 <DetailField mode="view" label="Trợ giảng" value={summary.assistants} />
-                <DetailField mode="view" label="Tổng số buổi" value={record.total_sessions} />
+                <DetailField mode="view" label="Tổng số buổi" value={totalSessionsText(record)} />
                 <DetailField
                   mode="view"
                   label="Sĩ số tối đa"

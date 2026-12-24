@@ -14,6 +14,7 @@ import {
   weekdayLabel,
   parseHours,
   legacyStudiedNote,
+  pastClassDateNote,
 } from './enrollLogic';
 import {
   EMPTY_ENROLL_STATE,
@@ -247,5 +248,16 @@ describe('legacyStudiedNote (Soi UX Đào tạo 163, mig 1071)', () => {
   });
   it.each([[null], [undefined], [0]])('%j: không có chú thích', (v) => {
     expect(legacyStudiedNote(v)).toBeNull();
+  });
+});
+
+describe('pastClassDateNote (mig 1087: ngày vào của ghi danh nạp cũ đã nghỉ)', () => {
+  it('có ngày bắt đầu thì hiện ngày vào lớp, ghi rõ không có ngày rời', () => {
+    expect(pastClassDateNote('2025-07-01')).toBe(
+      '(dữ liệu cũ, vào lớp 01/07/2025, không có ngày rời)',
+    );
+  });
+  it('không có ngày thì giữ chữ cũ', () => {
+    expect(pastClassDateNote(null)).toBe('(dữ liệu cũ, không có ngày)');
   });
 });
