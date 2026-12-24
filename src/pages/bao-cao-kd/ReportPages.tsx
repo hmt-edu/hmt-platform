@@ -81,14 +81,16 @@ export function BranchDetailPage() {
  * Người dựng màn thay cả tệp man/<Tên>Page.tsx của mình, không sửa ở đây.
  */
 export function ScreenPending({ title }: { title: string }) {
-  const { month, branch } = useReport();
+  const { month, branch, tier } = useReport();
   return (
     <>
       <div className="ph">
         <div>
           <h1>{title}</h1>
           <div className="meta">
-            {[branch?.name, monthLabel(month)].filter(Boolean).join(' · ')}
+            {[tier === 't1' ? 'Toàn công ty' : branch?.name, monthLabel(month)]
+              .filter(Boolean)
+              .join(' · ')}
           </div>
         </div>
       </div>
