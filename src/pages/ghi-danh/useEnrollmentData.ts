@@ -306,3 +306,47 @@ export function useAssignPrecheck(classId: string | null, enrollmentIds: string[
       }),
   });
 }
+
+/** Mig 1099 (Q-192): số cho hộp «Sửa tiền đầu kỳ», do máy chủ tính (app.opening_amount_numbers, cùng công thức compute_refund). */
+export type OpeningAmountPlan = {
+  old_amount: number | null;
+  new_amount: number;
+  opening_hours: number | null;
+  unit_price: number | null;
+  hours_used: number;
+  prior_refund: number;
+  remaining_now: number | null;
+  creates_order: boolean;
+  sets_hours_unknown: boolean;
+  status: 'DOI' | 'GIU';
+};
+
+/** Xem trước Sửa tiền đầu kỳ (chỉ đọc). Lỗi luật (đã đóng, phiếu mở…) trả về để hộp hiện thẳng. */
+export function useOpeningAmountPreview(enrollmentId: string, amount: number | null) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['enrollment-opening-amount', enrollmentId, amount],
+    queryFn: () =>
+      rpc<OpeningAmountPlan>(supabase, 'preview_enrollment_opening_amount', {
+        p_enrollment_id: enrollmentId,
+        p_amount: amount,
+      }),
+    enabled: amount !== null,
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
+}
+
+export function useSetOpeningAmount(enrollmentId: string) {
+  const supabase = useDb();
+  const refresh = useRefreshEnrollments();
+  return useMutation({
+    mutationFn: (a: { amount: number; reason: string }) =>
+      rpc<OpeningAmountPlan>(supabase, 'set_enrollment_opening_amount', {
+        p_enrollment_id: enrollmentId,
+        p_amount: a.amount,
+        p_reason: a.reason,
+      }),
+    onSuccess: () => refresh(),
+  });
+}

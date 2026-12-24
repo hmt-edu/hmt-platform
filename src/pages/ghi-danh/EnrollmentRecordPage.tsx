@@ -18,6 +18,7 @@ import { LineTable } from '../../ui/LineTable';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import type { StageStep } from '../../ui/Stage';
 import { AdjustHoursDialog } from './AdjustHoursDialog';
+import { OpeningAmountDialog } from './OpeningAmountDialog';
 import { AssignClassDialog } from './AssignClassDialog';
 import { ScheduleOffNotice } from './ScheduleOffNotice';
 import { statusTone } from './enrollConfig';
@@ -68,6 +69,7 @@ export function EnrollmentRecordPage() {
   const openFrom = useNavigateFrom();
   const [assigning, setAssigning] = useState(false);
   const [adjusting, setAdjusting] = useState(false);
+  const [editingOpening, setEditingOpening] = useState(false);
   useCrumbTail(query.data ? query.data.enrollment.code : null);
   const off = useEnrollmentOff(id, query.data?.enrollment.student_id);
   // Mig 990: Bảo lưu nạp từ dữ liệu cũ không có bảo lưu thật (không có hạn) thì hiện ngày bắt đầu theo dữ liệu cũ.
@@ -108,6 +110,11 @@ export function EnrollmentRecordPage() {
   const waitingAssign = e.status_code === 'CHO_XEP_LOP' && !access.can('ENROLLMENT', 'SUA');
   // Điều chỉnh giờ (GD-05, R-GD-04): Ghi danh · Duyệt (Trưởng cơ sở, Admin) hoặc Kế toán · Duyệt (Kế toán).
   const canAdjust = access.can('ENROLLMENT', 'DUYET') || access.can('ACCOUNTING', 'DUYET');
+  // Mig 1099 (Q-192): Sửa tiền đầu kỳ chỉ Kế toán · Duyệt, chỉ ghi danh nạp còn hiệu lực; các luật khác máy chủ báo trong hộp.
+  const canEditOpening =
+    access.can('ACCOUNTING', 'DUYET') &&
+    !!e.legacy_ref &&
+    ['CHO_XEP_LOP', 'DA_XEP_LOP', 'DANG_HOC', 'BAO_LUU'].includes(e.status_code);
   const notice = enrollmentNotice(e.status_code, hours, {
     holdStart: e.hold_start,
     holdEnd: e.hold_end,
@@ -143,6 +150,9 @@ export function EnrollmentRecordPage() {
               </Button>
             )}
             {canAdjust && <Button onClick={() => setAdjusting(true)}>Điều chỉnh giờ</Button>}
+            {canEditOpening && (
+              <Button onClick={() => setEditingOpening(true)}>Sửa tiền đầu kỳ</Button>
+            )}
           </>
         }
         aside={
@@ -350,6 +360,11 @@ export function EnrollmentRecordPage() {
         remaining={hours.remaining}
         open={adjusting}
         onClose={() => setAdjusting(false)}
+      />
+      <OpeningAmountDialog
+        enrollmentId={e.id}
+        open={editingOpening}
+        onClose={() => setEditingOpening(false)}
       />
       <AssignClassDialog
         enrollmentId={assigning ? e.id : null}
