@@ -27,6 +27,10 @@ const BRANCHES = [
 const who = vi.hoisted(() => ({ modules: new Set<string>(), all: false, own: 'b1' }));
 
 vi.mock('../../layout/useProduct', () => ({ useProduct: () => undefined }));
+// Màn Tái tục T+2 (Code B) gọi DB; bài khung chỉ cần tiêu đề và dòng kỳ, nên số để «đang tải».
+vi.mock('./man/tai-tuc/useRenewPreview', () => ({
+  useRenewPreview: () => ({ data: undefined, isError: false, refetch: () => undefined }),
+}));
 // Bài này chỉ thử khung; màn Tổng quan (14.2) gọi DB nên thay bằng tiêu đề và dòng kỳ của khung.
 vi.mock('./tong-quan/CompanyOverview', async () => {
   const { useEffect } = await import('react');
@@ -135,7 +139,8 @@ describe('Menu chung Khối Kinh doanh (bản mẫu 24/12)', () => {
     who.modules = new Set(['BC_KD_TONG_QUAN', 'BC_KD_CO_SO']);
     who.all = true;
     const router = open('/crm/bao-cao-kd/tai-tuc?cs=CS1&ky=2026-11');
-    expect(screen.getByRole('heading', { name: 'Tái tục, xem trước T+2' })).toBeTruthy();
+    // Tiêu đề màn theo bản mẫu 24/12 (VW.tt); mục menu vẫn là «Tái tục, xem trước T+2».
+    expect(screen.getByRole('heading', { name: 'Tái tục, có xem trước 2 tháng' })).toBeTruthy();
     expect(screen.getByText('CS1 · Tháng 11/2026')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Cơ sở CS1/ }));
     fireEvent.click(screen.getByRole('option', { name: 'CS5' }));
