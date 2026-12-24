@@ -57,15 +57,15 @@ select is((select app.import_training_records('GHI_DANH', '[
   "thoi_luong_buoi":"1.5","gio_du_kien":"30","gio_da_hoc":"12","gio_con_lai":"18","hoc_phi_con_du_dong":"1800000"}]'::jsonb, true, 'gd.csv')
           ->> 'imported'), '1', 'Ghi danh nền nạp được');
 
--- Ticket và ba phiếu Bảo lưu (chèn bằng quyền chủ): mang ngày (968), cũ chỉ số tháng, đã thực hiện có bản ghi thật.
+-- Ba ticket (mỗi ticket một phiếu mở, ticket_task_one_open_idx) và ba phiếu Bảo lưu (chèn bằng quyền chủ): mang ngày (968), cũ chỉ số tháng, đã thực hiện có bản ghi thật.
 reset role;
 insert into app.ticket (code, ticket_type, branch_id, title, description, channel_code, category_code, priority_code, status_code,
                         parent_id, student_id, response_due_at, resolve_due_at)
-select 'TK1067', 'DN', b.id, 'Đề nghị giả bảo lưu', 'Giả', 'X',
+select 'TK1067-' || n, 'DN', b.id, 'Đề nghị giả bảo lưu', 'Giả', 'X',
        (select c.code from app.ticket_category c order by c.code limit 1), 'THUONG', 'DANG_XU_LY',
        (select s.parent_id from app.student s where s.legacy_ref = 'HS1067-1'), (select s.id from app.student s where s.legacy_ref = 'HS1067-1'),
        now() + interval '2 days', now() + interval '2 days'
-  from app.branch b where b.code = 'CS5';
+  from app.branch b, generate_series(1, 3) n where b.code = 'CS5';
 create function pg_temp.en() returns uuid language sql stable security definer as $$ select id from app.enrollment where legacy_ref = 'GD1067-1' $$;
 insert into app.enrollment_hold (enrollment_id, student_id, branch_id, kind_code, months, start_date, end_date, return_status_code,
                                  reason_code, status_code, approved_at)
@@ -80,7 +80,7 @@ select v.code, t.id, t.branch_id, 'BAO_LUU', v.status, 'Giả', v.payload, v.res
                ('PNV1067-XONG', 'DA_THUC_HIEN', jsonb_build_object('enrollment_id', pg_temp.en(), 'months', 1),
                 jsonb_build_object('hold_id', (select id from app.enrollment_hold where enrollment_id = pg_temp.en()))))
        as v (code, status, payload, result)
- where t.code = 'TK1067';
+ where t.code = 'TK1067-' || case v.code when 'PNV1067-NGAY' then 1 when 'PNV1067-THANG' then 2 else 3 end;
 create function pg_temp.pk(p_code text) returns uuid language sql stable security definer as $$ select id from app.ticket_task where code = p_code $$;
 create function pg_temp.sm(p_code text) returns jsonb language sql as $$ select app.hold_task_summary(pg_temp.pk(p_code)) $$;
 create function pg_temp.bal() returns numeric language sql stable security definer as $$ select app.enrollment_hours_balance(pg_temp.en()) $$;
