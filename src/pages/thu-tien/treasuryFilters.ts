@@ -84,6 +84,40 @@ export function buildReceivableFilters(
   return filters;
 }
 
+/** Tham số đường dẫn khi mở Công nợ từ báo cáo Thu nợ (BC-1): `loc=qua-han` lọc Tình trạng «Quá hạn», `co-so=<mã>` lọc Cơ sở. */
+export const RECEIVABLE_PRESET_OVERDUE = 'qua-han';
+
+/**
+ * Trạng thái đầu của màn Công nợ theo đường dẫn (Chat chốt 10:53 24/12): mở từ Thu nợ thì đã lọc sẵn. Mã cơ sở lạ hoặc người dùng
+ * không có ô lọc Cơ sở (chỉ xem cơ sở mình) thì bỏ điều kiện Cơ sở; phạm vi vẫn do máy chủ kiểm.
+ */
+export function initialReceivableState(
+  params: URLSearchParams,
+  branches: readonly { id: string; code: string }[],
+  base: ListState,
+): ListState {
+  const overdue = params.get('loc') === RECEIVABLE_PRESET_OVERDUE;
+  const code = params.get('co-so');
+  const branch = code ? branches.find((b) => b.code === code) : undefined;
+  if (!overdue && !branch) return base;
+  return {
+    ...base,
+    quick: overdue ? { ...base.quick, status: ['QUA_HAN'] } : base.quick,
+    conditions: branch
+      ? [...base.conditions, { id: 'url-co-so', field: 'branch', op: 'eq', value: branch.id }]
+      : base.conditions,
+  };
+}
+
+/** Đường dẫn mở Công nợ đã lọc sẵn (dùng ở báo cáo Thu nợ). */
+export function receivableHref(opts: { branchCode?: string | null; overdue?: boolean }): string {
+  const q = new URLSearchParams();
+  if (opts.overdue) q.set('loc', RECEIVABLE_PRESET_OVERDUE);
+  if (opts.branchCode) q.set('co-so', opts.branchCode);
+  const s = q.toString();
+  return `/crm/cong-no${s ? `?${s}` : ''}`;
+}
+
 /** TC-08: mặc định mới nhất trước; chỉ hỗ trợ Ngày (hai chiều) và Số tiền (hai chiều). */
 export function moneyInSortParam(sort: SortState): string | undefined {
   if (!sort) return undefined;

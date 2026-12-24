@@ -19,10 +19,8 @@ import {
   staffParts,
   staffTitle,
 } from './debtLogic';
+import { receivableHref } from '../../thu-tien/treasuryFilters';
 import { DEBT_BANDS, useDebtReport, type DebtBand, type DebtReport } from './useDebtReport';
-
-/** Màn Công nợ (TC-13): nơi xem từng khoản. */
-const RECEIVABLE_PATH = '/crm/cong-no';
 
 /** Màu bốn nhóm tuổi nợ, chép từ bản mẫu (màu nhấn nhạt dần, nhóm lâu nhất màu xấu). */
 const BAND_COLOR: Record<DebtBand, string> = {
@@ -68,6 +66,8 @@ export function DebtPage() {
 
 function DebtCards({ r }: { r: DebtReport }) {
   const t = r.totals;
+  // Bấm ô số mở Công nợ đã lọc sẵn: Chi tiết cơ sở thì theo cơ sở đang xem (Chat chốt 10:53 24/12).
+  const branchCode = r.meta.tier === 'T2' ? (r.meta.branches[0]?.code ?? null) : null;
   const labels = bandLabels(r.meta.band_1_days, r.meta.band_2_days);
   const defs = DEBT_BANDS.map((b) => ({
     name: labels[b],
@@ -78,12 +78,12 @@ function DebtCards({ r }: { r: DebtReport }) {
   return (
     <>
       <div className="card s12 kk" style={{ padding: 0, height: 'auto' }}>
-        <Link to={RECEIVABLE_PATH} className="kk-a">
+        <Link to={receivableHref({ branchCode })} className="kk-a">
           <span>Còn phải thu</span>
           <b>{fMoney(t.owed)}</b>
           <small>{fN(t.owed_students)} học sinh</small>
         </Link>
-        <Link to={RECEIVABLE_PATH} className="kk-a">
+        <Link to={receivableHref({ branchCode, overdue: true })} className="kk-a">
           <span>Đã quá hạn</span>
           <b>{fMoney(t.overdue)}</b>
           <small className={t.overdue > 0 ? 'x' : ''}>

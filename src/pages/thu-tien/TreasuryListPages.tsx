@@ -3,6 +3,7 @@
 import { withViewBranch } from '../../nav/viewBranch';
 import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import {
   isPlainObject,
   useListMemory,
@@ -25,6 +26,7 @@ import { emptyTreasuryState, buildMoneyInConfig, buildReceivableConfig } from '.
 import {
   buildMoneyInFilters,
   buildReceivableFilters,
+  initialReceivableState,
   MONEY_IN_GROUP_FIELD_OF,
   RECEIVABLE_GROUP_FIELD_OF,
   moneyInGroupFilter,
@@ -216,7 +218,15 @@ export function ReceivableListPage() {
   const refresh = useRefreshTreasury();
   const config = useMemo(() => buildReceivableConfig(access), [access]);
   const pageSize = useIntSetting('list_page_size_default');
-  const [state, setState] = useRememberedListState(() => emptyTreasuryState('due'));
+  // Mở từ báo cáo Thu nợ (BC-1): ?loc=qua-han, ?co-so=<mã> lọc sẵn (Chat chốt 10:53 24/12).
+  const [params] = useSearchParams();
+  const [state, setState] = useRememberedListState(() =>
+    initialReceivableState(
+      params,
+      access.seesAllBranches ? access.teachingBranches : [],
+      emptyTreasuryState('due'),
+    ),
+  );
   const [view, setView] = useRememberedView('list');
   const [sort, setSort] = useRememberedSort();
   const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
