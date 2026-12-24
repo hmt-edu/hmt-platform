@@ -484,7 +484,16 @@ export function LeadListPage() {
           ) : undefined
         }
         emptyMessage={branchAwareEmpty(
-          { title: 'Chưa có lead', hint: 'Khi có lead, danh sách sẽ hiện ở đây.' },
+          // UX-I01: trống lần đầu phải nói bước tiếp và có nút (soát trạng thái trống 25/12).
+          {
+            title: 'Chưa có lead',
+            hint: canCreate
+              ? 'Bấm Tạo lead để ghi một lead, hoặc bấm Nhập để nạp nhiều lead từ file.'
+              : 'Lead do sale tạo hoặc nhập từ file sẽ hiện ở đây.',
+            action: canCreate
+              ? { label: 'Tạo lead', onClick: () => openFrom('/crm/lead/moi') }
+              : undefined,
+          },
           'lead',
           access.branchFilter,
           access.pickableBranches,

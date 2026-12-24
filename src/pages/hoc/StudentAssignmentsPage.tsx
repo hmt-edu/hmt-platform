@@ -16,10 +16,26 @@ import {
   type PortalAssignmentRow,
 } from './portalData';
 
-const GROUPS: { value: AssignmentGroup; label: string; empty: string }[] = [
-  { value: 'CAN_LAM', label: 'Cần làm', empty: 'Em không có bài nào cần làm.' },
-  { value: 'DA_NOP', label: 'Đã nộp', empty: 'Chưa có bài nào đã nộp và chờ chấm.' },
-  { value: 'DA_CHAM', label: 'Đã chấm', empty: 'Chưa có bài nào được chấm.' },
+// UX-I01 (soát trạng thái trống 25/12): mỗi mục rỗng có câu nói bước tiếp, không chỉ một dòng tiêu đề.
+const GROUPS: { value: AssignmentGroup; label: string; empty: string; hint: string }[] = [
+  {
+    value: 'CAN_LAM',
+    label: 'Cần làm',
+    empty: 'Em không có bài nào cần làm.',
+    hint: 'Bài mới thầy cô giao sẽ hiện ở đây. Bài đã nộp xem ở mục Đã nộp và Đã chấm.',
+  },
+  {
+    value: 'DA_NOP',
+    label: 'Đã nộp',
+    empty: 'Chưa có bài nào đã nộp và chờ chấm.',
+    hint: 'Làm bài ở mục Cần làm rồi nộp; bài nộp chờ thầy cô chấm sẽ hiện ở đây.',
+  },
+  {
+    value: 'DA_CHAM',
+    label: 'Đã chấm',
+    empty: 'Chưa có bài nào được chấm.',
+    hint: 'Bài thầy cô chấm xong sẽ hiện ở đây kèm điểm.',
+  },
 ];
 
 export function StudentAssignmentsPage() {
@@ -62,7 +78,9 @@ export function StudentAssignmentsPage() {
         kind="empty"
         title={GROUPS.find((g) => g.value === group)?.empty ?? ''}
         headingLevel={2}
-      />
+      >
+        {GROUPS.find((g) => g.value === group)?.hint}
+      </StateView>
     );
   } else {
     const total = query.data?.total ?? 0;

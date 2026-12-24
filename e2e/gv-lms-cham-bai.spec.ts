@@ -98,7 +98,10 @@ test('GV-18: danh sách em: tiến độ, nhãn nộp, lọc Chưa chấm', asyn
   await expect(rows.nth(2).getByText('Chưa nộp')).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Đã chấm', exact: true }).click();
-  await expect(page.getByText('Không có em nào trong mục này')).toBeVisible();
+  // Soát trạng thái trống 25/12 (UX-I01): mục rỗng có câu vì sao và nút về Tất cả.
+  await expect(page.getByRole('heading', { name: 'Chưa chấm bài nào' })).toBeVisible();
+  await page.getByRole('button', { name: 'Xem tất cả bài nộp' }).click();
+  await expect(rows).toHaveCount(3);
 });
 
 test('GV-18: chấm bốn bước, Lưu và em tiếp theo; bài đã chấm khoá, Mở lại có hộp xác nhận', async ({

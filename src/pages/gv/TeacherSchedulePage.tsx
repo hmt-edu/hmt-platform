@@ -50,6 +50,7 @@ import { ScheduleList } from './ScheduleList';
 import { readRemembered, writeRemembered } from './scheduleViewMemory';
 import { nextSessionOf } from './homeLogic';
 import { scheduleSearchText } from './scheduleListFilters';
+import { clearFilters } from '../../list/state';
 import {
   effectivePreset,
   presetIsMonth,
@@ -390,6 +391,8 @@ export function TeacherSchedulePage() {
             Chỉ hiện {data.rows.length}/{data.total} buổi; chọn khoảng ngày ngắn hơn để thấy đủ.
           </Alert>
         )}
+        {/* UX-I01 (soát trạng thái trống 25/12): lọc không ra thì có nút Xoá bộ lọc (giữ khoảng ngày đang xem);
+            khoảng ngày không có buổi thì chỉ cách đổi khoảng. */}
         {rows.length === 0 && (
           <StateView
             kind="empty"
@@ -399,8 +402,21 @@ export function TeacherSchedulePage() {
                 : 'Không có buổi dạy trong khoảng ngày đã chọn'
             }
             headingLevel={2}
+            actions={
+              data.rows.length > 0 ? (
+                <Button
+                  onClick={() =>
+                    setListState({ ...clearFilters(listState), datePreset: listState.datePreset })
+                  }
+                >
+                  Xoá bộ lọc
+                </Button>
+              ) : undefined
+            }
           >
-            Chỉ hiện buổi của lớp bạn được phân công. Đổi ô «Ngày học» để xem khoảng khác.
+            {data.rows.length > 0
+              ? 'Khoảng này có buổi nhưng không buổi nào khớp điều kiện đang lọc.'
+              : 'Chỉ hiện buổi của lớp bạn được phân công. Bấm ‹ › hoặc đổi ô «Ngày học» để xem khoảng khác.'}
           </StateView>
         )}
         {calendar === 'thang' ? (
@@ -706,14 +722,21 @@ function PhoneWeek({
           }
           headingLevel={2}
           actions={
-            monday !== mondayOf(todayKey) ? (
+            // UX-I01: ô tìm không ra thì cho xoá ô tìm ngay tại chỗ (soát trạng thái trống 25/12).
+            data.rows.length > 0 ? (
+              <Button variant="secondary" onClick={() => onSearch('')}>
+                Xoá ô tìm
+              </Button>
+            ) : monday !== mondayOf(todayKey) ? (
               <Button variant="secondary" onClick={onToday}>
                 Về tuần này
               </Button>
             ) : undefined
           }
         >
-          Chỉ hiện buổi của lớp bạn được phân công.
+          {data.rows.length > 0
+            ? `Tuần đang xem có ${data.rows.length} buổi nhưng không buổi nào khớp «${search.trim()}».`
+            : 'Chỉ hiện buổi của lớp bạn được phân công.'}
         </StateView>
       )}
       {view === 'ngay' && (

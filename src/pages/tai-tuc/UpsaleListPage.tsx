@@ -188,6 +188,11 @@ export function UpsaleListPage() {
         emptyMessage={{
           title: 'Chưa có phiếu tái tục nào',
           hint: 'Phiếu tái tục tự sinh khi học sinh sắp hết giờ ở một lớp, hoặc tạo tay bằng nút Tạo.',
+          // UX-I01: trống lần đầu có câu bước tiếp và nút việc kế; lọc không ra thì ListScreen tự hiện «Xoá bộ lọc» (soát trạng thái trống 25/12).
+          action:
+            access.can('UPSALE', 'TAO') && access.featureOn('BAN_HANG')
+              ? { label: 'Tạo phiếu tái tục', onClick: () => setCreating(true) }
+              : undefined,
         }}
       />
       <CreateUpsaleDialog

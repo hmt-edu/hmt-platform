@@ -159,9 +159,15 @@ export function UserListPage() {
         sort={sort}
         onSortChange={(next) => setSort(next?.key === 'last_login' ? next : null)}
         onRowClick={(r) => void navigate(userPath(r.id))}
+        // UX-I01: trống lần đầu có câu bước tiếp và nút việc kế; lọc không ra thì ListScreen tự hiện «Xoá bộ lọc» (soát trạng thái trống 25/12).
         emptyMessage={{
           title: 'Chưa có người dùng',
-          hint: 'Không có tài khoản nào trong bộ lọc này. Đổi bộ lọc để xem tiếp.',
+          hint: canEdit
+            ? 'Bấm Tạo người dùng để cấp tài khoản cho nhân viên.'
+            : 'Tài khoản nhân viên do Admin tạo sẽ hiện ở đây.',
+          action: canEdit
+            ? { label: 'Tạo người dùng', onClick: () => setCreating(true) }
+            : undefined,
         }}
       />
       <CreateUserDrawer
