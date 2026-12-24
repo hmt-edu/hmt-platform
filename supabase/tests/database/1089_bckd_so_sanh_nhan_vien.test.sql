@@ -97,6 +97,8 @@ select is((select sum(due) from rs where owner_id in (pg_temp.uid('o1'), pg_temp
 -- Mục tiêu tỉ lệ cơ sở của mig 1075 (hàm trong, đọc trước khi đổi vai).
 create temp table rt as select x.target_pct from app.bckd_renew_rate_target('2019-09-01', '2019-09-30', array[pg_temp.cs('CS5')]) x where x.branch_id is null;
 grant select on rt to authenticated;
+-- Hàm tạm tạo sau lệnh cấp quyền đầu bài: cấp lại cho vai đăng nhập.
+grant execute on all functions in schema pg_temp to public;
 
 -- ================= Hàm màn =================
 set local role authenticated;
