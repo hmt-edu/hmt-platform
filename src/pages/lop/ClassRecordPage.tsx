@@ -334,7 +334,8 @@ function ClassView({ record }: { record: ClassRecord }) {
                   mode="view"
                   label="Giáo viên"
                   value={
-                    record.slots.length === 0
+                    // Mig 1080: máy chủ chỉ trả tên phụ trách khi lớp không có khung giờ đang dùng.
+                    record.planned_teacher_name
                       ? classTeacherText(null, record.planned_teacher_name, summary.teachers)
                       : summary.teachers
                   }
