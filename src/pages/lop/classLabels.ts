@@ -9,6 +9,21 @@ export const WEEKDAY_LABEL: Record<number, string> = {
   7: 'Chủ nhật',
 };
 
+/**
+ * Mig 1080: ô Giáo viên của lớp. Có giáo viên ở khung giờ thì hiện như cũ; lớp chưa có khung giờ mà có giáo viên phụ trách (nạp từ file cũ)
+ * thì hiện «<tên> (chưa có lịch)»; không có gì thì trả fallback.
+ */
+export function classTeacherText(
+  teacherNames: string | null | undefined,
+  plannedTeacherName: string | null | undefined,
+  fallback: string,
+): string {
+  if (teacherNames && teacherNames.trim() !== '') return teacherNames;
+  if (plannedTeacherName && plannedTeacherName.trim() !== '')
+    return `${plannedTeacherName} (chưa có lịch)`;
+  return fallback;
+}
+
 export const SESSION_STATUS_LABEL: Record<string, string> = {
   NHAP: 'Nháp',
   DA_CHOT: 'Chốt lịch',

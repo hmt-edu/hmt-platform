@@ -3,6 +3,7 @@ import {
   APPROVED_EDIT_SHORT,
   APPROVED_EDIT_TEXT,
   classNotes,
+  classTeacherText,
   classStageCodes,
   recordSlotSummary,
   sessionCountText,
@@ -109,5 +110,18 @@ describe('Tổng số buổi khi file cũ không ghi số buổi đã học (mig
   it('lớp thường hoặc máy chủ cũ không trả cờ: hiện số', () => {
     expect(totalSessionsText({ total_sessions: 24, legacy_sessions_unknown: false })).toBe(24);
     expect(totalSessionsText({ total_sessions: 24 })).toBe(24);
+  });
+});
+
+describe('classTeacherText (mig 1080: giáo viên phụ trách khi lớp chưa có lịch)', () => {
+  it('có giáo viên ở khung giờ thì hiện như cũ', () => {
+    expect(classTeacherText('Cô An', 'Thầy Bình', '')).toBe('Cô An');
+  });
+  it('lớp chưa có khung giờ mà có giáo viên phụ trách thì ghi kèm «chưa có lịch»', () => {
+    expect(classTeacherText(null, 'Thầy Bình', 'Chưa phân công')).toBe('Thầy Bình (chưa có lịch)');
+  });
+  it('không có ai thì giữ chữ cũ', () => {
+    expect(classTeacherText(null, null, 'Chưa phân công')).toBe('Chưa phân công');
+    expect(classTeacherText('', undefined, '')).toBe('');
   });
 });
