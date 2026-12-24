@@ -104,16 +104,23 @@ select is(pg_temp.unknown('GD1069-RO'), false, 'Không có cột gio_chua_ro: c�
 
 -- ================= Hoàn phí (L3) và Điều chỉnh giờ (L4) =================
 reset role;
-select throws_like(format($$select app.compute_refund(%L, 'TOAN_BO')$$, (pg_temp.e('GD1069-CR')).id), '%Giờ chưa rõ%',
+select throws_like(format($$select app.compute_refund(%L, 'TOAN_BO')$$, (pg_temp.e('GD1069-CR')).id), '%Cần kiểm giờ%',
   'Chặn: giờ chưa rõ thì không tính tiền hoàn (xem trước, tạo phiếu, thực hiện cùng đi qua hàm này)');
 select throws_like(format($$select app.compute_refund(%L, 'TOAN_BO')$$, (pg_temp.e('GD1069-RO')).id), '%không có dòng đơn%',
   'Ghi danh không có cờ: qua bước khoá, tới luật cũ (thiếu dòng đơn)');
 insert into app.hour_ledger (enrollment_id, branch_id, entry_type, hours, reason_code, note)
 select e.id, e.branch_id, 'DIEU_CHINH', 1, (select code from app.catalog_item where catalog_code = 'HOURS_ADJUST_REASON' and is_active order by sort_order limit 1), 'Thử 1069'
   from app.enrollment e where e.legacy_ref = 'GD1069-CR';
-select is(pg_temp.unknown('GD1069-CR'), false, 'Điều chỉnh giờ: cờ giờ chưa rõ tự tắt');
+-- Mig 1097 (Chat 17:45): Điều chỉnh giờ không tự tắt cờ nữa; cờ tắt khi bấm «Đã kiểm giờ».
+select is(pg_temp.unknown('GD1069-CR'), true, 'Mig 1097: Điều chỉnh giờ KHÔNG tự tắt cờ (cộng tạm khi chưa kiểm xong)');
+set local role authenticated;
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+select lives_ok(format($$select app.mark_enrollment_hours_checked(%L, 'Đã đối giờ với sổ cơ sở')$$, (pg_temp.e('GD1069-CR')).id),
+  'Mig 1097: bấm «Đã kiểm giờ»');
+reset role;
+select is(pg_temp.unknown('GD1069-CR'), false, 'Đã kiểm giờ: cờ tắt');
 select throws_like(format($$select app.compute_refund(%L, 'TOAN_BO')$$, (pg_temp.e('GD1069-CR')).id), '%không có dòng đơn%',
-  'Sau Điều chỉnh giờ: hết khoá «Giờ chưa rõ», hoàn phí theo luật cũ');
+  'Sau «Đã kiểm giờ»: hết khoá, hoàn phí theo luật cũ');
 
 select * from finish();
 rollback;

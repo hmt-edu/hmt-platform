@@ -73,7 +73,9 @@ select is((select j ->> 'imported' from gd1), '3', 'Xem trước: "Đã xếp l�
 select is((select j ->> 'errors' from gd1), '0', 'Xem trước: không dòng nào lỗi');
 select is((select jsonb_array_length(r -> 'warnings') from jsonb_array_elements((select j -> 'rows' from gd1)) r where (r ->> 'row')::int = 3), 1, 'Tình trạng trống có một cảnh báo');
 select is(pg_temp.err($$select app.import_training_records('GHI_DANH', jsonb_build_array(pg_temp.gd(2, 'M-NAP-0001', '{"gio_du_kien":"4","gio_da_hoc":"10","gio_con_lai":"-6"}')), false, 'gd.csv')$$), null, 'Hàm không ném lỗi; lỗi nằm trong kết quả từng dòng');
-select is((select j -> 'summary' -> 'errors_by_type' -> 'HMT_NAP_GIO_AM' from (select app.import_training_records('GHI_DANH', jsonb_build_array(pg_temp.gd(2, 'M-NAP-0001', '{"gio_du_kien":"4","gio_da_hoc":"10","gio_con_lai":"-6"}')), false, 'gd.csv') j) x)::text, '[2]', 'Chặn: giờ còn lại âm báo HMT_NAP_GIO_AM (Q-253, H6)');
+select ok((select (j -> 'rows' -> 0 ->> 'warnings') like '%[GIO_AM]%' and j -> 'summary' -> 'errors_by_type' -> 'HMT_NAP_GIO_AM' is null
+             from (select app.import_training_records('GHI_DANH', jsonb_build_array(pg_temp.gd(2, 'M-NAP-0001', '{"gio_du_kien":"4","gio_da_hoc":"10","gio_con_lai":"-6"}')), false, 'gd.csv') j) x),
+  'Mig 1097 (Q-192 thay Q-253 H6): giờ còn lại âm không còn lỗi HMT_NAP_GIO_AM, nạp được kèm cảnh báo [GIO_AM]');
 create temp table gd2 (j jsonb);
 grant all on gd2 to public;
 insert into gd2 select app.import_training_records('GHI_DANH', jsonb_build_array(
