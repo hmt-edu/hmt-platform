@@ -110,7 +110,7 @@ select is((pg_temp.row1('GD1098-AM') ->> 'file_hours_left')::numeric, -6::numeri
 
 -- ================= Giáo viên không thấy =================
 select pg_temp.claims(pg_temp.uid('gv'), 'aal2');
-select is(coalesce(jsonb_array_length(app.enrollment_list('{"hours_check": true}'::jsonb) -> 'rows'), 0), 0,
+select throws_ok($$select app.enrollment_list('{"hours_check": true}'::jsonb)$$, null, 'Bạn không có quyền xem ghi danh.',
           'Chặn: giáo viên không đọc được danh sách Ghi danh có dấu «Cần kiểm giờ»');
 -- Ra soát 21:34: giáo viên dạy lớp đọc được danh sách học sinh của lớp (CLASS·XEM DUOC_PHAN_CONG) nhưng không thấy dấu.
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
