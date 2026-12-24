@@ -1,5 +1,6 @@
 -- Mig 1073: app.bckd_e_fill đọc ngưỡng vắng, đầy một lần mỗi cơ sở. Kết quả phải y hệt bản mig 918 (chép vào pg_temp để so).
--- Dữ liệu: seed của CI. Thử giá trị ghi đè theo cơ sở và ngưỡng ép mọi lớp vào VANG, DAY.
+-- Dữ liệu: seed của CI không có lớp đã duyệt, nên bài tạo lớp giả ở CS1, CS2, CS5 (sĩ số tối đa 0, 2, 50; chưa có học sinh).
+-- Thử giá trị ghi đè theo cơ sở và ngưỡng ở mức sàn.
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
@@ -24,6 +25,12 @@ as $$
    where c.status_code = 'DA_DUYET' and not c.is_demo and c.class_type_code <> 'LR'
      and (p_branches is null or c.branch_id = any (p_branches));
 $$;
+
+-- Lớp giả: sĩ số tối đa 0 (CHUA_DAT) và hai mức khác, để thử các nhánh xếp nhóm.
+insert into app.class (code, branch_id, year_code, subject_code, grade_code, class_type_code, level_code, max_students, start_date, total_sessions, status_code)
+select 'LOP1073-' || b.code || '-' || m.n, b.id, '2627', 'TOAN', 'K08', 'CB', 'A', m.n, current_date - 60, 40, 'DA_DUYET' -- allow-number: dữ liệu giả
+  from app.branch b cross join (values (0), (2), (50)) as m(n) -- allow-number: sĩ số tối đa giả
+ where b.code in ('CS1', 'CS2', 'CS5');
 
 create temp table b as select array(select id from app.branch order by code) as a;
 create temp table d as
