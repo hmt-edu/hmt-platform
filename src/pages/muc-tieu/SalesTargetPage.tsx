@@ -24,10 +24,12 @@ import {
   draftFromSaved,
   draftTotals,
   emptyDraft,
+  formatRate,
   monthEnded,
   monthLabel,
   monthStart,
   parseCount,
+  parseRate,
   rowChanged,
   savePayload,
   type Draft,
@@ -121,7 +123,7 @@ function TargetBoard({
   const prevLabel = monthLabel(data.prev_month);
   const payload = savePayload(data.rows, draft);
   const dirty = payload.length > 0;
-  const totals = draftTotals(draft);
+  const totals = draftTotals(draft, data.rows);
   const done = achievedTotals(data.rows);
 
   const setCell = (userId: string, kind: TargetKind, value: number | null) =>
@@ -258,10 +260,30 @@ function TargetBoard({
       cell: (r) => money(r, 'DS_MOI', 'DS mới'),
     },
     {
+      // Mig 1075 (BC-3, bản mẫu 24/12 anh duyệt): mục tiêu thứ tư, %, một chữ số lẻ.
+      key: 'tl',
+      header: 'Tỉ lệ tái tục (%)',
+      align: 'right',
+      cell: (r) => (
+        <RateInput
+          label={`Tỉ lệ tái tục của ${r.name}`}
+          value={draft[r.user_id]?.TI_LE_TAI_TUC ?? null}
+          onChange={(v) => setCell(r.user_id, 'TI_LE_TAI_TUC', v)}
+        />
+      ),
+    },
+    {
       key: 'ds_tt',
       header: 'Doanh số tái tục (đ)',
       align: 'right',
       cell: (r) => money(r, 'DS_TAI_TUC', 'DS tái tục'),
+    },
+    {
+      // Mig 1075: số em đến lượt tái tục tháng này, là trọng số của tỉ lệ cơ sở.
+      key: 'due',
+      header: `Em đến lượt T${Number(data.month.slice(5, 7))}`,
+      align: 'right',
+      cell: (r) => <span className="tabular">{formatNumber(r.renew?.due ?? 0)}</span>,
     },
     {
       key: 'done',
@@ -269,7 +291,12 @@ function TargetBoard({
       align: 'right',
       cell: (r) => (
         <span className="tabular text-caption text-fg-muted">
-          {achievedText(r.achieved.hs_moi, r.achieved.ds_moi, r.achieved.ds_tai_tuc)}
+          {achievedText(
+            r.achieved.hs_moi,
+            r.achieved.ds_moi,
+            r.achieved.ti_le_tai_tuc ?? null,
+            r.achieved.ds_tai_tuc,
+          )}
         </span>
       ),
     },
@@ -282,7 +309,7 @@ function TargetBoard({
       {monthEnded(data.month, today) ? (
         <Alert tone="warning">Tháng đã kết thúc, sửa sẽ đổi % đạt trên báo cáo.</Alert>
       ) : null}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Kpi
           label="Học sinh mới · tổng cơ sở"
           value={formatNumber(totals.HS_MOI)}
@@ -292,6 +319,11 @@ function TargetBoard({
           label="Doanh số mới · tổng cơ sở"
           value={`${formatNumber(totals.DS_MOI)} đ`}
           note={`Tháng ${prevLabel} đạt ${formatNumber(done.ds_moi)} đ`}
+        />
+        <Kpi
+          label="Tỉ lệ tái tục · cơ sở"
+          value={totals.TI_LE_TAI_TUC === null ? '—' : `${formatRate(totals.TI_LE_TAI_TUC)}%`}
+          note={`Tháng ${prevLabel} đạt ${done.ti_le_tai_tuc === null ? '—' : `${formatRate(done.ti_le_tai_tuc)}%`}`}
         />
         <Kpi
           label="Doanh số tái tục · tổng cơ sở"
@@ -316,10 +348,20 @@ function TargetBoard({
             name: 'Tổng cơ sở (tự cộng)',
             hs: <span className="tabular">{formatNumber(totals.HS_MOI)}</span>,
             ds_moi: <span className="tabular">{formatNumber(totals.DS_MOI)}</span>,
+            tl: (
+              <span className="tabular">
+                {totals.TI_LE_TAI_TUC === null ? '—' : `${formatRate(totals.TI_LE_TAI_TUC)}%`}
+              </span>
+            ),
+            due: (
+              <span className="tabular">
+                {formatNumber(data.rows.reduce((n, r) => n + (r.renew?.due ?? 0), 0))}
+              </span>
+            ),
             ds_tt: <span className="tabular">{formatNumber(totals.DS_TAI_TUC)}</span>,
             done: (
               <span className="tabular text-caption text-fg-muted">
-                {achievedText(done.hs_moi, done.ds_moi, done.ds_tai_tuc)}
+                {achievedText(done.hs_moi, done.ds_moi, done.ti_le_tai_tuc, done.ds_tai_tuc)}
               </span>
             ),
           }}
@@ -331,7 +373,8 @@ function TargetBoard({
         ) : null}
         <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border px-4 py-3">
           <span className="mr-auto text-caption text-fg-muted">
-            Ô để trống tính là 0. Mục tiêu dùng cho Báo cáo Khối Kinh doanh (% đạt, vạch tiến độ).
+            Ô để trống tính là 0. Tỉ lệ tái tục của cơ sở tính theo số em đến lượt của từng người,
+            không cộng phần trăm. Mục tiêu dùng cho Báo cáo Khối Kinh doanh (% đạt, vạch tiến độ).
           </span>
           <Button
             disabled={(!dirty && data.has_targets) || busy}
@@ -358,8 +401,42 @@ function TargetBoard({
   );
 }
 
-function achievedText(hs: number, dsMoi: number, dsTt: number): string {
-  return `${formatNumber(hs)} HS · ${formatNumber(dsMoi)} · ${formatNumber(dsTt)}`;
+function achievedText(hs: number, dsMoi: number, rate: number | null, dsTt: number): string {
+  const rateText = rate === null ? '—' : `${formatRate(rate)}%`;
+  return `${formatNumber(hs)} HS · ${formatNumber(dsMoi)} · ${rateText} · ${formatNumber(dsTt)}`;
+}
+
+/** Ô nhập tỉ lệ %: giữ chữ đang gõ (để gõ được «85,»), báo phần nghìn lên bản nháp; rời ô thì viết lại cho gọn. */
+function RateInput({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: number | null;
+  onChange: (perMille: number | null) => void;
+}) {
+  const [text, setText] = useState(value === null ? '' : formatRate(value));
+  const [seen, setSeen] = useState(value);
+  // Bản nháp đổi từ ngoài (Chép từ tháng trước, Huỷ thay đổi): viết lại chữ theo số mới.
+  if (value !== seen) {
+    setSeen(value);
+    if (value !== parseRate(text)) setText(value === null ? '' : formatRate(value));
+  }
+  return (
+    <input
+      aria-label={label}
+      inputMode="decimal"
+      autoComplete="off"
+      className={cn(INPUT_CELL_CLASS, 'tabular w-20 text-right')}
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        onChange(parseRate(e.target.value));
+      }}
+      onBlur={() => setText(value === null ? '' : formatRate(value))}
+    />
+  );
 }
 
 function Kpi({ label, value, note }: { label: string; value: string; note: string }) {

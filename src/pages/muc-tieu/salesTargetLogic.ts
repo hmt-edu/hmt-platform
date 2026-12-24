@@ -2,7 +2,8 @@
 // Số liệu (danh sách nhân viên, mục tiêu, tháng trước đã đạt) do DB trả (rpc get_sales_targets, mig 916);
 // ở đây chỉ dựng bản nháp, cộng tổng để hiện ngay khi gõ, và gom các ô đã đổi để gửi app.save_sales_targets.
 
-export const TARGET_KINDS = ['HS_MOI', 'DS_MOI', 'DS_TAI_TUC'] as const;
+// Mig 1075 (BC-3): thêm loại thứ tư Tỉ lệ tái tục; giá trị lưu PHẦN NGHÌN (85,5% = 855), giao diện đổi sang %.
+export const TARGET_KINDS = ['HS_MOI', 'DS_MOI', 'TI_LE_TAI_TUC', 'DS_TAI_TUC'] as const;
 export type TargetKind = (typeof TARGET_KINDS)[number];
 
 export type TargetValues = Partial<Record<TargetKind, number>>;
@@ -15,8 +16,10 @@ export type SalesTargetRow = {
   targets: TargetValues | null;
   /** Mục tiêu tháng trước (để «Chép từ tháng trước»). */
   prev_targets: TargetValues | null;
-  /** Tháng trước đã đạt (chỉ tham khảo). */
-  achieved: { hs_moi: number; ds_moi: number; ds_tai_tuc: number };
+  /** Tháng trước đã đạt (chỉ tham khảo). ti_le_tai_tuc: phần nghìn, null khi tháng trước không có phiếu đến lượt (mig 1075). */
+  achieved: { hs_moi: number; ds_moi: number; ds_tai_tuc: number; ti_le_tai_tuc?: number | null };
+  /** Mig 1075: phiếu tái tục đến lượt tháng này (trọng số) và tháng trước đã chốt / đến lượt. */
+  renew?: { due: number; prev_chot: number; prev_due: number };
 };
 
 export type SalesTargetData = {
@@ -71,6 +74,7 @@ function fromValues(values: TargetValues | null): Record<TargetKind, number | nu
   return {
     HS_MOI: values?.HS_MOI ?? null,
     DS_MOI: values?.DS_MOI ?? null,
+    TI_LE_TAI_TUC: values?.TI_LE_TAI_TUC ?? null,
     DS_TAI_TUC: values?.DS_TAI_TUC ?? null,
   };
 }
@@ -117,25 +121,75 @@ export function savePayload(
   );
 }
 
-/** Tổng cơ sở tự cộng từ bản nháp (ô trống = 0). */
-export function draftTotals(draft: Draft): Record<TargetKind, number> {
-  const total: Record<TargetKind, number> = { HS_MOI: 0, DS_MOI: 0, DS_TAI_TUC: 0 };
+/** Loại cộng được (số học sinh, tiền). Tỉ lệ tái tục không cộng. */
+export type SumKind = Exclude<TargetKind, 'TI_LE_TAI_TUC'>;
+const SUM_KINDS: SumKind[] = ['HS_MOI', 'DS_MOI', 'DS_TAI_TUC'];
+
+/**
+ * Tổng cơ sở từ bản nháp (ô trống = 0). Tỉ lệ tái tục KHÔNG cộng %: trung bình có trọng số theo số em đến lượt
+ * của từng người (mig 1075, như app.bckd_renew_rate_target); người không có em đến lượt hay chưa đặt tỉ lệ không vào. null = chưa tính được.
+ */
+export function draftTotals(
+  draft: Draft,
+  rows: SalesTargetRow[],
+): Record<SumKind, number> & { TI_LE_TAI_TUC: number | null } {
+  const total = { HS_MOI: 0, DS_MOI: 0, DS_TAI_TUC: 0 };
   for (const cells of Object.values(draft)) {
-    for (const k of TARGET_KINDS) total[k] += cells[k] ?? 0;
+    for (const k of SUM_KINDS) total[k] += cells[k] ?? 0;
   }
-  return total;
+  let weighted = 0;
+  let weight = 0;
+  for (const r of rows) {
+    const rate = draft[r.user_id]?.TI_LE_TAI_TUC ?? 0;
+    const due = r.renew?.due ?? 0;
+    if (rate > 0 && due > 0) {
+      weighted += rate * due;
+      weight += due;
+    }
+  }
+  return { ...total, TI_LE_TAI_TUC: weight > 0 ? Math.round(weighted / weight) : null };
 }
 
-/** Tổng tháng trước đã đạt của cả cơ sở. */
-export function achievedTotals(rows: SalesTargetRow[]): SalesTargetRow['achieved'] {
-  return rows.reduce(
-    (t, r) => ({
-      hs_moi: t.hs_moi + r.achieved.hs_moi,
-      ds_moi: t.ds_moi + r.achieved.ds_moi,
-      ds_tai_tuc: t.ds_tai_tuc + r.achieved.ds_tai_tuc,
+/** Tổng tháng trước đã đạt của cả cơ sở; tỉ lệ tái tục = tổng đã chốt ÷ tổng đến lượt (phần nghìn), null khi không có em đến lượt. */
+export function achievedTotals(rows: SalesTargetRow[]): Required<SalesTargetRow['achieved']> {
+  const t = rows.reduce(
+    (a, r) => ({
+      hs_moi: a.hs_moi + r.achieved.hs_moi,
+      ds_moi: a.ds_moi + r.achieved.ds_moi,
+      ds_tai_tuc: a.ds_tai_tuc + r.achieved.ds_tai_tuc,
+      chot: a.chot + (r.renew?.prev_chot ?? 0),
+      due: a.due + (r.renew?.prev_due ?? 0),
     }),
-    { hs_moi: 0, ds_moi: 0, ds_tai_tuc: 0 },
+    { hs_moi: 0, ds_moi: 0, ds_tai_tuc: 0, chot: 0, due: 0 },
   );
+  return {
+    hs_moi: t.hs_moi,
+    ds_moi: t.ds_moi,
+    ds_tai_tuc: t.ds_tai_tuc,
+    ti_le_tai_tuc: t.due > 0 ? Math.round((PER_MILLE * t.chot) / t.due) : null,
+  };
+}
+
+/** Phần nghìn của 100%: tỉ lệ lưu số nguyên phần nghìn để có một chữ số lẻ (mig 1075). */
+export const PER_MILLE = 1000;
+
+/**
+ * Đọc tỉ lệ người dùng gõ («85,5», «85.5», «85»): tối đa một chữ số lẻ, trả PHẦN NGHÌN; rỗng thì null.
+ * Không chặn trên 100 ở đây: DB trả lỗi HMT_MUC_TIEU_TI_LE_SAI, màn hiện câu lỗi.
+ */
+export function parseRate(text: string): number | null {
+  const t = text.trim().replace(',', '.');
+  if (t === '') return null;
+  const m = /^(\d+)(?:\.(\d)?)?/.exec(t);
+  if (!m) return null;
+  return Number(m[1]) * 10 + Number(m[2] ?? 0);
+}
+
+/** Phần nghìn → chữ % kiểu Việt: 855 → «85,5», 800 → «80». */
+export function formatRate(perMille: number): string {
+  const whole = Math.trunc(perMille / 10);
+  const tenth = perMille % 10;
+  return tenth === 0 ? String(whole) : `${whole},${tenth}`;
 }
 
 /** Đọc số học sinh người dùng gõ: chỉ chữ số; rỗng thì null. */
@@ -147,5 +201,6 @@ export function parseCount(text: string): number | null {
 export const KIND_LABEL: Record<TargetKind, string> = {
   HS_MOI: 'HS mới',
   DS_MOI: 'Doanh số mới',
+  TI_LE_TAI_TUC: 'Tỉ lệ tái tục',
   DS_TAI_TUC: 'Doanh số tái tục',
 };
