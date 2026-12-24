@@ -42,15 +42,15 @@ describe('Breadcrumbs', () => {
     expect(screen.getByText('Học sinh').getAttribute('aria-current')).toBe('page');
   });
 
-  it('mục cha không phải liên kết (trang danh sách) thì điện thoại vẫn giữ dấu «›» trước trang hiện tại', () => {
+  it('mục cha là nhóm menu không bấm được (trang danh sách): điện thoại ẩn nhóm và dấu «›», tên trang đọc trọn (Chat 22:12)', () => {
     render(
       <MemoryRouter>
-        <Breadcrumbs crumbs={[{ label: 'Đào tạo' }, { label: 'Buổi học' }]} />
+        <Breadcrumbs crumbs={[{ label: 'Tổng quan' }, { label: 'Việc của tôi' }]} />
       </MemoryRouter>,
     );
     const items = screen.getAllByRole('listitem');
-    expect(items[1]?.querySelector('svg')?.getAttribute('class') ?? '').not.toContain(
-      'max-sm:hidden',
-    );
+    expect(items[0]?.className).toContain('max-sm:hidden');
+    expect(items[1]?.querySelector('svg')?.getAttribute('class')).toContain('max-sm:hidden');
+    expect(items[1]?.className).not.toContain('hidden');
   });
 });

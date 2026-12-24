@@ -289,7 +289,7 @@ function StudentView({ record }: { record: StudentRecord }) {
           {
             key: 'lop',
             label: 'Lớp',
-            icon: 'training',
+            icon: 'classes',
             count: record.counts.classes,
             hidden: !access.can('CLASS', 'XEM'),
             onOpen: () => setTab('study'),
@@ -313,7 +313,7 @@ function StudentView({ record }: { record: StudentRecord }) {
           {
             key: 'phieu-test',
             label: 'Phiếu test',
-            icon: 'results',
+            icon: 'examFlag',
             count: record.counts.tests,
             hidden: !access.can('STUDENT_TEST', 'XEM'),
             onOpen: () => setTab('exam'),
@@ -321,7 +321,7 @@ function StudentView({ record }: { record: StudentRecord }) {
           {
             key: 'ticket-mo',
             label: 'Ticket mở',
-            icon: 'results',
+            icon: 'headset',
             count: openTickets ?? 0,
             hidden: openTickets === undefined,
             onOpen: () => {
@@ -332,7 +332,7 @@ function StudentView({ record }: { record: StudentRecord }) {
           {
             key: 'khieu-nai',
             label: 'Khiếu nại',
-            icon: 'results',
+            icon: 'warning',
             count: complaints ?? 0,
             hidden: complaints === undefined,
             onOpen: () => {
@@ -343,7 +343,7 @@ function StudentView({ record }: { record: StudentRecord }) {
           {
             key: 'phu-huynh',
             label: 'Phụ huynh',
-            icon: 'training',
+            icon: 'user',
             count: record.parent ? 1 : 0,
             hidden: !record.parent || !access.can('PARENT', 'XEM'),
             onOpen: () => {
