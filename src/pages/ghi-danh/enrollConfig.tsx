@@ -8,7 +8,7 @@ import type { ListConfig } from '../../list/types';
 import type { LeadCatalogs } from '../lead/useCatalogs';
 import type { EnrollmentRow, LedgerRow } from './enrollTypes';
 import { FromLink } from '../../layout/FromLink';
-import { OFF_QUICK_VALUE } from './enrollFilters';
+import { HOURS_CHECK_QUICK_VALUE, OFF_QUICK_VALUE } from './enrollFilters';
 import { pastClassLabel } from './enrollLogic';
 
 export const ENROLL_SCREEN_CODE = 'GD-01';
@@ -38,6 +38,8 @@ export function buildEnrollConfig(
   onAssign?: (row: EnrollmentRow) => void,
   /** Số ghi danh đang lệch lịch (chip «Lệch lịch» kèm số); chưa biết thì chip không có số. */
   offCount?: number,
+  /** Số ghi danh nạp còn dấu «Cần kiểm giờ» (mig 1098, Q-192); chưa biết thì chip không có số. */
+  hoursCheckCount?: number,
 ): ListConfig<EnrollmentRow> {
   const statusOptions = catalogs.filterOptions('ENROLLMENT_STATUS');
   const subjectOptions = catalogs.filterOptions('SUBJECT');
@@ -135,7 +137,27 @@ export function buildEnrollConfig(
         label: 'Còn lại',
         numeric: true,
         sortable: true,
-        render: (r) => hours(r.remaining_hours),
+        // Mig 1098 (Q-192): ghi danh nạp chưa kiểm giờ có nhãn ngay cạnh số giờ còn lại.
+        render: (r) =>
+          r.hours_unknown ? (
+            <span className="inline-flex items-center gap-2 whitespace-nowrap">
+              <Tag tone="warning">Cần kiểm giờ</Tag>
+              {hours(r.remaining_hours)}
+            </span>
+          ) : (
+            hours(r.remaining_hours)
+          ),
+      },
+      // Mig 1098 (Q-192): giờ còn lại đúng như file cũ (có thể âm), để đối với sổ giờ; bật ở «Cột».
+      {
+        key: 'file_hours',
+        defaultVisible: false,
+        label: 'Giờ theo file cũ',
+        numeric: true,
+        render: (r) =>
+          r.file_hours_left === null || r.file_hours_left === undefined
+            ? MUTED
+            : hours(r.file_hours_left),
       },
       {
         key: 'class_start',
@@ -173,6 +195,17 @@ export function buildEnrollConfig(
           {
             value: OFF_QUICK_VALUE,
             label: offCount === undefined ? 'Lệch lịch' : `Lệch lịch ${offCount}`,
+          },
+        ],
+      },
+      {
+        key: 'hcheck',
+        label: 'Giờ',
+        options: [
+          {
+            value: HOURS_CHECK_QUICK_VALUE,
+            label:
+              hoursCheckCount === undefined ? 'Cần kiểm giờ' : `Cần kiểm giờ ${hoursCheckCount}`,
           },
         ],
       },

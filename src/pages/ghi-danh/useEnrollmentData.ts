@@ -206,6 +206,22 @@ export function useEnrollmentOffCount() {
   });
 }
 
+/** Số ghi danh nạp còn dấu «Cần kiểm giờ» (chip kèm số, mig 1098, Q-192): một lần gọi lấy tổng. Lỗi thì chip không có số. */
+export function useEnrollmentHoursCheckCount() {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['enrollment-list', 'hours-check-count'],
+    retry: false,
+    queryFn: () =>
+      rpc<EnrollmentPage>(supabase, 'enrollment_list', {
+        p_filters: { hours_check: true },
+        p_limit: 1,
+        p_offset: 0,
+      }),
+    select: (page) => page.total,
+  });
+}
+
 /** Tình trạng «Lệch lịch» của MỘT ghi danh: đọc các ghi danh của cùng học sinh (ít dòng) rồi lấy đúng dòng của nó. */
 export function useEnrollmentOff(id: string | undefined, studentId: string | undefined) {
   const supabase = useDb();
@@ -246,6 +262,20 @@ export function useConfirmScheduleOff(enrollmentId: string) {
   return useMutation({
     mutationFn: (note: string) =>
       rpc<void>(supabase, 'confirm_schedule_off', { p_enrollment_id: enrollmentId, p_note: note }),
+    onSuccess: () => refresh(),
+  });
+}
+
+/** Bấm «Đã kiểm» giờ của ghi danh nạp (app.mark_enrollment_hours_checked, mig 1097, Q-192): ghi chú bắt buộc; quyền, luật do máy chủ quyết. */
+export function useMarkHoursChecked(enrollmentId: string) {
+  const supabase = useDb();
+  const refresh = useRefreshEnrollments();
+  return useMutation({
+    mutationFn: (note: string) =>
+      rpc<unknown>(supabase, 'mark_enrollment_hours_checked', {
+        p_enrollment_id: enrollmentId,
+        p_note: note,
+      }),
     onSuccess: () => refresh(),
   });
 }

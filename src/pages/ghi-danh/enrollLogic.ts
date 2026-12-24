@@ -263,6 +263,13 @@ export function legacyStudiedNote(hours: number | null | undefined): string | nu
   return `Nạp từ hệ cũ: đã học trước đó ${formatNumber(hours)} giờ`;
 }
 
+/** Mig 1098 (Q-192): dòng số giờ của file cũ ở khối kiểm giờ. Âm ghi «âm N giờ»; file trống thì «file không ghi giờ» (Chat 21:00). */
+export function fileHoursText(hours: number | null | undefined): string {
+  if (hours === null || hours === undefined) return 'File cũ: file không ghi giờ';
+  if (hours < 0) return `File cũ: âm ${formatNumber(-hours)} giờ`;
+  return `File cũ: còn ${formatNumber(hours)} giờ`;
+}
+
 /**
  * Mig 1087: chữ phụ cạnh «Lớp đã học» ở hồ sơ ghi danh. Ghi danh nạp cũ không có dòng xếp lớp nhưng file có ngày vào (lưu ở ngày bắt đầu
  * của ghi danh) thì hiện ngày đó; không có thì giữ chữ cũ. Không có ngày rời (không đoán).

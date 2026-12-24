@@ -42,6 +42,21 @@ export type EnrollmentRow = {
   subject_name?: string | null;
   grade_code?: string | null;
   grade_name?: string | null;
+  /** Mig 1098 (Q-192): dấu «Cần kiểm giờ» của ghi danh nạp và giờ còn lại đúng file cũ (có thể âm; null khi không nạp hoặc file trống). */
+  hours_unknown?: boolean;
+  file_hours_left?: number | null;
+};
+/** Khối kiểm giờ của hồ sơ ghi danh (mig 1098 đọc cột của mig 1097). */
+export type HoursCheck = {
+  /** Dấu «Cần kiểm giờ» đang bật. */
+  needed: boolean;
+  /** Giờ còn lại đúng file cũ (có thể âm); null khi file để trống. */
+  file_hours_left: number | null;
+  checked_at: string | null;
+  checked_by_name: string | null;
+  checked_note: string | null;
+  /** Giờ đầu kỳ đã chốt lúc bấm «Đã kiểm». */
+  opening_hours_checked: number | null;
 };
 export type EnrollmentPage = { total: number; rows: EnrollmentRow[] };
 
@@ -96,6 +111,8 @@ export type EnrollmentRecord = {
   past_class?: PastClass | null;
   /** Mig 1071: giờ «Đã học» ghi trong file cũ trước khi nạp (chỉ ghi danh nạp, khác 0). */
   legacy_studied_hours?: number | null;
+  /** Mig 1098 (Q-192): ghi danh nạp có dấu «Cần kiểm giờ» hoặc đã kiểm; ghi danh khác thì null. */
+  hours_check?: HoursCheck | null;
   tickets: number;
 };
 
