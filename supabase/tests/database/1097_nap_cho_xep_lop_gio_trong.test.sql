@@ -188,8 +188,10 @@ select throws_like(format($$select app.compute_stop_balance(%L)$$, (pg_temp.e('G
 select lives_ok(format($$select app.compute_stop_balance(%L)$$, (pg_temp.e('GD1097-RO')).id), 'Ghi danh có giờ: số dư tính như cũ');
 
 -- ================= L5, L7: Điều chỉnh giờ không tắt cờ; «Đã kiểm giờ» =================
+-- Mã ghi danh tra dưới vai chủ, để bài chặn quyền đúng là chặn ở hàm (không phải người gọi không thấy ghi danh).
+create function pg_temp.eid(p_ref text) returns uuid language sql security definer as $$ select id from app.enrollment where legacy_ref = p_ref $$;
 create function pg_temp.kiem(p_ref text, p_note text) returns jsonb language sql as
-  $$ select app.mark_enrollment_hours_checked((select id from app.enrollment where legacy_ref = p_ref), p_note) $$;
+  $$ select app.mark_enrollment_hours_checked(pg_temp.eid(p_ref), p_note) $$;
 grant execute on all functions in schema pg_temp to public;
 select pg_temp.adjust('GD1097-TIEN', -1);
 select is(pg_temp.unknown('GD1097-TIEN'), true, 'Điều chỉnh giờ: không tự tắt cờ');
