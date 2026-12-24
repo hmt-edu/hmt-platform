@@ -46,9 +46,10 @@ select is((select (r ->> 'imported') || '/' || (r ->> 'errors')
                                              true, 'co1070.csv') as r) x),
           '3/0', 'Dữ liệu giả: ba cơ hội nạp được');
 reset role;
--- Nguồn, kênh viết thường, có khoảng trắng hai đầu tham số: phải khớp như bckd_is_online.
-update app.opportunity set source_code = 'nguon_x1070' where legacy_ref = '0901070002';
-update app.opportunity set channel_code = 'KENH_X1070' where legacy_ref = '0901070003';
+-- Không đổi nguồn của cơ hội (trigger chặn nguồn lệch loại nguồn, Tester 07:44): dùng mã nguồn thật của ba cơ hội nạp,
+-- phần «viết thường, có khoảng trắng» đặt ở phía tham số.
+create temp table src as select min(source_code) as code, count(distinct source_code) as n from app.opportunity where legacy_ref like '090107000_';
+select is((select n from src), 1::bigint, 'Dữ liệu giả: ba cơ hội nạp cùng một mã nguồn');
 
 create temp table b (a uuid[]);
 insert into b select array(select id from app.branch order by code);
@@ -61,12 +62,12 @@ select is((select n from pg_temp.moi(date '2026-09-01', date '2026-09-30', array
           'Mig 1070: tham số KHONG thì chỉ cơ hội có cơ sở gốc ONLINE được đếm');
 
 -- Tham số có mã (kèm KHONG, ô trống, khoảng trắng, chữ thường).
-update app.setting_def set value = ' khong, NGUON_X1070 ,, kenh_x1070' where key = 'bc_online_source_codes';
+update app.setting_def set value = ' khong, ' || lower((select code from src)) || ' ,, kenh_x1070' where key = 'bc_online_source_codes';
 select results_eq('select * from pg_temp.moi(date ''2026-09-01'', date ''2026-09-30'', (select a from b), false) order by 1',
                   'select * from pg_temp.cu(date ''2026-09-01'', date ''2026-09-30'', (select a from b), false) order by 1',
-                  'Mig 1070: tham số có mã nguồn, kênh, số ONLINE từng cơ sở y hệt cách đếm cũ');
+                  'Mig 1070: tham số có mã nguồn (chữ thường, khoảng trắng, ô trống, KHONG), số ONLINE từng cơ sở y hệt cách đếm cũ');
 select is((select n from pg_temp.moi(date '2026-09-01', date '2026-09-30', array[(select id from app.branch where code = 'CS5')], false)), 3::bigint,
-          'Mig 1070: nguồn và kênh thuộc tham số (không phân biệt hoa thường) được đếm');
+          'Mig 1070: nguồn thuộc tham số (không phân biệt hoa thường) được đếm, kể cả cơ hội không có cơ sở gốc ONLINE');
 select results_eq('select * from pg_temp.moi(date ''2026-09-01'', date ''2026-09-30'', (select a from b), true) order by 1',
                   'select * from pg_temp.cu(date ''2026-09-01'', date ''2026-09-30'', (select a from b), true) order by 1',
                   'Mig 1070: «Bỏ dữ liệu nạp» bật, số ONLINE y hệt cách đếm cũ');
