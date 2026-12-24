@@ -1,6 +1,6 @@
 // Ngữ cảnh khung Báo cáo Kinh doanh cho các màn bên trong (Tổng quan công ty, Chi tiết cơ sở).
 import { useOutletContext } from 'react-router';
-import type { Compare, MonthKey, ReportFilters, SectionKey, Tier } from './reportNav';
+import type { Compare, MonthKey, ReportFilters, ScreenKey, SectionKey, Tier } from './reportNav';
 
 /** Một cơ sở trong báo cáo: mã, tên, ô màu (1..8) theo thứ tự cố định của hệ thống. */
 export type ReportBranch = { id: string; code: string; name: string; slot: number };
@@ -14,7 +14,10 @@ export function branchLabel(b: { code: string }): string {
 }
 
 export type ReportContext = {
+  /** Tầng của màn: màn bổ sung (screen khác null) xem một cơ sở nên là 't2'. */
   tier: Tier;
+  /** Màn bổ sung đang mở (Doanh số, Tái tục, Nhân viên, Thu nợ); null ở Tổng quan công ty, Chi tiết cơ sở. */
+  screen: ScreenKey | null;
   filters: ReportFilters;
   /** Ngày hôm nay (giờ VN) và khoảng ngày của kỳ đang chọn. */
   today: string;

@@ -367,6 +367,40 @@ export const CRM_MENU: MenuGroup[] = [
         stage: '',
         hidden: true,
       },
+      // Màn bổ sung của Khối Kinh doanh (bản mẫu anh duyệt 09:56 24/12): chỉ hiện trên sidebar khung Báo cáo, quyền tạm theo
+      // Chi tiết cơ sở (xem một cơ sở). Người dựng màn đổi quyền ở đây khi có phân hệ riêng.
+      {
+        code: 'BC-KD-DS',
+        label: 'Kinh doanh · Doanh số, HS mới',
+        slug: 'bao-cao-kd/doanh-so',
+        requires: can('BC_KD_CO_SO'),
+        stage: '',
+        hidden: true,
+      },
+      {
+        code: 'BC-KD-TT',
+        label: 'Kinh doanh · Tái tục, xem trước T+2',
+        slug: 'bao-cao-kd/tai-tuc',
+        requires: can('BC_KD_CO_SO'),
+        stage: '',
+        hidden: true,
+      },
+      {
+        code: 'BC-KD-NV',
+        label: 'Kinh doanh · So sánh nhân viên',
+        slug: 'bao-cao-kd/nhan-vien',
+        requires: can('BC_KD_CO_SO'),
+        stage: '',
+        hidden: true,
+      },
+      {
+        code: 'BC-KD-TN',
+        label: 'Kinh doanh · Thu nợ',
+        slug: 'bao-cao-kd/thu-no',
+        requires: can('BC_KD_CO_SO'),
+        stage: '',
+        hidden: true,
+      },
       {
         code: 'BC-08',
         label: 'Giáo viên trễ hạn',

@@ -19,6 +19,33 @@ export const TIER_SLUG: Record<Tier, string> = {
 /** Phân hệ quyền của từng loại báo cáo (mig 917). */
 export const TIER_MODULE: Record<Tier, string> = { t1: 'BC_KD_TONG_QUAN', t2: 'BC_KD_CO_SO' };
 
+/**
+ * Các màn bổ sung của Khối Kinh doanh (bản mẫu anh duyệt 09:56 24/12, thư Chat 11:40): đứng sau Tổng quan công ty, Chi tiết cơ sở
+ * trên sidebar. Mỗi màn xem MỘT cơ sở như Chi tiết cơ sở (dải lọc Cơ sở · Kỳ · So với). Người dựng từng màn chỉ sửa tệp của mình
+ * ở man/ (Code D: Doanh số, Nhân viên; Code B: Tái tục; Code E: Thu nợ), không sửa khung.
+ */
+export const KD_SCREENS = [
+  { key: 'doanh-so', label: 'Doanh số, HS mới', slug: 'bao-cao-kd/doanh-so' },
+  { key: 'tai-tuc', label: 'Tái tục, xem trước T+2', slug: 'bao-cao-kd/tai-tuc' },
+  { key: 'nhan-vien', label: 'So sánh nhân viên', slug: 'bao-cao-kd/nhan-vien' },
+  { key: 'thu-no', label: 'Thu nợ', slug: 'bao-cao-kd/thu-no' },
+] as const;
+export type ScreenKey = (typeof KD_SCREENS)[number]['key'];
+
+/** Đường dẫn (dưới /crm) của một màn bổ sung. */
+export const screenPath = (key: ScreenKey): string => `/crm/bao-cao-kd/${key}`;
+
+/** Màn bổ sung của đường dẫn đang mở (null khi là Tầng 1, Tầng 2 hay đường khác). */
+export function screenOfPath(pathname: string): ScreenKey | null {
+  return KD_SCREENS.find((s) => pathname.startsWith(screenPath(s.key)))?.key ?? null;
+}
+
+/** Địa chỉ mở một màn bổ sung với bộ lọc: ghi cơ sở như Tầng 2. */
+export function screenHref(key: ScreenKey, f: ReportFilters, today: string): string {
+  const q = writeFilters(f, today, 't2').toString();
+  return `${screenPath(key)}${q ? `?${q}` : ''}`;
+}
+
 /** Bốn phần của một báo cáo, theo thứ tự trên trang. */
 export const SECTIONS = [
   { key: 'ketqua', label: 'Kết quả' },

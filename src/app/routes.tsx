@@ -274,6 +274,13 @@ const BranchDetailPage = lazyScreen(
   () => import('../pages/bao-cao-kd/ReportPages'),
   'BranchDetailPage',
 );
+const DoanhSoPage = lazyScreen(() => import('../pages/bao-cao-kd/man/DoanhSoPage'), 'DoanhSoPage');
+const TaiTucPage = lazyScreen(() => import('../pages/bao-cao-kd/man/TaiTucPage'), 'TaiTucPage');
+const NhanVienPage = lazyScreen(
+  () => import('../pages/bao-cao-kd/man/NhanVienPage'),
+  'NhanVienPage',
+);
+const ThuNoPage = lazyScreen(() => import('../pages/bao-cao-kd/man/ThuNoPage'), 'ThuNoPage');
 const PermissionMatrixPage = lazyScreen(
   () => import('../pages/ma-tran/PermissionMatrixPage'),
   'PermissionMatrixPage',
@@ -521,6 +528,39 @@ export const routes: RouteObject[] = [
             element: (
               <GatedCrmEntry slug="bao-cao-kd/co-so">
                 <BranchDetailPage />
+              </GatedCrmEntry>
+            ),
+          },
+          // Màn bổ sung của Khối Kinh doanh (bản mẫu 24/12): khung chung, mỗi màn một tệp ở pages/bao-cao-kd/man/.
+          {
+            path: 'doanh-so',
+            element: (
+              <GatedCrmEntry slug="bao-cao-kd/doanh-so">
+                <DoanhSoPage />
+              </GatedCrmEntry>
+            ),
+          },
+          {
+            path: 'tai-tuc',
+            element: (
+              <GatedCrmEntry slug="bao-cao-kd/tai-tuc">
+                <TaiTucPage />
+              </GatedCrmEntry>
+            ),
+          },
+          {
+            path: 'nhan-vien',
+            element: (
+              <GatedCrmEntry slug="bao-cao-kd/nhan-vien">
+                <NhanVienPage />
+              </GatedCrmEntry>
+            ),
+          },
+          {
+            path: 'thu-no',
+            element: (
+              <GatedCrmEntry slug="bao-cao-kd/thu-no">
+                <ThuNoPage />
               </GatedCrmEntry>
             ),
           },

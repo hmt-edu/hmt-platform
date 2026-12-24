@@ -26,8 +26,12 @@ import {
   IcBranch,
   IcChevron,
   IcCollapse,
+  IcGrowth,
+  IcMoney,
   IcOverview,
   IcRefresh,
+  IcRenew,
+  IcStudent,
   IcTeacher,
   IcTheme,
 } from './icons';
@@ -36,6 +40,7 @@ import { branchLabel, type ReportBranch, type ReportContext } from './reportCont
 import {
   COMPARE_LABEL,
   COMPARE_MENU_LABEL,
+  KD_SCREENS,
   SECTIONS,
   TIER_PATH,
   TIER_SLUG,
@@ -47,14 +52,25 @@ import {
   periodOf,
   readFilters,
   reportHref,
+  screenHref,
+  screenOfPath,
   sectionId,
   updateLine,
   vnToday,
   type Compare,
   type ReportFilters,
+  type ScreenKey,
   type SectionKey,
   type Tier,
 } from './reportNav';
+
+/** Biểu tượng của từng màn bổ sung trên sidebar (sidebar thu gọn chỉ còn biểu tượng). */
+const SCREEN_ICON: Record<ScreenKey, () => React.JSX.Element> = {
+  'doanh-so': IcGrowth,
+  'tai-tuc': IcRenew,
+  'nhan-vien': IcStudent,
+  'thu-no': IcMoney,
+};
 
 /** Khoá lưu trên máy (không phải dữ liệu người dùng): kiểu sáng/tối và sidebar thu gọn của khung báo cáo. */
 const THEME_KEY = 'hmt.bc.theme';
@@ -181,11 +197,14 @@ export function ReportShell() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const tier = tierOfPath(location.pathname);
+  // Màn bổ sung của Khối Kinh doanh (Doanh số, Tái tục, Nhân viên, Thu nợ): xem một cơ sở như Tầng 2.
+  const screen = screenOfPath(location.pathname);
   const today = useMemo(() => vnToday(), []);
 
   // Mục sidebar theo đúng luật của menu CRM: quyền xem (BC_KD_*), công tắc Báo cáo của cơ sở, Admin xem được mọi mục.
   const canT1 = checkRoute(CRM_MENU, TIER_SLUG.t1, access).status === 'ok';
   const canT2 = checkRoute(CRM_MENU, TIER_SLUG.t2, access).status === 'ok';
+  const screens = KD_SCREENS.filter((x) => checkRoute(CRM_MENU, x.slug, access).status === 'ok');
 
   // Cơ sở: ô màu cố định theo mã cơ sở; Tầng 2 chọn trong số cơ sở người dùng được xem.
   // Báo cáo KD bỏ các cơ sở ở tham số «Cơ sở không đưa vào báo cáo Khối Kinh doanh» (mig 926, mặc định Hội sở CS3).
@@ -246,7 +265,8 @@ export function ReportShell() {
       defaultCode,
     );
   }, [params, today, pickable, access.defaultBranchId]);
-  const branch = tier === 't2' ? (pickable.find((b) => b.code === filters.branch) ?? null) : null;
+  const branch =
+    tier === 't2' || screen ? (pickable.find((b) => b.code === filters.branch) ?? null) : null;
   useEffect(() => {
     if (branch) storeSession(BRANCH_MEMORY_KEY, branch.code);
   }, [branch]);
@@ -316,10 +336,11 @@ export function ReportShell() {
 
   const setFilters = useCallback(
     (next: Partial<ReportFilters>) => {
-      if (!tier) return;
-      void navigate(reportHref(tier, { ...filters, ...next }, today), { replace: true });
+      const f = { ...filters, ...next };
+      if (screen) void navigate(screenHref(screen, f, today), { replace: true });
+      else if (tier) void navigate(reportHref(tier, f, today), { replace: true });
     },
-    [navigate, tier, filters, today],
+    [navigate, tier, screen, filters, today],
   );
   const goTo = useCallback(
     (to: Tier, opts?: { section?: SectionKey; branch?: string }) => {
@@ -398,15 +419,19 @@ export function ReportShell() {
   };
 
   // Không vào đúng loại báo cáo (/crm/bao-cao-kd) thì mở loại đầu tiên được xem.
-  if (!tier) {
+  if (!tier && !screen) {
     if (canT1) return <Navigate to={TIER_PATH.t1} replace />;
     if (canT2) return <Navigate to={TIER_PATH.t2} replace />;
+    const first = screens[0];
+    if (first) return <Navigate to={screenHref(first.key, filters, today)} replace />;
     return <Navigate to="/crm" replace />;
   }
+  const view = screen ?? tier ?? 't2';
 
   const period = periodOf(filters.month, today);
   const ctx: ReportContext = {
-    tier,
+    tier: tier ?? 't2',
+    screen,
     filters,
     today,
     period,
@@ -428,7 +453,7 @@ export function ReportShell() {
     <div
       ref={root}
       className={`bc${dark ? ' dark' : ''}`}
-      data-view={tier}
+      data-view={view}
       data-cs={branch?.slot}
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}
@@ -518,6 +543,22 @@ export function ReportShell() {
                         </div>
                       </>
                     )}
+                    {screens.map((x) => {
+                      const Icon = SCREEN_ICON[x.key];
+                      return (
+                        <Link
+                          key={x.key}
+                          to={screenHref(x.key, filters, today)}
+                          className={`it${screen === x.key ? ' on' : ''}`}
+                          data-label={x.label}
+                          aria-current={screen === x.key ? 'page' : undefined}
+                          onClick={() => window.scrollTo(0, 0)}
+                        >
+                          <Icon />
+                          <span className="lab">{x.label}</span>
+                        </Link>
+                      );
+                    })}
                   </div>
                 </div>
                 <div className="grp dis">
@@ -556,7 +597,7 @@ export function ReportShell() {
           <main className="main">
             <div className={`fbar${scrolled ? ' scrolled' : ''}`}>
               <div className="fbar-in">
-                {tier === 't2' && branch && (
+                {(tier === 't2' || screen) && branch && (
                   <button
                     type="button"
                     className="fchip"
@@ -645,7 +686,7 @@ export function ReportShell() {
               </div>
             </div>
             <div className="wrap">
-              <div className={`view on${busy ? ' busy' : ''}`} data-tier={tier}>
+              <div className={`view on${busy ? ' busy' : ''}`} data-tier={view}>
                 <Outlet context={ctx} />
               </div>
             </div>
