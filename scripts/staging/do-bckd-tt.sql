@@ -81,13 +81,17 @@ begin
     -- Bỏ «as_of» khỏi so sánh không cần: cùng giao dịch, cùng ngày.
     insert into bam values (p_dot, concat_ws(' ', r.tang, r.code, r.ky, r.cmp, case when r.skip then 'bo_nap' end), md5(v::text));
   end loop;
-  -- Thêm: thẻ M12 trực tiếp ở cuối mỗi tháng 2026 (T1 và từng cơ sở), để thử nhiều mẫu phiếu, cả nhánh dùng tỉ lệ hệ thống.
+  -- Thêm: thẻ M12, M09 trực tiếp ở cuối mỗi tháng 2026 (T1 và từng cơ sở), để thử nhiều mẫu phiếu, cả nhánh dùng tỉ lệ hệ thống.
   for r in select (m + interval '1 month - 1 day')::date as d from generate_series(date '2026-01-01', date '2026-12-01', interval '1 month') g (m) loop
     v := app.bckd_e_m12('T1', r.d, b);
     insert into bam values (p_dot, 'm12 T1 ' || r.d, md5(v::text));
+    v := app.bckd_e_m09('T1', r.d, b);
+    insert into bam values (p_dot, 'm09 T1 ' || r.d, md5(v::text));
     for i in 1..cardinality(b) loop
       v := app.bckd_e_m12('T2', r.d, array[b[i]]);
       insert into bam values (p_dot, 'm12 T2 ' || i || ' ' || r.d, md5(v::text));
+      v := app.bckd_e_m09('T2', r.d, array[b[i]]);
+      insert into bam values (p_dot, 'm09 T2 ' || i || ' ' || r.d, md5(v::text));
     end loop;
   end loop;
 end $$;

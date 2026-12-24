@@ -12,6 +12,11 @@
 --   - mục tiêu = tổng mục tiêu DS_TAI_TUC của tháng sau.
 --   Cùng chữ ký nên giữ quyền (đã revoke hết ở mig 918). Kết quả y hệt: bước đo do-bckd-tt nạp mig này trong giao dịch hoàn tác và so mã băm
 --   kết quả report_business trước, sau; pgTAP 1072 so từng cơ sở với app.bckd_e_potential.
+-- Phần 2, thẻ M09 «Phiếu đến lượt» (263 ms): app.bckd_e_m09 gọi app.bckd_e_due hai lần (tháng này, tháng sau). Mỗi lần dò lại toàn bộ
+--   học sinh sắp hết giờ (app.bckd_e_cands, hai nhánh, ~60 ms mỗi nhánh), dù danh sách đó không phụ thuộc tháng. Sửa: hàm mới
+--   app.bckd_e_due_months đếm nhiều tháng trong MỘT lần dò; luật đếm chép y bản mig 963 của app.bckd_e_due, chỉ thay «đúng tháng p_month»
+--   bằng «tháng của chính dòng đó nằm trong danh sách tháng». Mỗi tháng luôn có dòng tổng (cơ sở trống), không có phiếu thì là 0,
+--   như grouping sets của app.bckd_e_due. app.bckd_e_due giữ nguyên (thẻ M12 và nơi khác vẫn dùng).
 -- Chỉ mục: không thêm. Không đọc bảng mới; chỉ bớt số lần gọi các hàm sẵn có.
 
 select set_config('hmt.migration', 'on', false);
@@ -94,5 +99,99 @@ begin
 end;
 $$;
 revoke all on function app.bckd_e_m12(text, date, uuid[]) from public, anon, authenticated;
+
+-- Phiếu đến hạn theo tháng, cho NHIỀU tháng trong một lần dò. Ai gọi: app.bckd_e_m09. Đầu vào: cơ sở (trống = mọi cơ sở), danh sách tháng
+-- (ngày đầu tháng). Kết quả: mỗi tháng × cơ sở một dòng, cộng mỗi tháng một dòng tổng (branch_id trống); cột như app.bckd_e_due.
+-- Luật: y như app.bckd_e_due (mig 963), xem chú thích từng nhánh.
+create or replace function app.bckd_e_due_months(p_branches uuid[], p_months date[])
+returns table (month date, branch_id uuid, chot bigint, lost bigint, stopped bigint, open_cnt bigint, no_ticket bigint)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with rows as materialized (
+    -- Phiếu tái tục đến hạn trong tháng.
+    select t.due_month as month, t.branch_id, t.outcome from app.bckd_e_tickets(p_branches) t where t.due_month = any (p_months)
+    union all
+    -- Học sinh lớp thường hết giờ trong tháng mà chưa có phiếu (phiếu mở, hoặc phiếu đã đóng đến hạn cùng tháng).
+    select date_trunc('month', c.expected_end_date)::date, c.branch_id, 'CHUA_CO'
+      from app.bckd_e_cands(p_branches) c
+      join app.class k on k.id = c.class_id and not k.is_demo
+     -- Mig 963 (Q-133): lớp Toán lớp chung đếm theo em ở nhánh dưới.
+     where not app.is_math_group_class(k.subject_code, k.class_type_code)
+       and date_trunc('month', c.expected_end_date)::date = any (p_months)
+       and (p_branches is null or c.branch_id = any (p_branches))
+       and not exists (select from app.upsale_ticket t where t.student_id = c.student_id and t.class_id = c.class_id
+                         and (t.closed_at is null
+                              or date_trunc('month', t.expected_end_date)::date = date_trunc('month', c.expected_end_date)::date))
+    union all
+    -- Mig 963 (Q-133): em có lớp Toán lớp chung đến hạn (lớp hết sớm hơn rơi vào tháng) mà chưa có phiếu: MỘT dòng mỗi em, cơ sở tiếp nhận.
+    select date_trunc('month', m.d)::date, s.branch_id, 'CHUA_CO'
+      from (select c.student_id, min(c.expected_end_date) as d, array_agg(c.class_id) as classes
+              -- Như mig 963: lấy học sinh có cơ sở TIẾP NHẬN thuộc p_branches trước, rồi tính lớp của các em ở mọi cơ sở có ghi danh đang học.
+              from app.bckd_e_cands(case when p_branches is null then null::uuid[] else array(
+                     select distinct e.branch_id from app.student st join app.enrollment e on e.student_id = st.id
+                      where st.branch_id = any (p_branches) and e.status_code in ('DA_XEP_LOP', 'DANG_HOC')) end) c
+              join app.class k on k.id = c.class_id and not k.is_demo
+             where app.is_math_group_class(k.subject_code, k.class_type_code)
+             group by c.student_id) m
+      join app.student s on s.id = m.student_id
+     where date_trunc('month', m.d)::date = any (p_months)
+       and (p_branches is null or s.branch_id = any (p_branches))
+       -- Phiếu của em ở một lớp Toán chung: phiếu theo em (qua upsale_ticket_class) hoặc phiếu theo lớp cũ (class_id).
+       and not exists (select from app.upsale_ticket t
+                        where t.student_id = m.student_id
+                          and (t.class_id = any (m.classes)
+                               or exists (select from app.upsale_ticket_class tc where tc.ticket_id = t.id and tc.class_id = any (m.classes)))
+                          and (t.closed_at is null or date_trunc('month', t.expected_end_date)::date = date_trunc('month', m.d)::date)))
+  select r.month, r.branch_id,
+         count(*) filter (where r.outcome = 'CHOT'), count(*) filter (where r.outcome in ('MAT', 'QUA_HAN')),
+         count(*) filter (where r.outcome = 'DUNG'), count(*) filter (where r.outcome = 'MO'),
+         count(*) filter (where r.outcome = 'CHUA_CO')
+    from rows r
+   group by r.month, r.branch_id
+  union all
+  -- Dòng tổng mỗi tháng, có cả khi tháng không có dòng nào (khi đó mọi số là 0), như grouping sets () của app.bckd_e_due.
+  select mo.m, null::uuid,
+         count(*) filter (where r.outcome = 'CHOT'), count(*) filter (where r.outcome in ('MAT', 'QUA_HAN')),
+         count(*) filter (where r.outcome = 'DUNG'), count(*) filter (where r.outcome = 'MO'),
+         count(*) filter (where r.outcome = 'CHUA_CO')
+    from unnest(p_months) as mo(m)
+    left join rows r on r.month = mo.m
+   group by mo.m;
+$$;
+revoke all on function app.bckd_e_due_months(uuid[], date[]) from public, anon, authenticated;
+
+-- Thẻ M09 «Phiếu đến lượt». Ai gọi: app.bckd_section_e (phần TAI_TUC). Đầu vào: tầng, ngày đến của kỳ, cơ sở. Kết quả như mig 918.
+-- Mig 1072: đếm tháng này và tháng sau trong một lần gọi app.bckd_e_due_months (trước: hai lần app.bckd_e_due).
+create or replace function app.bckd_e_m09(p_tier text, p_to date, p_branches uuid[])
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_m date := date_trunc('month', p_to)::date;
+  v_next date := (date_trunc('month', p_to) + interval '1 month')::date;
+  v_cur jsonb;
+  v_nx jsonb;
+begin
+  with d as materialized (select * from app.bckd_e_due_months(p_branches, array[v_m, v_next]))
+  select (select jsonb_object_agg(coalesce(x.branch_id::text, 'TONG'), to_jsonb(x) - 'branch_id' - 'month') from d x where x.month = v_m),
+         (select jsonb_object_agg(coalesce(x.branch_id::text, 'TONG'), to_jsonb(x) - 'branch_id' - 'month') from d x where x.month = v_next)
+    into v_cur, v_nx;
+  return app.bckd_e_pack(
+    p_tier,
+    (select coalesce(sum(x::bigint), 0) from jsonb_each_text(coalesce(v_cur -> 'TONG', '{}')) as j (k, x)),
+    null, null, null,
+    (select jsonb_agg(jsonb_build_object('branch_id', b, 'this_month', v_cur -> b::text, 'next_month', v_nx -> b::text))
+       from unnest(p_branches) b),
+    null, '{}', null,
+    jsonb_build_object('month', v_m, 'this_month', v_cur -> 'TONG', 'next_month_start', v_next, 'next_month', v_nx -> 'TONG'));
+end;
+$$;
+revoke all on function app.bckd_e_m09(text, date, uuid[]) from public, anon, authenticated;
 
 select set_config('hmt.migration', '', false);
