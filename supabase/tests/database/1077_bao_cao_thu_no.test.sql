@@ -51,6 +51,8 @@ reset role;
 --   DH-1077-C (sale77): Nháp: không tính (như Công nợ).
 --   DH-1077-D (sale77): 1 đợt 1.000.000 hạn T-60. Thu 1.000.000 ngày T-40, đảo khoản đó, thu lại 1.000.000 ngày T
 --     → hết nợ; nợ thu được chỉ 1.000.000 (hôm nay), không tính hai lần (Tester 10:36, Chat 11:00).
+--   DH-1077-E (sale77): 1 đợt 500.000 hạn T+10. Cấn số dư 400.000 ngày T-5 (không phiếu thu, mig 454), thu phiếu 100.000 ngày T
+--     → hết nợ, chưa đến hạn nên không là nợ thu được; tổng phần chia = số đã thu (Ra soát 11:13, Chat 11:15).
 create function pg_temp.seed() returns void language plpgsql security definer as $$
 declare v_p uuid; v_o record; v_r uuid;
 begin
@@ -58,7 +60,8 @@ begin
   insert into app.parent (code, full_name, phone, branch_id) values ('PH1077', 'Phụ huynh giả 1077', '0900107701', pg_temp.cs5()) returning id into v_p;
   insert into app.student (code, parent_id, full_name, birth_year, branch_id) values ('HS1077', v_p, 'Em Giả 1077', 2014, pg_temp.cs5());
   for v_o in select * from (values ('DH-1077-A', 'DA_DUYET', 4000000, 'sale77'), ('DH-1077-B', 'DA_DUYET', 400000, 'ke77'),
-                                   ('DH-1077-C', 'NHAP', 900000, 'sale77'), ('DH-1077-D', 'DA_DUYET', 1000000, 'sale77')) as t (code, st, total, who) loop
+                                   ('DH-1077-C', 'NHAP', 900000, 'sale77'), ('DH-1077-D', 'DA_DUYET', 1000000, 'sale77'),
+                                   ('DH-1077-E', 'DA_DUYET', 500000, 'sale77')) as t (code, st, total, who) loop
     insert into app.sales_order (code, branch_id, renewal_ticket_id, parent_id, status_code, priced_on, total_amount, created_by)
     values (v_o.code, pg_temp.cs5(), gen_random_uuid(), v_p, v_o.st, pg_temp.today(), v_o.total, pg_temp.uid(v_o.who));
   end loop;
@@ -72,7 +75,7 @@ begin
     from app.sales_order o, (select * from app.sales_package order by code limit 1) p where o.code like 'DH-1077-%';
   insert into app.sales_order_installment (order_id, branch_id, seq, due_days, amount, due_date)
   select o.id, o.branch_id, t.seq, 0, t.amount, pg_temp.today() + t.shift
-    from app.sales_order o join (values ('DH-1077-D', 1, 1000000, -60), ('DH-1077-A', 1, 1000000, -70), ('DH-1077-A', 2, 1000000, -40), ('DH-1077-A', 3, 1000000, -10),
+    from app.sales_order o join (values ('DH-1077-E', 1, 500000, 10), ('DH-1077-D', 1, 1000000, -60), ('DH-1077-A', 1, 1000000, -70), ('DH-1077-A', 2, 1000000, -40), ('DH-1077-A', 3, 1000000, -10),
                                         ('DH-1077-A', 4, 1000000, 5), ('DH-1077-B', 1, 400000, -90), ('DH-1077-C', 1, 900000, -50))
       as t (code, seq, amount, shift) on t.code = o.code;
   for v_o in select * from (values ('KTV-1077-1', 1500000, -75), ('KTV-1077-2', 200000, 0)) as t (code, amount, shift) loop
@@ -93,6 +96,17 @@ begin
   insert into app.money_in (code, receipt_id, order_id, parent_id, branch_id, amount, created_at, reversal_of, reason_code)
   select 'KTV-1077-4', null, o.id, o.parent_id, o.branch_id, -1000000, now(), (select id from app.money_in where code = 'KTV-1077-3'), 'NHAP_SAI_SO_TIEN'
     from app.sales_order o where o.code = 'DH-1077-D';
+  -- Đơn E: cấn số dư (dòng sổ âm DUNG_CHO_DON + khoản tiền vào không phiếu, như app.apply_balance_to_order) rồi thu phiếu.
+  insert into app.customer_balance_entry (parent_id, branch_id, entry_type, amount, entry_date, source_ref, note)
+  select o.parent_id, o.branch_id, 'DUNG_CHO_DON', -400000, pg_temp.today() - 5, 'KTV-1077-6', 'Cấn vào đơn DH-1077-E'
+    from app.sales_order o where o.code = 'DH-1077-E' returning id into v_r;
+  insert into app.money_in (code, receipt_id, balance_entry_id, order_id, parent_id, branch_id, amount, created_at)
+  select 'KTV-1077-6', null, v_r, o.id, o.parent_id, o.branch_id, 400000, now() from app.sales_order o where o.code = 'DH-1077-E';
+  insert into app.receipt (code, order_id, parent_id, branch_id, collect_branch_id, status_code, amount, payment_method_code, paid_on)
+  select 'PT-KTV-1077-7', o.id, o.parent_id, o.branch_id, o.branch_id, 'DA_DUYET', 100000, 'TIEN_MAT', pg_temp.today()
+    from app.sales_order o where o.code = 'DH-1077-E' returning id into v_r;
+  insert into app.money_in (code, receipt_id, order_id, parent_id, branch_id, amount, created_at)
+  select 'KTV-1077-7', v_r, o.id, o.parent_id, o.branch_id, 100000, now() from app.sales_order o where o.code = 'DH-1077-E';
   set local session_replication_role = 'origin';
 end $$;
 select pg_temp.seed();
@@ -137,6 +151,14 @@ select is((select sum(amount) from app.debt_payment_slices(array[pg_temp.cs5()])
             where o.code = 'DH-1077-D' and s.paid_on = pg_temp.today()), 1000000::bigint, 'Khoản thu lại tính vào ngày thu lại');
 select is((select sum(i.due_amount - i.paid_amount) from app.debt_installments(array[pg_temp.cs5()]) i join app.sales_order o on o.id = i.order_id
             where o.code = 'DH-1077-D'), 0::bigint, 'Đơn D đã hết nợ (khớp Công nợ: 1.000.000 − 1.000.000 + 1.000.000)');
+select is((select sum(amount) from app.debt_payment_slices(array[pg_temp.cs5()]) s join app.sales_order o on o.id = s.order_id
+            where o.code = 'DH-1077-E'),
+          (select sum(i.paid_amount) from app.debt_installments(array[pg_temp.cs5()]) i join app.sales_order o on o.id = i.order_id
+            where o.code = 'DH-1077-E'),
+  'Cấn số dư vào đơn: tổng phần chia bằng số đã thu của đơn (khớp Công nợ)');
+select is((select sum(amount) from app.debt_payment_slices(array[pg_temp.cs5()]) s join app.sales_order o on o.id = s.order_id
+            where o.code = 'DH-1077-E' and s.paid_on = pg_temp.today() - 5), 400000::bigint,
+  'Khoản cấn số dư (không phiếu thu) lấy ngày của dòng sổ số dư');
 set local role authenticated;
 -- Luật N5: thu đúng hạn là tỉ lệ 0..1 hoặc trống khi tháng không có đợt đến hạn.
 select ok((select j #>> '{totals,ontime_rate}' from r where k = 'sau') is null
