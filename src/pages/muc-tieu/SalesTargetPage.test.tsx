@@ -204,4 +204,21 @@ describe('Mig 1075 (BC-3): ô thứ tư Tỉ lệ tái tục', () => {
       },
     ]);
   });
+
+  it('chặn: gõ «85,57» thì ô viền đỏ, báo sai, khoá Lưu; sửa lại thì mở (rà soát 13:09)', () => {
+    state.data = rateData;
+    open();
+    const a = screen.getByLabelText<HTMLInputElement>('Tỉ lệ tái tục của Nhân viên giả Một');
+    fireEvent.change(a, { target: { value: '85,57' } });
+    fireEvent.blur(a);
+    expect(a.value).toBe('85,57'); // không cắt bớt
+    expect(a.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByText(/Ô Tỉ lệ tái tục gõ sai/)).toBeTruthy();
+    const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Lưu mục tiêu' });
+    expect(save.disabled).toBe(true);
+    fireEvent.change(a, { target: { value: '85,5' } });
+    expect(a.getAttribute('aria-invalid')).toBeNull();
+    expect(screen.queryByText(/Ô Tỉ lệ tái tục gõ sai/)).toBeNull();
+    expect(save.disabled).toBe(false);
+  });
 });

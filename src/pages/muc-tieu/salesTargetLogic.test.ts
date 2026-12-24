@@ -104,13 +104,15 @@ describe('Mig 1075 (BC-3): mục tiêu Tỉ lệ tái tục', () => {
   });
 
   it('gõ %, một chữ số lẻ, dấu phẩy kiểu Việt: lưu phần nghìn', () => {
-    expect(parseRate('85,5')).toBe(855);
-    expect(parseRate('85.5')).toBe(855);
-    expect(parseRate('85')).toBe(850);
-    expect(parseRate('85,')).toBe(850);
-    expect(parseRate('85,57')).toBe(855);
-    expect(parseRate('')).toBeNull();
-    expect(parseRate('abc')).toBeNull();
+    expect(parseRate('85,5')).toEqual({ ok: true, value: 855 });
+    expect(parseRate('85.5')).toEqual({ ok: true, value: 855 });
+    expect(parseRate(' 85 ')).toEqual({ ok: true, value: 850 });
+    expect(parseRate('100')).toEqual({ ok: true, value: 1000 });
+    expect(parseRate('')).toEqual({ ok: true, value: null });
+  });
+  it('chặn: chữ thừa hoặc sai mẫu thì báo sai, không cắt bớt (rà soát 13:09)', () => {
+    for (const t of ['85,57', '85,', '85x', 'abc', '-5', '8 5', '85,5,1', '100,1', '101'])
+      expect(parseRate(t)).toEqual({ ok: false });
     expect(formatRate(855)).toBe('85,5');
     expect(formatRate(800)).toBe('80');
   });

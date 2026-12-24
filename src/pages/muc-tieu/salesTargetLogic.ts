@@ -173,16 +173,23 @@ export function achievedTotals(rows: SalesTargetRow[]): Required<SalesTargetRow[
 /** Phần nghìn của 100%: tỉ lệ lưu số nguyên phần nghìn để có một chữ số lẻ (mig 1075). */
 export const PER_MILLE = 1000; // allow-number: đơn vị lưu (phần nghìn) do mig 1075 chốt, không phải số nghiệp vụ
 
+/** Kết quả đọc ô tỉ lệ: ok kèm phần nghìn (rỗng thì null), hoặc sai. */
+export type RateParse = { ok: true; value: number | null } | { ok: false };
+
+/** Chữ hợp lệ của ô tỉ lệ: số nguyên, có thể thêm một chữ số lẻ sau dấu phẩy hoặc chấm (rà soát 13:09, Chat 13:38). */
+const RATE_TEXT = /^\d+([.,]\d)?$/;
+
 /**
- * Đọc tỉ lệ người dùng gõ («85,5», «85.5», «85»): tối đa một chữ số lẻ, trả PHẦN NGHÌN; rỗng thì null.
- * Không chặn trên 100 ở đây: DB trả lỗi HMT_MUC_TIEU_TI_LE_SAI, màn hiện câu lỗi.
+ * Đọc % người dùng gõ thành phần nghìn: «85,5» → 855. Rỗng → null (ô trống tính là 0 khi lưu).
+ * Chữ không khớp mẫu (thừa chữ số lẻ, có chữ cái, «85,») hoặc quá 100% thì báo sai, không cắt bớt.
  */
-export function parseRate(text: string): number | null {
-  const t = text.trim().replace(',', '.');
-  if (t === '') return null;
-  const m = /^(\d+)(?:\.(\d)?)?/.exec(t);
-  if (!m) return null;
-  return Number(m[1]) * 10 + Number(m[2] ?? 0);
+export function parseRate(text: string): RateParse {
+  const t = text.trim();
+  if (t === '') return { ok: true, value: null };
+  if (!RATE_TEXT.test(t)) return { ok: false };
+  const [whole, tenth = '0'] = t.replace(',', '.').split('.');
+  const value = Number(whole) * 10 + Number(tenth); // allow-number: một chữ số lẻ = phần nghìn
+  return value > PER_MILLE ? { ok: false } : { ok: true, value };
 }
 
 /** Phần nghìn → chữ % kiểu Việt: 855 → «85,5», 800 → «80». */

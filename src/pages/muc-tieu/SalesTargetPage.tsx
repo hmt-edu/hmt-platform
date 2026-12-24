@@ -120,6 +120,8 @@ function TargetBoard({
   const [editing, setEditing] = useState(data.has_targets);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Ô tỉ lệ gõ sai (rà soát 13:09): giữ chữ để người dùng sửa, khoá Lưu cho tới khi hết ô sai.
+  const [badRates, setBadRates] = useState<ReadonlySet<string>>(new Set());
   const prevLabel = monthLabel(data.prev_month);
   const payload = savePayload(data.rows, draft);
   const dirty = payload.length > 0;
@@ -131,6 +133,7 @@ function TargetBoard({
 
   const copyPrevious = () => {
     setDraft(draftFromPrevious(data.rows));
+    setBadRates(new Set()); // ô được viết lại theo tháng trước
     setEditing(true);
   };
 
@@ -269,6 +272,15 @@ function TargetBoard({
           label={`Tỉ lệ tái tục của ${r.name}`}
           value={draft[r.user_id]?.TI_LE_TAI_TUC ?? null}
           onChange={(v) => setCell(r.user_id, 'TI_LE_TAI_TUC', v)}
+          onValid={(ok) =>
+            setBadRates((b) => {
+              if (ok !== b.has(r.user_id)) return b;
+              const n = new Set(b);
+              if (ok) n.delete(r.user_id);
+              else n.add(r.user_id);
+              return n;
+            })
+          }
         />
       ),
     },
@@ -366,6 +378,11 @@ function TargetBoard({
             ),
           }}
         />
+        {badRates.size > 0 ? (
+          <div className="px-4 pt-3">
+            <Alert tone="danger">{RATE_INVALID_TEXT}</Alert>
+          </div>
+        ) : null}
         {error ? (
           <div className="px-4 pt-3">
             <Alert tone="danger">{error}</Alert>
@@ -380,6 +397,7 @@ function TargetBoard({
             disabled={(!dirty && data.has_targets) || busy}
             onClick={() => {
               setDraft(saved);
+              setBadRates(new Set());
               setError(null);
               // Tháng chưa từng lưu: huỷ thì về màn trống (MT02).
               if (!data.has_targets) setEditing(false);
@@ -387,7 +405,12 @@ function TargetBoard({
           >
             Huỷ thay đổi
           </Button>
-          <Button variant="primary" loading={busy} disabled={!dirty} onClick={() => void save()}>
+          <Button
+            variant="primary"
+            loading={busy}
+            disabled={!dirty || badRates.size > 0}
+            onClick={() => void save()}
+          >
             Lưu mục tiêu
           </Button>
         </div>
@@ -406,35 +429,50 @@ function achievedText(hs: number, dsMoi: number, rate: number | null, dsTt: numb
   return `${formatNumber(hs)} HS · ${formatNumber(dsMoi)} · ${rateText} · ${formatNumber(dsTt)}`;
 }
 
-/** Ô nhập tỉ lệ %: giữ chữ đang gõ (để gõ được «85,»), báo phần nghìn lên bản nháp; rời ô thì viết lại cho gọn. */
+/** Câu báo khi có ô tỉ lệ gõ sai. */
+const RATE_INVALID_TEXT =
+  'Ô Tỉ lệ tái tục gõ sai: nhập số từ 0 đến 100, tối đa một chữ số lẻ (ví dụ 85 hoặc 85,5).';
+
+/**
+ * Ô nhập tỉ lệ %: giữ chữ đang gõ. Chữ hợp lệ thì báo phần nghìn lên bản nháp; chữ sai thì viền đỏ, báo sai lên trang
+ * (không cắt bớt, không ghi vào bản nháp). Rời ô khi chữ hợp lệ thì viết lại cho gọn.
+ */
 function RateInput({
   label,
   value,
   onChange,
+  onValid,
 }: {
   label: string;
   value: number | null;
   onChange: (perMille: number | null) => void;
+  onValid: (ok: boolean) => void;
 }) {
   const [text, setText] = useState(value === null ? '' : formatRate(value));
   const [seen, setSeen] = useState(value);
+  const parsed = parseRate(text);
   // Bản nháp đổi từ ngoài (Chép từ tháng trước, Huỷ thay đổi): viết lại chữ theo số mới.
   if (value !== seen) {
     setSeen(value);
-    if (value !== parseRate(text)) setText(value === null ? '' : formatRate(value));
+    if (!parsed.ok || value !== parsed.value) setText(value === null ? '' : formatRate(value));
   }
   return (
     <input
       aria-label={label}
+      aria-invalid={parsed.ok ? undefined : true}
       inputMode="decimal"
       autoComplete="off"
       className={cn(INPUT_CELL_CLASS, 'tabular w-20 text-right')}
       value={text}
       onChange={(e) => {
+        const r = parseRate(e.target.value);
         setText(e.target.value);
-        onChange(parseRate(e.target.value));
+        onValid(r.ok);
+        if (r.ok) onChange(r.value);
       }}
-      onBlur={() => setText(value === null ? '' : formatRate(value))}
+      onBlur={() => {
+        if (parsed.ok) setText(value === null ? '' : formatRate(value));
+      }}
     />
   );
 }
