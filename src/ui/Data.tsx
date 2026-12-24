@@ -14,6 +14,7 @@ import { cn } from './cn';
 import { Icon, type IconName } from './icons';
 import { NARROW_TABLE, useMedia } from './useMedia';
 import { pinnedLefts } from './pinnedLefts';
+import { useFitViewport } from './fitViewport';
 
 export type TagTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info' | 'brand';
 
@@ -336,6 +337,7 @@ export function Table<Row>({
   const pinCount = firstFree === -1 ? columns.length : firstFree;
   const pinSlots = pinCount > 0 ? pinCount + (selectable ? 1 : 0) : 0;
   const headCells = useRef<(HTMLTableCellElement | null)[]>([]);
+  const [scrollBox, fitHeightPx] = useFitViewport(fitViewport === true && !narrow);
   const [lefts, setLefts] = useState<number[]>([]);
   // Tổng bề rộng các ô ghim trái: chỗ dính trái của cột 'always'.
   const [pinWidth, setPinWidth] = useState(0);
@@ -552,10 +554,12 @@ export function Table<Row>({
 
   return (
     <div
+      ref={scrollBox}
       className={cn(
         'overflow-x-auto rounded-box border border-border bg-surface',
         fitViewport && 'max-h-[calc(100dvh-14rem)] overflow-y-auto',
       )}
+      style={fitHeightPx !== undefined ? { maxHeight: fitHeightPx } : undefined}
       {...(scrollFocusable || fitViewport
         ? {
             tabIndex: 0,

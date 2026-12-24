@@ -75,15 +75,24 @@ export function AccountMenu({
           {/* Tên đọc của nút lấy từ chữ ẩn này (không dùng aria-label), nên luật axe label-content-name-mismatch (WCAG 2.5.3) không còn so nhãn với chữ hiển thị; chữ hiển thị để aria-hidden tránh đọc hai lần. */}
           <span className="sr-only">{accountLabel(claims.name, roleLines, compact === true)}</span>
           {!compact && (
-            <span aria-hidden="true" className="hidden min-w-0 sm:block">
+            // Khung 1 Soi UX (Chat 23/12): ba dòng (tên, vai trò, cơ sở, T13) cao 20+16+16 = đúng 52px thanh trên nên sát mép.
+            // Thu khoảng dòng còn 16+14+14 = 44px; mỗi dòng vẫn cắt «…», đủ chữ hiện khi rê chuột (title) và ở nhãn đọc.
+            <span
+              aria-hidden="true"
+              title={[claims.name, ...roleLines].join('\n')}
+              className="hidden min-w-0 max-w-56 sm:block"
+            >
               <span
-                className="block truncate text-body font-semibold text-fg"
+                className="block truncate text-body leading-4 font-semibold text-fg"
                 data-testid="ten-nguoi-dung"
               >
                 {claims.name}
               </span>
               {roleLines.map((line) => (
-                <span key={line} className="block truncate text-caption text-fg-muted">
+                <span
+                  key={line}
+                  className="block truncate text-caption leading-[14px] text-fg-muted"
+                >
                   {line}
                 </span>
               ))}
