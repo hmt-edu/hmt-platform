@@ -27,7 +27,7 @@ select pg_temp.patch_fn('app.list_sales_packages(jsonb,text,integer,integer)'::r
 
 select pg_temp.patch_fn('app.list_package_prices(date,jsonb,integer,integer)'::regprocedure,
   $o$'grade_from_code', g.grade_from_code, 'grade_to_code', g.grade_to_code,$o$,
-  $n$'grade_from_code', g.grade_from_code, 'grade_to_code', g.grade_to_code, 'grade_codes', to_jsonb(g.grade_codes), -- Mig 1092$n$);
+  $n$'grade_from_code', g.grade_from_code, 'grade_to_code', g.grade_to_code, 'grade_codes', to_jsonb(g.grade_codes), /* Mig 1092 (chú thích khối, không dùng -- vì phần sau cùng dòng) */$n$);
 
 drop function pg_temp.patch_fn(regprocedure, text, text);
 select set_config('hmt.migration', '', false);

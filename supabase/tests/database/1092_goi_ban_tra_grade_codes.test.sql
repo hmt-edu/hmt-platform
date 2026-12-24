@@ -49,6 +49,11 @@ select is(app.list_sales_packages('{"q": "ZZT-TL-1"}'::jsonb) -> 'rows' -> 0 -> 
           '1092: gói không khối trả mảng rỗng');
 select is(app.list_package_prices(current_date, '{"q": "ZZT-LC-2"}') -> 'rows' -> 0 -> 'grade_codes', '["K02", "K03", "K04"]'::jsonb,
           '1092: Bảng giá trả danh sách khối của gói');
+-- Lỗi CI #1951 e2e bang-gia: chú thích «--» giữa dòng làm mất 'is_active' (mọi gói hiện «(ngừng)»). Giữ đủ trường cũ.
+select is(app.list_package_prices(current_date, '{"q": "ZZT-LC-4"}') -> 'rows' -> 0 -> 'is_active', 'true'::jsonb,
+          '1092: Bảng giá vẫn trả is_active (gói đang bán không hiện ngừng)');
+select is(app.list_package_prices(current_date, '{"q": "ZZT-LC-2"}') -> 'rows' -> 0 -> 'is_active', 'false'::jsonb,
+          '1092: Bảng giá trả is_active false cho gói ngừng');
 -- Luật cũ giữ nguyên: sắp số tự nhiên (1090), trạng thái ô giá (mig 75).
 select is(app.list_sales_packages('{"q": "ZZT-LC"}'::jsonb) -> 'rows' -> 0 ->> 'code', 'ZZT-LC-4', '1092: sắp mã theo số tự nhiên không đổi');
 select is(app.list_package_prices(current_date, '{"q": "ZZT-LC-4"}') -> 'rows' -> 0 -> 'offline' ->> 'state', 'CHUA_CO_GIA',
