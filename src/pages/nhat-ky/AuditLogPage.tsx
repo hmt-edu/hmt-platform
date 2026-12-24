@@ -55,9 +55,10 @@ export function AuditLogPage() {
       }}
       sort={null}
       onSortChange={() => undefined}
+      // UX-I01 (thư Chat 02:15 25/12): câu này chỉ hiện khi chưa lọc gì; lọc không ra thì ListScreen tự ghi câu và nút Xoá bộ lọc.
       emptyMessage={{
         title: 'Chưa có dòng nhật ký',
-        hint: 'Không có thao tác nào khớp bộ lọc này. Đổi bộ lọc để xem tiếp.',
+        hint: 'Mỗi lần có người thêm, sửa hay huỷ bản ghi sẽ ghi một dòng ở đây.',
       }}
     />
   );

@@ -74,7 +74,11 @@ function LogList<T>({
       }}
       sort={null}
       onSortChange={() => undefined}
-      emptyMessage={{ title: 'Chưa có dòng nhật ký', hint: 'Đổi bộ lọc để xem tiếp.' }}
+      // UX-I01 (thư Chat 02:15 25/12): câu này chỉ hiện khi chưa lọc gì; lọc không ra thì ListScreen tự ghi câu và nút Xoá bộ lọc.
+      emptyMessage={{
+        title: 'Chưa có dòng nhật ký',
+        hint: 'Mỗi lần có người đăng nhập vào hệ thống sẽ ghi một dòng ở đây.',
+      }}
     />
   );
 }

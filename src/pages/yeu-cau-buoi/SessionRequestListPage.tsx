@@ -270,7 +270,10 @@ export function SessionRequestListPage() {
         }
         emptyMessage={{
           title: 'Chưa có yêu cầu buổi nào',
-          hint: 'Bấm «Tạo yêu cầu» để xin học bù, củng cố hoặc bổ trợ cho một lớp.',
+          // UX-I01 (thư Chat 02:15 25/12): câu theo quyền; người không có quyền tạo không thấy nút «Tạo yêu cầu».
+          hint: canCreate
+            ? `Bấm «${CREATE_REQUEST_LABEL}» để xin học bù, củng cố hoặc bổ trợ cho một lớp.`
+            : 'Yêu cầu học bù, củng cố, bổ trợ đã tạo sẽ hiện ở đây.',
         }}
       />
       <RejectDialog row={rejecting} onClose={() => setRejecting(null)} />

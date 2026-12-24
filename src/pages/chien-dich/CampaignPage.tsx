@@ -87,7 +87,6 @@ export function CampaignPage() {
 
   const rows = list.data?.rows ?? [];
   const total = list.data?.total ?? 0;
-  const filtered = Object.keys(filters).length > 0;
   return (
     <>
       <ListScreen
@@ -115,16 +114,12 @@ export function CampaignPage() {
         }}
         sort={null}
         onSortChange={() => undefined}
-        emptyMessage={
-          filtered
-            ? { title: 'Không có chiến dịch nào khớp bộ lọc', hint: 'Đổi bộ lọc để xem tiếp.' }
-            : {
-                title: 'Chưa có chiến dịch nào',
-                hint: 'Bấm Tạo chiến dịch để thêm chiến dịch đầu tiên.',
-                // UX-I01: trống lần đầu có câu bước tiếp và nút việc kế; lọc không ra thì ListScreen tự hiện «Xoá bộ lọc» (soát trạng thái trống 25/12).
-                action: { label: 'Tạo chiến dịch', onClick: () => setCreating(true) },
-              }
-        }
+        emptyMessage={{
+          title: 'Chưa có chiến dịch nào',
+          hint: 'Bấm Tạo chiến dịch để thêm chiến dịch đầu tiên.',
+          // UX-I01: trống lần đầu có câu bước tiếp và nút việc kế; lọc không ra thì ListScreen tự hiện «Xoá bộ lọc» (soát trạng thái trống 25/12).
+          action: { label: 'Tạo chiến dịch', onClick: () => setCreating(true) },
+        }}
       />
       {editing && (
         <CampaignForm

@@ -151,7 +151,8 @@ export function ParentListPage() {
       onRowClick={(r) => void navigate(parentPath(r.id))}
       emptyMessage={{
         title: 'Chưa có phụ huynh',
-        hint: 'Phụ huynh được tạo tự động từ cơ hội. Đổi bộ lọc để xem tiếp.',
+        // UX-I01 (thư Chat 02:15 25/12): câu này chỉ hiện khi chưa lọc gì; lọc không ra thì ListScreen tự ghi câu và nút Xoá bộ lọc.
+        hint: 'Phụ huynh được tạo tự động khi tạo cơ hội ở màn Lead hoặc Cơ hội.',
       }}
     />
   );
@@ -257,7 +258,8 @@ export function StudentListPage() {
       onRowClick={(r) => void navigate(studentPath(r.id))}
       emptyMessage={{
         title: 'Chưa có học sinh',
-        hint: 'Học sinh được tạo tự động từ phiếu Test, cơ hội. Đổi bộ lọc để xem tiếp.',
+        // UX-I01 (thư Chat 02:15 25/12): câu này chỉ hiện khi chưa lọc gì; lọc không ra thì ListScreen tự ghi câu và nút Xoá bộ lọc.
+        hint: 'Học sinh được tạo tự động khi tạo cơ hội hoặc phiếu Test.',
       }}
     />
   );

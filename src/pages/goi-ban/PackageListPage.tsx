@@ -27,7 +27,6 @@ import {
   usePackageGroupCounts,
   usePackagePage,
   useRefreshPackages,
-  type PackageFilters,
   type PackageRow,
 } from './usePackageData';
 
@@ -44,7 +43,6 @@ export function PackageListPage() {
   const [editing, setEditing] = useState<PackageRow | null>(null);
   const [toggling, setToggling] = useState<PackageRow | null>(null);
   const q = useDebounced(state.search);
-  const filters = packageFilters(q, state.quick);
   const serverFilters = useMemo(
     () => toServerFilters(packageFilters(q, state.quick)),
     [q, state.quick],
@@ -120,7 +118,6 @@ export function PackageListPage() {
         />
       ) : null,
   });
-  const filtered = Object.keys(filters).some((k) => filters[k as keyof PackageFilters] !== '');
 
   // Bọc PageFrame như các màn Cấu hình khác (e2e khung-trang-cau-hinh: cùng lề, cùng mép phải).
   return (
@@ -169,20 +166,14 @@ export function PackageListPage() {
         }
         sort={null}
         onSortChange={() => undefined}
-        emptyMessage={
-          filtered
-            ? { title: 'Không có gói nào khớp bộ lọc', hint: 'Đổi bộ lọc để xem tiếp.' }
-            : {
-                title: 'Chưa có gói nào',
-                hint: canCreate
-                  ? 'Bấm Tạo gói để thêm gói bán.'
-                  : 'Gói bán do bộ phận Cấu hình bán hàng tạo sẽ hiện ở đây.',
-                // UX-I01: trống lần đầu có câu bước tiếp và nút việc kế; lọc không ra thì ListScreen tự hiện «Xoá bộ lọc» (soát trạng thái trống 25/12).
-                action: canCreate
-                  ? { label: 'Tạo gói', onClick: () => setCreating(true) }
-                  : undefined,
-              }
-        }
+        emptyMessage={{
+          title: 'Chưa có gói nào',
+          hint: canCreate
+            ? 'Bấm Tạo gói để thêm gói bán.'
+            : 'Gói bán do bộ phận Cấu hình bán hàng tạo sẽ hiện ở đây.',
+          // UX-I01: trống lần đầu có câu bước tiếp và nút việc kế; lọc không ra thì ListScreen tự hiện «Xoá bộ lọc» (soát trạng thái trống 25/12).
+          action: canCreate ? { label: 'Tạo gói', onClick: () => setCreating(true) } : undefined,
+        }}
       />
       <p className="text-caption text-fg-muted">
         Mã gói theo Loại-Môn-Khối, không chứa hình thức. Giá nằm ở Bảng giá. Không xoá gói: chỉ

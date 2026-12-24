@@ -275,7 +275,8 @@ export function EnrollmentListPage() {
         onSortChange={setSort}
         emptyMessage={{
           title: 'Chưa có ghi danh nào',
-          hint: 'Ghi danh sinh từ dòng đơn khi tiền đã vào đủ cọc tối thiểu (mỗi dòng đơn một ghi danh). Danh sách này không có nút Tạo.',
+          // Thư Chat 02:15 25/12: không thêm nút; câu nói rõ tạo từ màn nào.
+          hint: 'Ghi danh tự sinh ở màn Phiếu thu: khi Kế toán duyệt phiếu thu đủ cọc tối thiểu, mỗi dòng đơn sinh một ghi danh. Danh sách này không có nút Tạo.',
         }}
       />
       {canBulkAssign && targetClass && bulkOpen && (

@@ -179,7 +179,8 @@ export function ClassStudentsPage() {
       onRowClick={(r) => openFrom(`/crm/ghi-danh/${r.enrollment_id}`)}
       emptyMessage={{
         title: 'Chưa có học sinh',
-        hint: 'Lớp chưa có học sinh nào trong bộ lọc này.',
+        // UX-I01 (thư Chat 02:15 25/12): câu này chỉ hiện khi chưa lọc gì; lọc không ra thì ListScreen tự ghi câu và nút Xoá bộ lọc.
+        hint: 'Học sinh vào lớp khi ghi danh được xếp lớp ở màn Ghi danh (mục Chờ xếp lớp).',
       }}
     />
   );
