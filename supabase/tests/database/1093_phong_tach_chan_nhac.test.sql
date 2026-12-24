@@ -45,7 +45,7 @@ insert into cl
 select k, (app.create_class(jsonb_build_object('branch_id', (select id from app.branch where code = 'CS1'), 'year_code', '2627',
   'subject_code', 'TOAN', 'grade_code', 'K08', 'class_type_code', 'CB', 'level_code', 'A', 'max_students', 0,
   'start_date', (app.vn_today() + 60), 'total_sessions', 1, -- allow-number: ngày giả xa hôm nay, một buổi
-  'slots', jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', '06:00', 'end_time', '06:30', 'repeat_weeks', 1,
+  'slots', jsonb_build_array(jsonb_build_object('weekday', extract(isodow from app.vn_today() + 60)::int, 'start_time', '06:00', 'end_time', '06:30', 'repeat_weeks', 1,
      'first_date', (app.vn_today() + 60))))) ->> 'id')::uuid -- allow-number: ngày giả xa hôm nay (không gắn giáo viên: tránh trùng giờ người dạy)
   from unnest(array['g1', 'g2', 'r1', 'r2', 'r3']) k;
 reset role;

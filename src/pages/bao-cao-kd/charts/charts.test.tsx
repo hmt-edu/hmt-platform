@@ -10,7 +10,18 @@ import {
   StepRatesChart,
 } from './bars';
 import { TipProvider } from './core';
-import { branchSlot, deltaOf, fMoney, fP, fTr, fTrAx, nice, niceCount, statusOf } from './format';
+import {
+  branchSlot,
+  deltaOf,
+  fMoney,
+  fP,
+  fTr,
+  fTrAx,
+  fTrN,
+  nice,
+  niceCount,
+  statusOf,
+} from './format';
 import { HeatGrid } from './heat';
 import { CumChart, LinesChart, SparkChart } from './lines';
 import { DeltaPill, KpiStrip, Seg } from './parts';
@@ -33,6 +44,27 @@ describe('Định dạng số của báo cáo', () => {
     expect(fMoney(8_500_000)).toBe('8,5 tr');
     expect(fP(0.425)).toBe('43%');
     expect(fP(0.425, 1)).toBe('42,5%');
+  });
+
+  it('số triệu không đơn vị giữ một chữ số lẻ (nhãn cột Thu nợ, soi local 24/12: 4,5 tr hiện thành 5)', () => {
+    expect(fTrN(4.5)).toBe('4,5');
+    expect(fTrN(6)).toBe('6');
+    expect(fTrN(0.04)).toBe('0');
+  });
+
+  it('cột chồng: nhãn tổng theo cách định dạng truyền vào, mặc định số nguyên', () => {
+    const defs = [{ name: 'Thu nợ', color: () => 'var(--acc)', tc: '#fff' }];
+    const { container, unmount } = inBc(
+      <StackColsChart noCs defs={defs} fmt={fTrN} groups={[{ name: 'T12', parts: [4.5] }]} />,
+    );
+    expect([...container.querySelectorAll('text.tv')].map((t) => t.textContent)).toContain('4,5');
+    unmount();
+    const plain = inBc(
+      <StackColsChart noCs defs={defs} groups={[{ name: 'T12', parts: [4.5] }]} />,
+    );
+    expect([...plain.container.querySelectorAll('text.tv')].map((t) => t.textContent)).toContain(
+      '5',
+    );
   });
 
   it('mốc trục đẹp phủ được giá trị lớn nhất', () => {
