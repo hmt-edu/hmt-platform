@@ -24,7 +24,7 @@ import { useDebounced } from '../../lib/useDebounced';
 import { toPersonOption, usePeople } from './ticketPeople';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import type { StageStep } from '../../ui/Stage';
-import { dueDistance, dueSpan, responseDue } from './ticketDue';
+import { dueDistance, dueSpan, dueStopped, responseDue } from './ticketDue';
 import { useToast } from '../../ui/toastContext';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import {
@@ -840,6 +840,7 @@ export function TicketRecordPage() {
                         Quá hạn {dueSpan(due.at, now)} · {formatDateTimeWeekday(due.at)}
                       </Tag>
                     );
+                  if (due.kind === 'stopped') return formatDateTimeWeekday(due.at);
                   return due.kind === 'due'
                     ? `${formatDateTimeWeekday(due.at)} · ${dueDistance(due.at, now)}`
                     : '';
@@ -856,6 +857,9 @@ export function TicketRecordPage() {
                 value={
                   ticket.resolved_at ? (
                     `Xử lý xong ${formatDateTime(ticket.resolved_at)}`
+                  ) : ticket.resolve_due_at && dueStopped(ticket.status_code) ? (
+                    // moi-codea-1704: ticket đã huỷ, đã đóng chỉ ghi hạn, không đếm «còn, quá».
+                    formatDateTimeWeekday(ticket.resolve_due_at)
                   ) : ticket.resolve_due_at ? (
                     // Canvas CSN-03: «Sắp quá hạn · …», «Quá hạn …»; còn hạn thì chỉ ghi ngày (nhãn đã là «Hạn xử lý», Soi UX CSKH dòng 7).
                     // Soi UX CSKH dòng 46: có thứ trong tuần và «còn N giờ / quá N giờ»; quá hạn vẫn theo sla_state của máy chủ.
