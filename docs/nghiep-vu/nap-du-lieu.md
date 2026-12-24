@@ -84,6 +84,13 @@ Chat giao 00:10 23/12, chọn a và x lúc 00:36. Kiểm thử: `997_xep_lop_da_
   - Ghi danh có `gio_chua_ro` = «Có»: dòng đối chiếu `app.legacy_enrollment_check.hours_unknown` bật (cột giờ giữ số).
   - `app.compute_refund` báo `HMT_GIO_CHUA_RO` «Giờ chưa rõ…» khi cờ bật: xem trước tiền hoàn, tạo phiếu Hoàn học phí và thực hiện cùng bị khoá. Điều chỉnh giờ (dòng `DIEU_CHINH` ở sổ giờ, trigger `hour_ledger_dieu_chinh_tat_gio_chua_ro`) tắt cờ, hoàn phí mở lại. Ghi danh Dừng vốn không Điều chỉnh giờ, không Hoàn phí được (mig 690, 1043).
   - Kiểm thử: `supabase/tests/database/1069_nap_gio_so_buoi_chua_ro.test.sql`.
+- **Mig 1097 (24/12, Q-191 cách a, anh chốt 17:33):** ghi danh Chờ xếp lớp (em đã đóng tiền, chưa xếp lớp, có ở file doanh thu mà không có ở file Học phí).
+  - Để trống CẢ BA cột `gio_du_kien`, `gio_da_hoc`, `gio_con_lai`: nạp 0 giờ, bật `hours_unknown`, cảnh báo `[GIO_CHUA_RO]`. Trống một hai cột, hoặc tình trạng khác: vẫn `HMT_NAP_THIEU_COT`.
+  - Còn học phí dư mà giờ còn lại 0: đơn đầu kỳ 0 giờ giữ tiền, bật `hours_unknown`, cảnh báo `[TIEN_CHO_GIO]`. Tình trạng khác vẫn `HMT_NAP_TIEN_KHONG_GIO`. Tiền không gộp vào thu thừa.
+  - Dòng đơn: số lượng 0 chỉ cho dòng đầu kỳ (`sales_order_line_quantity_check`).
+  - Hoàn học phí (`compute_refund`, mig 1069), Dừng học và Chuyển phí (`compute_stop_balance`) báo `HMT_GIO_CHUA_RO` tới khi Điều chỉnh giờ.
+  - Điều chỉnh giờ (trigger `app.tg_hour_adjust_clears_unknown`): dòng đơn đầu kỳ 0 giờ nhận số dư giờ sau điều chỉnh làm số giờ (đơn giá đầu kỳ = tiền ÷ giờ), rồi tắt cờ; số dư không dương thì giữ cờ.
+  - Kiểm thử: `supabase/tests/database/1097_nap_cho_xep_lop_gio_trong.test.sql`.
 
 ## Lớp Toán hai buổi thành lớp Đại số + Hình học trong nhóm lớp (Code A, 22/12/2026, migration 959)
 Q-130 anh OK, Chat giao 16:08 22/12; mã trung gian theo thư Chat 16:06 (migrate.md). Luật R-LOP-14, R-GD-14. Kiểm thử: `959_nap_dai_hinh_nhom_lop.test.sql`.
