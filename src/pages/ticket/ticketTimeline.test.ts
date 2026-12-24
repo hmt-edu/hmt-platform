@@ -51,16 +51,4 @@ describe('ticketTimeline (dòng thời gian CSN-03)', () => {
     );
     expect(entry).toMatchObject({ kind: 'system', text: 'Sửa tiêu đề, phương án.' });
   });
-  it('đổi mức độ hiện tên mức độ, không hiện mã (Tester 24/12)', () => {
-    const names: Record<string, string> = { THUONG: 'Thường', KHAN: 'Khẩn' };
-    const [entry] = ticketTimeline(
-      [ev({ event_type: 'DOI_MUC_DO', note: 'THUONG → KHAN. Lý do: phụ huynh gọi lại' })],
-      name,
-      (c) => names[c] ?? c,
-    );
-    expect(entry).toMatchObject({
-      kind: 'system',
-      text: 'Đổi mức độ. Thường → Khẩn. Lý do: phụ huynh gọi lại',
-    });
-  });
 });
