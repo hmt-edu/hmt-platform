@@ -7,11 +7,15 @@ const today = '2026-12-23';
 
 describe('nhãn chung của dòng xếp lớp (dòng 152)', () => {
   it('chưa tới ngày vào lớp: Đã xếp lớp; đã vào: Đang học; đã đóng: Đã rời lớp', () => {
-    expect(placementLabel({ start_date: '2026-12-28', end_date: null }, today)).toBe('Đã xếp lớp');
-    expect(placementLabel({ start_date: '2026-12-23', end_date: null }, today)).toBe('Đang học');
-    expect(placementLabel({ start_date: '2026-10-01', end_date: '2026-12-01' }, today)).toBe(
-      'Đã rời lớp',
+    expect(placementLabel({ start_date: '2026-12-28', end_date: null }, 'DA_XEP_LOP', today)).toBe(
+      'Đã xếp lớp',
     );
+    expect(placementLabel({ start_date: '2026-12-23', end_date: null }, 'DANG_HOC', today)).toBe(
+      'Đang học',
+    );
+    expect(
+      placementLabel({ start_date: '2026-10-01', end_date: '2026-12-01' }, 'DANG_HOC', today),
+    ).toBe('Đã rời lớp');
   });
 
   it('LOP-09 dùng cùng nhãn, không còn «Đã rời»; ghi danh Bảo lưu giữ tên tình trạng', () => {
@@ -28,6 +32,18 @@ describe('nhãn chung của dòng xếp lớp (dòng 152)', () => {
         name,
       ),
     ).toBe('Bảo lưu');
+  });
+
+  it('dòng 159 (R-GD-05): đã tới ngày vào mà ghi danh còn Đã xếp lớp (chưa có buổi Hoàn thành) thì ghi Đã xếp lớp, khớp GD-02', () => {
+    expect(placementLabel({ start_date: '2026-12-21', end_date: null }, 'DA_XEP_LOP', today)).toBe(
+      'Đã xếp lớp',
+    );
+    expect(
+      studentStateLabel(
+        { start_date: '2026-12-21', end_date: null, enrollment_status: 'DA_XEP_LOP' },
+        () => undefined,
+      ),
+    ).toBe('Đã xếp lớp');
   });
 
   it('ngày hôm nay theo giờ Việt Nam', () => {

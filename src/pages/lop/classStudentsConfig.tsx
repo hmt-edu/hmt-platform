@@ -22,7 +22,7 @@ export function studentStateLabel(
   if (r.enrollment_status === 'BAO_LUU' && legacyHoldFrom !== undefined)
     return legacyHoldLabel(legacyHoldFrom, formatDate);
   if (r.enrollment_status === 'DA_XEP_LOP' || r.enrollment_status === 'DANG_HOC')
-    return placementLabel(r);
+    return placementLabel(r, r.enrollment_status);
   return statusName(r.enrollment_status) ?? r.enrollment_status;
 }
 

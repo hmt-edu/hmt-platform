@@ -97,7 +97,7 @@ export function ClassStudentsTab({ classId }: { classId: string }) {
               r.below_threshold ? (
                 <Tag tone="warning">Sắp hết giờ</Tag>
               ) : (
-                <Tag tone="success">{placementLabel(r)}</Tag>
+                <Tag tone="success">{placementLabel(r, r.enrollment_status)}</Tag>
               ),
           },
         ]}

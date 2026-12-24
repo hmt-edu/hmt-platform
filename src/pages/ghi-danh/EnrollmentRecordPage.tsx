@@ -296,7 +296,7 @@ export function EnrollmentRecordPage() {
                           {/* Soi UX Đào tạo dòng 152 (Chat chốt 21:16, 21:54 23/12): một nhãn chung với LOP-09, LOP-02;
                               lý do rời là chữ phụ nhỏ dưới nhãn (máy tính bảng không rê chuột được). */}
                           <span className="flex flex-col">
-                            <span>{placementLabel(c)}</span>
+                            <span>{placementLabel(c, e.status_code)}</span>
                             {c.end_reason && (
                               <span className="text-caption text-fg-muted">
                                 {END_REASON[c.end_reason] ?? c.end_reason}
