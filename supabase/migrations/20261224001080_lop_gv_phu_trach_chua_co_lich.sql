@@ -59,4 +59,5 @@ select pg_temp.patch_fn('app.get_class_record(uuid)'::regprocedure,
                                      and not exists (select from app.class_slot sl where sl.class_id = c.id and sl.is_active)
                                 then app.staff_display_name(c.planned_teacher_id) end, -- Mig 1080$n$);
 
+drop function pg_temp.patch_fn(regprocedure, text, text);
 select set_config('hmt.migration', '', false);
