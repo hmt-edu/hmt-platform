@@ -8,13 +8,16 @@ import { Pagination } from '../../ui/Data';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { LineTable, type LineColumn } from '../../ui/LineTable';
 import { Dialog } from '../../ui/Overlays';
-import { KIND_LABEL, monthLabel, type SalesTargetHistoryRow } from './salesTargetLogic';
+import { formatRate, KIND_LABEL, monthLabel, type SalesTargetHistoryRow } from './salesTargetLogic';
 import { useSalesTargetHistory } from './useSalesTargets';
 
 function valueText(r: SalesTargetHistoryRow, value: string | null): string {
   if (value === null || value === '') return '—';
   const n = Number(value);
-  return r.kind === 'HS_MOI' ? formatNumber(n) : `${formatNumber(n)} đ`;
+  if (r.kind === 'HS_MOI') return formatNumber(n);
+  // Mig 1075: tỉ lệ tái tục lưu phần nghìn, hiện %.
+  if (r.kind === 'TI_LE_TAI_TUC') return `${formatRate(n)}%`;
+  return `${formatNumber(n)} đ`;
 }
 
 export function SalesTargetHistoryDialog({

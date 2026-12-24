@@ -46,6 +46,22 @@ Màn CH-10 (canvas `design/hmt-canvas-muctieu/` MT01, MT02) lưu bằng `app.sav
 - `app.list_sales_target_history(p_branch_id, p_limit, p_offset)`: lịch sử đặt và đổi ô mục tiêu của cơ sở từ nhật ký (lúc, ai sửa, tháng, nhân viên, loại, số cũ, số mới), mới nhất trước, phân trang ở DB. Lần đặt đầu ghi số lúc tạo.
 - Kiểm thử: `916_man_muc_tieu_thang.test.sql`.
 
+## Bổ sung: mục tiêu thứ tư Tỉ lệ tái tục (migration 1075, BC-3, thư Chat 09:39 24/12)
+
+- Loại `TI_LE_TAI_TUC`. `value` lưu **phần nghìn** số nguyên (85,5% = 855), từ 0 đến 1000. Cột vẫn bigint; giao diện đổi % ↔ phần nghìn.
+  - `app.save_sales_targets` nhận loại mới. Quá 1000: lỗi `HMT_MUC_TIEU_TI_LE_SAI`. Bảng có thêm ràng buộc `sales_target_rate_check`.
+- Mức cơ sở là **trung bình có trọng số**, không cộng %:
+  - trọng số = số phiếu tái tục đến lượt của nhân viên (người phụ trách phiếu) trong tháng, trừ phiếu dừng học;
+  - người có trọng số 0 không vào trung bình;
+  - kỳ nhiều tháng thì tính theo từng (nhân viên, tháng).
+- `report.sales_target_branch` trả `total_value` null cho loại này.
+- `app.bckd_targets` chỉ cộng ba loại cũ, nên tổng mục tiêu doanh số không đổi.
+- `app.bckd_renew_rate_target(p_from, p_to, p_branches)` (nội bộ): trả `target_pct` (%, một chữ số lẻ), `due` (tổng trọng số), `staff`, theo cơ sở và dòng tổng (`branch_id` null).
+- `app.get_sales_targets`:
+  - `achieved.ti_le_tai_tuc` = phần nghìn tháng trước, null khi tháng trước không có phiếu đến lượt;
+  - mỗi dòng thêm `renew` = `{due, prev_chot, prev_due}`, để màn tự tính dòng tổng có trọng số.
+- Kiểm thử: `1075_muc_tieu_ti_le_tai_tuc.test.sql`.
+
 ## Bổ sung: doanh số cho Dashboard (migration 912, Q-69)
 
 `report.sales_revenue`: mỗi đơn **Đã duyệt** một dòng (bỏ đơn đầu kỳ `is_opening` và đơn mẫu `is_demo`). Cột: `approved_on` (ngày duyệt, giờ Việt Nam), `branch_id`, `sale_kind` (`MOI` đơn từ cơ hội, `TAI_TUC` đơn từ phiếu tái tục), `staff_id` (người phụ trách cơ hội hoặc phiếu tái tục), `source_type_code`, `source_code`, `channel_code`, `campaign_id` (từ cơ hội; đơn Tái tục để trống), `grade_code`, `delivery_mode_code` (của dòng ghi danh đầu tiên), `line_count` (số dòng ghi danh), `total_amount`, `discount_amount` (tổng ưu đãi các dòng còn hiệu lực), `paid_amount` (tổng phiếu thu kế toán đã duyệt, không tính thu nợ đầu kỳ). Q-69: doanh số = đơn đã duyệt; thực thu tách riêng ở `paid_amount`. Kiểm thử: `912_bao_cao_doanh_so.test.sql`.
@@ -140,6 +156,7 @@ Anh Trường chốt 00:49 ngày 22/12: báo cáo KD không có Hội sở CS3. 
 - Hàm mới:
   - `app.bckd_e_cands(p_branches)`: ứng viên tái tục như `app.upsale_candidates()`, nhưng chỉ có các cột báo cáo dùng, lọc theo cơ sở, và tính lịch lớp một lần. `app.bckd_e_due` dùng hàm này. `app.upsale_candidates()` (đợt quét sinh phiếu) không đổi.
   - Mig 1072 (tốc độ phần Tái tục): `app.bckd_e_m12` gọi `app.bckd_e_due`, `app.bckd_e_renew`, `app.bckd_e_tickets` một lần cho cả phạm vi rồi lấy dòng từng cơ sở; trước đó gọi `app.bckd_e_potential` thêm một lần cho từng cơ sở. Hàm mới `app.bckd_e_due_months(cơ sở[], tháng[])`: như `app.bckd_e_due` cho nhiều tháng trong một lần dò; `app.bckd_e_m09` dùng hàm này cho tháng này và tháng sau. Luật và kết quả giữ nguyên. Tổng quan Tái tục trên staging giảm từ khoảng 770 ms xuống 324–363 ms.
+  - Mig 1073 (tốc độ phần Lớp): `app.bckd_e_fill` đọc ngưỡng `bc_fill_low_pct`, `bc_fill_high_pct` một lần mỗi cơ sở (giữ giá trị ghi đè theo cơ sở), không đọc lại cho từng lớp. Luật xếp nhóm và kết quả giữ nguyên. Hàm còn 29–33 ms (trước 116 ms); Tổng quan Lớp trên staging còn 499–543 ms.
   - `app.bckd_e_renew_months(p_branches, p_to)`: tái tục 12 tháng trong một lần quét. Chuỗi của M10, M11 và `app.bckd_t1_renew_series` dùng hàm này thay 12 lần gọi `app.bckd_e_renew`.
   - Mig 1074 (BC-2, anh yêu cầu 09:37 24/12): `app.bckd_e_renew_future(p_branches, p_to)` trả hai tháng sau tháng của `p_to` (k 12, 13) khi tháng đó còn ở tương lai: `chot` = phiếu đến hạn tháng đó đã chốt sớm, `due` = mọi em đến lượt (Chốt, Mất/Quá hạn, Đang mở, Chưa có phiếu như `app.bckd_e_due`; dừng học không tính). M10 trả thêm khoá `series_future` (tổng các cơ sở đang xem), `app.bckd_t1_renew_series` thêm `series_future` cho từng cơ sở; mỗi điểm `{month, value = chot ÷ due, n = due, chot, due, future: true}`. `series` 12 tháng giữ luật cũ.
   - Mig 1088 (màn «Tái tục, xem trước T+2», Chat 11:40 24/12): `app.report_renew_preview(p_tier, p_branch, p_to)`, một lần gọi cho cả màn, chạy ở cả T1 (mọi cơ sở trong phạm vi, cộng dồn) và T2 (một cơ sở), quyền như `app.report_business` (`app.bckd_scope`). Trả `series` (12 tháng luật cũ M10 + 2 tháng tới của 1074, có `chot`, `due`, `value`, `future`), `staff` (hai tháng tới theo NGƯỜI PHỤ TRÁCH phiếu: đến lượt, đã chốt sớm; em chưa có phiếu gom dòng `no_ticket`, cộng các dòng = cơ sở), `threshold_pct` (`bc_renew_bad_pct`). Hàm trong `app.bckd_e_renew_future_staff` (thu quyền).
@@ -201,3 +218,11 @@ Chat giao lúc 15:47 22/12 (thư Migrate 15:32). Kiểm thử: `954_danh_dau_hoc
 - Sĩ số trung bình = lượt học sinh trong các lớp chung / số lớp chung (ở từng chiều và đầu thẻ; cột `group_students` của `bckd_e_scale_dims` nay là lượt). Số học sinh giữ không trùng. Lấp đầy, kèm riêng tách riêng, tái tục theo em không đổi. Chiều Môn vẫn gộp Đại, Hình thành Toán nhưng đếm từng lớp.
 - Giao diện: «lớp nhóm» đổi thành «lớp chung»; bỏ chú thích «N lớp, M chấm» ở dải lấp đầy.
 - Kiểm thử: `960_bckd_dem_lop_theo_nhom`, `970_bckd_m17_tach_lop_nhom_kem_rieng` sửa theo luật mới.
+
+## Mig 1076: doanh số và học sinh mới theo chiều (BC-4, BC-7, BC-8; Chat 09:39 24/12)
+- **`app.report_sales_breakdown(tầng, từ, đến, cơ sở?, so sánh?)`** (authenticated; quyền như `app.report_business` qua `app.bckd_scope`): dữ liệu cho màn «Doanh số và học sinh mới» và «So sánh nhân viên». Trả `{meta, totals, dims, source_close, source_months, staff_test}`.
+  - `dims.source | channel | campaign | staff | grade | kind`: mỗi nhóm `{key, name, unset, new, renew, renew_out, hs, cmp_*}`. Không có nguồn, kênh, chiến dịch, nhân viên hay khối thì vào nhóm «Chưa ghi» (`key` null, `unset` true), đứng cuối. Mỗi chiều cộng lại bằng đúng `totals`, và `totals` khớp thẻ Doanh số, HS mới (`app.bckd_kq_raw`).
+  - Khối: tiền dòng ghi danh theo khối. Phần chênh giữa tổng đơn và tổng dòng ghi danh vào «Chưa ghi». Học sinh mới: mỗi (cơ sở, học sinh) một lần, gắn chiều của đơn gần nhất trong kỳ.
+  - `source_close`: cơ hội tạo trong kỳ và số đã chốt theo nguồn (cùng nhóm với phễu, `app.bckd_cohort`). `source_months`: doanh số tuyển mới theo nguồn từng tháng; số tháng là tham số **`bc_source_trend_months`** (mặc định 6). `staff_test`: HS đã test và HS mới theo nhân viên (tỉ lệ chốt sau test, cùng luật chỉ số 7).
+- Hàm con (không cấp cho ai): `app.bckd_sale_events`, `app.bckd_sale_grade`, `app.bckd_sale_new_students`, `app.bckd_sale_dims`, `app.bckd_sale_source_close`, `app.bckd_sale_source_months`, `app.bckd_sale_staff_test`, `app.bckd_sale_breakdown_body`.
+- Chưa có: «Cơ hội đang giữ» theo nhân viên (chưa có định nghĩa chốt, chờ Chat); tỉ lệ tái tục theo nhân viên nằm ở mig của Code B (BC-3).

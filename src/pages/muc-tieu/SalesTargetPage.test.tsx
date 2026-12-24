@@ -166,3 +166,59 @@ describe('CH-10 Mục tiêu tháng (MT02, tháng chưa nhập)', () => {
     expect(screen.getByText('Tháng đã kết thúc, sửa sẽ đổi % đạt trên báo cáo.')).toBeTruthy();
   });
 });
+
+describe('Mig 1075 (BC-3): ô thứ tư Tỉ lệ tái tục', () => {
+  const rateData: SalesTargetData = {
+    ...base,
+    rows: [
+      { ...base.rows[0]!, renew: { due: 15, prev_chot: 3, prev_due: 4 } },
+      { ...base.rows[1]!, renew: { due: 5, prev_chot: 1, prev_due: 4 } },
+    ],
+  };
+
+  it('gõ «85,5» giữ dấu phẩy; tỉ lệ cơ sở là trung bình theo em đến lượt; Lưu gửi phần nghìn', async () => {
+    state.data = rateData;
+    open();
+    expect(screen.getByText('Em đến lượt T1')).toBeTruthy();
+    const a = screen.getByLabelText<HTMLInputElement>('Tỉ lệ tái tục của Nhân viên giả Một');
+    fireEvent.change(a, { target: { value: '85,' } });
+    expect(a.value).toBe('85,');
+    fireEvent.change(a, { target: { value: '85,5' } });
+    fireEvent.change(screen.getByLabelText('Tỉ lệ tái tục của Nhân viên giả Hai'), {
+      target: { value: '60' },
+    });
+    // (85,5 × 15 + 60 × 5) ÷ 20 = 79,125 → 79,1% ở thẻ và dòng tổng (không phải 145,5%).
+    expect(screen.getAllByText('79,1%').length).toBeGreaterThanOrEqual(2);
+    // Tháng trước đạt (3 + 1) ÷ (4 + 4) = 50%.
+    expect(screen.getByText('Tháng 12/2026 đạt 50%')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu mục tiêu' }));
+    await screen.findByText('Đã lưu mục tiêu tháng 01/2027 cho CS2');
+    expect(state.saved).toEqual([
+      {
+        month: '2027-01-01',
+        branch: 'b2',
+        rows: [
+          { user_id: 'u1', kind: 'TI_LE_TAI_TUC', value: '855' },
+          { user_id: 'u2', kind: 'TI_LE_TAI_TUC', value: '600' },
+        ],
+      },
+    ]);
+  });
+
+  it('chặn: gõ «85,57» thì ô viền đỏ, báo sai, khoá Lưu; sửa lại thì mở (rà soát 13:09)', () => {
+    state.data = rateData;
+    open();
+    const a = screen.getByLabelText<HTMLInputElement>('Tỉ lệ tái tục của Nhân viên giả Một');
+    fireEvent.change(a, { target: { value: '85,57' } });
+    fireEvent.blur(a);
+    expect(a.value).toBe('85,57'); // không cắt bớt
+    expect(a.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByText(/Ô Tỉ lệ tái tục gõ sai/)).toBeTruthy();
+    const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Lưu mục tiêu' });
+    expect(save.disabled).toBe(true);
+    fireEvent.change(a, { target: { value: '85,5' } });
+    expect(a.getAttribute('aria-invalid')).toBeNull();
+    expect(screen.queryByText(/Ô Tỉ lệ tái tục gõ sai/)).toBeNull();
+    expect(save.disabled).toBe(false);
+  });
+});

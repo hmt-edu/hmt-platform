@@ -26,6 +26,7 @@ import {
   expiringConditionFilters,
   expiringGroupFilter,
   expiringSortParam,
+  isExpiringSortKey,
 } from './expiringLogic';
 import { useExpiringGroupCounts, useExpiringPage } from './useExpiringData';
 import { buildLeadGroupTree } from '../lead/leadGroups';
@@ -172,7 +173,14 @@ export function ExpiringListPage() {
   const access = useAccess();
   const { branchFilter } = access;
   const pageSize = useIntSetting('list_page_size_default');
-  const hoursThreshold = useIntSetting('upsale_hours_left_threshold');
+  // Mig 1086 (Q-183): ngưỡng giờ theo loại lớp và khối.
+  const privateHours = useIntSetting('renew_hours_private');
+  const groupHours = useIntSetting('renew_hours_group_low');
+  const groupHighHours = useIntSetting('renew_hours_group_high');
+  const hoursThreshold =
+    privateHours === null || groupHours === null || groupHighHours === null
+      ? null
+      : { privateClass: privateHours, group: groupHours, groupHigh: groupHighHours };
   const daysThreshold = useIntSetting('upsale_days_left_threshold');
   const [state, setState] = useRememberedListState(INITIAL_EXPIRING_STATE);
   const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
@@ -347,7 +355,7 @@ export function ExpiringListPage() {
         </>
       }
       sort={sort}
-      onSortChange={(next) => setSort(next?.key === 'hours' ? next : null)}
+      onSortChange={(next) => setSort(next && isExpiringSortKey(next.key) ? next : null)}
       emptyMessage={{
         title: 'Chưa có học sinh sắp hết giờ',
         hint: 'Dự báo theo từng ghi danh (từng lớp). Hạn gói chỉ để dự báo: quá hạn gói mà còn giờ vẫn học.',

@@ -41,8 +41,10 @@ describe('GD-07 câu theo canvas', () => {
     expect(noUpsaleText('SAP_HET_GIO')).toBe('—');
   });
   it('câu giới thiệu lấy ngưỡng từ tham số, không viết cứng', () => {
-    const t = expiringIntro(7, 21, '20/11/2026');
-    expect(t).toContain('≤ 7 giờ');
+    const t = expiringIntro({ privateClass: 7, group: 13, groupHigh: 19 }, 21, '20/11/2026');
+    expect(t).toContain('lớp riêng 7 giờ');
+    expect(t).toContain('lớp chung 13 giờ');
+    expect(t).toContain('lớp chung khối cao 19 giờ');
     expect(t).toContain('≤ 21 ngày');
     expect(t).toContain('20/11/2026');
   });
