@@ -61,7 +61,9 @@ begin
   insert into app.stored_file (storage_key, sha256, kind, branch_id, class_id, assignment_id, student_id, mime_type, size_bytes, delete_after, status)
   select 'k-' || p_key, repeat('a', 64), 'BAI_NOP', branch, cls, asg, gen_random_uuid(), 'image/webp', p_size, p_after, p_status from ids
   returning id into v_id;
-  update app.stored_file set created_at = now() - make_interval(hours => p_hours) where id = v_id;
+  -- Mig 1091: dòng DA_XOA thật luôn có cleaned_at (việc dọn, tải dở); DA_XOA chưa cleaned_at nay nghĩa là «xoá tay, tệp còn trên Drive».
+  update app.stored_file set created_at = now() - make_interval(hours => p_hours),
+         cleaned_at = case when p_status = 'DA_XOA' then now() end where id = v_id;
   insert into f values (p_key, v_id);
 end $$;
 create function pg_temp.st(p_key text) returns text language sql stable as $$ select status from app.stored_file where id = (select id from f where k = p_key) $$;
@@ -74,7 +76,8 @@ select pg_temp.mk('d', 'DA_XOA', current_date - 5, 100, 4000);
 select pg_temp.mk('e', 'CHO_TAI', current_date + 60, 2, 500);
 select pg_temp.mk('f', 'CHO_TAI', current_date + 60, 0, 600);
 -- Dọn các dòng của dữ liệu khác để số đếm chỉ tính dòng giả của bài.
-update app.stored_file set status = 'DA_XOA' where id not in (select id from f) and status in ('DANG_DUNG', 'CHO_TAI');
+update app.stored_file set status = 'DA_XOA', cleaned_at = now() where id not in (select id from f) and status in ('DANG_DUNG', 'CHO_TAI'); -- có cleaned_at (mig 1091)
+update app.stored_file set cleaned_at = now() where id not in (select id from f) and status = 'DA_XOA' and cleaned_at is null;
 
 
 -- Chạy thử (mặc định): chỉ ghi sổ, KHÔNG đổi gì.

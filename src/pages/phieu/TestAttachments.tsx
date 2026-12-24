@@ -1,5 +1,5 @@
 // Thẻ «Tệp đính kèm» của Phiếu Test (A3, mig 782): ảnh bài làm của học sinh, lưu ở kho tệp (Google Drive qua Apps Script).
-// Tải lên: người có quyền Sửa phiếu (phiếu chưa Huỷ). Xem: người có quyền Xem phiếu, mở qua file-view (không có link công khai).
+// Tải lên, xoá (mig 1091, Q-190): người có quyền Sửa phiếu (phiếu chưa Huỷ). Xem: người có quyền Xem phiếu, mở qua file-view (không có link công khai).
 // Quyền, giới hạn, chặn trùng do máy chủ kiểm; ở đây chỉ nén ảnh (thang xám), gọi và báo lỗi bằng câu của máy chủ.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
@@ -7,9 +7,12 @@ import { errorOf, HmtError, rpc, useDb } from '../../lib/db';
 import { fetchFileBlob, uploadFiles } from '../../lib/files/fileApi';
 import { prepareBatch, type UploadLimits } from '../../lib/files/prepareUpload';
 import { formatDateTime } from '../../lib/format';
+import { IconButton } from '../../ui/Button';
+import { ConfirmDialog } from '../../ui/Dialogs';
 import { FileUpload } from '../../ui/Inputs';
 import { useToast } from '../../ui/toastContext';
 import { TestCard } from './TestCard';
+import { testFileLabel } from './testFileLabel';
 
 export type TestFile = {
   id: string;
@@ -22,7 +25,16 @@ export type TestFile = {
 
 const PDF = 'application/pdf';
 
-function Thumb({ file, index }: { file: TestFile; index: number }) {
+function Thumb({
+  file,
+  index,
+  onDelete,
+}: {
+  file: TestFile;
+  index: number;
+  /** Có khi người xem được Sửa phiếu (phiếu chưa Huỷ). */
+  onDelete?: (() => void) | undefined;
+}) {
   const supabase = useDb();
   const [url, setUrl] = useState<string | null>(null);
   const isPdf = file.mime_type === PDF;
@@ -69,10 +81,13 @@ function Thumb({ file, index }: { file: TestFile; index: number }) {
           <span className="text-caption text-fg-muted">{isPdf ? 'PDF' : 'Đang tải…'}</span>
         )}
       </button>
-      <span className="text-caption text-fg-muted">
-        {file.uploaded_by_name ? `${file.uploaded_by_name} · ` : ''}
-        {formatDateTime(file.created_at)}
-      </span>
+      <div className="flex items-center justify-between gap-1">
+        <span className="text-caption text-fg-muted">
+          {file.uploaded_by_name ? `${file.uploaded_by_name} · ` : ''}
+          {formatDateTime(file.created_at)}
+        </span>
+        {onDelete && <IconButton icon="trash" label={`Xoá tệp ${index + 1}`} onClick={onDelete} />}
+      </div>
     </li>
   );
 }
@@ -82,6 +97,10 @@ export function TestAttachments({ testId, canUpload }: { testId: string; canUplo
   const queryClient = useQueryClient();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  // Ảnh đang hỏi lại trước khi xoá (Q-190): giữ cả số thứ tự để câu hỏi nêu đúng «Tệp n».
+  const [removing, setRemoving] = useState<{ file: TestFile; index: number } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const key = ['test-files', testId];
   const files = useQuery({
     queryKey: key,
@@ -120,6 +139,23 @@ export function TestAttachments({ testId, canUpload }: { testId: string; canUplo
     }
   }
 
+  // Xoá một ảnh: máy chủ kiểm quyền Sửa phiếu, phiếu chưa Huỷ, ảnh đang dùng (app.delete_test_file); tệp trên Drive do việc dọn đêm xoá.
+  async function confirmDelete() {
+    if (!removing) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await rpc(supabase, 'delete_test_file', { p_file_id: removing.file.id });
+      await queryClient.invalidateQueries({ queryKey: key });
+      toast({ title: `Đã xoá tệp ${removing.index + 1}.` });
+      setRemoving(null);
+    } catch (e) {
+      setDeleteError(errorOf(e).message);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   const rows = files.data ?? [];
   return (
     <TestCard title="Tệp đính kèm">
@@ -132,7 +168,19 @@ export function TestAttachments({ testId, canUpload }: { testId: string; canUplo
       ) : (
         <ul aria-label="Ảnh bài làm" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {rows.map((f, i) => (
-            <Thumb key={f.id} file={f} index={i} />
+            <Thumb
+              key={f.id}
+              file={f}
+              index={i}
+              onDelete={
+                canUpload
+                  ? () => {
+                      setDeleteError(null);
+                      setRemoving({ file: f, index: i });
+                    }
+                  : undefined
+              }
+            />
           ))}
         </ul>
       )}
@@ -142,6 +190,23 @@ export function TestAttachments({ testId, canUpload }: { testId: string; canUplo
           {busy && <p className="text-caption text-fg-muted">Đang gửi ảnh…</p>}
         </div>
       )}
+      <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={(o) => {
+          if (!o && !deleting) setRemoving(null);
+        }}
+        title="Xoá ảnh bài làm?"
+        description={
+          removing ? `Xoá ${testFileLabel(removing.file, removing.index)} khỏi phiếu?` : undefined
+        }
+        note="Ảnh xoá rồi không xem lại được. Cần thì tải ảnh lên lại."
+        confirmLabel="Xoá ảnh"
+        confirmIcon="trash"
+        tone="danger"
+        busy={deleting}
+        error={deleteError}
+        onConfirm={() => void confirmDelete()}
+      />
     </TestCard>
   );
 }
