@@ -28,6 +28,9 @@ export function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
                 // Dưới 1400px chỉ hiện hai mục cuối (mục cha và trang hiện tại), đủ để quay lại. Dòng 172 (staging 24/12):
                 // ở 1280 ô đường dẫn chỉ còn khoảng 200px, mục phân hệ không co đẩy mã bản ghi ra ngoài.
                 index < crumbs.length - 2 && 'hidden min-[1400px]:flex',
+                // Soát 390 đợt 2 (Chat 22:12): trang danh sách có mục cha là nhóm menu, không bấm được («Tổng quan»); trên điện thoại
+                // nó chỉ chiếm chỗ («Tổng q… › Việc c…»), ẩn đi để tên trang đọc trọn.
+                !last && index === crumbs.length - 2 && !crumb.to && 'max-sm:hidden',
               )}
             >
               {index > 0 && (
@@ -38,8 +41,8 @@ export function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
                   className={cn(
                     'shrink-0',
                     !last && index === crumbs.length - 2 && 'hidden min-[1400px]:block',
-                    // Điện thoại: mục cha đã thành nút quay lại «‹», không cần thêm mũi tên trước mục cuối.
-                    last && crumbs.length > 1 && crumbs[crumbs.length - 2]?.to && 'max-sm:hidden',
+                    // Điện thoại: mục cha thành nút quay lại «‹» hoặc đã ẩn (nhóm menu), không cần mũi tên trước mục cuối.
+                    last && 'max-sm:hidden',
                   )}
                 />
               )}
