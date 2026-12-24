@@ -83,7 +83,8 @@ export function GlobalSearch() {
       )}
       <div
         className={cn(
-          'items-center gap-2 rounded-control border border-border bg-surface px-2.5 focus-within:border-brand-500',
+          // Soi UX CSKH 40: viền focus chuẩn (2px trắng, 2px cam) khi tới ô tìm bằng bàn phím.
+          'items-center gap-2 rounded-control border border-border bg-surface px-2.5 focus-within:border-brand-500 has-[input:focus-visible]:shadow-[var(--focus-ring)]',
           expanded
             ? 'fixed inset-x-3 top-2 z-30 flex h-control'
             : // Soi UX Đào tạo dòng 172: ở 1280 ô tìm kiếm 320px bóp đường dẫn chỉ còn «GD000…»; rộng 320px từ 1536px.

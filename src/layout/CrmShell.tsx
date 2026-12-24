@@ -1,4 +1,5 @@
 import { useMemo, useState, useCallback } from 'react';
+import { MAIN_ID, SkipLink } from './SkipLink';
 import { Outlet, useLocation } from 'react-router';
 import { useAuth } from '../lib/auth/authContext';
 import { ALL_BRANCHES } from '../nav/access';
@@ -110,6 +111,7 @@ export function CrmShell() {
     <CrumbTailContext.Provider value={setTail}>
       <FilteredListContext.Provider value={setFilteredList}>
         <CrumbsContext.Provider value={crumbsValue}>
+          <SkipLink />
           <div className="flex min-h-dvh bg-canvas">
             <Sidebar
               title="CRM"
@@ -155,7 +157,7 @@ export function CrmShell() {
                 <NotificationBell />
                 <AccountMenu portal="crm" roleLines={roleLines} />
               </header>
-              <main className="min-w-0 flex-1">
+              <main id={MAIN_ID} tabIndex={-1} className="min-w-0 flex-1 outline-none">
                 <div className="p-4 lg:p-5">
                   {tabs.length > 0 && (
                     <RouteTabs

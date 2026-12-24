@@ -13,7 +13,14 @@ type Node = { id: string; parents: Node[]; name: string };
 function setup(
   secret = 'S3CRET-OK',
   quota = { used: 5, limit: 10 * 1024 ** 3 },
-  opt: { noDrive?: boolean; driveThrows?: boolean } = {},
+  opt: {
+    noDrive?: boolean;
+    driveThrows?: boolean;
+    /** Khoá không lấy được (tryLock trả false). */
+    lockBusy?: boolean;
+    /** Chạy ngay trước khi lời gọi này lấy được khoá: giả lời gọi song song tạo thư mục trong lúc chờ. */
+    whileWaiting?: () => void;
+  } = {},
 ) {
   const root: Node = { id: 'ROOT', parents: [], name: 'HMT' };
   const other: Node = { id: 'OTHER', parents: [], name: 'SAOLUU' };
@@ -21,6 +28,14 @@ function setup(
   const outside: Node = { id: 'OUT1', parents: [other], name: 'b' };
   const all = new Map([root, other, inside, outside].map((n) => [n.id, n]));
   const removed: string[] = [];
+  const created: string[] = [];
+  const lock = { taken: 0, released: 0 };
+  /** Tạo thư mục con như một lời gọi khác (không qua doPost): dùng trong whileWaiting. */
+  const makeFolder = (parentId: string, name: string) => {
+    created.push(name);
+    const c: Node = { id: `F-${name}-${created.length}`, parents: [all.get(parentId)!], name };
+    all.set(c.id, c);
+  };
   const wrap = (n: Node): Record<string, unknown> => ({
     getId: () => n.id,
     getParents: () => {
@@ -30,9 +45,14 @@ function setup(
     getBlob: () => ({ getContentType: () => 'image/webp', getBytes: () => [1, 2] }),
     getSize: () => 2,
     getName: () => n.name,
-    getFoldersByName: () => ({ hasNext: () => false }),
+    getFoldersByName: (name: string) => {
+      const hits = [...all.values()].filter((c) => c.name === name && c.parents.includes(n));
+      let i = 0;
+      return { hasNext: () => i < hits.length, next: () => wrap(hits[i++] as Node) };
+    },
     createFolder: (name: string) => {
-      const c: Node = { id: `F-${name}`, parents: [n], name };
+      created.push(name);
+      const c: Node = { id: `F-${name}-${created.length}`, parents: [n], name };
       all.set(c.id, c);
       return wrap(c);
     },
@@ -70,6 +90,19 @@ function setup(
             },
           },
         }),
+    LockService: {
+      getScriptLock: () => ({
+        tryLock: () => {
+          if (opt.lockBusy) return false;
+          opt.whileWaiting?.();
+          lock.taken++;
+          return true;
+        },
+        releaseLock: () => {
+          lock.released++;
+        },
+      }),
+    },
     Utilities: { newBlob: () => ({}), base64Decode: () => [], base64Encode: () => 'AQI=' },
     ContentService: {
       MimeType: { JSON: 'json' },
@@ -87,7 +120,7 @@ function setup(
     const doPost = (ctx as unknown as { doPost: (e: unknown) => { t: string } }).doPost;
     return JSON.parse(doPost({ postData: { contents: JSON.stringify(body) } }).t) as Reply;
   };
-  return { call, removed };
+  return { call, removed, created, lock, makeFolder };
 }
 
 describe('Apps Script kho tệp', () => {
@@ -170,5 +203,47 @@ describe('Apps Script kho tệp', () => {
       'HET_CHO',
     );
     expect(setup('S3CRET-OK', { used: 5 * gb, limit: 15 * gb }).call(base).ok).toBe(true);
+  });
+
+  describe('luật không tạo trùng thư mục (ảnh đầy và ảnh thu nhỏ lưu song song, Chat 15:47 24/12)', () => {
+    const save = {
+      action: 'save',
+      secret: 'S3CRET-OK',
+      name: 'u1.webp',
+      mimeType: 'image/webp',
+      dataBase64: 'AQI=',
+    };
+    it('hai lời gọi chồng nhau: lời gọi kia tạo thư mục trong lúc chờ khoá thì lời gọi này dùng lại, không tạo thêm', () => {
+      let other = true;
+      const env = setup('S3CRET-OK', undefined, {
+        whileWaiting: () => {
+          // Lời gọi song song (ảnh thu nhỏ) cũng thấy «chưa có», vào khoá trước và tạo PT-01.
+          if (other) env.makeFolder('ROOT', 'PT-01');
+          other = false;
+        },
+      });
+      expect(env.call({ ...save, path: ['PT-01'] }).ok).toBe(true);
+      expect(env.created.filter((n) => n === 'PT-01')).toHaveLength(1);
+      expect(env.lock).toEqual({ taken: 1, released: 1 });
+    });
+    it('thư mục đã có thì không vào khoá, không tạo', () => {
+      const env = setup();
+      env.makeFolder('ROOT', 'PT-01');
+      expect(env.call({ ...save, path: ['PT-01'] }).ok).toBe(true);
+      expect(env.created).toEqual(['PT-01']);
+      expect(env.lock.taken).toBe(0);
+    });
+    it('chưa có thì tạo trong khoá, mỗi cấp một lần, lưu lần hai không tạo nữa', () => {
+      const env = setup();
+      expect(env.call({ ...save, path: ['PT-01', '2026-12'] }).ok).toBe(true);
+      expect(env.call({ ...save, path: ['PT-01', '2026-12'] }).ok).toBe(true);
+      expect(env.created).toEqual(['PT-01', '2026-12']);
+      expect(env.lock).toEqual({ taken: 2, released: 2 });
+    });
+    it('không lấy được khoá thì báo BAN, không tạo liều', () => {
+      const env = setup('S3CRET-OK', undefined, { lockBusy: true });
+      expect(env.call({ ...save, path: ['PT-01'] }).code).toBe('BAN');
+      expect(env.created).toEqual([]);
+    });
   });
 });

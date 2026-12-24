@@ -479,7 +479,8 @@ export function ListScreen<Row>({
     !cards;
 
   return (
-    <div className="flex flex-col gap-3">
+    // data-fit-root: bảng vừa màn chỉ tính phần của danh sách nằm dưới bảng (chân bảng, phân trang), xem ui/fitViewport.
+    <div className="flex flex-col gap-3" data-fit-root="">
       {parent && (
         <nav aria-label="Đường dẫn" className="text-body text-fg-muted">
           <ol className="flex flex-wrap items-center gap-1.5">

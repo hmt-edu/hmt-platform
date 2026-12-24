@@ -75,6 +75,7 @@ import { RestoreLeadDialog } from './BulkLeadDialogs';
 import { CancelLeadDialog } from './CancelLeadDialog';
 import {
   BACK_TO_FIRST_BLOCKED,
+  LEAD_STAGE_BAR,
   SYSTEM_SUBSTAGE,
   blocksBackToFirst,
   canRestore,
@@ -638,7 +639,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                 steps: stageSteps,
                 // Lead mới chưa lưu: luôn bắt đầu ở giai đoạn đầu C1 (R-CRM-39), nêu mờ; người dùng không chọn lúc tạo.
                 current: record?.stage_code ?? stageSteps[0]?.code ?? '',
-                forwardOnly: false,
+                ...LEAD_STAGE_BAR,
                 onSelect: (step) => requestStage(step.code),
               }
             : undefined

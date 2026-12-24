@@ -214,9 +214,9 @@ export function buildAttendanceConfig(options: {
       {
         key: 'ops',
         label: 'Vận hành',
-        // Đứng sau hai cột của giáo viên để so ngay (anh Trường 24/12). Bảng chung chỉ ghim phải khi cột đứng cuối:
-        // người dùng tự kéo Vận hành ra cuối thì cột được ghim như dòng 171.
-        pinnedEnd: true,
+        // Đứng sau hai cột của giáo viên để so ngay (anh Trường 24/12), nhưng luôn thấy đủ Có, Muộn, Phép, Vắng ở 1280
+        // (Tester 11:52, Chat 11:54): ghim 'always' dính phải dù đứng giữa, cuộn qua thì dính sau Giờ, Lớp, Học sinh.
+        pinnedEnd: 'always',
         render: (r) => <OpsCell row={r} statuses={statuses} canEdit={canEdit} />,
       },
       {
