@@ -17,9 +17,9 @@ import {
   targetClassChoice,
   filterClasses,
   initialClassFilter,
-  upcomingLabel,
   type ClassFilter,
 } from './enrollLogic';
+import { assignDateOptions } from './bulkAssignLogic';
 import type { AssignOptions } from './enrollTypes';
 import { assignEnrollments, useAssignOptions, useRefreshEnrollments } from './useEnrollmentData';
 
@@ -200,10 +200,7 @@ function AssignBody({
                           label={`Ngày vào lớp ${p.enrollment_code}`}
                           value={groupDates[p.enrollment_id] ?? defaultStart(p.class)}
                           onChange={(v) => setGroupDates((d) => ({ ...d, [p.enrollment_id]: v }))}
-                          options={p.class.upcoming.map((u) => ({
-                            value: u.date,
-                            label: upcomingLabel(u.date, u.session_no),
-                          }))}
+                          options={assignDateOptions(p.class.upcoming)}
                         />
                       ) : (
                         <span className="text-fg-muted">

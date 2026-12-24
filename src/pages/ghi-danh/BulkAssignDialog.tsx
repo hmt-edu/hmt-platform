@@ -9,8 +9,7 @@ import { FormDialog } from '../../ui/Dialogs';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { LineTable } from '../../ui/LineTable';
 import { Select } from '../../ui/Overlays';
-import { assignableIds, precheckLabel, precheckReason } from './bulkAssignLogic';
-import { upcomingLabel } from './enrollLogic';
+import { assignableIds, assignDateOptions, precheckLabel, precheckReason } from './bulkAssignLogic';
 import {
   assignEnrollments,
   useAssignPrecheck,
@@ -94,10 +93,7 @@ export function BulkAssignDialog({
               label="Ngày vào lớp"
               value={startDate}
               onChange={setDate}
-              options={(dates.data ?? []).map((u) => ({
-                value: u.date,
-                label: upcomingLabel(u.date, u.session_no),
-              }))}
+              options={assignDateOptions(dates.data ?? [])}
             />
           </label>
         )}
