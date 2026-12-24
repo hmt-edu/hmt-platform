@@ -160,6 +160,7 @@ export function TicketRecordPage() {
         error={record.error}
         subject="ticket này"
         onRetry={() => void record.refetch()}
+        back={{ to: '/crm/ticket', label: 'Về danh sách ticket' }}
       />
     );
 

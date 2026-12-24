@@ -33,8 +33,36 @@ describe('cột ghim phải', () => {
     expect(cell?.className).toContain('right-0');
     expect(screen.getByRole('columnheader', { name: 'Tên' }).className).not.toContain('right-0');
   });
+  it('cột pinnedEnd không đứng cuối thì không ghim (Soi UX Đào tạo dòng 171: cột giữa trượt đè tên khi cuộn)', () => {
+    const middle: Column<Row>[] = [
+      { key: 'name', header: 'Tên', cell: (r) => r.name },
+      {
+        key: 'ops',
+        header: 'Vận hành',
+        pinnedEnd: true,
+        cell: () => <button type="button">Có</button>,
+      },
+      { key: 'note', header: 'Ghi chú', cell: () => 'Toán' },
+    ];
+    render(
+      <Table
+        caption="Thử giữa"
+        columns={middle}
+        rows={[{ id: '1', name: 'Em Toán' }]}
+        rowKey={(r) => r.id}
+        rowLabel={(r) => r.name}
+        empty="Trống"
+      />,
+    );
+    expect(screen.getByRole('columnheader', { name: 'Vận hành' }).className).not.toContain(
+      'sticky',
+    );
+    expect(screen.getByRole('button', { name: 'Có' }).closest('td')?.className).not.toContain(
+      'right-0',
+    );
+  });
 
-  it('dòng 171: cột ghim trái nằm trên cột ghim phải (z cao hơn) để cột ghim phải ở giữa bảng không đè tên', () => {
+  it('dòng 171: cột ghim trái nằm trên cột ghim phải (z cao hơn): bảng hẹp mà hai cột ghim chạm nhau thì không che tên', () => {
     const cols: Column<Row>[] = [{ ...columns[0]!, pinned: true }, ...columns.slice(1)];
     render(
       <Table
