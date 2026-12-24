@@ -48,16 +48,17 @@ select pg_temp.patch_fn('app.list_classes(jsonb,text,integer,integer)'::regproce
   $o$'teacher_names', (select string_agg(distinct app.staff_display_name(sl.teacher_id), ', ') from app.class_slot sl$o$,
   $n$'planned_teacher_name', case when p.planned_teacher_id is not null
                                    and not exists (select from app.class_slot sl where sl.class_id = p.id and sl.is_active)
-                              then app.staff_display_name(p.planned_teacher_id) end, -- Mig 1080
+                              then app.staff_display_name(p.planned_teacher_id) end, /* Mig 1080 */
              'teacher_names', (select string_agg(distinct app.staff_display_name(sl.teacher_id), ', ') from app.class_slot sl$n$);
 
 -- (2) Hồ sơ lớp: như trên.
 select pg_temp.patch_fn('app.get_class_record(uuid)'::regprocedure,
   $o$'legacy_sessions_unknown', c.legacy_sessions_unknown,$o$,
-  $n$'legacy_sessions_unknown', c.legacy_sessions_unknown,
+  -- Chỗ thay nằm giữa dòng (sau nó còn vá 1013 'expected_end_date'): không đặt chú thích «--» trong chuỗi thay, kẻo phần sau bị biến thành chú thích.
+  $n$'legacy_sessions_unknown', c.legacy_sessions_unknown, /* Mig 1080 */
       'planned_teacher_name', case when c.planned_teacher_id is not null
                                      and not exists (select from app.class_slot sl where sl.class_id = c.id and sl.is_active)
-                                then app.staff_display_name(c.planned_teacher_id) end, -- Mig 1080$n$);
+                                then app.staff_display_name(c.planned_teacher_id) end,$n$);
 
 drop function pg_temp.patch_fn(regprocedure, text, text);
 select set_config('hmt.migration', '', false);
