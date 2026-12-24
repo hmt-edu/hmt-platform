@@ -3,7 +3,9 @@
 // Buổi học: buổi gần nhất lên đầu, «Có mặt» = số em có mặt / sĩ số của buổi đã Done (app.session_list, số đếm app.session_progress).
 // Mỗi tab một lần gọi, tối đa list_page_size_max dòng của máy chủ; lớp đông hơn thì có liên kết sang danh sách đầy đủ.
 import { FromLink } from '../../layout/FromLink';
-import { placementLabel } from './placementLabel';
+import { PLACEMENT_STUDYING } from './placementLabel';
+import { studentStateLabel } from './classStudentsConfig';
+import { useLeadCatalogs } from '../lead/useCatalogs';
 import { formatDate, formatDateWeekday, formatNumber } from '../../lib/format';
 import { Tag } from '../../ui/Data';
 import { Spinner } from '../../ui/Feedback';
@@ -29,6 +31,7 @@ function MoreLink({ total, shown, to }: { total: number; shown: number; to: stri
 
 export function ClassStudentsTab({ classId }: { classId: string }) {
   const q = useClassStudentsTab(classId);
+  const catalogs = useLeadCatalogs();
   if (q.isPending) return <Spinner />;
   const rows = q.data?.rows ?? [];
   return (
@@ -97,7 +100,15 @@ export function ClassStudentsTab({ classId }: { classId: string }) {
               r.below_threshold ? (
                 <Tag tone="warning">Sắp hết giờ</Tag>
               ) : (
-                <Tag tone="success">{placementLabel(r, r.enrollment_status)}</Tag>
+                // Đọc chéo Code A 14:38: cùng nhãn với LOP-09 (studentStateLabel), ghi danh Bảo lưu… hiện đúng tên tình trạng.
+                (() => {
+                  const label = studentStateLabel(r, (code) =>
+                    catalogs.name('ENROLLMENT_STATUS', code),
+                  );
+                  return (
+                    <Tag tone={label === PLACEMENT_STUDYING ? 'success' : 'neutral'}>{label}</Tag>
+                  );
+                })()
               ),
           },
         ]}
