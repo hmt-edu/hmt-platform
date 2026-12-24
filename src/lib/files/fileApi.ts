@@ -1,7 +1,7 @@
 // Gọi kho tệp từ trình duyệt (F-24-05 PR-2): tải ảnh đã nén lên (Edge Function file-upload), xem ảnh (file-view, GET để trình duyệt giữ bộ nhớ đệm riêng),
 // chốt lần nộp bài (hàm DB lms_submit_assignment). Quyền do máy chủ kiểm; ở đây chỉ gọi, báo tiến trình và thử lại khi lỗi mạng.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { callFunction, HmtError, rpc } from '../db';
+import { callFunction, HmtError, httpFailure, rpc } from '../db';
 import { getSupabaseConfig } from '../supabase';
 
 export type UploadKind = 'BAI_NOP' | 'DINH_KEM_GV' | 'BAI_TEST';
@@ -109,10 +109,9 @@ export async function fetchFileBlob(
     const payload = (await response.json().catch(() => ({}))) as {
       error?: { code?: string; message?: string };
     };
-    throw new HmtError(
-      payload.error?.code ?? 'HMT_LOI',
-      payload.error?.message ?? 'Chưa mở được ảnh, thử lại sau.',
-    );
+    if (payload.error?.message)
+      throw new HmtError(payload.error.code ?? 'HMT_LOI', payload.error.message);
+    throw httpFailure(response.status);
   }
   return response.blob();
 }

@@ -63,9 +63,15 @@ export function outputMime(inputMime: string): string {
 }
 
 /** Câu báo TRƯỚC khi nộp khi trình duyệt không đọc được ảnh (thường là HEIC trên Chrome/Android). Không im lặng, không gửi nguyên tệp. */
+/** Ảnh HEIC hay HEIF của iPhone: nhận theo loại tệp, hoặc theo đuôi tên (Chrome trên Windows thường để trống loại tệp). */
+export function isHeic(name: string, type: string): boolean {
+  return /^image\/hei[cf]/.test(type) || /\.hei[cf]$/i.test(name);
+}
+
 export function decodeFailureMessage(name: string, type: string): string {
-  return type === 'image/heic'
-    ? `Tệp «${name}» là ảnh HEIC mà trình duyệt này chưa đổi được. Hãy chụp lại ở chế độ JPG hoặc chọn «Tương thích nhất» trong cài đặt máy ảnh, rồi nộp lại.`
+  // Chrome, Edge trên Windows chưa đọc được HEIC (Phiếu Test 24/12): chỉ cách làm cụ thể, không nói chung chung.
+  return isHeic(name, type)
+    ? `Tệp «${name}» là ảnh HEIC của iPhone, trình duyệt này chưa đọc được. Cách nhanh: gửi ảnh qua Zalo rồi lưu lại (thành JPG), hoặc trên iPhone chọn Cài đặt › Camera › Định dạng › «Tương thích nhất» rồi chụp lại.`
     : `Không đọc được ảnh «${name}». Hãy chọn lại ảnh khác (JPG, PNG).`;
 }
 
@@ -85,7 +91,8 @@ export function validateBatch(
     errors.push({ code: 'QUA_NHIEU_TEP', message: `Mỗi lần nộp tối đa ${limits.maxCount} tệp.` });
   }
   for (const f of files) {
-    if (!(ACCEPTED_MIME as readonly string[]).includes(f.type)) {
+    // HEIC trên Windows thường có loại tệp trống: để bước nén báo cách xử lý cụ thể, không báo «sai loại».
+    if (!(ACCEPTED_MIME as readonly string[]).includes(f.type) && !isHeic(f.name, f.type)) {
       errors.push({
         code: 'SAI_LOAI_TEP',
         name: f.name,

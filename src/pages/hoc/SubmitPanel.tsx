@@ -2,7 +2,7 @@
 // Luật: R-LMS-02 (nộp muộn), R-LMS-03 (chấm rồi khoá), R-LMS-04 (giới hạn đọc từ tham số file_*). Máy chủ kiểm lại mọi giới hạn.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { errorOf, rpc, useDb } from '../../lib/db';
+import { errorOf, HmtError, rpc, useDb } from '../../lib/db';
 import { compressImage } from '../../lib/files/imageCompress';
 import { outputMime, validateBatch } from '../../lib/files/imageProcess';
 import { submitPages, type SubmitPage, type SubmitStage } from '../../lib/files/submitFlow';
@@ -124,7 +124,7 @@ export function SubmitPanel({
     setError(null);
     setStep('DANG_NOP');
     try {
-      if (!fl) throw new Error('Chưa tải được giới hạn tệp.');
+      if (!fl) throw new HmtError('HMT_LOI', 'Chưa tải được giới hạn tệp. Thử lại sau.');
       // Mã tệp của các trang đã tải được giữ trong `picked`: «Thử lại» không tải lại ảnh đã lên kho.
       await submitPages(supabase, {
         assignmentId,

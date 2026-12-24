@@ -8,8 +8,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
-import { uploadFiles, type FileToUpload } from '../../lib/files/fileApi';
-import { compressImage } from '../../lib/files/imageCompress';
+import { uploadFiles } from '../../lib/files/fileApi';
+import { prepareBatch, type UploadLimits } from '../../lib/files/prepareUpload';
 import { formatDateTime } from '../../lib/format';
 import { Button } from '../../ui/Button';
 import { ConfirmDialog, UnsavedGuard } from '../../ui/Dialogs';
@@ -50,16 +50,6 @@ function sessionLabel(s: {
 }
 
 type AssignmentFile = { id: string; mime_type: string; size_bytes: number; has_thumb: boolean };
-
-const PDF = 'application/pdf';
-
-/** Chuẩn bị tệp đề: ảnh nén giữ màu kèm ảnh thu nhỏ; PDF giữ nguyên. Loại khác báo ngay. */
-async function prepareAttachment(file: File): Promise<FileToUpload> {
-  if (file.type === PDF) return { blob: file, thumb: null, mime: PDF };
-  if (!file.type.startsWith('image/')) throw new Error(`«${file.name}» không phải ảnh hay PDF.`);
-  const processed = await compressImage(file, { keepColor: true });
-  return { blob: processed.blob, thumb: processed.thumb, mime: processed.mime };
-}
 
 export function LmsAssignmentFormPage() {
   const supabase = useDb();
@@ -294,7 +284,12 @@ function LmsForm({
       let attachError: string | null = null;
       if (attach.length > 0) {
         try {
-          const prepared = await Promise.all(attach.map(prepareAttachment));
+          // Lỗi chuẩn bị giữ câu cụ thể (Phiếu Test 24/12); giới hạn đọc từ tham số cài đặt, kiểm trước khi gửi.
+          const limits = await queryClient.fetchQuery({
+            queryKey: ['file-upload-limits'],
+            queryFn: () => rpc<UploadLimits>(supabase, 'file_upload_limits'),
+          });
+          const prepared = await prepareBatch(attach, limits, { keepColor: true });
           await uploadFiles(supabase, {
             kind: 'DINH_KEM_GV',
             assignmentId: saved.id,
