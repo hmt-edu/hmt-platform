@@ -4,7 +4,14 @@ import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
-const seen = vi.hoisted(() => ({ group: [] as string[], pager: undefined as unknown, set: false }));
+const seen = vi.hoisted(() => {
+  const state: { group: string[]; pager: unknown; set: boolean } = {
+    group: [],
+    pager: undefined,
+    set: false,
+  };
+  return state;
+});
 
 vi.mock('../../list/ListScreen', () => ({
   ListScreen: ({ pager }: { pager?: unknown }) => {
