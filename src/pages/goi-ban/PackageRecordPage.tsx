@@ -28,6 +28,7 @@ import {
   type PriceRow,
 } from './packageRecordLogic';
 import { ActivePackageDialog, EditPackageDialog } from './PackageDialogs';
+import { packageGradeText } from './packageLogic';
 import { addPackagePrice, usePackageRecord, useRefreshPackageRecord } from './usePackageRecord';
 import type { PackageRow } from './usePackageData';
 import { FromLink } from '../../layout/FromLink';
@@ -73,7 +74,6 @@ export function PackageRecordPage() {
     void refresh();
     toast({ title: message });
   };
-  const grade = (code: string | null) => (code ? (catalogs.name('GRADE', code) ?? code) : '');
 
   const columns: LineColumn<PriceRow>[] = [
     {
@@ -151,13 +151,8 @@ export function PackageRecordPage() {
             <DetailField
               label="Khối"
               mode="view"
-              value={
-                pkg.grade_from_code &&
-                pkg.grade_to_code &&
-                pkg.grade_to_code !== pkg.grade_from_code
-                  ? `${grade(pkg.grade_from_code)} – ${grade(pkg.grade_to_code)}`
-                  : grade(pkg.grade_from_code)
-              }
+              // Theo danh sách khối của gói (grade_codes), không theo khối đầu–cuối (Chat 15:48 24/12).
+              value={packageGradeText(pkg.grade_codes, (c) => catalogs.name('PRODUCT_GRADE', c))}
             />
             <DetailField label="Mã cũ (Sheet)" mode="view" value={pkg.legacy_ref ?? ''} />
           </DetailSection>

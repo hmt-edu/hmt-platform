@@ -4,6 +4,7 @@ import {
   gradeRangeError,
   isHourType,
   packageDialogText,
+  packageGradeText,
   sanitizeSearchTerm,
 } from './packageLogic';
 
@@ -71,5 +72,26 @@ describe('packageDialogText.legacyTaken (QT-L4: báo trùng mã cũ)', () => {
     expect(packageDialogText.legacyTaken('LC-ANH-K05')).toBe(
       'Mã cũ này đang dùng ở gói LC-ANH-K05. Vẫn lưu được, nhưng tìm theo mã cũ sẽ ra cả hai gói.',
     );
+  });
+});
+
+describe('packageGradeText: chữ khối theo danh sách khối của gói (Chat 15:48)', () => {
+  const name = (c: string) =>
+    ({ K06: '6', K07: '7', K08: '8', K09NC: '9NC', CHUYEN_SAU: 'Chuyên sâu' })[c];
+  it('liền số thì «từ … đến …»', () => {
+    expect(packageGradeText(['K06', 'K07', 'K08'], name)).toBe('Khối 6 đến Khối 8');
+  });
+  it('rời nhau thì liệt kê, không viết «đến» (gói {6, 8} không phủ khối 7)', () => {
+    expect(packageGradeText(['K06', 'K08'], name)).toBe('Khối 6, Khối 8');
+  });
+  it('có khối đặc biệt thì liệt kê', () => {
+    expect(packageGradeText(['K08', 'K09NC', 'CHUYEN_SAU'], name)).toBe(
+      'Khối 8, Khối 9NC, Chuyên sâu',
+    );
+  });
+  it('một khối, không khối', () => {
+    expect(packageGradeText(['K07'], name)).toBe('Khối 7');
+    expect(packageGradeText([], name)).toBe('—');
+    expect(packageGradeText(null, name)).toBe('—');
   });
 });
