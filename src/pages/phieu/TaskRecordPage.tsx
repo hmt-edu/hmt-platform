@@ -41,10 +41,12 @@ import {
   runTaskAction,
   useRefreshTasks,
   useHoldBackdateSessions,
+  useHoldTaskSummary,
   useTaskContext,
   useTaskRecord,
   type TaskAction,
 } from './usePhieuData';
+import { holdSummaryFields } from './holdSummary';
 import { TASK_ACTION_DONE, waitingApprovalText } from './taskText';
 import { FromLink } from '../../layout/FromLink';
 
@@ -82,6 +84,10 @@ export function TaskRecordPage() {
     record.data?.task.payload,
     record.data?.task.task_type,
     record.data?.task.status_code === 'DA_THUC_HIEN',
+  );
+  const holdSummary = useHoldTaskSummary(
+    record.data?.task.id,
+    record.data?.task.task_type === 'BAO_LUU',
   );
   const [asking, setAsking] = useState<Asking>(null);
   const [note, setNote] = useState('');
@@ -347,31 +353,10 @@ export function TaskRecordPage() {
                 <DetailField label="Nhóm lý do" mode="view" value={context.data.reasonName} />
               )}
               {task.task_type === 'BAO_LUU' ? (
-                task.payload.return_date !== undefined ? (
-                  // 968 (Q-135): phiếu mới mang ngày; gia hạn không có ngày bắt đầu (nối tiếp bản đang chạy).
-                  <>
-                    <DetailField
-                      label="Ngày bắt đầu"
-                      mode="view"
-                      value={
-                        task.payload.start_date
-                          ? formatDate(task.payload.start_date)
-                          : 'Nối tiếp bảo lưu đang chạy'
-                      }
-                    />
-                    <DetailField
-                      label="Ngày học lại"
-                      mode="view"
-                      value={formatDate(task.payload.return_date)}
-                    />
-                  </>
-                ) : (
-                  <DetailField
-                    label="Số tháng bảo lưu"
-                    mode="view"
-                    value={task.payload.months !== undefined ? String(task.payload.months) : ''}
-                  />
-                )
+                // 968 (Q-135) và 1067 (Soi UX CSKH dòng 30): khoảng ngày (bản ghi thật nếu đã thực hiện) và giờ còn giữ.
+                holdSummaryFields(holdSummary.data, task.payload).map((row) => (
+                  <DetailField key={row.label} label={row.label} mode="view" value={row.value} />
+                ))
               ) : (
                 <>
                   <DetailField
