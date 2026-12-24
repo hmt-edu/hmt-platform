@@ -439,3 +439,9 @@ Giao diện: ba biểu mẫu Học bù, Củng cố, Bổ trợ có cột phải
   - `HMT_PHONG_DU_LOP_RIENG`: số lớp riêng CÙNG LÚC (đỉnh chồng giờ) vượt `app.room_private_max(phòng)` (mig 1078).
 - `app.room_capacity_note(phòng, lớp)` (nội bộ): câu nhắc khi sĩ số đông hơn số chỗ (`app.room.capacity`), không chặn.
 - `app.session_move_check`, `app.session_request_clash_check`: `room_clash` nay là câu chặn của luật mới và câu nhắc sĩ số. `app.class_clash_warnings` chỉ đếm buổi sai luật mới. Hai lớp riêng chung phòng trong mức không còn bị báo nhầm.
+
+## Buổi 0 em không vào «Buổi chưa hoàn tất» (migration 1096)
+Chat 17:25 24/12, Soi UX dao-tao 175; nối mig 1032. Kiểm thử: `1096_buoi_0_em_khong_chua_hoan_tat.test.sql`.
+- `app.session_pending_list` và `app.session_pending_group_counts` chỉ lấy buổi Đã chốt có ít nhất một dòng điểm danh đang hiệu lực.
+- Buổi 0 em không có hạn, không có việc (mig 1032), nên không vào lọc Chưa hoàn tất, không hiện Quá hạn, không đếm vào Group By.
+- Quyền, phạm vi, trạng thái buổi, trừ giờ không đổi.
