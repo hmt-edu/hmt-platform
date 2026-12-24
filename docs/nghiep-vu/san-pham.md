@@ -28,3 +28,17 @@ Sản phẩm dải khối chưa bắt buộc chọn khối (giao diện cũ chư
 - Hộp Tạo gói và Sửa gói gọi hàm này khi gõ ô «Mã cũ (Sheet)», thấy trùng thì đổi câu dưới ô thành lời báo. Chỉ báo, không chặn lưu.
 - Chỉ mục `sales_package_legacy_ref_idx` trên `lower(btrim(legacy_ref))`.
 - Kiểm thử: `supabase/tests/database/977_goi_ban_trung_ma_cu.test.sql`.
+
+## Danh sách Gói bán ở máy chủ: Group By, lọc Khối, sắp mã số tự nhiên (migration 1090)
+Soi UX cau-hinh-quan-tri dòng 2 (CH-01); Chat cấp số 14:29 24/12. Kiểm thử: `1090_goi_ban_danh_sach_group_by.test.sql`.
+- `app.list_sales_packages(p_filters, p_sort, p_limit, p_offset)` → `{ total, rows }`.
+  - Bộ lọc: `q` (mã, tên, mã cũ), `status` (`active` / `inactive`), `type`, `subject`, `no_subject`, `grade`.
+  - `grade`: mã khối sản phẩm (PRODUCT_GRADE) nằm trong `grade_codes` của gói.
+  - Sắp: đang bán trước, rồi mã theo số tự nhiên (`app.natural_sort_key`: ANH-LC-4 trước ANH-LC-10).
+  - `p_sort` bỏ qua: chỉ để khung mở nhóm Group By gọi được.
+- `app.sales_package_group_counts(p_filters, p_fields)` → `{ total, groups: [{ k1, l1, k2, l2, count }] }`.
+  - Trường: `type` (Loại gói), `subject` (Môn), `status` (Trạng thái); một hoặc hai cấp. Sai thì lỗi `HMT_NHOM_SAI`.
+  - Nhãn theo danh mục, nhóm trống là «Chưa có»; thứ tự theo danh mục, Đang bán trước Ngừng.
+- Hàm con: `app.sales_package_filtered(p_filters)` (bộ lọc dùng chung), `app.sales_package_group_label`, `app.sales_package_group_order`.
+- **Quyền:** mọi hàm `security invoker`, nên đọc bảng theo RLS `sales_package_read` (Cấu hình bán hàng · Xem) như trước. Người không có quyền thấy danh sách rỗng.
+- Giao diện: lọc nhanh Khối, Group By Loại gói, Môn, Trạng thái. Nhóm «Chưa có» môn mở bằng `no_subject`.
