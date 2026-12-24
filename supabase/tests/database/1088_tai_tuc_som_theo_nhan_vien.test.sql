@@ -152,7 +152,7 @@ values
 set local session_replication_role = origin;
 
 -- Người phụ trách: tf1 (đã chốt sớm), tf2 (còn mở) của o1; tf4 (tháng sau nữa) của o2; tf3 dừng học (không tính).
-create temp table s0 as select * from app.bckd_e_renew_future_staff(pg_temp.id('X'), pg_temp.t());
+create temp table s0 as select * from app.bckd_e_renew_future_staff(array[pg_temp.id('X')], pg_temp.t());
 set local session_replication_role = replica;
 insert into auth.users (id, aud, role, email) select pg_temp.id(x), 'authenticated', 'authenticated', x || '@bc1088.hoamatoan.invalid' from unnest(array['o1', 'o2', 'mgr']) x;
 insert into app.user_account (id, display_name, login_name, branch_id, must_change_password)
@@ -161,7 +161,7 @@ insert into app.user_role (user_id, role_code) values (pg_temp.id('o1'), 'CSKH')
 update app.upsale_ticket set owner_id = pg_temp.id('o1') where id in (pg_temp.id('tf1'), pg_temp.id('tf2'), pg_temp.id('tf3'));
 update app.upsale_ticket set owner_id = pg_temp.id('o2') where id = pg_temp.id('tf4');
 set local session_replication_role = origin;
-create temp table s1 as select * from app.bckd_e_renew_future_staff(pg_temp.id('X'), pg_temp.t());
+create temp table s1 as select * from app.bckd_e_renew_future_staff(array[pg_temp.id('X')], pg_temp.t());
 
 select is((select due from s1 where owner_id = pg_temp.id('o1') and k = 12), 2::bigint, '1088: tháng tới, người phụ trách có 2 em đến lượt (bỏ phiếu dừng học)');
 select is((select chot from s1 where owner_id = pg_temp.id('o1') and k = 12), 1::bigint, '1088: tháng tới, đã chốt sớm 1');
@@ -180,7 +180,7 @@ grant select on pg_temp.k to authenticated;
 grant execute on all functions in schema pg_temp to authenticated;
 grant select on s1 to authenticated;
 set local role authenticated;
-create temp table rv as select app.report_renew_preview(pg_temp.id('X'), pg_temp.t()) as j;
+create temp table rv as select app.report_renew_preview('T2', pg_temp.id('X'), pg_temp.t()) as j;
 select is((select jsonb_array_length(j -> 'series') from rv), 14, '1088: chuỗi 12 tháng + 2 tháng tới');
 select is((select count(*)::integer from rv, jsonb_array_elements(j -> 'series') e where (e ->> 'future')::boolean), 2, '1088: hai điểm cuối là tháng tới');
 select is((select (j -> 'series' -> 12 ->> 'chot')::bigint from rv), (select sum(chot) from s1 where k = 12)::bigint, '1088: tháng tới lấy số đã chốt sớm');
@@ -188,9 +188,19 @@ select is((select (e -> 'months' -> 0 ->> 'due')::bigint from rv, jsonb_array_el
           2::bigint, '1088: bảng nhân viên có dòng người phụ trách');
 select is((select e ->> 'name' from rv, jsonb_array_elements(j -> 'staff') e where (e ->> 'owner_id')::uuid = pg_temp.id('o1')), 'Giả o1', '1088: dòng có tên nhân viên');
 select ok((select (j ->> 'threshold_pct') is not null from rv), '1088: có vạch ngưỡng từ tham số');
-select is(pg_temp.err($$select app.report_renew_preview(pg_temp.id('Y'), pg_temp.t())$$), 'HMT_KHONG_CO_QUYEN', '1088 chặn: Trưởng cơ sở không xem cơ sở khác');
+-- T1 (Tổng quan công ty): cộng dồn các cơ sở trong phạm vi Tổng quan của người xem; tầng lạ bị chặn.
+select is((select jsonb_array_length(app.report_renew_preview('T1', null, pg_temp.t()) -> 'series')), 14,
+          '1088: Tổng quan công ty cũng có 12 tháng + 2 tháng tới');
+select ok((select (app.report_renew_preview('T1', null, pg_temp.t()) -> 'series' -> 12 ->> 'due')::bigint >= (select (j -> 'series' -> 12 ->> 'due')::bigint from rv)),
+          '1088: Tổng quan cộng dồn các cơ sở trong phạm vi (không ít hơn một cơ sở)');
+select is(pg_temp.err($$select app.report_renew_preview('T9', pg_temp.id('X'), pg_temp.t())$$), 'HMT_BAO_CAO_TANG_SAI', '1088 chặn: loại báo cáo lạ');
+select is(pg_temp.err($$select app.report_renew_preview('T2', pg_temp.id('Y'), pg_temp.t())$$), 'HMT_KHONG_CO_QUYEN', '1088 chặn: Trưởng cơ sở không xem cơ sở khác');
 reset role;
-select ok(not has_function_privilege('authenticated', 'app.bckd_e_renew_future_staff(uuid, date)', 'execute'), '1088 chặn: hàm trong không cấp cho người dùng');
+select ok(not has_function_privilege('authenticated', 'app.bckd_e_renew_future_staff(uuid[], date)', 'execute'), '1088 chặn: hàm trong không cấp cho người dùng');
+-- T1 ở vai máy chủ không có phiên thì không dùng được; kiểm phần cộng dồn qua hàm trong: hai cơ sở = tổng từng cơ sở.
+select is((select sum(due) from app.bckd_e_renew_future_staff(array[pg_temp.id('X'), pg_temp.id('Y')], pg_temp.t()) where k = 12)::bigint,
+          (select f.due from app.bckd_e_renew_future(array[pg_temp.id('X'), pg_temp.id('Y')], pg_temp.t()) f where f.k = 12 and f.branch_id is null),
+          '1088: nhiều cơ sở (Tổng quan) cộng các dòng = tổng các cơ sở');
 
 select * from finish();
 rollback;
