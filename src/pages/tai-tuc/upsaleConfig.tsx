@@ -120,6 +120,8 @@ export function buildUpsaleConfig(
       {
         key: 'actions',
         label: 'Xử lý',
+        // Soi UX CSKH dòng 49 (staging 24/12): ở ~1512 px bảng cuộn ngang, cột này bị cắt mép; ghim phải như YC-01 Xử lý.
+        pinnedEnd: true,
         render: (r) =>
           canAssign && r.stage_code !== 'L5' && r.stage_code !== 'L8' ? (
             <Button

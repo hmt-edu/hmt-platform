@@ -21,6 +21,11 @@ export const ROOM_CODE_PATTERN = /^[A-Z0-9][A-Z0-9_]*$/;
 
 export type RoomDraft = { code: string; name: string; capacity: string };
 export const EMPTY_ROOM_DRAFT: RoomDraft = { code: '', name: '', capacity: '' };
+/** Sức chứa gửi DB: ô trống là chưa điền (null). */
+export const capacityOf = (d: RoomDraft): number | null =>
+  d.capacity.trim() === '' ? null : Number(d.capacity);
+/** Chữ hiện ở cột Sức chứa: chưa điền thì «Chưa điền» (Chat chốt 10:53 24/12). */
+export const capacityText = (c: number | null): string => (c == null ? 'Chưa điền' : String(c));
 export const roomDraftOf = (r: Room): RoomDraft => ({
   code: r.code,
   name: r.name,
@@ -57,9 +62,10 @@ export function validateRoom(
   if (draft.name.trim() === '') errors.name = 'Nhập tên phòng.';
   else if (rooms.some((r) => r.id !== editingId && foldName(r.name) === foldName(draft.name)))
     errors.name = `Tên phòng này đã có trong ${branchLabel}.`;
+  // Q-174 (mig 1078): sức chứa để trống được, nhân sự điền sau; có chữ thì phải là số nguyên lớn hơn 0.
   const cap = Number(draft.capacity);
-  if (draft.capacity.trim() === '' || !Number.isInteger(cap))
-    errors.capacity = 'Nhập sức chứa, là số lớn hơn 0.';
+  if (draft.capacity.trim() === '') return errors;
+  if (!Number.isInteger(cap)) errors.capacity = 'Sức chứa là số lớn hơn 0, hoặc để trống.';
   else if (cap <= 0) errors.capacity = 'Sức chứa phải lớn hơn 0.';
   return errors;
 }

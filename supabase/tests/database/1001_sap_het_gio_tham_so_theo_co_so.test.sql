@@ -82,7 +82,10 @@ insert into app.user_role (user_id, role_code) select id, 'BRANCH_MANAGER' from 
 -- Cờ: bật CS1, CS5; tắt CS2. Ngưỡng: CS5 ghi đè cao hơn mặc định để nhiều dòng thành «Sắp hết giờ».
 select pg_temp.sudo($$insert into app.feature_flag (module_code, branch_id, enabled) select 'SAP_HET_GIO', id, code <> 'CS2' from app.branch where code in ('CS1', 'CS2', 'CS5')
   on conflict (module_code, branch_id) do update set enabled = excluded.enabled$$);
-select pg_temp.sudo($$insert into app.setting_branch (setting_key, branch_id, value) select 'upsale_hours_left_threshold', id, '40' from app.branch where code = 'CS5'
+-- 1086: bài này so bản 1001 với bản chép 865 (một ngưỡng); cho ba ngưỡng mới bằng ngưỡng cũ để vẫn so từng dòng được.
+select pg_temp.sudo($$update app.setting_def set value = (select d.value from app.setting_def d where d.key = 'upsale_hours_left_threshold')
+                      where key in ('renew_hours_private', 'renew_hours_group_low', 'renew_hours_group_high')$$);
+select pg_temp.sudo($$insert into app.setting_branch (setting_key, branch_id, value) select k, b.id, '40' from app.branch b, unnest(array['upsale_hours_left_threshold', 'renew_hours_private', 'renew_hours_group_low', 'renew_hours_group_high']) k where b.code = 'CS5'
   on conflict (setting_key, branch_id) do update set value = excluded.value, is_active = true$$);
 select pg_temp.sudo($$insert into app.setting_branch (setting_key, branch_id, value) select 'upsale_days_left_threshold', id, '120' from app.branch where code = 'CS5'
   on conflict (setting_key, branch_id) do update set value = excluded.value, is_active = true$$);
