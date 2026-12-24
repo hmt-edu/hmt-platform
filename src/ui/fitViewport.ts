@@ -17,19 +17,24 @@ export function fitHeight(viewport: number, top: number, below: number, min = FI
 type Box = { getBoundingClientRect(): { top: number; bottom: number } };
 
 /**
- * Đo cho một khung bảng. Phần dưới bảng lấy từ đáy KHỐI NỘI DUNG chứa bảng (con đầu của <main>), không lấy chiều cao
- * trang: khung CRM cao tối thiểu bằng màn (min-h-dvh), nên chiều cao trang gồm cả khoảng đệm trống, đo theo đó thì
- * bảng kẹt ở chiều cao lúc đang tải (Ra soát #1938). Hai số top và below không phụ thuộc chiều cao của chính bảng.
+ * Đo cho một khung bảng. Phần dưới bảng = từ đáy bảng tới đáy GỐC DANH SÁCH (phần tử có data-fit-root: chân bảng,
+ * phân trang), cộng lề dưới của khối nội dung (padBottom).
+ * - Không lấy chiều cao trang: khung CRM cao tối thiểu bằng màn (min-h-dvh), đo theo đó thì bảng kẹt ở chiều cao lúc
+ *   đang tải (Ra soát #1938).
+ * - Không lấy đáy cả khối nội dung: màn có phần đứng sau danh sách (Lên khối: mục «Các đợt đã chạy») sẽ làm danh sách
+ *   co tới sàn; phần đó để trang cuộn xuống xem (Code C đọc chéo #1938).
+ * Các số này không phụ thuộc chiều cao của chính bảng.
  */
 export function measureFit(
   el: Box,
-  content: Box | null,
+  root: Box | null,
+  padBottom: number,
   viewport: number,
   scrollY: number,
 ): number {
   const rect = el.getBoundingClientRect();
-  const below = content ? Math.max(0, content.getBoundingClientRect().bottom - rect.bottom) : 0;
-  return fitHeight(viewport, rect.top + scrollY, below);
+  const tail = root ? Math.max(0, root.getBoundingClientRect().bottom - rect.bottom) : 0;
+  return fitHeight(viewport, rect.top + scrollY, tail + padBottom);
 }
 
 /**
@@ -44,15 +49,19 @@ export function useFitViewport(
   const [height, setHeight] = useState<number | undefined>(undefined);
   useLayoutEffect(() => {
     if (!enabled || !node) return;
+    // Chỉ đo khi bảng nằm trong <main> (khung trang); bảng trong hộp thoại (portal ra ngoài main) thì tắt, giữ lớp max-h cũ.
     const content = node.closest('main')?.firstElementChild ?? null;
+    if (!content) return;
+    const root = node.closest('[data-fit-root]');
     const measure = () => {
-      const next = measureFit(node, content, window.innerHeight, window.scrollY);
+      const pad = Number.parseFloat(getComputedStyle(content).paddingBottom) || 0;
+      const next = measureFit(node, root, pad, window.innerHeight, window.scrollY);
       setHeight((prev) => (prev === next ? prev : next));
     };
     measure();
     window.addEventListener('resize', measure);
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
-    observer?.observe(content ?? document.body);
+    observer?.observe(content);
     return () => {
       window.removeEventListener('resize', measure);
       observer?.disconnect();
