@@ -18,7 +18,7 @@ import { Alert } from '../../ui/Feedback';
 import { cn } from '../../ui/cn';
 import { useToast } from '../../ui/toastContext';
 import { useLeadCatalogs } from '../lead/useCatalogs';
-import { buildAttendanceConfig, COLUMN_KEYS } from './attendanceConfig';
+import { buildAttendanceConfig, COLUMN_KEYS, DEFAULT_GROUP } from './attendanceConfig';
 import {
   attendanceFilters,
   boardGroups,
@@ -32,7 +32,7 @@ const INITIAL: ListState = {
   search: '',
   quick: {},
   conditions: [],
-  group: ['date', 'class'],
+  group: DEFAULT_GROUP,
   columns: COLUMN_KEYS,
   dateField: 'session_date',
   datePreset: 'today',
@@ -91,6 +91,7 @@ export function AttendancePage() {
   const ownerOptions = (data?.owners ?? []).map((o) => ({ value: o.id, label: o.name }));
   const optionsKey = JSON.stringify([classOptions, teacherOptions, ownerOptions, branchOptions]);
   const groupKey = state.group.join(',');
+  const multiDay = filters.from !== filters.to;
   const config = useMemo(
     () =>
       buildAttendanceConfig({
@@ -104,15 +105,18 @@ export function AttendancePage() {
           owners: ownerOptions,
         },
         groupBy: state.group,
+        multiDay,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- danh sách lựa chọn so theo nội dung (optionsKey)
-    [statuses, reasons, canEdit, optionsKey, groupKey],
+    [statuses, reasons, canEdit, optionsKey, groupKey, multiDay],
   );
   // Chỉ gán cho dòng còn trên trang và buổi chưa khoá.
   const chosen = rows.filter((r) => !r.locked && selected.has(rowKey(r)));
   const groupLabel = (field: string, key: string) => {
     if (field === 'date') return formatDate(key);
     if (field === 'class' && key !== '') return classGroupLabel(rows, key);
+    // Lớp chưa giao người phụ trách: cùng chữ với cột Phụ trách.
+    if (field === 'cskh' && key === '') return 'Chưa giao';
     return key === '' ? 'Chưa có' : key;
   };
   const quickOn = state.quick.quick ?? [];

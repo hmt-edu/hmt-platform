@@ -187,8 +187,9 @@ select is((select concat_ws('|', v -> 'rows' -> 0 ->> 'parent_name', v -> 'rows'
           'Phụ huynh giả D1c|0900101002|Giả gv1|t', 'Dòng có học sinh, phụ huynh, số điện thoại, tên giáo viên');
 select is((select v -> 'rows' -> (select n2 from n) ->> 'teacher_marked_at' from b) is not null
           and (select v -> 'rows' -> 0 ->> 'teacher_marked_at' from b) is null, true, 'Giờ giáo viên tích chỉ có ở dòng đã tích');
-select is((select jsonb_agg((x ->> 'count')::int) from b, jsonb_array_elements(v -> 'groups') x),
-          (select jsonb_build_array(n1, n2) from n), 'Mặc định nhóm ngày rồi lớp, đếm ở máy chủ');
+-- Mig 1079 (anh Trường 24/12): mặc định đổi sang Phụ trách › Giờ bắt đầu › Lớp (bài 1079 kiểm); ở đây gửi rõ nhóm ngày rồi lớp.
+select is((select jsonb_agg((x ->> 'count')::int) from jsonb_array_elements(app.attendance_board(pg_temp.f('{"group": ["date", "class"]}')) -> 'groups') x),
+          (select jsonb_build_array(n1, n2) from n), 'Nhóm ngày rồi lớp, đếm ở máy chủ');
 select is((app.attendance_board(pg_temp.f('{"group": []}')) -> 'groups'), '[]'::jsonb, 'Không nhóm');
 select is(app.attendance_board(pg_temp.f('{"group": ["teacher"]}')) -> 'groups' -> 0 ->> 'k1', 'Giả gv1', 'Nhóm theo giáo viên');
 select is((app.attendance_board(pg_temp.f('{"quick": ["CHUA_DIEM_DANH"]}')) ->> 'total')::int, (select n2 from n), 'Lọc nhanh Chưa điểm danh');
