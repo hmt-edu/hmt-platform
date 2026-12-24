@@ -181,8 +181,7 @@ export function buildAttendanceConfig(options: {
       {
         key: 'ops',
         label: 'Vận hành',
-        // Soi UX Đào tạo dòng 166: ghim phải để nút thứ tư «Vắng» không bị cắt ở màn 1280.
-        pinnedEnd: true,
+        // Không ghim phải (Soi UX Đào tạo dòng 171): cột nằm giữa bảng, ghim phải làm nó trượt đè Giờ, Học sinh khi cuộn ngang.
         render: (r) => <OpsCell row={r} statuses={statuses} canEdit={canEdit} />,
       },
       {
