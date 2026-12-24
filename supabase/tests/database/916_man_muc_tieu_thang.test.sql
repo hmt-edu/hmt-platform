@@ -115,11 +115,11 @@ select is((select j ->> 'last_saved_by' from jan), 'Giả ql5', 'Đọc: «Lưu 
 select is((select j ->> 'last_saved_at' from res), null, 'Đọc: tháng chưa lưu thì không có lần lưu cuối');
 
 -- Q-89: tháng trước đã đạt.
-select is((select pg_temp.r(j, 'sale5') -> 'achieved' from res), '{"hs_moi": 2, "ds_moi": 40000000, "ds_tai_tuc": 0}'::jsonb,
+select is((select pg_temp.r(j, 'sale5') -> 'achieved' from res), '{"hs_moi": 2, "ds_moi": 40000000, "ds_tai_tuc": 0, "ti_le_tai_tuc": null}'::jsonb,
           'Q-89: đã đạt tháng trước = đơn Mới đã duyệt của nhân viên ở cơ sở này (2 em, 40 tr); bỏ đơn chưa duyệt, đơn cơ sở khác');
-select is((select pg_temp.r(j, 'cskh5') -> 'achieved' from res), '{"hs_moi": 0, "ds_moi": 0, "ds_tai_tuc": 25000000}'::jsonb,
+select is((select pg_temp.r(j, 'cskh5') -> 'achieved' from res), '{"hs_moi": 0, "ds_moi": 0, "ds_tai_tuc": 25000000, "ti_le_tai_tuc": null}'::jsonb,
           'Q-89: đơn Tái tục tính vào DS tái tục của người phụ trách phiếu, không tính HS mới');
-select is((select pg_temp.r(j, 'sale5') -> 'achieved' from jan), '{"hs_moi": 0, "ds_moi": 0, "ds_tai_tuc": 0}'::jsonb,
+select is((select pg_temp.r(j, 'sale5') -> 'achieved' from jan), '{"hs_moi": 0, "ds_moi": 0, "ds_tai_tuc": 0, "ti_le_tai_tuc": null}'::jsonb,
           'Q-89: «đã đạt» là của tháng trước tháng đang xem (12/2026 không có đơn)');
 
 -- ================= Quyền =================

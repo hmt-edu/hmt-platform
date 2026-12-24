@@ -46,6 +46,22 @@ Màn CH-10 (canvas `design/hmt-canvas-muctieu/` MT01, MT02) lưu bằng `app.sav
 - `app.list_sales_target_history(p_branch_id, p_limit, p_offset)`: lịch sử đặt và đổi ô mục tiêu của cơ sở từ nhật ký (lúc, ai sửa, tháng, nhân viên, loại, số cũ, số mới), mới nhất trước, phân trang ở DB. Lần đặt đầu ghi số lúc tạo.
 - Kiểm thử: `916_man_muc_tieu_thang.test.sql`.
 
+## Bổ sung: mục tiêu thứ tư Tỉ lệ tái tục (migration 1075, BC-3, thư Chat 09:39 24/12)
+
+- Loại `TI_LE_TAI_TUC`. `value` lưu **phần nghìn** số nguyên (85,5% = 855), từ 0 đến 1000. Cột vẫn bigint; giao diện đổi % ↔ phần nghìn.
+  - `app.save_sales_targets` nhận loại mới. Quá 1000: lỗi `HMT_MUC_TIEU_TI_LE_SAI`. Bảng có thêm ràng buộc `sales_target_rate_check`.
+- Mức cơ sở là **trung bình có trọng số**, không cộng %:
+  - trọng số = số phiếu tái tục đến lượt của nhân viên (người phụ trách phiếu) trong tháng, trừ phiếu dừng học;
+  - người có trọng số 0 không vào trung bình;
+  - kỳ nhiều tháng thì tính theo từng (nhân viên, tháng).
+- `report.sales_target_branch` trả `total_value` null cho loại này.
+- `app.bckd_targets` chỉ cộng ba loại cũ, nên tổng mục tiêu doanh số không đổi.
+- `app.bckd_renew_rate_target(p_from, p_to, p_branches)` (nội bộ): trả `target_pct` (%, một chữ số lẻ), `due` (tổng trọng số), `staff`, theo cơ sở và dòng tổng (`branch_id` null).
+- `app.get_sales_targets`:
+  - `achieved.ti_le_tai_tuc` = phần nghìn tháng trước, null khi tháng trước không có phiếu đến lượt;
+  - mỗi dòng thêm `renew` = `{due, prev_chot, prev_due}`, để màn tự tính dòng tổng có trọng số.
+- Kiểm thử: `1075_muc_tieu_ti_le_tai_tuc.test.sql`.
+
 ## Bổ sung: doanh số cho Dashboard (migration 912, Q-69)
 
 `report.sales_revenue`: mỗi đơn **Đã duyệt** một dòng (bỏ đơn đầu kỳ `is_opening` và đơn mẫu `is_demo`). Cột: `approved_on` (ngày duyệt, giờ Việt Nam), `branch_id`, `sale_kind` (`MOI` đơn từ cơ hội, `TAI_TUC` đơn từ phiếu tái tục), `staff_id` (người phụ trách cơ hội hoặc phiếu tái tục), `source_type_code`, `source_code`, `channel_code`, `campaign_id` (từ cơ hội; đơn Tái tục để trống), `grade_code`, `delivery_mode_code` (của dòng ghi danh đầu tiên), `line_count` (số dòng ghi danh), `total_amount`, `discount_amount` (tổng ưu đãi các dòng còn hiệu lực), `paid_amount` (tổng phiếu thu kế toán đã duyệt, không tính thu nợ đầu kỳ). Q-69: doanh số = đơn đã duyệt; thực thu tách riêng ở `paid_amount`. Kiểm thử: `912_bao_cao_doanh_so.test.sql`.
