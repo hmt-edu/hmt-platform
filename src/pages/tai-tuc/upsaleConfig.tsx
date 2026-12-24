@@ -13,6 +13,13 @@ export const UPSALE_SCREEN_CODE = 'TT-01';
 
 const MUTED = <span className="text-fg-muted">—</span>;
 
+/** Chữ một dòng, dài thì «…», rê chuột thấy đủ (như danh sách ticket #1891). Soi UX CSKH dòng 49: dòng không gãy đôi, cột Xử lý không bị cắt. */
+const oneLine = (text: string, width = 'max-w-40') => (
+  <span className={`block ${width} truncate`} title={text}>
+    {text}
+  </span>
+);
+
 const STAGE_TONE: Record<string, TagTone> = {
   L1: 'info',
   L2: 'info',
@@ -55,21 +62,27 @@ export function buildUpsaleConfig(
       {
         key: 'student',
         label: 'Học sinh',
+        // Tên một dòng «…»; nhãn Rủi ro vắng đứng cạnh, không bị cắt.
         render: (r) => (
-          <span>
-            {r.student_name}
+          <span className="flex items-center gap-1 whitespace-nowrap">
+            {oneLine(r.student_name)}
             {r.risk_flag ? <Tag tone="danger">Rủi ro vắng</Tag> : null}
           </span>
         ),
       },
-      { key: 'parent', label: 'Phụ huynh', render: (r) => r.parent_name ?? MUTED },
+      {
+        key: 'parent',
+        label: 'Phụ huynh',
+        render: (r) => (r.parent_name ? oneLine(r.parent_name) : MUTED),
+      },
       {
         key: 'subject',
         label: 'Môn',
         render: (r) =>
           r.subject_code ? (catalogs.name('SUBJECT', r.subject_code) ?? r.subject_code) : MUTED,
       },
-      { key: 'class', label: 'Lớp', render: (r) => r.class_code },
+      // Mã lớp dài (CS9-2627-TOAN-K09-CB-A-002) một dòng «…», rê thấy đủ.
+      { key: 'class', label: 'Lớp', render: (r) => oneLine(r.class_code, 'max-w-48') },
       {
         key: 'hours',
         label: 'Giờ còn',
@@ -79,9 +92,12 @@ export function buildUpsaleConfig(
       {
         key: 'end',
         label: 'Hết giờ dự kiến',
-        render: (r) => upsaleEndText(r.hours_left, r.expected_end_date, formatDate) ?? MUTED,
+        render: (r) => {
+          const t = upsaleEndText(r.hours_left, r.expected_end_date, formatDate);
+          return t ? <span className="whitespace-nowrap">{t}</span> : MUTED;
+        },
       },
-      { key: 'owner', label: 'Phụ trách', render: (r) => r.owner_name ?? 'chưa giao' },
+      { key: 'owner', label: 'Phụ trách', render: (r) => oneLine(r.owner_name ?? 'chưa giao') },
       {
         key: 'last-contact',
         label: 'Liên hệ gần nhất',
@@ -91,9 +107,11 @@ export function buildUpsaleConfig(
         key: 'stage',
         label: 'Giai đoạn',
         render: (r) => (
-          <Tag tone={upsaleStageTone(r.stage_code)} dot>
-            {r.stage_code} {catalogs.name('UPSALE_STAGE', r.stage_code) ?? ''}
-          </Tag>
+          <span className="whitespace-nowrap">
+            <Tag tone={upsaleStageTone(r.stage_code)} dot>
+              {r.stage_code} {catalogs.name('UPSALE_STAGE', r.stage_code) ?? ''}
+            </Tag>
+          </span>
         ),
       },
       {
