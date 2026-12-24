@@ -1,14 +1,21 @@
 // UX-K02 (Soi UX 22/12, GD-07): ô «Cơ sở đang xem» ở thanh trên phải là phạm vi của danh sách Sắp hết giờ (mig 940 nhận branch_id).
 // Trước khi sửa: chọn CS9 ở ô trên, danh sách vẫn gửi bộ lọc không có cơ sở (859 dòng lẫn CS1, CS2, CS4).
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const seen = vi.hoisted(() => {
-  const state: { filters: Record<string, unknown>[]; branch: string | null } = {
+  const state: {
+    filters: Record<string, unknown>[];
+    branch: string | null;
+    columns: { key: string; sortable?: boolean; render: (row: unknown) => unknown }[];
+    onSortChange: ((next: { key: string; direction: 'asc' | 'desc' } | null) => void) | null;
+  } = {
+    onSortChange: null,
     filters: [],
     branch: 'b9',
+    columns: [],
   };
   return state;
 });
@@ -18,7 +25,19 @@ const capture = (filters: Record<string, unknown>) => {
 };
 
 vi.mock('../../list/ListScreen', () => ({
-  ListScreen: ({ belowToolbar }: { belowToolbar?: ReactNode }) => <div>{belowToolbar}</div>,
+  ListScreen: ({
+    belowToolbar,
+    config,
+    onSortChange,
+  }: {
+    belowToolbar?: ReactNode;
+    config: { columns: typeof seen.columns };
+    onSortChange?: typeof seen.onSortChange;
+  }) => {
+    seen.columns = config.columns;
+    seen.onSortChange = onSortChange ?? null;
+    return <div>{belowToolbar}</div>;
+  },
 }));
 vi.mock('../../lib/db', async (orig) => ({
   ...(await orig<typeof import('../../lib/db')>()),
@@ -89,5 +108,38 @@ describe('UX-K02: ô cơ sở thanh trên lọc danh sách Sắp hết giờ', (
     expect(
       seen.filters.every((f) => JSON.stringify(f.status) === '["HET_GIO","SAP_HET_GIO"]'),
     ).toBe(true);
+  });
+});
+
+describe('Soi UX Đào tạo dòng 72, 73 (mig 1068)', () => {
+  it('Hết giờ dự kiến, Hạn gói sắp được; mã ghi danh là liên kết mở trang ghi danh', () => {
+    show();
+    const col = (key: string) => seen.columns.find((c) => c.key === key);
+    expect(col('end')?.sortable).toBe(true);
+    expect(col('validity')?.sortable).toBe(true);
+    render(
+      <MemoryRouter>
+        {
+          col('enrollments')?.render({
+            enrollment_codes: ['GD000001'],
+            enrollments: [{ id: 'e1', code: 'GD000001' }],
+          }) as ReactNode
+        }
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'GD000001' }).getAttribute('href')).toBe(
+      '/crm/ghi-danh/e1',
+    );
+  });
+
+  it('Tester 24/12 dòng 72: bấm tiêu đề «Hết giờ dự kiến», «Hạn gói» thì máy chủ nhận đúng kiểu sắp', () => {
+    show();
+    const sorts = () => seen.filters.map((f) => f.sort);
+    act(() => seen.onSortChange?.({ key: 'end', direction: 'desc' }));
+    expect(sorts()).toContain('end_desc');
+    act(() => seen.onSortChange?.({ key: 'validity', direction: 'asc' }));
+    expect(sorts()).toContain('validity_asc');
+    act(() => seen.onSortChange?.({ key: 'student', direction: 'asc' }));
+    expect(sorts().at(-1)).toBe('hours_asc');
   });
 });

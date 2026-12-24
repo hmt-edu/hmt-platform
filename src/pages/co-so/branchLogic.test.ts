@@ -5,6 +5,8 @@ import {
   foldName,
   roomSummary,
   validateBranch,
+  capacityOf,
+  capacityText,
   validateRoom,
   type Room,
 } from './branchLogic';
@@ -20,12 +22,8 @@ const room = (over: Partial<Room>): Room => ({
 });
 
 describe('QT-08: kiểm biểu mẫu phòng (canvas QT08_loi_phong)', () => {
-  it('thêm phòng trống thì báo đủ ba ô', () => {
-    expect(Object.keys(validateRoom(EMPTY_ROOM_DRAFT, [], null)).sort()).toEqual([
-      'capacity',
-      'code',
-      'name',
-    ]);
+  it('thêm phòng trống thì báo mã và tên; sức chứa để trống được (Q-174, mig 1078)', () => {
+    expect(Object.keys(validateRoom(EMPTY_ROOM_DRAFT, [], null)).sort()).toEqual(['code', 'name']);
   });
   it('mã sai dạng, mã trùng, tên trùng (không phân biệt dấu, hoa thường)', () => {
     const rooms = [room({})];
@@ -51,14 +49,18 @@ describe('QT-08: kiểm biểu mẫu phòng (canvas QT08_loi_phong)', () => {
     expect(validateRoom({ code: 'P9', name: 'X', capacity: '0' }, [], null).capacity).toBe(
       'Sức chứa phải lớn hơn 0.',
     );
-    expect(validateRoom({ code: 'P9', name: 'X', capacity: '' }, [], null).capacity).toBe(
-      'Nhập sức chứa, là số lớn hơn 0.',
+    expect(validateRoom({ code: 'P9', name: 'X', capacity: 'abc' }, [], null).capacity).toBe(
+      'Sức chứa là số lớn hơn 0, hoặc để trống.',
     );
   });
-  it('sức chứa 0, âm, lẻ, trống đều bị chặn', () => {
-    for (const c of ['0', '-3', '2.5', '']) {
+  it('sức chứa 0, âm, lẻ bị chặn; trống được (Q-174, mig 1078)', () => {
+    for (const c of ['0', '-3', '2.5']) {
       expect(validateRoom({ code: 'P9', name: 'X', capacity: c }, [], null).capacity).toBeDefined();
     }
+    expect(validateRoom({ code: 'P9', name: 'X', capacity: '' }, [], null)).toEqual({});
+    expect(capacityOf({ code: 'P9', name: 'X', capacity: ' ' })).toBeNull();
+    expect(capacityOf({ code: 'P9', name: 'X', capacity: '12' })).toBe(12);
+    expect(capacityText(null)).toBe('Chưa điền');
   });
   it('sửa phòng: không kiểm mã, tên của chính nó không bị coi là trùng', () => {
     const rooms = [room({})];

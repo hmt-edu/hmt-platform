@@ -10,7 +10,7 @@ import {
   MISSING_TEACHER,
   OFF_QUICK_VALUE,
 } from './classFilters';
-import { classDisplayName, WEEKDAY_LABEL, timeText } from './classLabels';
+import { classDisplayName, classTeacherText, WEEKDAY_LABEL, timeText } from './classLabels';
 import { OPERATING_LABEL, type ClassRow } from './classTypes';
 import { maCuDongPhu, maCuHienThi } from '../../lib/maCu';
 
@@ -171,7 +171,12 @@ export function buildClassConfig(opts: {
         label: 'Phòng',
         render: (r) => slotLines(r.schedule, (s) => s.room),
       },
-      { key: 'teacher', label: 'Giáo viên', sortable: true, render: (r) => r.teacher_names ?? '' },
+      {
+        key: 'teacher',
+        label: 'Giáo viên',
+        sortable: true,
+        render: (r) => classTeacherText(r.teacher_names, r.planned_teacher_name, ''),
+      },
       {
         key: 'size',
         label: 'Sĩ số',

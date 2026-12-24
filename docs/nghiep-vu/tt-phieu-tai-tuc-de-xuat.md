@@ -55,3 +55,26 @@ Tab Tình hình học tập (hiện mờ, chưa dùng); phiếu chuyển phí (x
 - `app.create_order_from_upsale_ticket`: dòng ghi danh nhận `class_id` là một lớp đang học của phiếu; lớp ngoài phiếu bị chặn `HMT_LOP_KHONG_THUOC_PHIEU`. Không gửi `class_id` thì dùng lớp đại diện như cũ.
 - `app.upsale_reconcile_base`: Toán lớp chung đối chiếu một dòng mỗi em (lớp đại diện, tổng giờ, ngày sớm nhất, phiếu Toán theo em).
 - Kiểm thử: `supabase/tests/database/967_tai_tuc_toan_theo_em_b.test.sql`.
+
+## Migration 1086 (Q-183, 24/12/2026): ngưỡng giờ nhắc tái tục theo loại lớp và khối
+
+- **Bốn tham số mới** (giá trị chung, ghi đè theo cơ sở, phân hệ BAN_HANG):
+  - `renew_hours_private` = 10 (lớp riêng, loại LR);
+  - `renew_hours_group_low` = 15 (lớp chung);
+  - `renew_hours_group_high` = 20 (lớp chung khối cao);
+  - `renew_group_high_grades` (TEXT) = `K08,K09,K10,K11,K12`.
+  - Danh mục Khối là danh mục mở, nên nhóm khối cao là danh sách mã. Khối không có trong danh sách, hoặc lớp chưa có khối, dùng ngưỡng lớp chung.
+- **Hàm:**
+  - `app.renew_hours_threshold(cơ sở, loại lớp, khối)`: một chỗ trả ngưỡng.
+  - `app.renew_hours_pick`: luật chọn thuần, để các hàm danh sách đọc tham số một lần mỗi cơ sở.
+  - `app.renew_high_grades`, `app.renew_setting_raw`: đọc tham số không qua kiểm quyền (cổng Phụ huynh cần). Nội bộ, thu quyền.
+- **Chỗ đổi** (vá thân đang chạy):
+  - `expiring_enrollment_rows` (Sắp hết giờ, Group By);
+  - `generate_upsale_tickets`, `upsale_math_generate` (tự sinh phiếu; Toán lớp chung: tổng giờ Đại + Hình theo em, ngưỡng lớp chung theo khối của lớp đại diện, Q-133);
+  - `work_renewals` (Việc của tôi; phiếu không còn lớp thì dùng ngưỡng lớp chung);
+  - `list_class_students` (cờ `below_threshold`);
+  - `ph_hours_orders` (cổng Phụ huynh, qua `app.portal_low_hours_threshold_student`: ngưỡng cao nhất trong các lớp em đang học, vì giờ còn ở đó là tổng các ghi danh);
+  - màn Sắp hết giờ: câu «Cách tính» hiện ba ngưỡng.
+- `upsale_hours_left_threshold`: **ngừng đọc hẳn**, không làm giá trị dự phòng (Chat 11:00). Migration tự kiểm không còn hàm nào đọc. Ngưỡng ngày `upsale_days_left_threshold` giữ nguyên.
+- Kiểm thử: `1086_nguong_tai_tuc_loai_lop_khoi.test.sql`. Bài 980 và 1001 ghi giá trị cho ba tham số mới cùng tham số cũ.
+

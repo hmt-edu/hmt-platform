@@ -215,8 +215,11 @@ export function BulkActionBar({
   count,
   onClear,
   children,
+  unit,
 }: {
   count: number;
+  /** Đơn vị sau số đếm (khung SOI2_LOP03_dang_chon: «Đã chọn 3 em»); không có thì chỉ số. */
+  unit?: string | undefined;
   onClear: () => void;
   children: ReactNode;
 }) {
@@ -225,6 +228,7 @@ export function BulkActionBar({
     <div className="flex flex-wrap items-center gap-2 rounded-control border border-brand-200 bg-selected px-3 py-2 text-on-selected">
       <p aria-live="polite" className="font-medium">
         Đã chọn {count}
+        {unit ? ` ${unit}` : ''}
       </p>
       <div className="flex flex-1 flex-wrap items-center gap-2">{children}</div>
       <Button variant="ghost" onClick={onClear}>
@@ -352,7 +356,9 @@ export function Table<Row>({
       ? {
           className: cn(
             'sticky',
-            head ? 'z-20 bg-surface-subtle' : 'z-[1] bg-inherit',
+            // Soi UX Đào tạo dòng 171: cột ghim trái nằm TRÊN cột ghim phải (z cao hơn). Bảng hẹp mà cột ghim phải (cột cuối)
+            // chạm cột ghim trái (Giờ, Học sinh) thì cột ghim phải chui dưới, không che tên.
+            head ? 'z-30 bg-surface-subtle' : 'z-[2] bg-inherit',
             slot === pinSlots - 1 && 'shadow-[inset_-1px_0_0_var(--color-border)]',
           ),
           style: { left: lefts[slot] ?? 0 },

@@ -18,6 +18,8 @@ import {
   roomDraftOf,
   roomSummary,
   validateBranch,
+  capacityOf,
+  capacityText,
   validateRoom,
   type Branch,
   type Room,
@@ -82,7 +84,7 @@ export function BranchRoomPage() {
   const columns: LineColumn<Room>[] = [
     { key: 'code', header: 'Mã phòng', width: 'w-28', cell: (r) => <b>{r.code}</b> },
     { key: 'name', header: 'Phòng', cell: (r) => r.name },
-    { key: 'capacity', header: 'Sức chứa', width: 'w-28', cell: (r) => r.capacity ?? '—' },
+    { key: 'capacity', header: 'Sức chứa', width: 'w-28', cell: (r) => capacityText(r.capacity) },
     {
       key: 'status',
       header: 'Trạng thái',
@@ -331,7 +333,7 @@ function RoomForm({
         void saveRoom(supabase, {
           ...(room ? { id: room.id } : { branch_id: branch.id, code: draft.code.trim() }),
           name: draft.name.trim(),
-          capacity: Number(draft.capacity),
+          capacity: capacityOf(draft),
         })
           .then(() => onSaved(room ? 'Đã lưu phòng.' : 'Đã thêm phòng.'))
           .catch((e: unknown) => setError(errorOf(e).message))
@@ -361,11 +363,10 @@ function RoomForm({
         />
         <TextField
           label="Sức chứa"
-          required
           inputMode="numeric"
           value={draft.capacity}
           error={show ? errors.capacity : null}
-          help="Số chỗ ngồi."
+          help="Số chỗ ngồi. Chưa biết thì để trống, điền sau."
           onChange={(e) => setDraft((d) => ({ ...d, capacity: e.target.value }))}
         />
       </div>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   dateText,
+  expiringSortParam,
   projectedEndText,
   expiringIntro,
   hoursText,
@@ -40,8 +41,10 @@ describe('GD-07 câu theo canvas', () => {
     expect(noUpsaleText('SAP_HET_GIO')).toBe('—');
   });
   it('câu giới thiệu lấy ngưỡng từ tham số, không viết cứng', () => {
-    const t = expiringIntro(7, 21, '20/11/2026');
-    expect(t).toContain('≤ 7 giờ');
+    const t = expiringIntro({ privateClass: 7, group: 13, groupHigh: 19 }, 21, '20/11/2026');
+    expect(t).toContain('lớp riêng 7 giờ');
+    expect(t).toContain('lớp chung 13 giờ');
+    expect(t).toContain('lớp chung khối cao 19 giờ');
     expect(t).toContain('≤ 21 ngày');
     expect(t).toContain('20/11/2026');
   });
@@ -91,5 +94,15 @@ describe('GD-07 lọc nâng cao Môn, CSKH (mig 1059, Soi UX dòng 67)', () => {
         { field: 'creator', op: 'eq', value: 'x' },
       ]),
     ).toEqual({});
+  });
+});
+
+describe('GD-07 sắp ở máy chủ (Soi UX Đào tạo dòng 72, mig 1068)', () => {
+  it('Giờ còn, Hết giờ dự kiến, Hạn gói đổi thành tham số sort; không chọn thì Giờ còn tăng dần', () => {
+    expect(expiringSortParam(null)).toBe('hours_asc');
+    expect(expiringSortParam({ key: 'hours', direction: 'desc' })).toBe('hours_desc');
+    expect(expiringSortParam({ key: 'end', direction: 'asc' })).toBe('end_asc');
+    expect(expiringSortParam({ key: 'validity', direction: 'desc' })).toBe('validity_desc');
+    expect(expiringSortParam({ key: 'student', direction: 'asc' })).toBe('hours_asc');
   });
 });

@@ -25,6 +25,8 @@ import {
   expiringBranchCondition,
   expiringConditionFilters,
   expiringGroupFilter,
+  expiringSortParam,
+  isExpiringSortKey,
 } from './expiringLogic';
 import { useExpiringGroupCounts, useExpiringPage } from './useExpiringData';
 import { buildLeadGroupTree } from '../lead/leadGroups';
@@ -96,7 +98,23 @@ const CONFIG: ListConfig<ExpiringRow> = {
     {
       key: 'enrollments',
       label: 'Ghi danh',
-      render: (r) => r.enrollment_codes.join(', '),
+      // Soi UX Đào tạo dòng 73 (mig 1068): mỗi mã ghi danh là liên kết mở trang ghi danh.
+      render: (r) =>
+        r.enrollments && r.enrollments.length > 0 ? (
+          <span className="flex flex-wrap gap-x-2">
+            {r.enrollments.map((e) => (
+              <FromLink
+                key={e.id}
+                className="text-link hover:underline"
+                to={`/crm/ghi-danh/${e.id}`}
+              >
+                {e.code}
+              </FromLink>
+            ))}
+          </span>
+        ) : (
+          r.enrollment_codes.join(', ')
+        ),
     },
     {
       key: 'hours',
@@ -108,6 +126,8 @@ const CONFIG: ListConfig<ExpiringRow> = {
     {
       key: 'end',
       label: 'Hết giờ dự kiến',
+      // Soi UX Đào tạo dòng 72 (mig 1068): sắp ở máy chủ theo đúng ngày đang hiện; dòng chưa có lịch xếp cuối.
+      sortable: true,
       render: (r) => (
         <span className="tabular">{projectedEndText(r.projected_end, r.hours_left)}</span>
       ),
@@ -115,6 +135,7 @@ const CONFIG: ListConfig<ExpiringRow> = {
     {
       key: 'validity',
       label: 'Hạn gói (dự báo)',
+      sortable: true,
       render: (r) => <span className="tabular">{dateText(r.validity_date)}</span>,
     },
     {
@@ -152,7 +173,14 @@ export function ExpiringListPage() {
   const access = useAccess();
   const { branchFilter } = access;
   const pageSize = useIntSetting('list_page_size_default');
-  const hoursThreshold = useIntSetting('upsale_hours_left_threshold');
+  // Mig 1086 (Q-183): ngưỡng giờ theo loại lớp và khối.
+  const privateHours = useIntSetting('renew_hours_private');
+  const groupHours = useIntSetting('renew_hours_group_low');
+  const groupHighHours = useIntSetting('renew_hours_group_high');
+  const hoursThreshold =
+    privateHours === null || groupHours === null || groupHighHours === null
+      ? null
+      : { privateClass: privateHours, group: groupHours, groupHigh: groupHighHours };
   const daysThreshold = useIntSetting('upsale_days_left_threshold');
   const [state, setState] = useRememberedListState(INITIAL_EXPIRING_STATE);
   const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
@@ -161,7 +189,7 @@ export function ExpiringListPage() {
   const statusKey = status.join(',');
   // Mig 980 (Soi UX GD-07 dòng 72): sắp theo Giờ còn ở máy chủ, mặc định tăng dần.
   const [sort, setSort] = useState<SortState>({ key: 'hours', direction: 'asc' });
-  const sortParam = sort?.direction === 'desc' ? 'hours_desc' : 'hours_asc';
+  const sortParam = expiringSortParam(sort);
   // Lọc nâng cao Cơ sở (mig 940 đã nhận branch_id); ô «Cơ sở đang xem» ở thanh trên vẫn thắng (withViewBranch).
   const branchCond = expiringBranchCondition(state.conditions);
   // Mig 1059 (Soi UX dòng 67): thêm lọc nâng cao Môn, CSKH phụ trách lớp.
@@ -327,7 +355,7 @@ export function ExpiringListPage() {
         </>
       }
       sort={sort}
-      onSortChange={(next) => setSort(next?.key === 'hours' ? next : null)}
+      onSortChange={(next) => setSort(next && isExpiringSortKey(next.key) ? next : null)}
       emptyMessage={{
         title: 'Chưa có học sinh sắp hết giờ',
         hint: 'Dự báo theo từng ghi danh (từng lớp). Hạn gói chỉ để dự báo: quá hạn gói mà còn giờ vẫn học.',

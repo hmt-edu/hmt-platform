@@ -35,6 +35,8 @@ export type ClassRow = {
     room_name?: string | null;
   }[];
   teacher_names: string | null;
+  /** Mig 1080: giáo viên phụ trách khi lớp chưa có khung giờ (lớp riêng nạp không lịch); bản máy chủ cũ không trả thì thiếu. */
+  planned_teacher_name?: string | null;
 };
 
 export type ClassPage = { total: number; rows: ClassRow[] };

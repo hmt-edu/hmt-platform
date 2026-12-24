@@ -7,6 +7,8 @@ export type ExpiringRow = {
   class_id: string;
   class_code: string;
   enrollment_codes: string[];
+  /** Mig 1068 (Soi UX Đào tạo dòng 73): id và mã từng ghi danh, để cột Ghi danh là liên kết. Bản cũ chưa có thì dùng enrollment_codes. */
+  enrollments?: { id: string; code: string }[];
   hours_left: number;
   projected_end: string | null;
   validity_date: string | null;
@@ -52,18 +54,25 @@ export function noUpsaleText(status: ExpiringStatus): string {
   return status === 'HET_GIO' ? 'Chưa có phiếu · chờ đợt quét đêm' : '—';
 }
 
+/** Ngưỡng giờ nhắc tái tục theo loại lớp và khối (mig 1086, Q-183): lớp riêng, lớp chung, lớp chung khối cao. */
+export interface RenewHoursThresholds {
+  privateClass: number;
+  group: number;
+  groupHigh: number;
+}
+
 /**
- * Câu giải thích đầu danh sách (canvas GD07). Ngưỡng giờ, ngày lấy từ tham số upsale_hours_left_threshold,
- * upsale_days_left_threshold (không viết cứng); chưa đọc được tham số thì bỏ phần ngưỡng.
+ * Câu giải thích đầu danh sách (canvas GD07). Ngưỡng giờ lấy từ ba tham số renew_hours_private, renew_hours_group_low,
+ * renew_hours_group_high (mig 1086), ngưỡng ngày từ upsale_days_left_threshold (không viết cứng); chưa đọc được thì bỏ phần ngưỡng.
  */
 export function expiringIntro(
-  hoursThreshold: number | null,
+  hours: RenewHoursThresholds | null,
   daysThreshold: number | null,
   todayText: string,
 ): string {
   const base = 'Mỗi dòng là một học sinh trong một lớp; giờ còn là tổng các ghi danh còn hiệu lực.';
-  if (hoursThreshold === null || daysThreshold === null) return base;
-  return `${base} Gắn «Sắp hết giờ» khi giờ còn ≤ ${hoursThreshold} giờ hoặc ngày hết giờ dự kiến ≤ ${daysThreshold} ngày tính từ hôm nay (${todayText}).`;
+  if (hours === null || daysThreshold === null) return base;
+  return `${base} Gắn «Sắp hết giờ» khi giờ còn ≤ ngưỡng của lớp (lớp riêng ${hours.privateClass} giờ, lớp chung ${hours.group} giờ, lớp chung khối cao ${hours.groupHigh} giờ) hoặc ngày hết giờ dự kiến ≤ ${daysThreshold} ngày tính từ hôm nay (${todayText}).`;
 }
 
 /** Trường nhóm giao diện GD-07 (canvas GD07: Tình trạng; mig 1027: Cơ sở, Lớp) → tên trường của app.expiring_group_counts. */
@@ -120,4 +129,18 @@ export function expiringConditionFilters(
     if (key && c.op === 'eq' && v && out[key] === undefined) out[key] = v;
   }
   return out;
+}
+
+/** Mig 1068 (Soi UX Đào tạo dòng 72): cột sắp được ở máy chủ và tham số sort tương ứng; mặc định Giờ còn tăng dần. */
+const SORT_PARAM: Record<string, string> = { hours: 'hours', end: 'end', validity: 'validity' };
+
+/** Soi UX Đào tạo dòng 72 (Tester 24/12): cột nào màn cho sắp ở máy chủ (Số giờ còn, Hết giờ dự kiến, Hạn gói). */
+export function isExpiringSortKey(key: string): boolean {
+  return key in SORT_PARAM;
+}
+
+export function expiringSortParam(sort: { key: string; direction: 'asc' | 'desc' } | null): string {
+  const base = sort ? SORT_PARAM[sort.key] : undefined;
+  if (!base || !sort) return 'hours_asc';
+  return `${base}_${sort.direction}`;
 }

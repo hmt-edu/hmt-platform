@@ -64,6 +64,41 @@ describe('màn Điểm danh', () => {
       ['d1', 4, [['L1', 4, 1]]],
     ]);
   });
+  it('ba tầng Phụ trách › Giờ bắt đầu › Lớp: dòng ở tầng lá, số đếm từng tầng (mig 1079)', () => {
+    const r3 = (id: string, k1: string, k2: string, k3: string) => ({ ...row(id, k1, k2), k3 });
+    const tree = boardGroups(
+      [r3('a', 'An', '16:00', 'L1'), r3('b', 'An', '18:00', 'L2'), r3('c', '', '16:00', 'L3')],
+      [
+        { k1: 'An', k2: '16:00', k3: 'L1', count: 2 },
+        { k1: 'An', k2: '18:00', k3: 'L2', count: 1 },
+        { k1: '', k2: '16:00', k3: 'L3', count: 4 },
+      ],
+      ['cskh', 'start_time', 'class'],
+      (f, k) => (f === 'cskh' && k === '' ? 'Chưa giao' : k),
+    );
+    expect(
+      tree.map((g) => [
+        g.label,
+        g.count,
+        g.children.map((t) => [
+          t.label,
+          t.count,
+          t.children.map((c) => [c.label, c.count, c.rows.length]),
+        ]),
+      ]),
+    ).toEqual([
+      [
+        'An',
+        3,
+        [
+          ['16:00', 2, [['L1', 2, 1]]],
+          ['18:00', 1, [['L2', 1, 1]]],
+        ],
+      ],
+      ['Chưa giao', 4, [['16:00', 4, [['L3', 4, 1]]]]],
+    ]);
+    expect(tree[0]?.children[0]?.children[0]?.key).toBe('g:cskh=An/start_time=16:00/class=L1');
+  });
   it('một cấp: dòng nằm ngay trong nhóm; không nhóm thì không có cây', () => {
     const rows = [row('a', 'x'), row('b', 'x')];
     expect(
