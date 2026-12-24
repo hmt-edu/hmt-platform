@@ -32,4 +32,5 @@ select pg_temp.patch_fn('app.enrollment_list(jsonb,text,integer,integer)'::regpr
                (select ec.start_date from app.enrollment_class ec where ec.enrollment_id = p.id order by ec.end_date desc, ec.start_date desc limit 1), -- Mig 1087
                case when p.status_code in ('DUNG', 'HOAN_THANH') then p.start_date end), -- Mig 1087: ghi danh nạp cũ không có dòng xếp lớp$n$);
 
+drop function pg_temp.patch_fn(regprocedure, text, text);
 select set_config('hmt.migration', '', false);
