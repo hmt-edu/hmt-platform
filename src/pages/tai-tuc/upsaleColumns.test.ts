@@ -30,4 +30,8 @@ describe('cột mặc định Tái tục', () => {
     expect(keys).not.toContain('substage');
     expect(keys).not.toContain('campaign');
   });
+  it('cột Xử lý ghim phải khi bảng cuộn ngang (Soi UX CSKH dòng 49)', () => {
+    const cols = buildUpsaleConfig(catalogs, access, () => undefined).columns;
+    expect(cols.filter((c) => c.pinnedEnd === true).map((c) => c.key)).toEqual(['actions']);
+  });
 });
