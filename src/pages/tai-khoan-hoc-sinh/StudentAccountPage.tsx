@@ -179,7 +179,8 @@ export function StudentAccountPage() {
         onSortChange={() => undefined}
         emptyMessage={{
           title: 'Chưa có học sinh',
-          hint: 'Không có học sinh nào trong bộ lọc này. Hồ sơ học sinh tự sinh khi có phiếu Test hoặc đơn được duyệt.',
+          // UX-I01 (thư Chat 02:15 25/12): câu này chỉ hiện khi chưa lọc gì; lọc không ra thì ListScreen tự ghi câu và nút Xoá bộ lọc.
+          hint: 'Hồ sơ học sinh tự sinh khi có phiếu Test hoặc đơn được duyệt; khi đó cấp tài khoản ở đây.',
         }}
       />
       <ActionConfirmDialog
