@@ -1,4 +1,4 @@
--- Mig 1097 (Q-191 cách a, anh chốt 17:33 24/12): nạp Chờ xếp lớp giờ trống, có tiền chưa có giờ; khoá hoàn, dừng, chuyển phí tới khi Điều chỉnh giờ.
+-- Mig 1097 (Q-191 cách a 17:33, Q-192 17:43 24/12): nạp Chờ xếp lớp giờ trống, có tiền chưa có giờ, giờ âm; khoá hoàn, dừng, chuyển phí tới khi bấm «Đã kiểm giờ».
 -- Dữ liệu giả, mã lớp giả 9Z97.
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -20,14 +20,14 @@ create function pg_temp.t(p_sql text) returns text language plpgsql security def
 grant execute on all functions in schema pg_temp to public;
 
 create temp table u (key text primary key, id uuid not null default gen_random_uuid());
-insert into u (key) values ('admin');
+insert into u (key) values ('admin'), ('gv'), ('ph');
 grant select on u to authenticated;
 create function pg_temp.uid(p_key text) returns uuid language sql stable as $$ select id from u where key = p_key $$;
 grant execute on all functions in schema pg_temp to public;
 insert into auth.users (id, aud, role, email) select id, 'authenticated', 'authenticated', key || '@nap1097.hoamatoan.invalid' from u;
 insert into app.user_account (id, display_name, login_name, branch_id, must_change_password)
 select u.id, 'Giả ' || u.key, u.key || '@nap1097.hoamatoan.invalid', (select id from app.branch where code = 'CS5'), false from u;
-insert into app.user_role (user_id, role_code) select id, 'ADMIN' from u;
+insert into app.user_role (user_id, role_code) select id, case key when 'gv' then 'TEACHER' when 'ph' then 'PARENT' else 'ADMIN' end from u;
 update app.user_role set is_active = false where role_code = 'ADMIN' and is_active and user_id not in (select id from u);
 select pg_temp.sudo($$insert into app.feature_flag (module_code, branch_id, enabled) select 'VAN_HANH_LOP', id, true from app.branch where code = 'CS5'
   on conflict (module_code, branch_id) do update set enabled = true$$);
@@ -88,7 +88,11 @@ insert into rows1097 values (jsonb_build_array(
   pg_temp.gd(5, '{"ma_ghi_danh_cu":"GD1097-THIEU1","gio_du_kien":"10","gio_da_hoc":"0"}'),
   pg_temp.gd(6, '{"ma_ghi_danh_cu":"GD1097-DH-TRONG","tinh_trang_moi":"Đang học","ngay_vao_lop":"2026-03-02"}'),
   pg_temp.gd(7, '{"ma_ghi_danh_cu":"GD1097-DH-TIEN","tinh_trang_moi":"Đang học","ngay_vao_lop":"2026-03-02","gio_du_kien":"0","gio_da_hoc":"0","gio_con_lai":"0","hoc_phi_con_du_dong":"1000000"}'),
-  pg_temp.gd(8, '{"ma_ghi_danh_cu":"GD1097-RO","hoc_sinh_ma_cu":"HS1097-2","gio_du_kien":"20","gio_da_hoc":"5","gio_con_lai":"15","hoc_phi_con_du_dong":"1500000"}')
+  pg_temp.gd(8, '{"ma_ghi_danh_cu":"GD1097-RO","hoc_sinh_ma_cu":"HS1097-2","gio_du_kien":"20","gio_da_hoc":"5","gio_con_lai":"15","hoc_phi_con_du_dong":"1500000"}'),
+  pg_temp.gd(9, '{"ma_ghi_danh_cu":"GD1097-AM","tinh_trang_moi":"Đang học","ngay_vao_lop":"2026-03-02","gio_du_kien":"10","gio_da_hoc":"12","gio_con_lai":"-2"}'),
+  pg_temp.gd(10, '{"ma_ghi_danh_cu":"GD1097-AM-TIEN","hoc_sinh_ma_cu":"HS1097-2","tinh_trang_moi":"Đang học","ngay_vao_lop":"2026-03-02","gio_du_kien":"10","gio_da_hoc":"13.5","gio_con_lai":"-3.5","hoc_phi_con_du_dong":"500000"}'),
+  pg_temp.gd(11, '{"ma_ghi_danh_cu":"GD1097-AM-LECH","tinh_trang_moi":"Đang học","ngay_vao_lop":"2026-03-02","gio_du_kien":"10","gio_da_hoc":"12","gio_con_lai":"-1"}'),
+  pg_temp.gd(12, '{"ma_ghi_danh_cu":"GD1097-KHONG","hoc_sinh_ma_cu":"HS1097-2","tinh_trang_moi":"Đang học","ngay_vao_lop":"2026-03-02","gio_du_kien":"10","gio_da_hoc":"10","gio_con_lai":"0"}')
 ));
 insert into gr select app.import_training_records('GHI_DANH', (select j from rows1097), true, 'gd.csv');
 
@@ -117,12 +121,49 @@ select is(pg_temp.line((select j from gr), 8, 'status'), 'HOP_LE', 'Chờ xếp 
 select is((pg_temp.ln('GD1097-RO')).quantity, 15::numeric, 'Có giờ: đơn đầu kỳ đúng giờ còn lại');
 select is(pg_temp.unknown('GD1097-RO'), false, 'Có giờ: không bật cờ');
 
+-- ================= L6 (Q-192): giờ âm =================
+create function pg_temp.fl(p_ref text) returns numeric language sql security definer as
+  $$ select k.file_hours_left from app.legacy_enrollment_check k join app.enrollment e on e.id = k.enrollment_id where e.legacy_ref = p_ref $$;
+create function pg_temp.bal(p_ref text) returns numeric language sql security definer as
+  $$ select app.enrollment_hours_balance(e.id) from app.enrollment e where e.legacy_ref = p_ref $$;
+grant execute on all functions in schema pg_temp to public;
+select is(pg_temp.line((select j from gr), 9, 'status'), 'HOP_LE', 'Q-192: Đang học giờ còn lại âm nạp được (trước đây LỖI HMT_NAP_GIO_AM)');
+select is(pg_temp.bal('GD1097-AM'), 0::numeric, 'Q-192: giờ âm thì sổ giờ ghi 0');
+select is(pg_temp.unknown('GD1097-AM'), true, 'Q-192: giờ âm bật cờ «Cần kiểm giờ»');
+select is(pg_temp.fl('GD1097-AM'), -2::numeric, 'Q-192: giữ số giờ âm của file ở dòng đối chiếu');
+select ok(pg_temp.line((select j from gr), 9, 'warnings') like '%[GIO_AM]%', 'Q-192: cảnh báo [GIO_AM]');
+select is(pg_temp.line((select j from gr), 10, 'status'), 'HOP_LE', 'Q-192: giờ âm còn học phí dư nạp được');
+select is((pg_temp.ln('GD1097-AM-TIEN')).quantity, 0::numeric, 'Q-192: giờ âm có tiền: đơn đầu kỳ 0 giờ');
+select is((pg_temp.ln('GD1097-AM-TIEN')).opening_amount, 500000::bigint, 'Q-192: đơn đầu kỳ giữ đúng tiền');
+select is(pg_temp.fl('GD1097-AM-TIEN'), -3.5::numeric, 'Q-192: giữ số giờ âm có phần lẻ');
+select is(pg_temp.line((select j from gr), 11, 'error_code'), 'HMT_NAP_GIO_LECH', 'Chặn: giờ âm mà lệch dự kiến trừ đã học vẫn LỖI R-V2-32 (kiểm trên số của file)');
+select is(pg_temp.line((select j from gr), 12, 'status'), 'HOP_LE', 'Giờ còn lại 0: nạp như cũ');
+select is(pg_temp.unknown('GD1097-KHONG'), false, 'Giờ còn lại 0: không bật cờ');
+select is(pg_temp.fl('GD1097-KHONG'), 0::numeric, 'Giờ còn lại 0: dòng đối chiếu ghi 0');
+select is(pg_temp.fl('GD1097-TRONG'), null::numeric, 'Giờ trống: dòng đối chiếu để trống (không số 0 giả)');
+select is(pg_temp.fl('GD1097-RO'), 15::numeric, 'Có giờ: dòng đối chiếu ghi đúng số của file');
+
+-- Chỉ nhân viên có quyền duyệt điểm danh đọc dòng đối chiếu (RLS); giáo viên, phụ huynh không đọc được số giờ âm.
+create temp table seen (who text, n integer);
+grant all on seen to public;
+select pg_temp.claims(pg_temp.uid('gv'), 'aal1');
+insert into seen select 'gv', count(*)::int from app.legacy_enrollment_check where file_hours_left is not null;
+select pg_temp.claims(pg_temp.uid('ph'), 'aal1');
+insert into seen select 'ph', count(*)::int from app.legacy_enrollment_check where file_hours_left is not null;
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+insert into seen select 'admin', count(*)::int from app.legacy_enrollment_check where file_hours_left is not null;
+select is((select n from seen where who = 'gv'), 0, 'Chặn: giáo viên không đọc được cột giờ của file');
+select is((select n from seen where who = 'ph'), 0, 'Chặn: phụ huynh không đọc được cột giờ của file');
+select ok((select n from seen where who = 'admin') > 0, 'Quản trị đọc được để kiểm giờ');
+
 -- ================= Nạp lại không trùng =================
 create temp table gr2 (j jsonb);
 grant all on gr2 to public;
 insert into gr2 select app.import_training_records('GHI_DANH', (select j from rows1097), true, 'gd.csv');
 select is(pg_temp.line((select j from gr2), 3, 'status'), 'TRUNG', 'Nạp lại: dòng có tiền chưa có giờ báo trùng');
 select is(pg_temp.line((select j from gr2), 2, 'status'), 'TRUNG', 'Nạp lại: dòng giờ trống báo trùng');
+select is(pg_temp.line((select j from gr2), 9, 'status'), 'TRUNG', 'Nạp lại: dòng giờ âm báo trùng');
+select is(pg_temp.orders((pg_temp.e('GD1097-AM-TIEN')).legacy_ref), 1, 'Nạp lại: giờ âm có tiền không sinh đơn thứ hai');
 select is(pg_temp.orders((pg_temp.e('GD1097-TIEN')).legacy_ref), 1, 'Nạp lại: không sinh đơn đầu kỳ thứ hai');
 select is((select count(*)::int from app.enrollment where legacy_ref = 'GD1097-TIEN'), 1, 'Nạp lại: không sinh ghi danh thứ hai');
 
@@ -133,25 +174,64 @@ select is((select pg_get_constraintdef(oid) from pg_constraint where conname = '
   'Chặn: chỉ dòng đơn đầu kỳ mới được 0 giờ, dòng bán thường vẫn phải > 0');
 
 -- ================= L4: khoá hoàn, dừng, chuyển phí =================
-select throws_like(format($$select app.compute_refund(%L, 'TOAN_BO')$$, (pg_temp.e('GD1097-TIEN')).id), '%Giờ chưa rõ%',
+select throws_like(format($$select app.compute_refund(%L, 'TOAN_BO')$$, (pg_temp.e('GD1097-TIEN')).id), '%Cần kiểm giờ%',
   'Chặn: hoàn học phí ghi danh có tiền chưa có giờ');
-select throws_like(format($$select app.compute_stop_balance(%L)$$, (pg_temp.e('GD1097-TIEN')).id), '%Giờ chưa rõ%',
+select throws_like(format($$select app.compute_stop_balance(%L)$$, (pg_temp.e('GD1097-TIEN')).id), '%Cần kiểm giờ%',
   'Chặn: dừng học, chuyển phí (số dư) ghi danh giờ chưa rõ, không lỗi chia 0');
 select lives_ok(format($$select app.compute_stop_balance(%L)$$, (pg_temp.e('GD1097-RO')).id), 'Ghi danh có giờ: số dư tính như cũ');
 
--- ================= L5: Điều chỉnh giờ =================
+-- ================= L5, L7: Điều chỉnh giờ không tắt cờ; «Đã kiểm giờ» =================
+create function pg_temp.kiem(p_ref text, p_note text) returns jsonb language sql as
+  $$ select app.mark_enrollment_hours_checked((select id from app.enrollment where legacy_ref = p_ref), p_note) $$;
+grant execute on all functions in schema pg_temp to public;
 select pg_temp.adjust('GD1097-TIEN', -1);
-select is(pg_temp.unknown('GD1097-TIEN'), true, 'Điều chỉnh làm số dư không dương: giữ cờ');
-select is((pg_temp.ln('GD1097-TIEN')).quantity, 0::numeric, 'Số dư không dương: dòng đơn giữ 0 giờ');
+select is(pg_temp.unknown('GD1097-TIEN'), true, 'Điều chỉnh giờ: không tự tắt cờ');
+set local role authenticated;
+select pg_temp.claims(pg_temp.uid('gv'), 'aal1');
+select throws_like($$select pg_temp.kiem('GD1097-TIEN', 'thử')$$, '%quyền%', 'Chặn: giáo viên không bấm «Đã kiểm giờ» được');
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+select throws_like($$select pg_temp.kiem('GD1097-TIEN', '  ')$$, '%ghi chú%', 'Chặn: «Đã kiểm giờ» cần ghi chú');
+select throws_like($$select pg_temp.kiem('GD1097-TIEN', 'đã đối')$$, '%chưa dương%',
+  'Chặn: giờ đầu kỳ sau điều chỉnh không dương mà có đơn đầu kỳ: chưa chia được, phải sửa tiền hoặc giờ trước');
+reset role;
+select is(pg_temp.unknown('GD1097-TIEN'), true, 'Bị chặn: cờ giữ nguyên');
 select pg_temp.adjust('GD1097-TIEN', 31);
-select is(pg_temp.unknown('GD1097-TIEN'), false, 'Điều chỉnh giờ dương: tắt cờ');
-select is((pg_temp.ln('GD1097-TIEN')).quantity, 30::numeric, 'Dòng đơn đầu kỳ nhận số dư giờ sau điều chỉnh (30)');
+select is(pg_temp.unknown('GD1097-TIEN'), true, 'Cộng tạm giờ: cờ vẫn bật, vẫn khoá hoàn');
+select throws_like(format($$select app.compute_refund(%L, 'TOAN_BO')$$, (pg_temp.e('GD1097-TIEN')).id), '%Cần kiểm giờ%',
+  'Chặn: cộng tạm giờ chưa mở khoá hoàn phí');
+set local role authenticated;
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+select is((pg_temp.kiem('GD1097-TIEN', 'Đã đối giờ với sổ cơ sở') ->> 'opening_hours_checked')::numeric, 30::numeric,
+  'Đã kiểm giờ: chốt giờ đầu kỳ = đầu kỳ (0) + điều chỉnh (-1 + 31) = 30');
+select throws_like($$select pg_temp.kiem('GD1097-TIEN', 'lần hai')$$, '%không có dấu%', 'Chặn: bấm «Đã kiểm giờ» lần hai');
+reset role;
+select is(pg_temp.unknown('GD1097-TIEN'), false, 'Đã kiểm giờ: tắt cờ');
+select is((select hours_checked_note from app.legacy_enrollment_check k join app.enrollment e on e.id = k.enrollment_id where e.legacy_ref = 'GD1097-TIEN'),
+  'Đã đối giờ với sổ cơ sở', 'Đã kiểm giờ: ghi chú, người, lúc kiểm được lưu');
+select ok((select hours_checked_by is not null and hours_checked_at is not null from app.legacy_enrollment_check k join app.enrollment e on e.id = k.enrollment_id where e.legacy_ref = 'GD1097-TIEN'),
+  'Đã kiểm giờ: có người và lúc kiểm');
+select is((pg_temp.ln('GD1097-TIEN')).quantity, 30::numeric, 'Dòng đơn đầu kỳ nhận giờ đã chốt (30)');
 select is((pg_temp.ln('GD1097-TIEN')).opening_amount, 3000000::bigint, 'Tiền đầu kỳ giữ nguyên');
-select is((app.compute_stop_balance((pg_temp.e('GD1097-TIEN')).id) ->> 'unit_price_net')::numeric, 100000::numeric,
-  'Sau điều chỉnh: đơn giá đầu kỳ = tiền ÷ giờ (3.000.000 ÷ 30)');
-select lives_ok(format($$select app.compute_refund(%L, 'TOAN_BO')$$, (pg_temp.e('GD1097-TIEN')).id), 'Sau điều chỉnh: tính được tiền hoàn');
+
+-- L8: Dừng học và Hoàn toàn bộ ra cùng một số trên cùng ghi danh (cùng cơ số giờ đầu kỳ đã chốt).
+create temp table hai (stop_amt bigint, stop_net numeric, refund_base bigint, refund_net numeric);
+grant all on hai to public;
+insert into hai select (app.compute_stop_balance(e.id) ->> 'balance_amount')::bigint, (app.compute_stop_balance(e.id) ->> 'unit_price_net')::numeric,
+                       (app.compute_refund(e.id, 'TOAN_BO') ->> 'base_amount')::bigint, (app.compute_refund(e.id, 'TOAN_BO') ->> 'unit_price_net')::numeric
+  from app.enrollment e where e.legacy_ref = 'GD1097-TIEN';
+select is((select stop_net from hai), 100000::numeric, 'Dừng học: đơn giá đầu kỳ = tiền ÷ giờ đã chốt (3.000.000 ÷ 30)');
+select is((select stop_amt from hai), 3000000::bigint, 'Dừng học: giờ có từ Điều chỉnh giờ quy ra tiền (trước mig 1097 ra 0)');
+select is((select stop_amt from hai), (select refund_base from hai), 'Dừng học và Hoàn toàn bộ ra cùng một số');
+select is(round((select refund_net from hai), 2), (select stop_net from hai), 'Hai đường cùng đơn giá');
+
+-- Giờ trống không đơn: bấm «Đã kiểm giờ» tắt cờ, không có dòng đơn để ghi.
 select pg_temp.adjust('GD1097-TRONG', 10);
-select is(pg_temp.unknown('GD1097-TRONG'), false, 'Giờ trống không đơn: Điều chỉnh giờ tắt cờ như mig 1069');
+select is(pg_temp.unknown('GD1097-TRONG'), true, 'Giờ trống: Điều chỉnh giờ không tắt cờ');
+set local role authenticated;
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+select is(pg_temp.kiem('GD1097-TRONG', 'Đã xếp lớp, cộng giờ gói') ->> 'order_line_quantity', null, 'Không có đơn đầu kỳ: không ghi dòng đơn');
+reset role;
+select is(pg_temp.unknown('GD1097-TRONG'), false, 'Giờ trống không đơn: «Đã kiểm giờ» tắt cờ');
 
 select * from finish();
 rollback;

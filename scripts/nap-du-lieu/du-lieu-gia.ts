@@ -860,6 +860,8 @@ export type Expect = {
   ghi_chu: string;
   /** Dòng này vào hệ thống (đếm vào số đối soát của hệ thống). */
   vao: boolean;
+  /** Dòng vào hệ thống với giá trị khác file (ví dụ lớp đã đóng thì Chờ xếp lớp; giờ âm thì 0 giờ). */
+  he_thong?: Row;
 };
 
 export function buildDirty(
@@ -1096,10 +1098,11 @@ export function buildDirty(
     vao: false,
   });
   add('ghiDanh', gd(2, { gio_du_kien: 10, gio_da_hoc: 12, gio_con_lai: -2 }), {
-    ket_qua: 'LOI',
-    ma_loi: 'HMT_NAP_GIO_AM',
-    ghi_chu: 'Giờ còn lại âm',
-    vao: false,
+    ket_qua: 'HOP_LE',
+    ma_loi: '',
+    ghi_chu: 'Giờ còn lại âm (Q-192): nạp với 0 giờ, dấu «Cần kiểm giờ», cảnh báo [GIO_AM]',
+    vao: true,
+    he_thong: { gio_con_lai: 0 },
   });
   add(
     'ghiDanh',
@@ -1160,6 +1163,7 @@ export function buildDirty(
     ma_loi: '',
     ghi_chu: 'Lớp đã đóng: nạp ở Chờ xếp lớp, giữ giờ còn lại (cảnh báo). Không tính vào Đang học',
     vao: true,
+    he_thong: { tinh_trang_moi: 'Chờ xếp lớp' },
   });
   add(
     'ghiDanh',
@@ -1327,8 +1331,8 @@ export function expectedSystem(
     if (!e.vao) continue;
     const row = dirty.data[e.tab][e.excelRow - 2];
     if (!row) continue;
-    // Ghi danh của lớp đã đóng vào Chờ xếp lớp: không đếm Đang học.
-    accepted[e.tab].push(e.tab === 'ghiDanh' ? { ...row, tinh_trang_moi: 'Chờ xếp lớp' } : row);
+    // Dòng vào hệ thống với giá trị khác file (lớp đã đóng: Chờ xếp lớp; giờ âm: 0 giờ).
+    accepted[e.tab].push({ ...row, ...(e.he_thong ?? {}) });
   }
   return reconcile(accepted, coSo);
 }

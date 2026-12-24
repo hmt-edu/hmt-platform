@@ -84,12 +84,15 @@ Chat giao 00:10 23/12, chọn a và x lúc 00:36. Kiểm thử: `997_xep_lop_da_
   - Ghi danh có `gio_chua_ro` = «Có»: dòng đối chiếu `app.legacy_enrollment_check.hours_unknown` bật (cột giờ giữ số).
   - `app.compute_refund` báo `HMT_GIO_CHUA_RO` «Giờ chưa rõ…» khi cờ bật: xem trước tiền hoàn, tạo phiếu Hoàn học phí và thực hiện cùng bị khoá. Điều chỉnh giờ (dòng `DIEU_CHINH` ở sổ giờ, trigger `hour_ledger_dieu_chinh_tat_gio_chua_ro`) tắt cờ, hoàn phí mở lại. Ghi danh Dừng vốn không Điều chỉnh giờ, không Hoàn phí được (mig 690, 1043).
   - Kiểm thử: `supabase/tests/database/1069_nap_gio_so_buoi_chua_ro.test.sql`.
-- **Mig 1097 (24/12, Q-191 cách a, anh chốt 17:33):** ghi danh Chờ xếp lớp (em đã đóng tiền, chưa xếp lớp, có ở file doanh thu mà không có ở file Học phí).
-  - Để trống CẢ BA cột `gio_du_kien`, `gio_da_hoc`, `gio_con_lai`: nạp 0 giờ, bật `hours_unknown`, cảnh báo `[GIO_CHUA_RO]`. Trống một hai cột, hoặc tình trạng khác: vẫn `HMT_NAP_THIEU_COT`.
-  - Còn học phí dư mà giờ còn lại 0: đơn đầu kỳ 0 giờ giữ tiền, bật `hours_unknown`, cảnh báo `[TIEN_CHO_GIO]`. Tình trạng khác vẫn `HMT_NAP_TIEN_KHONG_GIO`. Tiền không gộp vào thu thừa.
+- **Mig 1097 (24/12, Q-191 cách a 17:33, Q-192 17:43, Chat 17:45):** ghi danh Chờ xếp lớp và ghi danh âm giờ.
+  - Chờ xếp lớp để trống CẢ BA cột `gio_du_kien`, `gio_da_hoc`, `gio_con_lai`: nạp 0 giờ, bật `hours_unknown`, cảnh báo `[GIO_CHUA_RO]`. Trống một hai cột, hoặc tình trạng khác: vẫn `HMT_NAP_THIEU_COT`.
+  - Giờ còn lại ÂM (Q-192, bỏ lỗi `HMT_NAP_GIO_AM`): sổ giờ 0, bật `hours_unknown` («Cần kiểm giờ»), cảnh báo `[GIO_AM]`; số của file lưu ở `app.legacy_enrollment_check.file_hours_left` (null khi file trống). Luật R-V2-32 (còn lại = dự kiến − đã học) kiểm trên số của file. Cột chỉ đọc được qua RLS của bảng (Điểm danh · Duyệt theo cơ sở): giáo viên, phụ huynh, học sinh không đọc.
+  - Còn học phí dư mà giờ còn lại 0 (Chờ xếp lớp, hoặc giờ âm): đơn đầu kỳ 0 giờ giữ tiền, bật `hours_unknown`, cảnh báo `[TIEN_CHO_GIO]`. Tình trạng khác vẫn `HMT_NAP_TIEN_KHONG_GIO`. Tiền không gộp vào thu thừa.
   - Dòng đơn: số lượng 0 chỉ cho dòng đầu kỳ (`sales_order_line_quantity_check`).
-  - Hoàn học phí (`compute_refund`, mig 1069), Dừng học và Chuyển phí (`compute_stop_balance`) báo `HMT_GIO_CHUA_RO` tới khi Điều chỉnh giờ.
-  - Điều chỉnh giờ (trigger `app.tg_hour_adjust_clears_unknown`): dòng đơn đầu kỳ 0 giờ nhận số dư giờ sau điều chỉnh làm số giờ (đơn giá đầu kỳ = tiền ÷ giờ), rồi tắt cờ; số dư không dương thì giữ cờ.
+  - Hoàn học phí (`compute_refund`), Dừng học và Chuyển phí (`compute_stop_balance`) báo `HMT_GIO_CHUA_RO` «Cần kiểm giờ…» khi cờ bật; chia cho số giờ dòng đơn dùng `nullif`.
+  - Điều chỉnh giờ KHÔNG tự tắt cờ nữa (bỏ trigger của mig 1069): cộng tạm 1–2 buổi khi chưa kiểm xong không mở khoá tiền.
+  - `app.mark_enrollment_hours_checked(ghi danh, ghi chú)` «Đã kiểm giờ»: quyền như Điều chỉnh giờ (Ghi danh · Duyệt hoặc Kế toán · Duyệt ở cơ sở); ghi chú bắt buộc (`HMT_CAN_GHI_CHU`); chỉ ghi danh đang có cờ (`HMT_GIO_KHONG_CAN_KIEM`). Chốt giờ đầu kỳ = `DAU_KY` + mọi `DIEU_CHINH` tới lúc bấm, lưu `opening_hours_checked`, `hours_checked_at`, `hours_checked_by`, `hours_checked_note`; có đơn đầu kỳ thì số giờ của dòng = số chốt (đơn giá = tiền ÷ giờ); số chốt ≤ 0 mà có đơn đầu kỳ: `HMT_GIO_DAU_KY_CHUA_HOP_LE` (sửa tiền hoặc giờ trước). Tắt cờ. Trả `{opening_hours_checked, order_line_quantity}`.
+  - Dừng học, Chuyển phí của ghi danh có đơn đầu kỳ: giờ đã mua = số giờ dòng đơn đầu kỳ (+ `CAP_MUA` nếu có), cùng cơ số với Hoàn học phí; ghi danh thường không đổi.
   - Kiểm thử: `supabase/tests/database/1097_nap_cho_xep_lop_gio_trong.test.sql`.
 
 ## Lớp Toán hai buổi thành lớp Đại số + Hình học trong nhóm lớp (Code A, 22/12/2026, migration 959)
@@ -224,7 +227,7 @@ Loại nạp `CO_HOI` của `app.import_records`. Mỗi dòng tạo **ba thứ t
 Hàm nạp chung của các loại đào tạo là `app.import_training_records(loại, hàng, nạp thật, tên file)` (loại `LOP`, `GHI_DANH`, `BUOI_HOC`, `DIEM_DANH`). Kiểm thử: `supabase/tests/database/150_nap_ghi_danh_va.test.sql` và `106_...`.
 - ~~**Chặn cả loại ngay trong hàm (R-V2-30):**~~ *(bỏ từ migration 811, xem mục «Đánh dấu lỗi rồi nạp tiếp»)* nạp thật `GHI_DANH` còn một dòng lỗi thì không ghi dòng nào; kết quả `mode = CHAN_CA_LOAI`, `imported = 0`; nhật ký nạp ghi lần này với 0 dòng nạp. Trước đây chỉ nút Nạp ở giao diện bị khoá.
 - `tinh_trang_moi` trống: **Chờ xếp lớp** kèm cảnh báo. "Đã xếp lớp" (có trong danh mục, mã `DA_XEP_LOP`) được **đổi sang trạng thái cuối** vì ghi danh nạp thẳng trạng thái đang học: **Đang học** nếu có `ngay_vao_lop`, không thì **Chờ xếp lớp**, kèm cảnh báo (Chat chốt H1, 15/11).
-- `gio_con_lai` âm: lỗi `HMT_NAP_GIO_AM` (Q-253).
+- `gio_con_lai` âm: ~~lỗi `HMT_NAP_GIO_AM` (Q-253)~~; từ mig 1097 (Q-192) nạp với 0 giờ, dấu «Cần kiểm giờ», cảnh báo `[GIO_AM]`.
 - `gio_con_lai` bằng 0: vẫn sinh dòng "Số dư đầu kỳ" 0 giờ (Q-177). Ràng buộc sổ giờ nới chỉ cho loại `DAU_KY`; mọi loại dòng khác vẫn cấm 0 giờ.
 - Cột script không dùng: `sdt_ph`, `ho_ten_hs`, `mon`, `loai_lop`, `hinh_thuc` (Offline/Online, chưa có chỗ lưu), `tinh_trang_cu`, `ngay_chot`, `lich_hoc`.
 
