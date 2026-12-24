@@ -94,6 +94,11 @@ Chat giao 00:10 23/12, chọn a và x lúc 00:36. Kiểm thử: `997_xep_lop_da_
   - `app.mark_enrollment_hours_checked(ghi danh, ghi chú)` «Đã kiểm giờ»: quyền như Điều chỉnh giờ (Ghi danh · Duyệt hoặc Kế toán · Duyệt ở cơ sở); ghi chú bắt buộc (`HMT_CAN_GHI_CHU`); chỉ ghi danh đang có cờ (`HMT_GIO_KHONG_CAN_KIEM`). Chốt giờ đầu kỳ = `DAU_KY` + mọi `DIEU_CHINH` tới lúc bấm, lưu `opening_hours_checked`, `hours_checked_at`, `hours_checked_by`, `hours_checked_note`; có đơn đầu kỳ thì số giờ của dòng = số chốt (đơn giá = tiền ÷ giờ); số chốt ≤ 0 mà có đơn đầu kỳ: `HMT_GIO_DAU_KY_CHUA_HOP_LE` (sửa tiền hoặc giờ trước). Tắt cờ. Trả `{opening_hours_checked, order_line_quantity}`.
   - Dừng học, Chuyển phí của ghi danh có đơn đầu kỳ: giờ đã mua = số giờ dòng đơn đầu kỳ (+ `CAP_MUA` nếu có), cùng cơ số với Hoàn học phí; ghi danh thường không đổi.
   - Kiểm thử: `supabase/tests/database/1097_nap_cho_xep_lop_gio_trong.test.sql`.
+- **Mig 1100 (24/12, Chat 17:45 ý 1, cấp số 21:00):** ghi danh Chờ xếp lớp KHÔNG lớp (có ở file doanh thu, chưa xếp lớp).
+  - `tinh_trang_moi` ghi rõ «Chờ xếp lớp» thì được để trống `ma_lop_cu`. Tình trạng khác, hoặc tình trạng trống, mà trống lớp: vẫn `HMT_NAP_THIEU_COT`.
+  - Bắt buộc `ma_ghi_danh_cu` (khoá chống trùng khi nạp lại) và `mon` (môn của ghi danh; không có trong danh mục: `HMT_NAP_MON_SAI`).
+  - Cơ sở theo học sinh; không xếp lớp; `thoi_luong_buoi` không bắt buộc; dòng đối chiếu để trống lớp, mã lớp cũ, thời lượng buổi. Giờ, tiền theo mig 1097. Cảnh báo `[CHO_XEP_LOP_KHONG_LOP]`.
+  - Kiểm thử: `supabase/tests/database/1100_nap_cho_xep_lop_khong_lop.test.sql`.
 
 ## Lớp Toán hai buổi thành lớp Đại số + Hình học trong nhóm lớp (Code A, 22/12/2026, migration 959)
 Q-130 anh OK, Chat giao 16:08 22/12; mã trung gian theo thư Chat 16:06 (migrate.md). Luật R-LOP-14, R-GD-14. Kiểm thử: `959_nap_dai_hinh_nhom_lop.test.sql`.
