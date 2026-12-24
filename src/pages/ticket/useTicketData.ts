@@ -2,7 +2,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useCallback } from 'react';
-import { errorOf, rpc, useDb } from '../../lib/db';
+import { errorOf, HmtError, rpc, useDb } from '../../lib/db';
 import type { GroupCounts } from '../lead/leadTypes';
 import type { TicketBoardColumn, TicketFilters, TicketPage, TicketRecord } from './ticketTypes';
 
@@ -67,12 +67,24 @@ export function useTicketBoard(filters: TicketFilters, perColumn: number | null,
 }
 
 /** CSN-03: chi tiết một ticket và dòng thời gian, một lần gọi app.get_ticket. */
+/** Địa chỉ /crm/ticket/<id> phải là uuid; gõ mã ticket (DN-…) hay đường dẫn sai thì báo không tìm thấy, không bảo «kiểm tra mạng» (Soi UX CSKH dòng 45), như Đơn hàng. */
+const TICKET_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isTicketId = (id: string): boolean => TICKET_ID_PATTERN.test(id);
+const NOT_FOUND = 'Không tìm thấy ticket. Mở ticket từ danh sách Tất cả ticket.';
+
 export function useTicketRecord(id: string | undefined) {
   const supabase = useDb();
   return useQuery({
     queryKey: ['ticket-record', id],
     enabled: id !== undefined,
-    queryFn: () => rpc<TicketRecord>(supabase, 'get_ticket', { p_id: id }),
+    // Không tìm thấy thì không thử lại (thử lại không đổi được kết quả); lỗi khác vẫn thử lại như mặc định.
+    retry: (count, error) => errorOf(error).code !== 'HMT_KHONG_TIM_THAY' && count < 3, // allow-number: số lần thử lại mặc định của react-query
+    queryFn: async () => {
+      if (id === undefined || !isTicketId(id)) throw new HmtError('HMT_KHONG_TIM_THAY', NOT_FOUND);
+      const row = await rpc<TicketRecord | null>(supabase, 'get_ticket', { p_id: id });
+      if (!row) throw new HmtError('HMT_KHONG_TIM_THAY', NOT_FOUND);
+      return row;
+    },
   });
 }
 

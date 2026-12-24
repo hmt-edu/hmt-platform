@@ -245,6 +245,8 @@
 .bc .it {
   display: flex;
   align-items: center;
+  /* Nút «Thu gọn» là button: chữ mặc định canh giữa, cách xa icon (soi UX chat-soi). */
+  text-align: left;
   gap: 10px;
   height: 36px;
   padding: 0 10px;
@@ -412,9 +414,8 @@
   align-items: center;
   gap: 8px;
   padding: 0 32px;
-  background: color-mix(in srgb, var(--bg) 80%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  /* Soi UX chat-soi (23/12): nền đặc, không nhìn xuyên biểu đồ khi cuộn. */
+  background: var(--bg);
   border-bottom: 1px solid transparent;
   transition: border-color 0.15s;
 }
@@ -444,6 +445,13 @@
   transition:
     border-color 0.15s,
     background 0.15s;
+}
+/* Soi UX chat-soi (23/12): icon trong chip, nút tròn (Về CRM) có cỡ cố định; svg không cỡ thì to bằng mặc định, đẩy cả trang cuộn ngang. */
+.bc .fchip .ic,
+.bc .ibtn .ic {
+  width: 16px;
+  height: 16px;
+  flex: none;
 }
 .bc .fchip:hover {
   border-color: color-mix(in srgb, var(--text) 22%, var(--border));

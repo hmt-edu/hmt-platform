@@ -62,7 +62,8 @@ export function buildRequestConfig(
         </span>
       ),
     },
-    { key: 'actions', label: 'Xử lý', render: (r) => actions(r) },
+    // Soi UX Đào tạo dòng 165: ghim phải để Duyệt, Từ chối, Huỷ yêu cầu luôn thấy ở màn 1280 và 1440.
+    { key: 'actions', label: 'Xử lý', pinnedEnd: true, render: (r) => actions(r) },
   ];
   return {
     screenCode: REQUEST_SCREEN_CODE,

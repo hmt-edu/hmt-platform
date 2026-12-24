@@ -57,10 +57,20 @@ describe('Liên kết mở bản ghi', () => {
     const catalogs = { filterOptions: () => [], name: () => null } as unknown as LeadCatalogs;
     const access = { seesAllBranches: false, teachingBranches: [] } as unknown as AccessView;
     const cols = buildTicketConfig(catalogs, access).columns;
-    const row = { ...ticket, title: 'Tiêu đề giả', group_name: 'Nhóm A', category_name: 'Con B' };
+    const row = {
+      ...ticket,
+      title: 'Tiêu đề giả',
+      group_name: 'Nhóm A',
+      category_name: 'Con B',
+      student_name: 'Em Trần Kịch Bản Bình (giả)',
+      assignee_name: 'CSKH 1 CS9 (giả)',
+    };
     for (const [key, text] of [
       ['title', 'Tiêu đề giả'],
       ['group', 'Nhóm A · Con B'],
+      // Kiểm staging 23/12: Học sinh, Người xử lý cũng một dòng.
+      ['student', 'Em Trần Kịch Bản Bình (giả)'],
+      ['assignee', 'CSKH 1 CS9 (giả)'],
     ] as const) {
       const { unmount } = render(
         <MemoryRouter>{cols.find((c) => c.key === key)?.render(row)}</MemoryRouter>,

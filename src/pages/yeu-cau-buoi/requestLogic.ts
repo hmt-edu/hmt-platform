@@ -85,6 +85,20 @@ export function whenText(r: Pick<RequestRow, 'session_date' | 'start_time' | 'en
 
 export type DraftError = Partial<Record<'class' | 'date' | 'start' | 'end', string>>;
 
+/**
+ * Bỏ lỗi của các ô vừa được điền (Soi UX Đào tạo dòng 169): lỗi chỉ đặt khi bấm Gửi/Lưu, nên khi người dùng gõ
+ * hoặc chọn ngày từ «Lịch lớp», gợi ý khung trống thì lỗi cũ của ô đó phải mất ngay. Không có lỗi nào bị bỏ thì trả lại chính đối tượng cũ.
+ */
+export function clearFieldErrors<E extends Partial<Record<string, string>>>(
+  errors: E,
+  keys: readonly (keyof E)[],
+): E {
+  if (!keys.some((k) => errors[k] !== undefined)) return errors;
+  const next = { ...errors };
+  for (const k of keys) delete next[k];
+  return next;
+}
+
 /** Kiểm nhập cơ bản ở form (máy chủ kiểm lại): lớp, ngày, giờ, giờ kết thúc sau giờ bắt đầu. Rỗng nghĩa là hợp lệ. */
 export function validateDraft(d: {
   classId: string;
