@@ -148,7 +148,10 @@ export function TicketRecordPage() {
     [catalogs, record.data],
   );
   const entries = useMemo(
-    () => ticketTimeline(record.data?.events ?? [], statusName),
+    () =>
+      ticketTimeline(record.data?.events ?? [], statusName, (code) =>
+        catalogs.name('TICKET_PRIORITY', code),
+      ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [record.data, catalogs],
   );
