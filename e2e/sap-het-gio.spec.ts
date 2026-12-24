@@ -123,7 +123,9 @@ test('GD-07: em còn 2 giờ hiện ở danh sách với tình trạng Sắp h�
     headers.findIndex((h) => h.includes('Phiếu tái tục')),
   );
   await expectAccessible(page);
-  // Lọc nhanh «Tình trạng» nằm trong Filters (khuôn K03): chọn Hết giờ thì dòng Sắp hết giờ biến mất, đổi sang Sắp hết giờ thì hiện lại.
+  // Soi UX Đào tạo dòng 162: mở màn có sẵn chip Tình trạng «Hết giờ», «Sắp hết giờ».
+  await expect(page.getByRole('button', { name: /^Bỏ điều kiện: Tình trạng/ })).toHaveCount(1);
+  // Lọc nhanh «Tình trạng» nằm trong Filters (khuôn K03): chỉ để Hết giờ thì dòng Sắp hết giờ biến mất, bật lại Sắp hết giờ thì hiện lại.
   const phone = isPhone(page);
   const pick = async (label: string, on: boolean) => {
     await page.getByRole('button', { name: 'Filters', exact: true }).click();
@@ -133,9 +135,8 @@ test('GD-07: em còn 2 giờ hiện ở danh sách với tình trạng Sắp h�
     if (phone) await page.getByRole('button', { name: 'Áp dụng' }).click();
     else await page.keyboard.press('Escape');
   };
-  await pick('Hết giờ', true);
+  await pick('Sắp hết giờ', false);
   await expect(page.getByRole('row').filter({ hasText: STUDENT })).toHaveCount(0);
-  await pick('Hết giờ', false);
   await pick('Sắp hết giờ', true);
   await expect(page.getByRole('row').filter({ hasText: STUDENT })).toBeVisible();
 });

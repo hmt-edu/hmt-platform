@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   dateText,
+  expiringSortParam,
   projectedEndText,
   expiringIntro,
   hoursText,
@@ -91,5 +92,15 @@ describe('GD-07 lọc nâng cao Môn, CSKH (mig 1059, Soi UX dòng 67)', () => {
         { field: 'creator', op: 'eq', value: 'x' },
       ]),
     ).toEqual({});
+  });
+});
+
+describe('GD-07 sắp ở máy chủ (Soi UX Đào tạo dòng 72, mig 1068)', () => {
+  it('Giờ còn, Hết giờ dự kiến, Hạn gói đổi thành tham số sort; không chọn thì Giờ còn tăng dần', () => {
+    expect(expiringSortParam(null)).toBe('hours_asc');
+    expect(expiringSortParam({ key: 'hours', direction: 'desc' })).toBe('hours_desc');
+    expect(expiringSortParam({ key: 'end', direction: 'asc' })).toBe('end_asc');
+    expect(expiringSortParam({ key: 'validity', direction: 'desc' })).toBe('validity_desc');
+    expect(expiringSortParam({ key: 'student', direction: 'asc' })).toBe('hours_asc');
   });
 });

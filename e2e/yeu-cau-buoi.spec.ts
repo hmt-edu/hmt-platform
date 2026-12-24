@@ -211,7 +211,15 @@ test('BUOI-08: CSKH tạo và gửi thêm một yêu cầu để thử Từ ch�
 test('BUOI-10: Từ chối chọn lý do từ danh mục; yêu cầu thành Từ chối', async ({ page }) => {
   await enterAs(page, 'truongcs.cs5');
   await page.goto('/crm/yeu-cau-buoi');
-  await page.getByRole('button', { name: 'Từ chối', exact: true }).first().click();
+  // Soi UX Đào tạo 165: Từ chối nằm trong nút «⋯» của dòng.
+  await page
+    .getByRole('row')
+    .filter({ hasText: 'Chờ duyệt' })
+    .filter({ has: page.getByRole('button', { name: 'Duyệt', exact: true }) })
+    .first()
+    .getByRole('button', { name: /^Thao tác: / })
+    .click();
+  await page.getByRole('menuitem', { name: 'Từ chối', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Từ chối yêu cầu buổi' });
   await expect(dialog.getByRole('button', { name: 'Từ chối' })).toBeDisabled();
   await pickOption(page, dialog.getByRole('combobox', { name: 'Lý do' }), 'Không xếp được lịch');

@@ -204,7 +204,8 @@ export type Column<Row> = {
   pinned?: boolean | undefined;
   /**
    * Ghim phải khi bảng cuộn ngang (Soi UX Đào tạo dòng 165, 166): cột nút thao tác luôn thấy ở mép phải màn 1280,
-   * không phải cuộn mới bấm được. Cột ghim phải không cần đứng cuối; tới vị trí thật của nó thì nó cuộn như thường.
+   * không phải cuộn mới bấm được. Chỉ có tác dụng khi cột là CỘT CUỐI đang hiện (Soi UX Đào tạo dòng 171): cột giữa bảng
+   * mà dính phải thì trượt đè các cột sau nó và cột tên khi cuộn ngang, nên bảng bỏ qua cờ này.
    */
   pinnedEnd?: boolean | undefined;
 };
@@ -214,8 +215,11 @@ export function BulkActionBar({
   count,
   onClear,
   children,
+  unit,
 }: {
   count: number;
+  /** Đơn vị sau số đếm (khung SOI2_LOP03_dang_chon: «Đã chọn 3 em»); không có thì chỉ số. */
+  unit?: string | undefined;
   onClear: () => void;
   children: ReactNode;
 }) {
@@ -224,6 +228,7 @@ export function BulkActionBar({
     <div className="flex flex-wrap items-center gap-2 rounded-control border border-brand-200 bg-selected px-3 py-2 text-on-selected">
       <p aria-live="polite" className="font-medium">
         Đã chọn {count}
+        {unit ? ` ${unit}` : ''}
       </p>
       <div className="flex flex-1 flex-wrap items-center gap-2">{children}</div>
       <Button variant="ghost" onClick={onClear}>
@@ -264,6 +269,7 @@ export function Table<Row>({
   onRowClick,
   keepHeader = false,
   fitViewport = false,
+  scopeKey,
 }: {
   /** Tên bảng cho trình đọc màn hình. */
   caption: string;
@@ -301,8 +307,15 @@ export function Table<Row>({
    * trong khung thay vì ép chữ gãy nhiều dòng.
    */
   fitViewport?: boolean | undefined;
+  /**
+   * Phạm vi dữ liệu (ví dụ cơ sở đang chọn). Đổi phạm vi mà đang tải thì hiện khung chờ, không giữ dòng của phạm vi cũ.
+   */
+  scopeKey?: string | null | undefined;
 }) {
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
+  // Phạm vi của các dòng đang hiện: chỉ cập nhật khi đã tải xong.
+  const [shownScope, setShownScope] = useState<string | null>(scopeKey ?? null);
+  if (!loading && shownScope !== (scopeKey ?? null)) setShownScope(scopeKey ?? null);
   const items: DisplayItem<Row>[] = groups
     ? flatten(groups, toggled, groupsDefaultOpen)
     : rows.map((row) => ({ kind: 'row' as const, row }));
@@ -343,7 +356,9 @@ export function Table<Row>({
       ? {
           className: cn(
             'sticky',
-            head ? 'z-20 bg-surface-subtle' : 'z-[1] bg-inherit',
+            // Soi UX Đào tạo dòng 171: cột ghim trái nằm TRÊN cột ghim phải (z cao hơn). Bảng hẹp mà cột ghim phải (cột cuối)
+            // chạm cột ghim trái (Giờ, Học sinh) thì cột ghim phải chui dưới, không che tên.
+            head ? 'z-30 bg-surface-subtle' : 'z-[2] bg-inherit',
             slot === pinSlots - 1 && 'shadow-[inset_-1px_0_0_var(--color-border)]',
           ),
           style: { left: lefts[slot] ?? 0 },
@@ -351,14 +366,17 @@ export function Table<Row>({
       : {};
   const slotOf = (index: number) => index + (selectable ? 1 : 0);
   // Ghim phải (dòng 165, 166): dính mép phải, nền đặc, vạch trái; bỏ trên điện thoại (bảng thành thẻ).
-  const pinEnd = (column: Column<Row>, head: boolean): string | false =>
+  // Chỉ cột cuối đang hiện mới ghim (dòng 171): cột giữa dính phải sẽ đè lên các cột đứng sau nó.
+  const lastIndex = columns.length - 1;
+  const pinEnd = (column: Column<Row>, index: number, head: boolean): string | false =>
     column.pinnedEnd === true &&
+    index === lastIndex &&
     !narrow &&
     cn(
       'sticky right-0 shadow-[inset_1px_0_0_var(--color-border)]',
       head ? 'z-20 bg-surface-subtle' : 'z-[1] bg-inherit',
     );
-  const hasPinEnd = columns.some((c) => c.pinnedEnd === true);
+  const hasPinEnd = columns[lastIndex]?.pinnedEnd === true;
   const keys = rows.map(rowKey);
   const allSelected = selectable && keys.length > 0 && keys.every((k) => selected.has(k));
   const someSelected = selectable && keys.some((k) => selected.has(k));
@@ -395,6 +413,15 @@ export function Table<Row>({
   };
 
   const isEmpty = !loading && (groups ? groups.length === 0 : rows.length === 0);
+  // Lỗi e2e goi-ban.spec:72 (23/12): đang tải lại mà đã có dòng (giữ dữ liệu cũ khi đổi lọc, tải lại sau khi lưu) thì giữ nguyên
+  // dòng, chỉ làm mờ. Trước đây thay cả bảng bằng khung chờ nên nút «⋯» bị gỡ, menu đang mở đóng mất giữa lúc người dùng bấm.
+  // Chat 00:10 24/12: đổi cơ sở thì vẫn hiện khung chờ, không để dữ liệu cơ sở cũ nằm lại.
+  const sameScope = shownScope === (scopeKey ?? null);
+  const hasRows = sameScope && (groups ? groups.length > 0 : rows.length > 0);
+  const showSkeleton = loading && !hasRows;
+  // Dòng cũ đang mờ thì không bấm được (chọn dòng, nút trên dòng) để không áp nhầm sang bộ lọc mới; menu đang mở nằm ngoài bảng nên vẫn dùng được.
+  const dimmed = loading && hasRows;
+  const dimClass = dimmed && 'pointer-events-none select-none opacity-60 transition-opacity';
   if (isEmpty && !keepHeader) {
     return <div className="rounded-card border border-border bg-surface">{empty}</div>;
   }
@@ -404,8 +431,12 @@ export function Table<Row>({
     const first = columns.find((c) => c.primary) ?? columns[0];
     const rest = columns.filter((c) => c !== first);
     return (
-      <ul aria-label={caption} aria-busy={loading || undefined} className="flex flex-col gap-2">
-        {loading
+      <ul
+        aria-label={caption}
+        aria-busy={loading || undefined}
+        className={cn('flex flex-col gap-2', dimClass)}
+      >
+        {showSkeleton
           ? Array.from({ length: skeletonRows }, (_, i) => (
               <li key={i} className="rounded-card border border-border bg-surface p-3">
                 <Skeleton className="mb-2 w-1/2" />
@@ -566,7 +597,7 @@ export function Table<Row>({
                     'font-medium whitespace-nowrap',
                     column.numeric ? 'text-right' : 'text-left',
                     pinned.className,
-                    pinEnd(column, true),
+                    pinEnd(column, index, true),
                   )}
                 >
                   {column.sortable && onSortChange ? (
@@ -591,13 +622,13 @@ export function Table<Row>({
             })}
           </tr>
         </thead>
-        <tbody>
+        <tbody className={cn(dimClass)}>
           {isEmpty && (
             <tr>
               <td colSpan={columns.length + (selectable ? 1 : 0)}>{empty}</td>
             </tr>
           )}
-          {loading
+          {showSkeleton
             ? Array.from({ length: skeletonRows }, (_, i) => (
                 <tr key={i} className="h-row border-b border-surface-subtle last:border-b-0">
                   {selectable && <td className={CELL} />}
@@ -721,7 +752,7 @@ export function Table<Row>({
                           column.numeric && 'tabular text-right whitespace-nowrap',
                           column.className,
                           pin(slotOf(index), false).className,
-                          pinEnd(column, false),
+                          pinEnd(column, index, false),
                         )}
                       >
                         {column.cell(row)}

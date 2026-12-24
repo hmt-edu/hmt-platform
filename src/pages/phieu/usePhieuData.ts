@@ -6,6 +6,7 @@ import { useCallback } from 'react';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import type { GroupCounts } from '../lead/leadTypes';
 import { labelTaskGroups } from './phieuFilters';
+import type { HoldTaskSummary } from './holdSummary';
 import type { TaskFilters, TaskPage, TaskRecord } from './phieuTypes';
 
 export function useTaskPage(filters: TaskFilters, offset: number, limit: number | null) {
@@ -146,6 +147,16 @@ export function useHoldBackdateSessions(taskId: string | undefined, enabled: boo
     enabled: enabled && taskId !== undefined,
     queryFn: () =>
       rpc<HoldBackdateSession[]>(supabase, 'hold_task_backdate_sessions', { p_task_id: taskId }),
+  });
+}
+
+/** Tóm tắt phiếu Bảo lưu cho người duyệt (mig 1067, Soi UX CSKH dòng 30): ngày bắt đầu, ngày học lại, giờ còn giữ. */
+export function useHoldTaskSummary(taskId: string | undefined, enabled: boolean) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['hold-task-summary', taskId],
+    enabled: enabled && taskId !== undefined,
+    queryFn: () => rpc<HoldTaskSummary>(supabase, 'hold_task_summary', { p_task_id: taskId }),
   });
 }
 

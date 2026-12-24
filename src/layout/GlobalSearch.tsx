@@ -86,7 +86,8 @@ export function GlobalSearch() {
           'items-center gap-2 rounded-control border border-border bg-surface px-2.5 focus-within:border-brand-500',
           expanded
             ? 'fixed inset-x-3 top-2 z-30 flex h-control'
-            : 'hidden h-control w-64 md:flex lg:w-80',
+            : // Soi UX Đào tạo dòng 172: ở 1280 ô tìm kiếm 320px bóp đường dẫn chỉ còn «GD000…»; rộng 320px từ 1536px.
+              'hidden h-control w-56 md:flex 2xl:w-80',
         )}
       >
         <Icon name="search" size={16} className="shrink-0 text-fg-muted" />
