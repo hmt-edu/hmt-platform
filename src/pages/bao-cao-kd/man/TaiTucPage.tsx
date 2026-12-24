@@ -112,7 +112,7 @@ function StaffCard({ d, fut, toYear }: { d: RenewPreview; fut: RenewPoint[]; toY
       h="hauto"
       eb="Tái tục sớm theo nhân viên"
       title={staffTitle(d) ?? (d.staff.length === 0 ? EMPTY_TEXT : undefined)}
-      foot="Mỗi dòng là người phụ trách phiếu tái tục; cộng các dòng bằng số của cơ sở"
+      foot={`Mỗi dòng là người phụ trách phiếu tái tục; cộng các dòng bằng số của ${d.tier === 'T1' ? 'cả công ty' : 'cơ sở'}`}
     >
       <div className="tw">
         <table className="tb" style={{ minWidth: 0 }}>
@@ -145,7 +145,7 @@ function StaffCard({ d, fut, toYear }: { d: RenewPreview; fut: RenewPoint[]; toY
           <tfoot>
             <tr>
               <td>
-                <b>Cả cơ sở</b>
+                <b>{d.tier === 'T1' ? 'Cả công ty' : 'Cả cơ sở'}</b>
               </td>
               {fut.map((p) => (
                 <FutureCells

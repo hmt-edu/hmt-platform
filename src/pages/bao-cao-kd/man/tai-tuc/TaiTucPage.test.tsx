@@ -100,6 +100,12 @@ describe('Màn Tái tục T+2: hiển thị', () => {
     expect(screen.getAllByText('Tỉ lệ tái tục 12 tháng').length).toBeGreaterThan(0);
     expect(screen.queryByText('Tái tục sớm theo nhân viên')).toBeNull();
   });
+  it('Tổng quan công ty (T1): dòng chân bảng là «Cả công ty»', () => {
+    state.data = { ...data, tier: 'T1', branch_id: null };
+    render(<TaiTucPage />);
+    expect(screen.getByText('Cả công ty')).toBeTruthy();
+    expect(screen.queryByText('Cả cơ sở')).toBeNull();
+  });
   it('lỗi thì hiện thẻ lỗi có nút Tải lại', () => {
     state.data = undefined;
     state.error = true;
