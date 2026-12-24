@@ -10,8 +10,8 @@
 --   N3 Nhân viên phụ trách = người phụ trách cơ hội hoặc phiếu tái tục của đơn (như doanh số, app.bckd_orders); trống thì người tạo đơn
 --      (Chat chốt 10:39 24/12; ba định nghĩa N3, N4, N5 Chat duyệt cùng lúc).
 --   N4 «Nợ thu được» trong một tháng = phần tiền vào trong tháng đó rơi vào đợt đã quá hạn lúc tiền vào (hạn trước ngày tiền vào).
---      Ngày tiền vào = ngày thu của phiếu thu (receipt.paid_on). Chia tiền vào đợt theo thứ tự ngày thu rồi thứ tự đợt (cộng dồn), như N1. Khoản tiền vào âm (đảo) chỉ làm
---      giảm số cộng dồn, không tính là thu nợ.
+--      Ngày tiền vào = ngày thu của phiếu thu (receipt.paid_on). Chia tiền vào đợt theo thứ tự ngày thu rồi thứ tự đợt (cộng dồn), như N1.
+--      Khoản đã đảo và khoản đảo của nó bỏ cả hai (Chat 11:00 24/12).
 --   N5 «Thu đúng hạn» của một tháng = tiền các đợt có hạn trong tháng (tới hôm nay) đã thu trước hoặc đúng ngày hạn ÷ tiền các đợt đó.
 --      Không có đợt nào đến hạn thì null.
 --   N6 Chuỗi «Nợ thu được» gồm debt_report_months tháng tính tới tháng chọn (mặc định 6).
@@ -76,11 +76,15 @@ security definer
 set search_path = ''
 as $$
   with pay as (
-    -- Khoản đảo (âm, mig 180) không có phiếu thu: lấy ngày tạo khoản (giờ Việt Nam).
-    select m.order_id, coalesce(r.paid_on, app.vn_today(m.created_at)) as paid_on, m.amount,
-           sum(m.amount) over (partition by m.order_id order by coalesce(r.paid_on, app.vn_today(m.created_at)), m.created_at, m.id)::bigint as cp
-      from app.money_in m left join app.receipt r on r.id = m.receipt_id join app.sales_order o on o.id = m.order_id
+    -- Luật N4 (Tester 10:36, Chat 11:00 24/12): khoản đã đảo và khoản đảo của nó bỏ cả hai trước khi chia vào đợt. Đảo luôn đảo
+    -- trọn khoản và mỗi khoản đảo một lần (mig 180), nên tổng còn lại vẫn bằng số đã thu của màn Công nợ; không bỏ thì
+    -- «thu, đảo, thu lại» tính hai lần.
+    select m.order_id, r.paid_on, m.amount,
+           sum(m.amount) over (partition by m.order_id order by r.paid_on, m.created_at, m.id)::bigint as cp
+      from app.money_in m join app.receipt r on r.id = m.receipt_id join app.sales_order o on o.id = m.order_id
      where o.status_code = 'DA_DUYET' and o.fee_transferred_at is null and o.branch_id = any (p_branches)
+       and m.reversal_of is null
+       and not exists (select from app.money_in x where x.reversal_of = m.id)
   )
   select i.order_id, i.branch_id, i.staff_id, i.seq, p.paid_on, i.due_date,
          (least(p.cp, i.cum_to) - greatest(p.cp - p.amount, i.cum_from))::bigint
