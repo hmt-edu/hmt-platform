@@ -31,7 +31,7 @@ const MAX_LINES = 5; // allow-number: số đường của biểu đồ
 const LINE_COLORS = ['var(--cs4)', 'var(--cs1)', 'var(--cs2)', 'var(--cs3)', 'var(--cmp)'];
 
 export function DoanhSoPage() {
-  const { month, branch, setBusy } = useReport();
+  const { tier, month, branch, setBusy } = useReport();
   const q = useSalesBreakdown();
   useEffect(() => setBusy(q.isFetching), [q.isFetching, setBusy]);
   return (
@@ -49,7 +49,7 @@ export function DoanhSoPage() {
           <ErrorCard onRetry={() => void q.refetch()} />
         ) : q.data ? (
           <SalesCards d={q.data} />
-        ) : branch == null ? null : (
+        ) : tier === 't2' && branch == null ? null : (
           <LoadingCard />
         )}
       </div>

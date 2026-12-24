@@ -52,6 +52,15 @@ vi.mock('./tong-quan/CompanyOverview', async () => {
 });
 // Nội dung các phần của Chi tiết cơ sở (14.3) gọi dữ liệu riêng; bài này chỉ kiểm khung.
 vi.mock('./t2/BranchSections', () => ({ BranchSections: () => null }));
+// Màn Doanh số (Code D) gọi DB: bài kiểm khung chỉ cần tiêu đề và dòng meta, không tải số.
+vi.mock('./man/doanh-so/salesData', () => ({
+  useSalesBreakdown: () => ({
+    isFetching: false,
+    isError: false,
+    data: undefined,
+    refetch: () => undefined,
+  }),
+}));
 vi.mock('./excludedBranches', async (orig) => ({
   ...(await orig<typeof import('./excludedBranches')>()),
   useExcludedBranches: () => new Set(['CS3']),
