@@ -5,7 +5,8 @@ import { Link } from 'react-router';
 import { HBarsChart, StackColsChart } from '../charts/bars';
 import { fMoney, fN, fP, mix, sum, toTrieu } from '../charts/format';
 import { ChartCard } from '../charts/parts';
-import { EmptyNote, ErrorCard, LoadingCard } from '../ReportState';
+import { rowHeight } from '../charts/rowHeight';
+import { ErrorCard, LoadingCard } from '../ReportState';
 import { branchLabel, useReport } from '../reportContext';
 import {
   agingTitle,
@@ -75,6 +76,8 @@ function DebtCards({ r }: { r: DebtReport }) {
     tc: BAND_TEXT[b],
   }));
   const owedAll = sum(r.aging.map((a) => a.owed));
+  // Thẻ trống: tiêu đề đã nói «Chưa có …», không thêm câu trống thứ hai; cả hàng trống thì thấp lại (Chat 15:48).
+  const h1 = rowHeight(owedAll <= 0 && r.by_staff.length === 0);
   return (
     <>
       <div className="card s12 kk" style={{ padding: 0, height: 'auto' }}>
@@ -104,7 +107,7 @@ function DebtCards({ r }: { r: DebtReport }) {
         </div>
       </div>
 
-      <ChartCard span="s5" eb="Nợ theo số ngày quá hạn" title={agingTitle(r)}>
+      <ChartCard span="s5" h={h1} eb="Nợ theo số ngày quá hạn" title={agingTitle(r)}>
         {owedAll > 0 ? (
           <HBarsChart
             noCs
@@ -127,13 +130,12 @@ function DebtCards({ r }: { r: DebtReport }) {
               };
             })}
           />
-        ) : (
-          <EmptyNote />
-        )}
+        ) : null}
       </ChartCard>
 
       <ChartCard
         span="s7"
+        h={h1}
         eb="Nợ theo nhân viên phụ trách"
         title={staffTitle(r, staffName)}
         foot="Đơn vị: triệu đồng"
@@ -148,9 +150,7 @@ function DebtCards({ r }: { r: DebtReport }) {
               parts: staffParts(s).map(toTrieu),
             }))}
           />
-        ) : (
-          <EmptyNote />
-        )}
+        ) : null}
       </ChartCard>
 
       <ChartCard
@@ -211,9 +211,7 @@ function DebtCards({ r }: { r: DebtReport }) {
               </tbody>
             </table>
           </div>
-        ) : (
-          <EmptyNote />
-        )}
+        ) : null}
       </ChartCard>
     </>
   );
