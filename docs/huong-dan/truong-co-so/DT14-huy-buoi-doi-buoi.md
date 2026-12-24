@@ -29,7 +29,7 @@ di_thu: chưa
 ## Luật cần nhớ (lời thường)
 - **Trung tâm huỷ (cả lớp nghỉ):** không tính phí; hệ thống **tự thêm một buổi vào cuối lịch** và dời bài học theo. Bạn xem trước ngày buổi thêm ngay trong hộp huỷ.
 - **Học sinh huỷ** chỉ dùng cho **lớp riêng**, bắt buộc có lý do, và **người huỷ chọn**: «Huỷ · Không tạo lại (có tính phí) (không bù)» hoặc «Huỷ · Được tạo lại (không tính phí) (xếp buổi bù)». Lớp nhiều học sinh thì luôn là trung tâm huỷ.
-- **Dời một buổi** chỉ đổi cho buổi này; giáo viên và thời khoá biểu của lớp không đổi. Trùng phòng hoặc trùng giáo viên chỉ **cảnh báo**, vẫn lưu được.
+- **Dời một buổi** chỉ đổi cho buổi này; giáo viên và thời khoá biểu của lớp không đổi. Xếp phòng sai luật phòng học hoặc trùng giờ giáo viên thì **không lưu được**; sĩ số vượt số chỗ của phòng chỉ nhắc.
 
 ## Các bước (huỷ buổi)
 1. Vào **Đào tạo → Buổi học**, mở buổi cần huỷ.
@@ -51,7 +51,7 @@ di_thu: chưa
    [ẢNH: dt14-b4]
 2. Nhập ngày và giờ mới; chọn phòng khác nếu cần. Giờ kết thúc phải sau giờ bắt đầu.
 3. Bấm **«Xác nhận»**.
-   *Bạn thấy:* thông báo «Đã dời buổi». Nếu trùng phòng hoặc giáo viên, hộp hiện **cảnh báo** nhưng buổi vẫn dời.
+   *Bạn thấy:* thông báo «Đã dời buổi». Nếu sai luật phòng học hoặc trùng giờ giáo viên, hộp hiện lý do và không dời được: chọn phòng hoặc giờ khác.
 
 ⚠ **Huỷ buổi không hoàn tác bằng nút.** Huỷ nhầm thì nhờ Quản trị; dời nhầm thì dời lại lần nữa.
 

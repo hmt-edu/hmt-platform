@@ -25,7 +25,7 @@ nguoi_viet: Code D
 - Lớp đã duyệt sửa được **Time Table** (giáo viên, trợ giảng, phòng, giờ, thứ, cách lặp), **CSKH phụ trách**, **Sĩ số tối đa**, mã lớp cũ, khung chương trình, bài bắt đầu, hình thức học và nhóm lớp. Cơ sở, năm học, môn, khối, phân loại, trình độ, tổng số buổi và ngày khai giảng vẫn khoá.
 - **Đổi lịch** thì phải chọn **«Áp dụng thay đổi Time Table từ ngày»**. Buổi trước ngày đó, buổi đã diễn ra và buổi đã chỉnh tay giữ nguyên; các buổi chưa diễn ra từ ngày đó được sinh lại. Chỉ sửa thông tin (không đổi lịch) thì không cần chọn ngày.
 - Bạn nên bấm **«Xem trước số buổi đổi»** trước khi lưu để biết bao nhiêu buổi sẽ đổi.
-- Trùng phòng hoặc trùng giáo viên chỉ **cảnh báo**, không chặn.
+- Xếp phòng sai luật phòng học hoặc trùng giờ giáo viên thì **không lưu được**.
 
 ## Các bước
 1. Mở **Đào tạo → Lớp học**, bấm vào lớp cần đổi, rồi bấm **«Sửa»**.
@@ -40,9 +40,9 @@ nguoi_viet: Code D
    *Bạn thấy:* một dòng cho biết số buổi chưa diễn ra sẽ bị đổi.
    [ẢNH: dt10-b3]
 6. Nếu đúng ý, bấm **«Lưu thay đổi»**.
-   *Bạn thấy:* quay về bản ghi lớp; mở «Buổi học» thấy các buổi từ ngày áp dụng theo lịch mới. Nếu trùng phòng hoặc giáo viên thì có cảnh báo, vẫn lưu được.
+   *Bạn thấy:* quay về bản ghi lớp; mở «Buổi học» thấy các buổi từ ngày áp dụng theo lịch mới. Nếu sai luật phòng học hoặc trùng giờ giáo viên thì hiện lý do và không lưu được.
 
-⚠ Chưa chụp được bước có cảnh báo trùng phòng hoặc giáo viên.
+⚠ Chưa chụp được bước bị chặn vì phòng hoặc giáo viên.
 
 ## Sau bước này
 - **Ai làm tiếp:** báo giáo viên mới và phụ huynh về lịch mới (hệ thống không tự báo).

@@ -227,7 +227,7 @@ Thêm cột `cancel_reason_code`, `cancel_note` cho buổi (lưu lý do huỷ; b
 |---|---|---|
 | `session_cancel_preview(buổi)` | Buổi học · Sửa (vận hành) | BUOI-04 xem trước: số buổi và ngày buổi sẽ thêm vào cuối lịch khi trung tâm huỷ (R-BUOI-06). Chỉ đọc |
 | `session_move_options(buổi)` | như trên | BUOI-05: phòng đang dùng của cơ sở để chọn |
-| `session_move_check(buổi, ngày, giờ, giờ, phòng)` | như trên | BUOI-05 kiểm trùng phòng, giáo viên TRƯỚC khi lưu; chỉ cảnh báo (R-LOP-08). Chỉ đọc |
+| `session_move_check(buổi, ngày, giờ, giờ, phòng)` | như trên | BUOI-05 kiểm TRƯỚC khi lưu: luật phòng học (mig 1082, câu chặn và câu nhắc sĩ số) và trùng giờ giáo viên (R-LOP-08). Chỉ đọc |
 | `session_pending_list(bộ lọc, số dòng, bỏ qua)` | Buổi học · Xem (toàn hệ thống hoặc cơ sở) | BUOI-12: buổi Chốt lịch đã kết thúc mà giáo viên chưa hoàn tất; hạn = giờ kết thúc + `teacher_session_complete_hours` (R-GV-05); lý do chưa Hoàn thành (R-GIO-06) |
 | `remind_teacher_session(buổi)` | Buổi học · Sửa (vận hành) | BUOI-12 "Nhắc GV": ghi một thông báo (loại `NHAC_HOAN_TAT_BUOI`) cho giáo viên của buổi Chốt lịch. Cổng giáo viên chưa có chỗ đọc thông báo (làm sau) |
 

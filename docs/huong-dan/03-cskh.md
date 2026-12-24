@@ -60,7 +60,7 @@ Menu của bạn: **Khách hàng** (Phụ huynh, Học sinh), **Đào tạo** (G
 4. Ở bản ghi lớp bấm **«Trình»**. Quản lý cơ sở xác nhận và duyệt; duyệt xong lớp tự sinh các buổi học.
 
 - **Kết quả:** lớp từ Nháp sang Đã trình, sau duyệt có buổi. Chỉ sửa được khi lớp ở Nháp hoặc Từ chối.
-- **Lỗi thường gặp:** thiếu thời khoá biểu thì không duyệt được (câu lý do hiện ngay trên màn). Trùng phòng hoặc giáo viên chỉ cảnh báo, không chặn.
+- **Lỗi thường gặp:** thiếu thời khoá biểu thì không duyệt được (câu lý do hiện ngay trên màn). Xếp phòng sai luật phòng học hoặc trùng giờ giáo viên thì không lưu được.
 - **Ảnh:** [ẢNH: lop-tao], [ẢNH: lop-trinh]
 
 ## 4. Điểm danh vận hành và theo dõi buổi học
