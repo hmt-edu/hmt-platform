@@ -54,7 +54,7 @@ declare v_p uuid; v_o record; v_r uuid;
 begin
   set local session_replication_role = 'replica';
   insert into app.parent (code, full_name, phone, branch_id) values ('PH1077', 'Phụ huynh giả 1077', '0900107701', pg_temp.cs5()) returning id into v_p;
-  insert into app.student (code, parent_id, full_name, birth_year, grade, branch_id) values ('HS1077', v_p, 'Em Giả 1077', 2014, 6, pg_temp.cs5());
+  insert into app.student (code, parent_id, full_name, birth_year, branch_id) values ('HS1077', v_p, 'Em Giả 1077', 2014, pg_temp.cs5());
   for v_o in select * from (values ('DH-1077-A', 'DA_DUYET', 4000000, 'sale77'), ('DH-1077-B', 'DA_DUYET', 400000, 'ke77'),
                                    ('DH-1077-C', 'NHAP', 900000, 'sale77')) as t (code, st, total, who) loop
     insert into app.sales_order (code, branch_id, renewal_ticket_id, parent_id, status_code, priced_on, total_amount, created_by)

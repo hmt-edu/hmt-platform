@@ -184,10 +184,10 @@ begin
                       select v_today - o.due_date as days, o.owed, jsonb_build_object(
                         'order_id', o.order_id, 'order_code', o.order_code, 'seq', o.seq, 'owed', o.owed, 'overdue_days', v_today - o.due_date,
                         'staff_name', app.staff_display_name(o.staff_id),
-                        'student_code', st.code, 'grade', st.grade) as j
+                        'student_code', st.code, 'grade', st.grade) as j -- khối tính từ năm sinh (mig 950)
                         from owed o
                         left join lateral (
-                          select s.code, s.grade from app.sales_order_line l join app.student s on s.id = l.student_id
+                          select s.code, app.student_grade(s.birth_year, s.branch_id) as grade from app.sales_order_line l join app.student s on s.id = l.student_id
                            where l.order_id = o.order_id and l.line_kind = 'ENROL' order by l.line_no limit 1) st on true
                        where o.band <> 'CHUA_DEN_HAN'
                        order by v_today - o.due_date desc, o.owed desc
