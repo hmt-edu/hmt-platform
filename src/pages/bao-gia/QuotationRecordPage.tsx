@@ -679,7 +679,10 @@ function QuotationView({ record }: { record: QuotationRecord }) {
           ...o,
           needsNote: catalogs.requiresNote('REJECT_REASON', o.value),
         }))}
-        confirmLabel="Xác nhận"
+        // Chat 17:45 24/12: theo khuôn hộp từ chối (canvas BH02 «Xác nhận từ chối», như hộp Từ chối đơn): biểu tượng ✕, không ⊗.
+        confirmLabel="Xác nhận từ chối"
+        confirmIcon="close"
+        cancelLabel="Giữ lại"
         busy={rejectBusy}
         error={rejectError}
         onConfirm={(result) => {

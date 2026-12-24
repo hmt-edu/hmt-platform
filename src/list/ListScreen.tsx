@@ -403,8 +403,10 @@ export function ListScreen<Row>({
   const kanbanView = visibleView === 'kanban' && Boolean(kanban);
   // Soi UX TS dòng 6 (kiểm staging 23/12): bật Group By thì màn bỏ phân trang, ô đếm biến mất và Filters, Group By, Favorites
   // trượt phải ~150px. Nay giữ ô đếm ở đúng chỗ: «186 · 3 nhóm» (tổng các nhóm gốc), mũi tên trang giữ chỗ nhưng ẩn.
+  // Chat 17:45 24/12: màn Group By ở máy chủ (Gói bán, Phiếu chi) vẫn truyền pager của danh sách phẳng nên ô đếm ghi «1–0 / 79».
+  // Đang nhóm thì ô đếm luôn theo nhóm, bỏ qua pager.
   const groupedCount =
-    !pager && !kanbanView && tree && tree.length > 0
+    !kanbanView && state.group.length > 0 && tree && tree.length > 0
       ? {
           rows: tree.reduce((n, g) => n + g.count, 0),
           groups: tree.length,
