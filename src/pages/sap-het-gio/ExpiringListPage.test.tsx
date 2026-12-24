@@ -81,4 +81,13 @@ describe('UX-K02: ô cơ sở thanh trên lọc danh sách Sắp hết giờ', (
     show();
     expect(seen.filters.every((f) => !('branch_id' in f))).toBe(true);
   });
+
+  it('Soi UX Đào tạo dòng 162: mở màn có sẵn lọc Tình trạng «Hết giờ», «Sắp hết giờ», không tải cả em còn nhiều giờ', () => {
+    seen.branch = 'b9';
+    show();
+    expect(seen.filters.length).toBeGreaterThan(0);
+    expect(
+      seen.filters.every((f) => JSON.stringify(f.status) === '["HET_GIO","SAP_HET_GIO"]'),
+    ).toBe(true);
+  });
 });
