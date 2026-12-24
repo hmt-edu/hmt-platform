@@ -376,6 +376,7 @@ export function StackColsChart({
   lw = 34,
   cw: cwMax = 36,
   noCs = false,
+  fmt = fN,
 }: {
   defs: StackDef[];
   groups: StackColGroup[];
@@ -384,6 +385,8 @@ export function StackColsChart({
   lw?: number;
   cw?: number;
   noCs?: boolean;
+  /** Định dạng nhãn tổng trên cột và số trong ô gợi ý; mặc định số nguyên (đếm học sinh, phiếu). */
+  fmt?: (v: number) => string;
 }) {
   const tipProps = useTipProps();
   return (
@@ -444,7 +447,7 @@ export function StackColsChart({
                     rows: defs.map((d, k) => ({
                       c: d.color(g.cs ?? 0),
                       n: d.name,
-                      v: fN(g.parts[k] ?? 0),
+                      v: fmt(g.parts[k] ?? 0),
                     })),
                     foot: g.foot ?? '',
                   })}
@@ -466,7 +469,7 @@ export function StackColsChart({
                     );
                   })}
                   <text x={x + cw / 2} y={H - bot - sy(tot) - 7} textAnchor="middle" className="tv">
-                    {fN(tot)}
+                    {fmt(tot)}
                   </text>
                   <text x={x + cw / 2} y={H - 6} textAnchor="middle" className="tl">
                     {g.name}
