@@ -80,6 +80,10 @@ select pg_temp.sudo($$insert into se values
   -- phong_b: cùng phòng, giáo viên khác, để thử dời trùng PHÒNG chỉ cảnh báo (808: trùng giáo viên nay bị chặn, không dời vào phong_a được).
   ('phong_b', pg_temp.mk(308, (now() at time zone 'Asia/Ho_Chi_Minh')::date + 11, 'NHAP', '18:00', '19:30', pg_temp.room(), 'gv2'))$$);
 create function pg_temp.sid(p_key text) returns uuid language sql stable as $$ select id from se where key = p_key $$;
+-- Mig 1096: buổi kẹt phải có em trong danh sách (buổi 0 em không có việc, không vào Buổi chưa hoàn tất, mig 1032).
+select pg_temp.sudo($$insert into app.session_attendance (session_id, class_id, branch_id, student_id)
+  select s.id, s.class_id, s.branch_id, (select id from app.student where code = 'HSBB1')
+    from app.class_session s where s.id = pg_temp.sid('chot')$$);
 grant execute on all functions in schema pg_temp to public;
 
 -- ================= BUOI-04: huỷ buổi lưu lý do =================
