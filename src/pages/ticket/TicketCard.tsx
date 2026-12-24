@@ -15,15 +15,17 @@ export function TicketCard({
   return (
     <div className="flex flex-col gap-1">
       <span className="flex items-center justify-between gap-2">
-        {/* Soi UX CSKH 22/12 dòng 5: thẻ Kanban mở ticket (bấm, Tab + Enter), như thẻ Cơ hội, Lớp. */}
+        {/* Soi UX CSKH 22/12 dòng 5: thẻ Kanban mở ticket (bấm, Tab + Enter), như thẻ Cơ hội, Lớp.
+            Xem lại 24/12: bấm thân thẻ cũng mở; liên kết mã phủ cả thẻ (after: inset-0), thẻ chỉ xem nên không vướng kéo thả. */}
         <FromLink
           to={`/crm/ticket/${row.id}`}
-          className="font-medium whitespace-nowrap text-link hover:underline"
+          className="font-medium whitespace-nowrap text-link after:absolute after:inset-0 after:rounded-box hover:underline"
         >
           {row.code}
         </FromLink>
         <span
-          className="rounded-full bg-surface-subtle px-1.5 text-caption text-fg-muted"
+          // relative: nằm trên lớp phủ của liên kết để rê chuột vẫn thấy tên người xử lý.
+          className="relative rounded-full bg-surface-subtle px-1.5 text-caption text-fg-muted"
           title={row.assignee_name ?? 'Chưa giao'}
         >
           {assigneeInitials(row.assignee_name)}
