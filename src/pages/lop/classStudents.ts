@@ -22,6 +22,8 @@ export type ClassStudentRow = {
   /** Mig 980 (LOP-03 dòng 25): hết giờ dự kiến (như GD-07) và cờ giờ còn ≤ ngưỡng upsale của cơ sở lớp. */
   expected_end?: string | null;
   below_threshold?: boolean;
+  /** Mig 1098 (Q-192): ghi danh nạp còn dấu «Cần kiểm giờ». */
+  hours_unknown?: boolean;
 };
 export type ClassStudentPage = { total: number; rows: ClassStudentRow[] };
 export type ClassStudentFilters = Record<string, unknown>;

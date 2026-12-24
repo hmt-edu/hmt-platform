@@ -451,3 +451,10 @@ Chat 17:25 24/12, Soi UX dao-tao 175; nối mig 1032. Kiểm thử: `1096_buoi_0
 - Giao diện: hộp Dời buổi khoá nút Xác nhận khi `room_block` có câu (câu hiện đỏ, câu nhắc hiện vàng). Duyệt yêu cầu buổi: có câu chặn thì báo lỗi, không duyệt; chỉ có câu nhắc thì hỏi lại «Vẫn duyệt».
 - `app.week_sessions`: cờ `room_clash` = buổi chưa Done vi phạm `app.room_rule_violation`. Hai lớp riêng chung phòng trong mức không còn bị tô. Luật phòng không miễn lớp luân phiên cùng nhóm (trigger cũng không miễn). Cờ trùng giáo viên giữ nguyên.
 - pgTAP: `1093_phong_tach_chan_nhac.test.sql`.
+## Mig 1098: «Cần kiểm giờ» ở màn nhân viên (Q-192, 24/12/2026)
+
+Dấu là `app.legacy_enrollment_check.hours_unknown` (mig 1069, 1097). Chỉ `app.mark_enrollment_hours_checked` (mig 1097) gỡ được dấu; Điều chỉnh giờ không gỡ. Mig này chỉ đổi bốn hàm đọc:
+- `app.enrollment_list`, `app.enrollment_group_counts`: `p_filters.hours_check`. `true` giữ ghi danh còn dấu, `false` giữ ghi danh không có dấu. Mỗi dòng của `enrollment_list` trả thêm `hours_unknown` và `file_hours_left`.
+- `app.enrollment_record`: trả thêm `hours_check` gồm `needed`, `file_hours_left`, `checked_at`, `checked_by_name`, `checked_note`, `opening_hours_checked`. Ghi danh không có dấu và chưa từng kiểm thì giá trị là null.
+- `app.list_class_students`: mỗi dòng trả thêm `hours_unknown`.
+- Các hàm của cổng Giáo viên, Học tập, Phụ huynh không đổi, nên người ngoài nhân viên không thấy dấu.

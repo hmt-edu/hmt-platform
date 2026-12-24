@@ -50,6 +50,7 @@ vi.mock('../lead/useCatalogs', () => ({
 vi.mock('../ghi-danh/useEnrollmentData', () => ({
   useEnrollmentGroupCounts: page,
   useEnrollmentOffCount: () => ({ data: 0 }),
+  useEnrollmentHoursCheckCount: () => ({ data: 0 }),
   useEnrollmentPage: page,
   useRefreshEnrollments: () => () => undefined,
 }));

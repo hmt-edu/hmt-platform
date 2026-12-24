@@ -21,6 +21,7 @@ import { AdjustHoursDialog } from './AdjustHoursDialog';
 import { OpeningAmountDialog } from './OpeningAmountDialog';
 import { AssignClassDialog } from './AssignClassDialog';
 import { ScheduleOffNotice } from './ScheduleOffNotice';
+import { HoursCheckNotice } from './HoursCheckNotice';
 import { statusTone } from './enrollConfig';
 import {
   enrollmentNotice,
@@ -268,6 +269,14 @@ export function EnrollmentRecordPage() {
               <HourTile label="Còn lại" value={`${formatNumber(hours.remaining)} giờ`} highlight />
             </dl>
             {legacyNote && <p className="text-caption text-fg-muted">{legacyNote}</p>}
+            {/* Mig 1098 (Q-192): dấu «Cần kiểm giờ» của ghi danh nạp; quyền bấm «Đã kiểm» như Điều chỉnh giờ. */}
+            {query.data.hours_check && (
+              <HoursCheckNotice
+                enrollmentId={e.id}
+                check={query.data.hours_check}
+                canCheck={canAdjust}
+              />
+            )}
           </section>
 
           <section className="flex flex-col gap-2" aria-labelledby="gd02-classes">

@@ -6,6 +6,8 @@ import type { EnrollFilters } from './useEnrollmentData';
 
 /** Giá trị chip nhanh «Lệch lịch» (nhóm `off`). */
 export const OFF_QUICK_VALUE = '1';
+/** Giá trị chip nhanh «Cần kiểm giờ» (nhóm `hcheck`, Q-192). */
+export const HOURS_CHECK_QUICK_VALUE = '1';
 
 export const EMPTY_ENROLL_STATE: ListState = {
   search: '',
@@ -55,6 +57,8 @@ export function buildEnrollFilters(state: ListState, statusCodes: string[]): Enr
     }
   }
   if ((state.quick.off ?? []).includes(OFF_QUICK_VALUE)) filters.schedule_off = true;
+  // Mig 1098 (Q-192): ghi danh nạp còn dấu «Cần kiểm giờ».
+  if ((state.quick.hcheck ?? []).includes(HOURS_CHECK_QUICK_VALUE)) filters.hours_check = true;
   if (status.size > 0) filters.status = [...status];
   if (mode.size === 1) filters.delivery_mode_code = [...mode][0];
   // Mig 991: lọc Môn, Khối (khối của lớp đang xếp) ở máy chủ.

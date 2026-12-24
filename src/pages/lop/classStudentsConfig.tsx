@@ -116,12 +116,17 @@ export function buildClassStudentsConfig(opts: {
         numeric: true,
         sortable: true,
         // Mig 980: giờ còn ≤ ngưỡng upsale thì tô cảnh báo.
-        render: (r) =>
-          r.below_threshold ? (
-            <Tag tone="warning">{formatNumber(r.hours_left)}</Tag>
-          ) : (
-            formatNumber(r.hours_left)
-          ),
+        // Mig 1098 (Q-192): ghi danh nạp chưa kiểm giờ có nhãn cạnh số giờ còn.
+        render: (r) => (
+          <span className="inline-flex items-center gap-2 whitespace-nowrap">
+            {r.hours_unknown && <Tag tone="warning">Cần kiểm giờ</Tag>}
+            {r.below_threshold ? (
+              <Tag tone="warning">{formatNumber(r.hours_left)}</Tag>
+            ) : (
+              formatNumber(r.hours_left)
+            )}
+          </span>
+        ),
       },
       {
         key: 'expected_end',

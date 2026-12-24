@@ -78,7 +78,13 @@ export function ClassStudentsTab({ classId }: { classId: string }) {
             key: 'hours',
             header: 'Giờ còn',
             align: 'right',
-            cell: (r) => <span className="tabular">{formatNumber(r.hours_left)} giờ</span>,
+            // Mig 1098 (Q-192): ghi danh nạp chưa kiểm giờ có nhãn cạnh số giờ còn.
+            cell: (r) => (
+              <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                {r.hours_unknown && <Tag tone="warning">Cần kiểm giờ</Tag>}
+                <span className="tabular">{formatNumber(r.hours_left)} giờ</span>
+              </span>
+            ),
           },
           {
             key: 'end',
