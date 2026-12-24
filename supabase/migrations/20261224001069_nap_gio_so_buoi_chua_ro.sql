@@ -23,6 +23,8 @@ select set_config('hmt.migration', 'on', false);
 alter table app.class add column legacy_sessions_unknown boolean not null default false;
 comment on column app.class.legacy_sessions_unknown is
   'Lớp nạp đã kết thúc mà file cũ không ghi số buổi đã học (mig 1069): legacy_sessions_done giữ 0 nhưng không phải số thật.';
+-- Mig 1012 thu quyền đọc cả bảng lớp, cấp theo cột (trừ mã cũ, chữ tìm): cột mới phải cấp quyền đọc riêng.
+grant select (legacy_sessions_unknown) on app.class to authenticated;
 alter table app.class drop constraint class_total_sessions_check;
 alter table app.class add constraint class_total_sessions_check check (total_sessions > 0 or legacy_sessions_unknown);
 
