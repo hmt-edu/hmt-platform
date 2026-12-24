@@ -223,3 +223,16 @@ Chat giao lúc 15:47 22/12 (thư Migrate 15:32). Kiểm thử: `954_danh_dau_hoc
   - `source_close`: cơ hội tạo trong kỳ và số đã chốt theo nguồn (cùng nhóm với phễu, `app.bckd_cohort`). `source_months`: doanh số tuyển mới theo nguồn từng tháng; số tháng là tham số **`bc_source_trend_months`** (mặc định 6). `staff_test`: HS đã test và HS mới theo nhân viên (tỉ lệ chốt sau test, cùng luật chỉ số 7).
 - Hàm con (không cấp cho ai): `app.bckd_sale_events`, `app.bckd_sale_grade`, `app.bckd_sale_new_students`, `app.bckd_sale_dims`, `app.bckd_sale_source_close`, `app.bckd_sale_source_months`, `app.bckd_sale_staff_test`, `app.bckd_sale_breakdown_body`.
 - Chưa có: «Cơ hội đang giữ» theo nhân viên (chưa có định nghĩa chốt, chờ Chat); tỉ lệ tái tục theo nhân viên nằm ở mig của Code B (BC-3).
+
+## Mig 1089: So sánh nhân viên (BC-5; Chat 12:30 24/12)
+
+- `app.report_staff_compare(p_tier, p_from, p_to, p_branch default null)`: một lần gọi cho cả màn «So sánh nhân viên», chạy ở T1 (mọi cơ sở trong phạm vi) và T2 (một cơ sở), quyền như `app.report_business` (`app.bckd_scope`). Trả `meta` (kỳ, số ngày, ngày đã qua), `staff` (mỗi nhân viên một dòng), `total` (dòng tổng).
+- Mỗi dòng: HS mới, DS mới, DS tái tục kèm mục tiêu (null: chưa đặt); tỉ lệ tái tục (`rate`, %), `rate_due`, `rate_chot`, mục tiêu tỉ lệ (`rate_target`, %); `tested`, `closed` (tỉ lệ chốt sau test); `open` (cơ hội đang giữ); trạng thái `hs_status`, `new_status`, `renew_status`, `rate_status`.
+- Luật:
+  - HS mới, DS mới, DS tái tục: cùng số của chiều «Nhân viên» màn Doanh số, HS mới (`app.bckd_sale_dims`, mig 1076).
+  - Tỉ lệ tái tục = phiếu đã chốt ÷ phiếu đến lượt (tháng đến hạn trong kỳ, trừ dừng học), theo người phụ trách phiếu: cùng cách của mig 1075, 1088 (`app.bckd_renew_staff`).
+  - Mục tiêu tỉ lệ kỳ nhiều tháng: trung bình có trọng số theo phiếu đến lượt từng tháng (như `app.bckd_renew_rate_target`); không có phiếu thì trung bình thường.
+  - Trạng thái: ba số cộng dồn so nhịp mục tiêu (`app.bckd_status_pace`); tỉ lệ so thẳng mục tiêu (% đạt, ngưỡng `bc_pace_good_pct`, `bc_pace_warn_pct`, cỡ mẫu `bc_min_sample`).
+  - Dòng tổng: số của cả phạm vi (kể cả phiếu, đơn không có nhân viên); mục tiêu cộng mọi nhân viên; mục tiêu tỉ lệ của `app.bckd_renew_rate_target`.
+- Hàm trong (thu quyền): `app.bckd_renew_staff`, `app.bckd_staff_targets4`, `app.bckd_staff_compare_row`, `app.bckd_staff_compare_body`.
+- Không thêm bảng, tham số, chỉ mục.
