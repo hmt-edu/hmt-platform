@@ -59,14 +59,14 @@ select is((select count(*) from m
                            where app.bckd_e_m09('T2', m.d, array[x]) is distinct from pg_temp.m09_cu('T2', m.d, array[x]))),
           0::bigint, 'Mig 1072: M09 y hệt bản cũ ở 12 tháng, T1 và T2 từng cơ sở');
 select is((select count(*) from m, lateral (select date_trunc('month', m.d)::date as mo) z
-            where (select coalesce(jsonb_agg(to_jsonb(d) - 'month' order by d.branch_id nulls first), '[]')
-                     from app.bckd_e_due_months((select a from b), array[z.mo]) d)
+            where (select coalesce(jsonb_agg(to_jsonb(dm.*) - 'month' order by dm.branch_id nulls first), '[]')
+                     from app.bckd_e_due_months((select a from b), array[z.mo]) dm)
                   is distinct from
-                  (select coalesce(jsonb_agg(to_jsonb(d) order by d.branch_id nulls first), '[]')
-                     from app.bckd_e_due((select a from b), z.mo) d)),
+                  (select coalesce(jsonb_agg(to_jsonb(de.*) order by de.branch_id nulls first), '[]')
+                     from app.bckd_e_due((select a from b), z.mo) de)),
           0::bigint, 'Mig 1072: bckd_e_due_months một tháng y hệt bckd_e_due (từng cơ sở và dòng tổng)');
-select is((select count(*) from app.bckd_e_due_months((select a from b), array[date '2031-01-01']) d where d.branch_id is null and d.chot = 0
-             and d.lost = 0 and d.stopped = 0 and d.open_cnt = 0 and d.no_ticket = 0),
+select is((select count(*) from app.bckd_e_due_months((select a from b), array[date '2031-01-01']) dm where dm.branch_id is null and dm.chot = 0
+             and dm.lost = 0 and dm.stopped = 0 and dm.open_cnt = 0 and dm.no_ticket = 0),
           1::bigint, 'Mig 1072 chặn: tháng không có phiếu vẫn có dòng tổng, mọi số là 0');
 select ok(not has_function_privilege('authenticated', 'app.bckd_e_due_months(uuid[], date[])', 'execute'),
           'Mig 1072: authenticated không gọi thẳng được bckd_e_due_months');
