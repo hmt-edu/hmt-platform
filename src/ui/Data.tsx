@@ -335,8 +335,7 @@ export function Table<Row>({
   const pinCount = firstFree === -1 ? columns.length : firstFree;
   const pinSlots = pinCount > 0 ? pinCount + (selectable ? 1 : 0) : 0;
   const headCells = useRef<(HTMLTableCellElement | null)[]>([]);
-  const scrollBox = useRef<HTMLDivElement | null>(null);
-  const fitHeightPx = useFitViewport(scrollBox, fitViewport === true && !narrow);
+  const [scrollBox, fitHeightPx] = useFitViewport(fitViewport === true && !narrow);
   const [lefts, setLefts] = useState<number[]>([]);
   const columnSig = columns.map((c) => c.key).join(',');
   useLayoutEffect(() => {
