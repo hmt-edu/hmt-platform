@@ -139,6 +139,7 @@ Anh Trường chốt 00:49 ngày 22/12: báo cáo KD không có Hội sở CS3. 
   - `app.bckd_e_tickets` đọc tham số quá hạn một lần cho mỗi cơ sở, và cộng tiền đơn một lần theo phiếu.
 - Hàm mới:
   - `app.bckd_e_cands(p_branches)`: ứng viên tái tục như `app.upsale_candidates()`, nhưng chỉ có các cột báo cáo dùng, lọc theo cơ sở, và tính lịch lớp một lần. `app.bckd_e_due` dùng hàm này. `app.upsale_candidates()` (đợt quét sinh phiếu) không đổi.
+  - Mig 1072 (tốc độ phần Tái tục): `app.bckd_e_m12` gọi `app.bckd_e_due`, `app.bckd_e_renew`, `app.bckd_e_tickets` một lần cho cả phạm vi rồi lấy dòng từng cơ sở; trước đó gọi `app.bckd_e_potential` thêm một lần cho từng cơ sở. Hàm mới `app.bckd_e_due_months(cơ sở[], tháng[])`: như `app.bckd_e_due` cho nhiều tháng trong một lần dò; `app.bckd_e_m09` dùng hàm này cho tháng này và tháng sau. Luật và kết quả giữ nguyên. Tổng quan Tái tục trên staging giảm từ khoảng 770 ms xuống 324–363 ms.
   - `app.bckd_e_renew_months(p_branches, p_to)`: tái tục 12 tháng trong một lần quét. Chuỗi của M10, M11 và `app.bckd_t1_renew_series` dùng hàm này thay 12 lần gọi `app.bckd_e_renew`.
   - M13: một lần gọi `app.bckd_e_active` cho ngày so sánh và 12 ngày cuối tháng.
 - Không thêm chỉ mục: các cột lọc đã có chỉ mục.
