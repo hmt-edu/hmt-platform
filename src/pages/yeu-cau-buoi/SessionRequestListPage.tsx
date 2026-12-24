@@ -160,8 +160,9 @@ export function SessionRequestListPage() {
     }
   }
 
+  // Soi UX Đào tạo 165 (tester 24/12): ba nút một hàng, không xếp dọc làm dòng cao.
   const actions = (r: RequestRow) => (
-    <span className="flex flex-wrap gap-2">
+    <span className="flex flex-nowrap items-center gap-2 whitespace-nowrap">
       {r.can_approve && (
         <>
           <Button
@@ -181,7 +182,7 @@ export function SessionRequestListPage() {
         <Button
           size="sm"
           variant="text"
-          className={r.can_approve ? 'ml-4' : undefined}
+          className={r.can_approve ? 'ml-2' : undefined}
           onClick={() => setCancelling(r)}
         >
           Huỷ yêu cầu
