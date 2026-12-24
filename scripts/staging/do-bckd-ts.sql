@@ -81,7 +81,7 @@ begin
       cross join (values (false), (true)) s (skip)
       join lateral (select 'TOAN' as code, null::uuid as id where t.tang = 'T1'
                     union all
-                    select x.code, x.id from app.branch x where t.tang = 'T2' and x.code in ('CS1', 'CS2', 'CS4', 'CS5', 'CS9')) bb on true
+                    select x.code, x.id from app.branch x where t.tang = 'T2' and x.code in ('CS1', 'CS2', 'CS4', 'CS5')) bb on true
   loop
     v := app.report_business(r.tang, 'TUYEN_SINH', r.d0, r.d1, r.bid, r.cmp, r.skip);
     -- Bỏ «as_of» khỏi so sánh không cần: cùng giao dịch, cùng ngày.
