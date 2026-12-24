@@ -375,6 +375,16 @@ Chỉ giao diện, không migration (dùng `app.import_export_check` mig 870, `a
 - Hàm phụ `app.import_slot_teachers(khung, chữ, giáo viên mặc định)` (không cấp cho người dùng); vá `app.import_one_class` trên thân đang chạy (sau 1036).
 - Kiểm thử: `1038_nap_lop_gv_theo_thu.test.sql`.
 
+## Nạp Lớp: giáo viên phụ trách khi lớp chưa có lịch (migration 1080, 24/12/2026)
+
+- Lỗi: giáo viên chỉ lưu ở khung giờ; lớp riêng nạp không lịch (mig 927) mất `ma_gv` của file (đối web vòng 8: 16 lớp).
+- Cột mới `app.class.planned_teacher_id`. Bộ nạp ghi khi lớp riêng không lịch mà `ma_gv` ghép được (luật 1022: đúng một tài khoản).
+  Lớp có lịch, lớp đã kết thúc: không ghi.
+- `app.list_classes`, `app.get_class_record` trả `planned_teacher_name` chỉ khi lớp chưa có khung giờ đang dùng. Màn danh sách Lớp,
+  thẻ Kanban, hồ sơ lớp hiện «<tên> (chưa có lịch)» ở ô Giáo viên.
+- Không đổi: quyền giáo viên, cổng Giáo viên, lọc «Chưa có giáo viên», sắp theo Giáo viên vẫn theo khung giờ. Thêm khung giờ sau không tự điền.
+- Kiểm thử: `1080_lop_gv_phu_trach_chua_co_lich.test.sql`.
+
 ## Nạp Cơ hội: giữ nhóm con L5, L6 của file (migration 1044, 23/12/2026)
 - Quyết định: Q-149 đọc lại (Chat 23/12): nhóm con đúng nghĩa của Excel («Huỷ test» giữ L5M, «Đã test chưa có kết quả» giữ L6A). Thay câu 5 của mig 815 cho L5, L6.
 - `app.import_one_opportunity`: L5, L6 giữ mã `nhom_con` của file khi có trong danh mục và thuộc đúng giai đoạn. Mã sai: như cũ (hệ thống tính, chữ vào ghi chú, không chặn). Mã trống: hệ thống tính. L8 không đổi (theo tiến độ đơn, trừ L8D).
