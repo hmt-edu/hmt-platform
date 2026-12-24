@@ -1,4 +1,4 @@
-// Kiểu dữ liệu màn «Điểm danh»: khớp app.attendance_board (migration 714, 903).
+// Kiểu dữ liệu màn «Điểm danh»: khớp app.attendance_board (migration 714, 903, 1079).
 export type BoardRow = {
   session_id: string;
   student_id: string;
@@ -34,11 +34,17 @@ export type BoardRow = {
    * undefined = chưa đọc được, không cho sửa (kẻo ghi đè ghi chú đang có).
    */
   ops_visible_note?: string | null | undefined;
-  /** Khoá nhóm cấp một, cấp hai theo trường đang nhóm (null khi không nhóm cấp đó). */
+  /** Khoá nhóm tầng một, hai, ba theo trường đang nhóm (null khi không nhóm tầng đó; k3 có từ mig 1079). */
   k1: string | null;
   k2: string | null;
+  k3?: string | null;
 };
-export type GroupCount = { k1: string | null; k2: string | null; count: number };
+export type GroupCount = {
+  k1: string | null;
+  k2: string | null;
+  k3?: string | null;
+  count: number;
+};
 export type Board = {
   from: string;
   to: string;

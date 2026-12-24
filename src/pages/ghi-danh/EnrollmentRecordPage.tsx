@@ -21,7 +21,7 @@ import { AdjustHoursDialog } from './AdjustHoursDialog';
 import { AssignClassDialog } from './AssignClassDialog';
 import { ScheduleOffNotice } from './ScheduleOffNotice';
 import { statusTone } from './enrollConfig';
-import { enrollmentNotice, pastClassLabel } from './enrollLogic';
+import { enrollmentNotice, pastClassDateNote, pastClassLabel } from './enrollLogic';
 import {
   useEnrollmentLedger,
   useEnrollmentOff,
@@ -263,7 +263,7 @@ export function EnrollmentRecordPage() {
               // Mig 1029: Hoàn thành, Dừng nạp từ dữ liệu cũ thiếu ngày: không có dòng xếp lớp, chỉ biết lớp đã học (không đoán ngày).
               <p className="text-body">
                 {pastClassLabel(query.data.past_class.class_code)}{' '}
-                <span className="text-fg-muted">(dữ liệu cũ, không có ngày)</span>
+                <span className="text-fg-muted">{pastClassDateNote(e.start_date)}</span>
               </p>
             ) : classes.length === 0 ? (
               <p className="text-body text-fg-muted">

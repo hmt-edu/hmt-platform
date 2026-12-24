@@ -17,10 +17,11 @@ import {
 import { ListScreen } from '../../list/ListScreen';
 import { useAccess } from '../../nav/AccessContext';
 import { withViewBranch } from '../../nav/viewBranch';
-import { Button } from '../../ui/Button';
+import { Button, IconButton } from '../../ui/Button';
 import { ConfirmDialog, FormDialog } from '../../ui/Dialogs';
 import { TextAreaField } from '../../ui/Field';
 import { Alert } from '../../ui/Feedback';
+import { DropdownMenu } from '../../ui/Overlays';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
 import { buildLeadGroupTree } from '../lead/leadGroups';
@@ -160,10 +161,20 @@ export function SessionRequestListPage() {
     }
   }
 
-  const actions = (r: RequestRow) => (
-    <span className="flex flex-wrap gap-2">
-      {r.can_approve && (
-        <>
+  // Soi UX Đào tạo 165 (Chat 08:26 24/12): Duyệt để ngoài; Từ chối, Huỷ yêu cầu gom vào nút «⋯» để cột Xử lý hẹp, không che Tình trạng.
+  const actions = (r: RequestRow) => {
+    const canCancel = canCreate && (r.status_code === 'NHAP' || r.status_code === 'CHO_DUYET');
+    const more = [
+      ...(r.can_approve
+        ? [{ kind: 'action' as const, label: 'Từ chối', onSelect: () => setRejecting(r) }]
+        : []),
+      ...(canCancel
+        ? [{ kind: 'action' as const, label: 'Huỷ yêu cầu', onSelect: () => setCancelling(r) }]
+        : []),
+    ];
+    return (
+      <span className="flex flex-nowrap items-center gap-2 whitespace-nowrap">
+        {r.can_approve && (
           <Button
             size="sm"
             variant="primary"
@@ -172,31 +183,24 @@ export function SessionRequestListPage() {
           >
             Duyệt
           </Button>
-          <Button size="sm" onClick={() => setRejecting(r)}>
-            Từ chối
-          </Button>
-        </>
-      )}
-      {canCreate && (r.status_code === 'NHAP' || r.status_code === 'CHO_DUYET') && (
-        <Button
-          size="sm"
-          variant="text"
-          className={r.can_approve ? 'ml-4' : undefined}
-          onClick={() => setCancelling(r)}
-        >
-          Huỷ yêu cầu
-        </Button>
-      )}
-      {r.status_code === 'CHO_DUYET' && !r.can_approve && (
-        <span className="text-caption text-fg-muted">chỉ Trưởng cơ sở duyệt</span>
-      )}
-      {r.status_code === 'DA_DUYET' && r.created_session_id && (
-        <FromLink className="text-link underline" to={`/crm/buoi-hoc/${r.created_session_id}`}>
-          Mở buổi
-        </FromLink>
-      )}
-    </span>
-  );
+        )}
+        {more.length > 0 && (
+          <DropdownMenu
+            trigger={<IconButton icon="more" label={`Thao tác: ${r.code}`} />}
+            items={more}
+          />
+        )}
+        {r.status_code === 'CHO_DUYET' && !r.can_approve && (
+          <span className="text-caption text-fg-muted">chỉ Trưởng cơ sở duyệt</span>
+        )}
+        {r.status_code === 'DA_DUYET' && r.created_session_id && (
+          <FromLink className="text-link underline" to={`/crm/buoi-hoc/${r.created_session_id}`}>
+            Mở buổi
+          </FromLink>
+        )}
+      </span>
+    );
+  };
   // Cột «Xử lý» dựng lại khi trạng thái nút đổi (đang duyệt, quyền tạo); hàm thao tác chỉ gọi setter và mutation ổn định.
   /* eslint-disable react-hooks/exhaustive-deps */
   const config = useMemo(
