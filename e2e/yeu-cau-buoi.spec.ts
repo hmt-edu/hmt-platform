@@ -213,8 +213,11 @@ test('BUOI-10: Từ chối chọn lý do từ danh mục; yêu cầu thành Từ
   await page.goto('/crm/yeu-cau-buoi');
   // Soi UX Đào tạo 165: Từ chối nằm trong nút «⋯» của dòng.
   await page
-    .getByRole('button', { name: /^Thao tác: YB-/ })
+    .getByRole('row')
+    .filter({ hasText: 'Chờ duyệt' })
+    .filter({ has: page.getByRole('button', { name: 'Duyệt', exact: true }) })
     .first()
+    .getByRole('button', { name: /^Thao tác: / })
     .click();
   await page.getByRole('menuitem', { name: 'Từ chối', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Từ chối yêu cầu buổi' });
