@@ -7,7 +7,7 @@ import type { PackageRow } from './usePackageData';
 import type { PriceRow } from './packageRecordLogic';
 
 const COLUMNS =
-  'id, code, name, package_type_code, subject_code, grade_from_code, grade_to_code, is_active, legacy_ref';
+  'id, code, name, package_type_code, subject_code, grade_from_code, grade_to_code, grade_codes, is_active, legacy_ref';
 /** Trần dòng giá của một gói (2 hình thức, ít ngày hiệu lực): an toàn, không phân trang. */
 const PRICE_CAP = 200; // allow-number: trần an toàn cho danh sách giá của một gói (hiển thị, không phải luật)
 

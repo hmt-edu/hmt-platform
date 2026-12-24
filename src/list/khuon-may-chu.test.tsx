@@ -169,7 +169,7 @@ describe('Bảng với nhóm tải dòng khi mở (Group By ở máy chủ)', ()
         rowMuted: (r) => r.merged === true,
       }),
     );
-    expect(screen.getByText('Bản đã gộp').closest('tr')?.className).toContain('opacity-55');
-    expect(screen.getByText('Còn dùng').closest('tr')?.className).not.toContain('opacity-55');
+    expect(screen.getByText('Bản đã gộp').closest('tr')?.className).toContain('text-fg-muted');
+    expect(screen.getByText('Còn dùng').closest('tr')?.className).not.toContain('text-fg-muted');
   });
 });
