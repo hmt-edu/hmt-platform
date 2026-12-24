@@ -92,7 +92,7 @@ select is((select (pg_temp.item(j, 'kind', 'MOI') ->> 'new')::bigint from r9), 8
 select is((select (pg_temp.item(j, 'kind', 'TAI_TUC') ->> 'renew')::bigint from r9), 3000000::bigint, 'Loại đơn Tái tục'); -- allow-number: dữ liệu giả
 
 -- ================= Biểu đồ theo nguồn: số tháng theo tham số =================
-select is((select jsonb_array_length(j -> 'source_months') from r9), app.get_setting_int('bc_source_trend_months'),
+select is((select jsonb_array_length(j -> 'source_months') from r9), app.get_setting_int('bc_source_trend_months')::int,
           'Số tháng của biểu đồ theo nguồn = tham số bc_source_trend_months');
 select is((select j -> 'source_months' -> -1 from r9), '{"month":"2019-09-01","items":[{"key":null,"unset":true,"value":8000000}]}'::jsonb,
           'Tháng cuối là tháng của ngày cuối kỳ, chỉ đơn Mới');
