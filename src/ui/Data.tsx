@@ -514,7 +514,7 @@ export function Table<Row>({
                     'rounded-card border border-border bg-surface p-3',
                     onRowClick && 'cursor-pointer',
                     selectable && selected.has(key) && 'border-l-[3px] border-l-action bg-selected',
-                    rowMuted?.(row) && 'opacity-55',
+                    rowMuted?.(row) && 'text-fg-muted', // Chat 17:25 24/12: chữ phụ đủ tương phản (≥ 4,5), không làm mờ cả dòng
                   )}
                 >
                   <div className="flex items-start gap-3">
@@ -750,7 +750,7 @@ export function Table<Row>({
                       (pinSlots > 0 || hasPinEnd) && !isSelected && 'bg-surface',
                       onRowClick && 'cursor-pointer',
                       isSelected && 'bg-selected shadow-[inset_3px_0_0_var(--border-selected)]',
-                      rowMuted?.(row) && 'opacity-55',
+                      rowMuted?.(row) && 'text-fg-muted', // Chat 17:25 24/12: chữ phụ đủ tương phản (≥ 4,5), không làm mờ cả dòng
                     )}
                   >
                     {selectable && (
