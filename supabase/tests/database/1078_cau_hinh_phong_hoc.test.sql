@@ -35,7 +35,7 @@ select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 
 -- P1: mặc định trống; mức lớp riêng theo tham số.
 select is((app.get_branch_room_rules(pg_temp.cs5()) ->> 'min_group_size'), null, 'Sĩ số tối thiểu chưa điền: trống (không có mức chung)');
-select is((app.get_branch_room_rules(pg_temp.cs5()) ->> 'private_per_room_max_effective')::int, app.get_setting_int('room_private_max_default'),
+select is((app.get_branch_room_rules(pg_temp.cs5()) ->> 'private_per_room_max_effective')::int, app.get_setting_int('room_private_max_default')::int,
   'Lớp riêng tối đa mỗi phòng chưa điền: theo tham số mặc định');
 select is((select r ->> 'usage_code' from jsonb_array_elements(app.get_branch_room_rules(pg_temp.cs5()) -> 'rooms') r where r ->> 'code' = '9P78A'),
   'CA_HAI', 'Phòng mới mặc định dùng cho cả hai');
