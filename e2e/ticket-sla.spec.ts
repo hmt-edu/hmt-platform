@@ -77,7 +77,7 @@ test('QT-08 Cơ sở và phòng: Admin sửa địa chỉ cơ sở, thêm phòng
   await room.getByRole('button', { name: 'Thêm phòng', exact: true }).click();
   await expect(room.getByText('Nhập tên phòng.')).toBeVisible();
   // Q-174 (mig 1078): sức chứa để trống được, không báo thiếu.
-  await expect(room.getByText(/sức chứa/i)).toHaveCount(0);
+  await expect(room.getByText('Nhập sức chứa, là số lớn hơn 0.')).toHaveCount(0);
   await room.getByLabel('Mã phòng').fill(tag);
   await room.getByLabel('Tên phòng').fill(`Phòng thử ${tag}`);
   await room.getByLabel('Sức chứa').fill('18');
