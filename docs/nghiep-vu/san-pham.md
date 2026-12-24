@@ -42,3 +42,12 @@ Soi UX cau-hinh-quan-tri dòng 2 (CH-01); Chat cấp số 14:29 24/12. Kiểm th
 - Hàm con: `app.sales_package_filtered(p_filters)` (bộ lọc dùng chung), `app.sales_package_group_label`, `app.sales_package_group_order`.
 - **Quyền:** mọi hàm `security invoker`, nên đọc bảng theo RLS `sales_package_read` (Cấu hình bán hàng · Xem) như trước. Người không có quyền thấy danh sách rỗng.
 - Giao diện: lọc nhanh Khối, Group By Loại gói, Môn, Trạng thái. Nhóm «Chưa có» môn mở bằng `no_subject`.
+
+## Cột Khối theo danh sách khối của gói (migration 1092)
+Chat 15:48 24/12: gói khối {6, 8} hiện «Khối 6 đến Khối 8» mà lọc Khối 7 không ra. Kiểm thử: `1092_goi_ban_tra_grade_codes.test.sql`.
+- `app.list_sales_packages` (mig 1090) và `app.list_package_prices` (mig 75) trả thêm `grade_codes`. Vá trên thân đang chạy; lọc, sắp, quyền không đổi.
+- Giao diện (`packageGradeText`):
+  - các khối Kxx liền số: «Khối 6 đến Khối 8»; một khối: «Khối 6»;
+  - rời nhau hoặc có khối đặc biệt (NC, Chuyên sâu, SAT): liệt kê «Khối 6, Khối 8, Khối 9NC, Chuyên sâu»;
+  - không khối: «—».
+  - Dùng ở cột Khối Gói bán, hồ sơ gói, nhóm Khối của Bảng giá.

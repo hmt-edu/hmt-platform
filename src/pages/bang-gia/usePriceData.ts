@@ -14,6 +14,8 @@ export type PriceRow = {
   subject_code: string | null;
   grade_from_code: string | null;
   grade_to_code: string | null;
+  /** Mọi khối sản phẩm bán được (PRODUCT_GRADE, mig 1092); nhóm Khối hiện theo danh sách này. */
+  grade_codes?: string[] | null;
   is_active: boolean;
   offline: PriceCell;
   online: PriceCell;
