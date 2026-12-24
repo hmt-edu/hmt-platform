@@ -47,7 +47,7 @@ reset role;
 --   DH-1077-A (sale77): 4 đợt 1.000.000, hạn T-70, T-40, T-10, T+5. Thu 1.500.000 ngày T-75, 200.000 ngày T.
 --     → đợt 1 đủ (đúng hạn), đợt 2: 500.000 đúng hạn + 200.000 trễ (nợ thu được hôm nay), còn 300.000 (40 ngày, nhóm 31–60);
 --       đợt 3 còn 1.000.000 (10 ngày, nhóm 1–30), đợt 4 còn 1.000.000 (chưa đến hạn).
---   DH-1077-B (ke77): 1 đợt 400.000 hạn T-90, chưa thu (nhóm trên 60).
+--   DH-1077-B (ke77 tạo, phiếu tái tục do sale77 phụ trách): 1 đợt 400.000 hạn T-90, chưa thu (nhóm trên 60).
 --   DH-1077-C (sale77): Nháp: không tính (như Công nợ).
 create function pg_temp.seed() returns void language plpgsql security definer as $$
 declare v_p uuid; v_o record; v_r uuid;
@@ -60,6 +60,10 @@ begin
     insert into app.sales_order (code, branch_id, renewal_ticket_id, parent_id, status_code, priced_on, total_amount, created_by)
     values (v_o.code, pg_temp.cs5(), gen_random_uuid(), v_p, v_o.st, pg_temp.today(), v_o.total, pg_temp.uid(v_o.who));
   end loop;
+  -- Phiếu tái tục của đơn B có người phụ trách (khoá ngoại không kiểm ở chế độ replica).
+  insert into app.upsale_ticket (id, code, branch_id, student_id, parent_id, class_id, origin_code, owner_id)
+  select o.renewal_ticket_id, 'TT-1077-B', o.branch_id, gen_random_uuid(), v_p, gen_random_uuid(), 'TAY', pg_temp.uid('sale77')
+    from app.sales_order o where o.code = 'DH-1077-B';
   insert into app.sales_order_line (order_id, branch_id, line_no, student_id, package_id, package_code, package_name, package_type_code,
                                     delivery_mode_code, unit_code, quantity, unit_price, gross_amount, line_total)
   select o.id, o.branch_id, 1, (select id from app.student where code = 'HS1077'), p.id, p.code, p.name, 'GIO', 'OFF', 'GIO', 10, 100000, 1000000, 1000000
@@ -97,9 +101,11 @@ select is(pg_temp.band('sau', 'MOC_2') - pg_temp.band('truoc', 'MOC_2'), 300000:
 select is(pg_temp.band('sau', 'TREN_MOC_2') - pg_temp.band('truoc', 'TREN_MOC_2'), 400000::bigint, 'Quá hạn trên 60 ngày: đơn B (90 ngày)');
 select is((select sum((a ->> 'owed')::bigint) from r, jsonb_array_elements(j -> 'aging') a where k = 'sau'), pg_temp.n('sau', '{totals,owed}'),
   'Bốn nhóm tuổi nợ cộng đúng bằng còn phải thu');
--- Luật N3: theo nhân viên tạo đơn.
-select is((pg_temp.staff('sau', 'Giả sale77') ->> 'owed')::bigint, 2300000::bigint, 'Nhân viên tạo đơn A giữ 2.300.000');
-select is((pg_temp.staff('sau', 'Giả ke77') -> 'bands' ->> 'TREN_MOC_2')::bigint, 400000::bigint, 'Nhân viên tạo đơn B: 400.000 trên 60 ngày');
+-- Luật N3: theo người phụ trách đơn, trống thì người tạo.
+select is((pg_temp.staff('sau', 'Giả sale77') ->> 'owed')::bigint, 2700000::bigint,
+  'Phụ trách: đơn A không có người phụ trách nên lấy người tạo; đơn B theo người phụ trách phiếu tái tục (2.300.000 + 400.000)');
+select is((pg_temp.staff('sau', 'Giả sale77') -> 'bands' ->> 'TREN_MOC_2')::bigint, 400000::bigint, 'Nợ trên 60 ngày của đơn B về người phụ trách');
+select is(pg_temp.staff('sau', 'Giả ke77'), null, 'Người tạo đơn B không giữ nợ khi đơn có người phụ trách');
 -- Luật N4: nợ thu được = phần tiền vào rơi vào đợt đã quá hạn lúc thu.
 select is(pg_temp.d('{totals,collected}'), 200000::bigint, 'Nợ thu được tháng này: 200.000 thu hôm nay cho đợt 2 (đã quá hạn)');
 select is((select (c ->> 'amount')::bigint from r, jsonb_array_elements(j -> 'collected_months') c where k = 'sau' and (c ->> 'month')::date = date_trunc('month', pg_temp.today())::date)

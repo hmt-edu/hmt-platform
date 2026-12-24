@@ -7,7 +7,8 @@
 --      tiền đã thu vào từng đợt theo thứ tự đợt. «Còn phải thu» = tổng còn nợ các đợt; «quá hạn» = hạn trước hôm nay (giờ Việt Nam).
 --   N2 Tuổi nợ: Chưa đến hạn (hạn từ hôm nay), 1–mốc 1, (mốc 1+1)–mốc 2, trên mốc 2 ngày; mốc là tham số debt_aging_band_1_days,
 --      debt_aging_band_2_days (mặc định 30, 60).
---   N3 Nhân viên phụ trách = người tạo đơn (như cột «Nhân viên» của màn Công nợ).
+--   N3 Nhân viên phụ trách = người phụ trách cơ hội hoặc phiếu tái tục của đơn (như doanh số, app.bckd_orders); trống thì người tạo đơn
+--      (Chat chốt 10:39 24/12; ba định nghĩa N3, N4, N5 Chat duyệt cùng lúc).
 --   N4 «Nợ thu được» trong một tháng = phần tiền vào trong tháng đó rơi vào đợt đã quá hạn lúc tiền vào (hạn trước ngày tiền vào).
 --      Ngày tiền vào = ngày thu của phiếu thu (receipt.paid_on). Chia tiền vào đợt theo thứ tự ngày thu rồi thứ tự đợt (cộng dồn), như N1. Khoản tiền vào âm (đảo) chỉ làm
 --      giảm số cộng dồn, không tính là thu nợ.
@@ -32,8 +33,9 @@ values
    'Bảng «Khoản cần gọi trước» hiện bấy nhiêu đợt quá hạn lâu nhất.')
 on conflict (key) do nothing;
 
--- app.debt_installments(cơ sở): mỗi đợt có hạn của đơn Đã duyệt chưa chuyển phí, kèm số đã thu chia theo thứ tự đợt (N1).
--- Công thức chép đúng CTE ord, inst của app.list_receivables (mig 864): giữ hai nơi cùng số. Nội bộ.
+-- app.debt_installments(cơ sở): mỗi đợt có hạn của đơn Đã duyệt chưa chuyển phí, kèm số đã thu chia theo thứ tự đợt (N1),
+-- và người phụ trách đơn (N3).
+-- Tập đơn và số tiền chép đúng CTE ord, inst của app.list_receivables (mig 864): giữ hai nơi cùng số. Nội bộ.
 create or replace function app.debt_installments(p_branches uuid[])
 returns table (order_id uuid, order_code text, branch_id uuid, staff_id uuid, seq integer, due_date date,
                due_amount bigint, paid_amount bigint, cum_from bigint, cum_to bigint)
@@ -43,9 +45,13 @@ security definer
 set search_path = ''
 as $$
   with ord as (
-    select o.id, o.code, o.branch_id, o.created_by,
+    -- Luật N3: người phụ trách đơn = người phụ trách cơ hội hoặc phiếu tái tục của đơn (như app.bckd_orders, mig 917);
+    -- đơn không có người phụ trách thì lấy người tạo đơn (Chat chốt 10:39 24/12).
+    select o.id, o.code, o.branch_id, coalesce(op.owner_id, t.owner_id, o.created_by) as created_by,
            (select coalesce(sum(m.amount), 0) from app.money_in m where m.order_id = o.id)::bigint as paid_total
       from app.sales_order o
+      left join app.opportunity op on op.id = o.opportunity_id
+      left join app.upsale_ticket t on t.id = o.renewal_ticket_id
      where o.status_code = 'DA_DUYET' and o.fee_transferred_at is null and o.branch_id = any (p_branches)
   ),
   inst as (
@@ -160,7 +166,7 @@ begin
       'ontime_rate_prev', (select round(ontime_sum::numeric / nullif(due_sum, 0), 4) from ontime where month = v_pm)), -- allow-number: 4 số lẻ của tỉ lệ
     'aging', (select jsonb_agg(jsonb_build_object('band', b.band, 'owed', coalesce((select sum(o.owed) from owed o where o.band = b.band), 0))
                                order by b.ord) from bands b),
-    -- Luật N3: theo nhân viên phụ trách (người tạo đơn); không có người tạo thì staff_id null.
+    -- Luật N3: theo nhân viên phụ trách đơn; không có ai (cả người tạo) thì staff_id null.
     'by_staff', (select coalesce(jsonb_agg(jsonb_build_object(
                     'staff_id', z.staff_id, 'staff_name', app.staff_display_name(z.staff_id), 'owed', z.owed,
                     'bands', jsonb_build_object('CHUA_DEN_HAN', z.b0, 'MOC_1', z.b1, 'MOC_2', z.b2, 'TREN_MOC_2', z.b3))
