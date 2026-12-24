@@ -204,7 +204,8 @@ export type Column<Row> = {
   pinned?: boolean | undefined;
   /**
    * Ghim phải khi bảng cuộn ngang (Soi UX Đào tạo dòng 165, 166): cột nút thao tác luôn thấy ở mép phải màn 1280,
-   * không phải cuộn mới bấm được. Cột ghim phải không cần đứng cuối; tới vị trí thật của nó thì nó cuộn như thường.
+   * không phải cuộn mới bấm được. Chỉ có tác dụng khi cột là CỘT CUỐI đang hiện (Soi UX Đào tạo dòng 171): cột giữa bảng
+   * mà dính phải thì trượt đè các cột sau nó và cột tên khi cuộn ngang, nên bảng bỏ qua cờ này.
    */
   pinnedEnd?: boolean | undefined;
 };
@@ -351,14 +352,17 @@ export function Table<Row>({
       : {};
   const slotOf = (index: number) => index + (selectable ? 1 : 0);
   // Ghim phải (dòng 165, 166): dính mép phải, nền đặc, vạch trái; bỏ trên điện thoại (bảng thành thẻ).
-  const pinEnd = (column: Column<Row>, head: boolean): string | false =>
+  // Chỉ cột cuối đang hiện mới ghim (dòng 171): cột giữa dính phải sẽ đè lên các cột đứng sau nó.
+  const lastIndex = columns.length - 1;
+  const pinEnd = (column: Column<Row>, index: number, head: boolean): string | false =>
     column.pinnedEnd === true &&
+    index === lastIndex &&
     !narrow &&
     cn(
       'sticky right-0 shadow-[inset_1px_0_0_var(--color-border)]',
       head ? 'z-20 bg-surface-subtle' : 'z-[1] bg-inherit',
     );
-  const hasPinEnd = columns.some((c) => c.pinnedEnd === true);
+  const hasPinEnd = columns[lastIndex]?.pinnedEnd === true;
   const keys = rows.map(rowKey);
   const allSelected = selectable && keys.length > 0 && keys.every((k) => selected.has(k));
   const someSelected = selectable && keys.some((k) => selected.has(k));
@@ -566,7 +570,7 @@ export function Table<Row>({
                     'font-medium whitespace-nowrap',
                     column.numeric ? 'text-right' : 'text-left',
                     pinned.className,
-                    pinEnd(column, true),
+                    pinEnd(column, index, true),
                   )}
                 >
                   {column.sortable && onSortChange ? (
@@ -721,7 +725,7 @@ export function Table<Row>({
                           column.numeric && 'tabular text-right whitespace-nowrap',
                           column.className,
                           pin(slotOf(index), false).className,
-                          pinEnd(column, false),
+                          pinEnd(column, index, false),
                         )}
                       >
                         {column.cell(row)}
