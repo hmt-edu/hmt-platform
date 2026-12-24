@@ -126,7 +126,7 @@ select is(pg_temp.band('sau', 'CHUA_DEN_HAN') - pg_temp.band('truoc', 'CHUA_DEN_
 select is(pg_temp.band('sau', 'MOC_1') - pg_temp.band('truoc', 'MOC_1'), 1000000::bigint, 'Quá hạn 1–30 ngày: đợt 3 đơn A (10 ngày)');
 select is(pg_temp.band('sau', 'MOC_2') - pg_temp.band('truoc', 'MOC_2'), 300000::bigint, 'Quá hạn 31–60 ngày: phần còn của đợt 2 (40 ngày)');
 select is(pg_temp.band('sau', 'TREN_MOC_2') - pg_temp.band('truoc', 'TREN_MOC_2'), 400000::bigint, 'Quá hạn trên 60 ngày: đơn B (90 ngày)');
-select is((select sum((a ->> 'owed')::bigint) from r, jsonb_array_elements(j -> 'aging') a where k = 'sau'), pg_temp.n('sau', '{totals,owed}'),
+select is((select sum((a ->> 'owed')::bigint)::bigint from r, jsonb_array_elements(j -> 'aging') a where k = 'sau'), pg_temp.n('sau', '{totals,owed}'),
   'Bốn nhóm tuổi nợ cộng đúng bằng còn phải thu');
 -- Luật N3: theo người phụ trách đơn, trống thì người tạo.
 select is((pg_temp.staff('sau', 'Giả sale77') ->> 'owed')::bigint, 2700000::bigint,
@@ -138,25 +138,25 @@ select is(pg_temp.d('{totals,collected}'), 1200000::bigint, 'Nợ thu được t
 select is((select (c ->> 'amount')::bigint from r, jsonb_array_elements(j -> 'collected_months') c where k = 'sau' and (c ->> 'month')::date = date_trunc('month', pg_temp.today())::date)
           - (select (c ->> 'amount')::bigint from r, jsonb_array_elements(j -> 'collected_months') c where k = 'truoc' and (c ->> 'month')::date = date_trunc('month', pg_temp.today())::date),
           1200000::bigint, 'Chuỗi tháng: tháng này cộng đúng 1.200.000');
-select is(jsonb_array_length((select j -> 'collected_months' from r where k = 'sau')), app.get_setting_int('debt_report_months'), 'Chuỗi đủ số tháng theo tham số');
+select is(jsonb_array_length((select j -> 'collected_months' from r where k = 'sau')), app.get_setting_int('debt_report_months')::int, 'Chuỗi đủ số tháng theo tham số');
 reset role;
-select is((select sum(amount) from app.debt_payment_slices(array[pg_temp.cs5()]) s join app.sales_order o on o.id = s.order_id
+select is((select sum(amount)::bigint from app.debt_payment_slices(array[pg_temp.cs5()]) s join app.sales_order o on o.id = s.order_id
             where o.code = 'DH-1077-A' and s.seq = 2 and s.paid_on <= s.due_date), 500000::bigint,
   'Chia tiền theo thứ tự đợt: 1.500.000 thu sớm đủ đợt 1, 500.000 vào đợt 2 (đúng hạn)');
-select is((select sum(amount) from app.debt_payment_slices(array[pg_temp.cs5()]) s join app.sales_order o on o.id = s.order_id
+select is((select sum(amount)::bigint from app.debt_payment_slices(array[pg_temp.cs5()]) s join app.sales_order o on o.id = s.order_id
             where o.code = 'DH-1077-A' and s.due_date < s.paid_on), 200000::bigint, 'Khoản thu hôm nay rơi vào đợt 2, là thu nợ quá hạn');
-select is((select sum(amount) from app.debt_payment_slices(array[pg_temp.cs5()]) s join app.sales_order o on o.id = s.order_id
+select is((select sum(amount)::bigint from app.debt_payment_slices(array[pg_temp.cs5()]) s join app.sales_order o on o.id = s.order_id
             where o.code = 'DH-1077-D'), 1000000::bigint, 'Thu, đảo, thu lại: chỉ tính khoản thu lại, không tính hai lần');
-select is((select sum(amount) from app.debt_payment_slices(array[pg_temp.cs5()]) s join app.sales_order o on o.id = s.order_id
+select is((select sum(amount)::bigint from app.debt_payment_slices(array[pg_temp.cs5()]) s join app.sales_order o on o.id = s.order_id
             where o.code = 'DH-1077-D' and s.paid_on = pg_temp.today()), 1000000::bigint, 'Khoản thu lại tính vào ngày thu lại');
-select is((select sum(i.due_amount - i.paid_amount) from app.debt_installments(array[pg_temp.cs5()]) i join app.sales_order o on o.id = i.order_id
+select is((select sum(i.due_amount - i.paid_amount)::bigint from app.debt_installments(array[pg_temp.cs5()]) i join app.sales_order o on o.id = i.order_id
             where o.code = 'DH-1077-D'), 0::bigint, 'Đơn D đã hết nợ (khớp Công nợ: 1.000.000 − 1.000.000 + 1.000.000)');
-select is((select sum(amount) from app.debt_payment_slices(array[pg_temp.cs5()]) s join app.sales_order o on o.id = s.order_id
+select is((select sum(amount)::bigint from app.debt_payment_slices(array[pg_temp.cs5()]) s join app.sales_order o on o.id = s.order_id
             where o.code = 'DH-1077-E'),
-          (select sum(i.paid_amount) from app.debt_installments(array[pg_temp.cs5()]) i join app.sales_order o on o.id = i.order_id
+          (select sum(i.paid_amount)::bigint from app.debt_installments(array[pg_temp.cs5()]) i join app.sales_order o on o.id = i.order_id
             where o.code = 'DH-1077-E'),
   'Cấn số dư vào đơn: tổng phần chia bằng số đã thu của đơn (khớp Công nợ)');
-select is((select sum(amount) from app.debt_payment_slices(array[pg_temp.cs5()]) s join app.sales_order o on o.id = s.order_id
+select is((select sum(amount)::bigint from app.debt_payment_slices(array[pg_temp.cs5()]) s join app.sales_order o on o.id = s.order_id
             where o.code = 'DH-1077-E' and s.paid_on = pg_temp.today() - 5), 400000::bigint,
   'Khoản cấn số dư (không phiếu thu) lấy ngày của dòng sổ số dư');
 set local role authenticated;
