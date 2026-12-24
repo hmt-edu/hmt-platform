@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { blocksBackToFirst, canRestore, selectableSubstages } from './leadStage';
+import { LEAD_STAGE_BAR, blocksBackToFirst, canRestore, selectableSubstages } from './leadStage';
+
+describe('thanh giai đoạn lead (Soi UX Tuyển sinh dòng 71)', () => {
+  it('co vừa khung (fit), không cuộn ngang ở 1280; vẫn đổi qua lại được', () => {
+    expect(LEAD_STAGE_BAR.fit).toBe(true);
+    expect(LEAD_STAGE_BAR.forwardOnly).toBe(false);
+  });
+});
 
 const catalogs = {
   childrenOf: (_c: string, _p: string, stage: string | null | undefined) =>
