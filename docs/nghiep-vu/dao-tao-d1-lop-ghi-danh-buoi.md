@@ -427,3 +427,13 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 Luật gợi ý (Chat chốt 16:04): khung giờ lấy từ Time Table của chính lớp; ngày từ hôm nay tới hết tháng, bỏ ngày lớp đã có buổi và ngày nghỉ (`is_holiday`), hôm nay bỏ giờ đã qua; giáo viên rảnh và còn phòng của cơ sở rảnh (phòng của ca lớp ưu tiên); tối đa `request_slot_suggest_max` (mặc định 3). Yêu cầu đang Chờ duyệt chưa giữ phòng, giờ (chỉ buổi đã sinh mới tính).
 
 Giao diện: ba biểu mẫu Học bù, Củng cố, Bổ trợ có cột phải «Lịch lớp tháng M/YYYY» (bấm ngày để điền ngày) và «Gợi ý khung trống» (bấm Chọn thì điền ngày, giờ, phòng); cảnh báo trùng giờ giáo viên hiện dưới ô giờ.
+
+## Mig 1082: chặn xếp phòng sai (Q-176, anh chốt 10:02 24/12; thay phần phòng của R-LOP-08)
+- Trigger `class_session_room_rule_ins`, `class_session_room_rule_upd` (hàm `app.assert_session_room_rule`) trên `app.class_session`: một chỗ cho đổi buổi, xếp lịch, sinh buổi, yêu cầu buổi, buổi bù. Chỉ kiểm buổi vừa thêm, vừa đổi phòng, ngày, giờ hoặc vừa sống lại; bỏ qua khi chạy migration (`hmt.migration`) hoặc đang nạp (`hmt.import_run`).
+- `app.room_rule_violation(phòng, ngày, giờ đầu, giờ cuối, lớp, buổi bỏ qua)` (nội bộ) trả `{code, message}` hoặc NULL:
+  - `HMT_PHONG_SAI_LOAI_LOP`: phòng khai chỉ lớp nhóm mà xếp lớp riêng, hoặc ngược lại.
+  - `HMT_PHONG_TRUNG_LOP_NHOM`: hai lớp nhóm chồng giờ trong một phòng.
+  - `HMT_PHONG_NHOM_CHUNG_RIENG`: lớp nhóm chung giờ với lớp riêng.
+  - `HMT_PHONG_DU_LOP_RIENG`: số lớp riêng CÙNG LÚC (đỉnh chồng giờ) vượt `app.room_private_max(phòng)` (mig 1078).
+- `app.room_capacity_note(phòng, lớp)` (nội bộ): câu nhắc khi sĩ số đông hơn số chỗ (`app.room.capacity`), không chặn.
+- `app.session_move_check`, `app.session_request_clash_check`: `room_clash` nay là câu chặn của luật mới và câu nhắc sĩ số. `app.class_clash_warnings` chỉ đếm buổi sai luật mới. Hai lớp riêng chung phòng trong mức không còn bị báo nhầm.
