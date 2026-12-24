@@ -48,8 +48,11 @@ select is((select (r ->> 'imported') || '/' || (r ->> 'errors')
 reset role;
 -- Không đổi nguồn của cơ hội (trigger chặn nguồn lệch loại nguồn, Tester 07:44): dùng mã nguồn thật của ba cơ hội nạp,
 -- phần «viết thường, có khoảng trắng» đặt ở phía tham số.
-create temp table src as select min(source_code) as code, count(distinct source_code) as n from app.opportunity where legacy_ref like '090107000_';
+create temp table src as select min(source_code) as code, count(distinct source_code) as n,
+                                min(channel_code) as ch, count(distinct channel_code) as nch
+                           from app.opportunity where legacy_ref like '090107000_';
 select is((select n from src), 1::bigint, 'Dữ liệu giả: ba cơ hội nạp cùng một mã nguồn');
+select is((select nch from src), 1::bigint, 'Dữ liệu giả: ba cơ hội nạp cùng một mã kênh');
 
 create temp table b (a uuid[]);
 insert into b select array(select id from app.branch order by code);
@@ -75,6 +78,14 @@ select is((select n from pg_temp.moi(date '2026-09-01', date '2026-09-30', array
           'Mig 1070 chặn: bỏ dữ liệu nạp thì cơ hội nạp không được đếm');
 select is((select n from pg_temp.moi(date '2026-10-01', date '2026-10-31', array[(select id from app.branch where code = 'CS5')], false)), 0::bigint,
           'Mig 1070 chặn: cơ hội tạo ngoài kỳ không được đếm');
+
+-- Chỉ mã KÊNH trong tham số (Ra soát 07:52): khớp theo kênh, chữ thường.
+update app.setting_def set value = lower((select ch from src)) where key = 'bc_online_source_codes';
+select results_eq('select * from pg_temp.moi(date ''2026-09-01'', date ''2026-09-30'', (select a from b), false) order by 1',
+                  'select * from pg_temp.cu(date ''2026-09-01'', date ''2026-09-30'', (select a from b), false) order by 1',
+                  'Mig 1070: tham số chỉ có mã kênh, số ONLINE từng cơ sở y hệt cách đếm cũ');
+select is((select n from pg_temp.moi(date '2026-09-01', date '2026-09-30', array[(select id from app.branch where code = 'CS5')], false)), 3::bigint,
+          'Mig 1070: kênh thuộc tham số (không phân biệt hoa thường) được đếm');
 
 -- Quyền: hàm con vẫn không cấp cho authenticated.
 select ok(not has_function_privilege('authenticated', 'app.bckd_online_counts(date, date, uuid[], boolean)', 'execute'),
