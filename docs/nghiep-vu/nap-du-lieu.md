@@ -153,6 +153,7 @@ Cột: `ma_cu`, `ho_ten`, `sdt`, `sdt_2`, `ho_ten_2` (người thân), `dia_chi`
 - Bắt buộc: mã cũ, họ tên, SĐT (10 số), cơ sở là mã có thật (CS1 đến CS5). SĐT thứ hai nếu có cũng 10 số; trùng số chính thì coi như không có.
 - **Trùng mã cũ → TRUNG.** **SĐT 1 của dòng** trùng hồ sơ có sẵn (số chính hoặc số thứ hai của hồ sơ đó) hoặc dòng trước trong file → TRUNG, bỏ qua, không tự gộp (gộp làm ở màn Gộp trùng).
 - **Mig 946 (22/12):** chỉ **SĐT 2 của dòng** trùng hồ sơ khác thì VẪN tạo phụ huynh, cảnh báo `[SDT_2_TRUNG_HO_SO_KHAC]` kèm mã hồ sơ có sẵn để gộp sau (trước đây coi là trùng, mất phụ huynh SĐT 1, học sinh Hoãn). Kiểm thử: `supabase/tests/database/946_nap_ph_hs_trung_sdt2_noi_ma_cu.test.sql`.
+- **Mig 1066 (24/12, Chat 21:03 23/12):** SĐT 1 trùng hồ sơ có sẵn mà hồ sơ đó **chưa có mã cũ** (phụ huynh do lượt nạp Cơ hội tạo) → gắn mã cũ của dòng vào hồ sơ, TRUNG kèm `[NOI_HO_SO]`; không đổi tên, địa chỉ, SĐT 2, email; tên ở file khác thì thêm `[TEN_FILE_KHAC]`. Hồ sơ **đã có mã cũ khác** → TRUNG như trước (Chat chốt; tài liệu diễn tập đề xuất LỖI). Kiểm thử: `supabase/tests/database/1066_nap_phu_huynh_noi_ma_cu.test.sql`.
 
 ## Học sinh (tab `02_HOCSINH`)
 Cột: `ma_cu`, `ho_ten`, `ngay_sinh` (yyyy-mm-dd), `gioi_tinh` (Nam/Nữ), `sdt_ph`, `truong`, `loai_truong`, `khoi` (1 đến 12), `ghi_chu` (mục tiêu), `co_so`.
