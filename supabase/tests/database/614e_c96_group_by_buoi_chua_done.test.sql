@@ -121,7 +121,10 @@ select is(jsonb_array_length(app.session_move_check(pg_temp.sid('nhap'), (now() 
   'Giờ không giao nhau thì không trùng');
 select is(jsonb_array_length(app.session_move_check(pg_temp.sid('nhap'), null, null, null) -> 'room_clash'), 0, 'Thiếu ngày giờ thì không báo trùng (hàm dời báo lỗi khi lưu)');
 -- Cảnh báo không chặn: vẫn dời được.
-select is(jsonb_typeof(app.move_session(pg_temp.sid('nhap'), (now() at time zone 'Asia/Ho_Chi_Minh')::date + 11, '18:30', '19:00', pg_temp.room()) -> 'warnings'), 'array', 'R-LOP-08: trùng phòng chỉ cảnh báo, vẫn dời được');
+-- Mig 1082 (Q-176, anh chốt 10:02 24/12): trùng phòng giữa hai buổi lớp nhóm nay CHẶN khi lưu (trước đây chỉ cảnh báo).
+select is(pg_temp.err(format('select app.move_session(%L, %L, ''18:30'', ''19:00'', %L)', pg_temp.sid('nhap'),
+                             (now() at time zone 'Asia/Ho_Chi_Minh')::date + 11, pg_temp.room())),
+          'HMT_PHONG_TRUNG_LOP_NHOM', 'Mig 1082: dời vào phòng đang có buổi lớp nhóm cùng giờ bị chặn');
 reset role;
 select pg_temp.claims(pg_temp.uid('cskh2'), 'aal1');
 set local role authenticated;

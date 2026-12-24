@@ -120,8 +120,11 @@ select is(jsonb_array_length(app.session_move_check(pg_temp.sid('nhap'), (now() 
 select is(jsonb_array_length(app.session_move_check(pg_temp.sid('nhap'), (now() at time zone 'Asia/Ho_Chi_Minh')::date + 10, '20:00', '21:00', pg_temp.room()) -> 'room_clash'), 0,
   'Giờ không giao nhau thì không trùng');
 select is(jsonb_array_length(app.session_move_check(pg_temp.sid('nhap'), null, null, null) -> 'room_clash'), 0, 'Thiếu ngày giờ thì không báo trùng (hàm dời báo lỗi khi lưu)');
--- Cảnh báo trùng phòng không chặn: vẫn dời được (808: trùng giáo viên thì chặn, nên dời vào buổi phong_b của giáo viên khác).
-select is(jsonb_typeof(app.move_session(pg_temp.sid('nhap'), (now() at time zone 'Asia/Ho_Chi_Minh')::date + 11, '18:30', '19:00', pg_temp.room()) -> 'warnings'), 'array', 'R-LOP-08: trùng phòng chỉ cảnh báo, vẫn dời được');
+-- Dời vào buổi phong_b của giáo viên khác (808: trùng giáo viên thì chặn), để chỉ còn luật phòng.
+-- Mig 1082 (Q-176, anh chốt 10:02 24/12): trùng phòng giữa hai buổi lớp nhóm nay CHẶN khi lưu (trước đây chỉ cảnh báo).
+select is(pg_temp.err(format('select app.move_session(%L, %L, ''18:30'', ''19:00'', %L)', pg_temp.sid('nhap'),
+                             (now() at time zone 'Asia/Ho_Chi_Minh')::date + 11, pg_temp.room())),
+          'HMT_PHONG_TRUNG_LOP_NHOM', 'Mig 1082: dời vào phòng đang có buổi lớp nhóm cùng giờ bị chặn');
 -- Mig 1033 (Soi UX Đào tạo dòng 115): lý do dời không bắt buộc; có lý do thì ghi một dòng hệ thống vào nhật ký buổi.
 -- Giờ 06:00–06:30: không buổi nào của bài và seed ở giờ này (18:30 trùng buổi seed của cùng giáo viên tuỳ ngày chạy, CI 23/12).
 select lives_ok($$select app.move_session(pg_temp.sid('nhap'), (now() at time zone 'Asia/Ho_Chi_Minh')::date + 12, '06:00', '06:30', null, '   ')$$,
