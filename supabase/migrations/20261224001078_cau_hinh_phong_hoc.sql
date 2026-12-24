@@ -11,6 +11,9 @@
 --   P3 Hàm đọc mức có hiệu lực: app.branch_private_per_room_max(cơ sở), app.room_private_max(phòng). Mức cơ sở hạ xuống dưới mức phòng
 --      đã lưu thì mức phòng có hiệu lực lấy số nhỏ hơn (không sửa ngầm số đã lưu).
 --   P4 Ghi: Quản trị · Sửa (như app.save_room, mig 225). Mọi sửa ghi nhật ký (apply_standard có sẵn trên app.branch, app.room).
+--   P5 Sức chứa phòng không bắt buộc (Q-174, Chat chốt 10:53 24/12): app.save_room nhận ô trống; ô có chữ thì vẫn phải là số nguyên
+--      lớn hơn 0. VÁ TRÊN THÂN ĐANG CHẠY của app.save_room (pg_get_functiondef, bản 225): mỗi chỗ thay khớp đúng 1 lần, không khớp
+--      thì dừng; SQL động vì lý do này.
 -- Chỉ mục: không thêm (đọc theo khoá chính branch.id, room.id; room(branch_id, code) unique có sẵn).
 select set_config('hmt.migration', 'on', false);
 
@@ -218,5 +221,41 @@ end;
 $$;
 revoke execute on function app.get_branch_room_rules(uuid) from public, anon;
 grant execute on function app.get_branch_room_rules(uuid) to authenticated;
+
+-- P5: sức chứa phòng để trống được.
+drop function if exists pg_temp.patch_fn(regprocedure, text[]);
+create function pg_temp.patch_fn(p_fn regprocedure, p_pairs text[]) returns void language plpgsql as $f$
+declare
+  v_def text := pg_get_functiondef(p_fn);
+  v_n int;
+begin
+  for i in 1 .. array_length(p_pairs, 1) / 2 loop -- allow-number: mảng xếp cặp (chữ cũ, chữ mới)
+    v_n := (length(v_def) - length(replace(v_def, p_pairs[2 * i - 1], ''))) / length(p_pairs[2 * i - 1]); -- allow-number: chữ cũ ở vị trí lẻ
+    if v_n <> 1 then
+      raise exception 'Mig 1078: % chỗ thay thứ % khớp % lần (phải đúng 1): thân hàm đã khác, xem lại', p_fn, i, v_n;
+    end if;
+    v_def := replace(v_def, p_pairs[2 * i - 1], p_pairs[2 * i]); -- allow-number: chữ mới ở vị trí chẵn
+  end loop;
+  execute v_def;
+end $f$;
+
+select pg_temp.patch_fn('app.save_room(jsonb)'::regprocedure, array[
+  -- (0) Chú thích luật trong thân hàm.
+  $o$  -- Luật: tên và sức chứa bắt buộc.$o$,
+  $n$  -- Luật: tên bắt buộc; sức chứa để trống được (Q-174, mig 1078).$n$,
+  -- (1) Ô có chữ mà không phải số: báo sai (không lặng lẽ thành trống).
+  $o$  exception when others then
+    v_capacity := null;
+  end;$o$,
+  $n$  exception when others then
+    v_capacity := -1;
+  end;$n$,
+  -- (2) Trống được (Q-174); có số thì phải lớn hơn 0.
+  $o$  if v_capacity is null or v_capacity <= 0 then
+    perform app.raise_error('HMT_PHONG_SUC_CHUA_SAI', 'Nhập sức chứa, là số nguyên lớn hơn 0.');$o$,
+  $n$  if v_capacity is not null and v_capacity <= 0 then
+    perform app.raise_error('HMT_PHONG_SUC_CHUA_SAI', 'Sức chứa là số nguyên lớn hơn 0, hoặc để trống.');$n$
+]);
+drop function pg_temp.patch_fn(regprocedure, text[]);
 
 select set_config('hmt.migration', '', false);

@@ -10,7 +10,7 @@ Anh chốt 09:53 24/12 (Q-173, Q-174), Chat giao 09:56. Đây là phần cấu h
 **Theo phòng** (cột mới của `app.room`):
 - `usage_code`: `NHOM` (lớp nhóm), `RIENG` (lớp riêng) hoặc `CA_HAI` (mặc định).
 - `private_max`: không vượt mức cơ sở; trống thì theo mức cơ sở. Phòng chỉ lớp nhóm thì không nhận lớp riêng.
-- `capacity` (số chỗ, cột có sẵn) để trống được (Q-174).
+- `capacity` (số chỗ, cột có sẵn) để trống được (Q-174, Chat chốt 10:53 24/12): `app.save_room` (vá thân mig 225) và màn Cơ sở và phòng nhận ô trống, cột Sức chứa hiện «Chưa điền»; trống thì không tính lấp đầy ghế.
 
 **Hàm:**
 - `app.get_branch_room_rules(cơ sở)`: đọc, cần Quản trị · Xem.
