@@ -57,7 +57,7 @@ function Cell({ r, k }: { r: StaffCompareRow; k: KpiKey }) {
 }
 
 function StaffCards({ d }: { d: StaffCompare }) {
-  const { period } = useReport();
+  const { period, tier } = useReport();
   const [kpi, setKpi] = useState<KpiKey>('hs');
   const kpiLabel = KPIS.find((x) => x[0] === kpi)?.[1] ?? '';
   const prog = progressRows(d, kpi);
@@ -175,7 +175,8 @@ function StaffCards({ d }: { d: StaffCompare }) {
               </tbody>
               <tfoot>
                 <tr>
-                  <td>Cộng</td>
+                  {/* Số của cả phạm vi (kể cả đơn, phiếu chưa giao ai), không phải cộng các dòng trên (mig 1089). */}
+                  <td>{tier === 't1' ? 'Cả công ty' : 'Cả cơ sở'}</td>
                   {KPIS.map(([k]) => (
                     <Cell key={k} r={d.total} k={k} />
                   ))}
