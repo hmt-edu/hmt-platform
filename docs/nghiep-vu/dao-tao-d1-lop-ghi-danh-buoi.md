@@ -439,3 +439,11 @@ Giao diện: ba biểu mẫu Học bù, Củng cố, Bổ trợ có cột phải
   - `HMT_PHONG_DU_LOP_RIENG`: số lớp riêng CÙNG LÚC (đỉnh chồng giờ) vượt `app.room_private_max(phòng)` (mig 1078).
 - `app.room_capacity_note(phòng, lớp)` (nội bộ): câu nhắc khi sĩ số đông hơn số chỗ (`app.room.capacity`), không chặn.
 - `app.session_move_check`, `app.session_request_clash_check`: `room_clash` nay là câu chặn của luật mới và câu nhắc sĩ số. `app.class_clash_warnings` chỉ đếm buổi sai luật mới. Hai lớp riêng chung phòng trong mức không còn bị báo nhầm.
+
+## Mig 1098: «Cần kiểm giờ» ở màn nhân viên (Q-192, 24/12/2026)
+
+Dấu là `app.legacy_enrollment_check.hours_unknown` (mig 1069, 1097). Chỉ `app.mark_enrollment_hours_checked` (mig 1097) gỡ được dấu; Điều chỉnh giờ không gỡ. Mig này chỉ đổi bốn hàm đọc:
+- `app.enrollment_list`, `app.enrollment_group_counts`: `p_filters.hours_check`. `true` giữ ghi danh còn dấu, `false` giữ ghi danh không có dấu. Mỗi dòng của `enrollment_list` trả thêm `hours_unknown` và `file_hours_left`.
+- `app.enrollment_record`: trả thêm `hours_check` gồm `needed`, `file_hours_left`, `checked_at`, `checked_by_name`, `checked_note`, `opening_hours_checked`. Ghi danh không có dấu và chưa từng kiểm thì giá trị là null.
+- `app.list_class_students`: mỗi dòng trả thêm `hours_unknown`.
+- Các hàm của cổng Giáo viên, Học tập, Phụ huynh không đổi, nên người ngoài nhân viên không thấy dấu.
