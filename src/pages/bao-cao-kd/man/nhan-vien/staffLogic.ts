@@ -14,8 +14,9 @@ export const KPIS: readonly (readonly [KpiKey, string])[] = [
   ['tt', 'DS tái tục'],
 ];
 
-/** Tên nhân viên; tài khoản không có tên hiện mã rút gọn để vẫn phân biệt được. */
-export const staffName = (r: StaffCompareRow): string => r.name ?? r.key ?? '';
+/** Tên nhân viên; tài khoản không có tên thì «Chưa rõ người phụ trách» như màn Thu nợ (không hiện mã máy, Ra soát 13:17). */
+export const staffName = (r: Pick<StaffCompareRow, 'name'>): string =>
+  r.name ?? 'Chưa rõ người phụ trách';
 
 /** Số đạt, mục tiêu, trạng thái và chữ của một mục tiêu cho một dòng. */
 export function kpiOf(

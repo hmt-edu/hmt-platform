@@ -1,7 +1,7 @@
 // Màn «So sánh nhân viên» (mig 1089): hàng tiến độ, chữ «đạt / mục tiêu», tỉ lệ chốt sau test, câu kết luận. Số là dữ liệu giả.
 import { describe, expect, it } from 'vitest';
 import type { StaffCompare, StaffCompareRow } from './staffData';
-import { closeRate, closeTitle, kpiOf, progressRows, progressTitle } from './staffLogic';
+import { closeRate, closeTitle, kpiOf, progressRows, progressTitle, staffName } from './staffLogic';
 
 const TR = 1_000_000; // allow-number: một triệu đồng (dữ liệu giả)
 const row = (
@@ -91,5 +91,8 @@ describe('Màn So sánh nhân viên (mig 1089)', () => {
     expect(closeRate({ tested: 12, closed: 3 })).toBe(0.25); // allow-number: dữ liệu giả
     expect(closeRate({ tested: 0, closed: 0 })).toBeNull();
     expect(closeTitle(d)).toBe('Nhân viên B chốt 25% sau test, thấp nhất');
+  });
+  it('chặn: tài khoản không có tên không hiện mã máy', () => {
+    expect(staffName({ name: null })).toBe('Chưa rõ người phụ trách');
   });
 });
