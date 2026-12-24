@@ -190,7 +190,7 @@ as $$
        v as (select date_trunc('month', e.event_on)::date as m0, e.source_code as k, sum(e.sign * e.total_amount)::bigint as amt
                from lim, app.bckd_sale_events(lim.m1, lim.m2, p_branches) e
               where e.sale_kind = 'MOI'
-              group by 1, 2) -- allow-number: tháng cuối nằm trong số tháng
+              group by date_trunc('month', e.event_on), e.source_code)
   select coalesce(jsonb_agg(jsonb_build_object(
            'month', mo.m0,
            'items', coalesce((select jsonb_agg(jsonb_build_object('key', v.k, 'unset', v.k is null, 'value', v.amt) order by v.amt desc)
