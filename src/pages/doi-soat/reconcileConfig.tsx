@@ -38,6 +38,15 @@ export function buildReconcileConfig(opts: {
         </FromLink>
       ),
     },
+    // Soi UX Kế toán dòng 10 (staging 9d60a90d, 24/12): ở 1440 cột Sao kê ghim phải che cột Số tiền («1.00»), ở 1280 Số tiền khuất hẳn.
+    // Số tiền là cột kế toán dò với sao kê, nên đứng ngay sau Phiếu thu; cột bị che khi chưa cuộn là Mã giao dịch.
+    {
+      key: 'amount',
+      label: 'Số tiền (đ)',
+      numeric: true,
+      sortable: true,
+      render: (r) => <span className="tabular">{formatNumber(r.amount)}</span>,
+    },
     { key: 'branch', label: 'Cơ sở thu', render: (r) => r.collect_branch_code },
     { key: 'receiver', label: 'Người nhận tiền', render: (r) => r.receiver_name ?? '—' },
     { key: 'parent', label: 'Phụ huynh', render: (r) => r.parent_name ?? '—' },
@@ -63,13 +72,6 @@ export function buildReconcileConfig(opts: {
       key: 'txn',
       label: 'Mã giao dịch',
       render: (r) => <span className="whitespace-nowrap">{r.txn_ref ?? '—'}</span>,
-    },
-    {
-      key: 'amount',
-      label: 'Số tiền (đ)',
-      numeric: true,
-      sortable: true,
-      render: (r) => <span className="tabular">{formatNumber(r.amount)}</span>,
     },
     {
       key: 'matched',

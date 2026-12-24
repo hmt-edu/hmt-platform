@@ -88,4 +88,10 @@ describe('Soi UX Kế toán dòng 10: bảng cuộn ngang vẫn thấy cột Sao
     const pinned = config.columns.filter((c) => c.pinnedEnd === true).map((c) => c.key);
     expect(pinned).toEqual(['matched']);
   });
+  it('cột Số tiền đứng ngay sau Phiếu thu, không nằm sát cột Sao kê ghim phải (staging 1440 bị che «1.00»)', () => {
+    const keys = config.columns.map((c) => c.key);
+    expect(keys.indexOf('amount')).toBe(keys.indexOf('code') + 1);
+    expect(keys.at(-1)).toBe('matched');
+    expect(keys.at(-2)).not.toBe('amount');
+  });
 });
