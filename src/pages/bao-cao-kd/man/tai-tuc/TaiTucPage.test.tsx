@@ -106,6 +106,17 @@ describe('Màn Tái tục T+2: hiển thị', () => {
     expect(screen.getByText('Cả công ty')).toBeTruthy();
     expect(screen.queryByText('Cả cơ sở')).toBeNull();
   });
+  it('kỳ không có số (thư code-e 16:20): chỉ ghi «Chưa có dữ liệu», không chú giải, không 0/0, không dòng tổng 0', () => {
+    const zero = (p: (typeof data.series)[number]) => ({ ...p, chot: 0, due: 0, value: null });
+    state.data = { ...data, series: data.series.map(zero), staff: [] };
+    render(<TaiTucPage />);
+    expect(screen.getAllByText('Chưa có dữ liệu trong kỳ này.').length).toBe(2);
+    expect(screen.queryByText('Kỳ đang xem')).toBeNull();
+    expect(screen.queryByText('0/0')).toBeNull();
+    expect(screen.queryByText(/Số dưới mỗi cột/)).toBeNull();
+    expect(screen.queryByText('Cả cơ sở')).toBeNull();
+    expect(screen.getByText('Mỗi em chỉ tính vào tháng em ấy đến lượt')).toBeTruthy();
+  });
   it('lỗi thì hiện thẻ lỗi có nút Tải lại', () => {
     state.data = undefined;
     state.error = true;

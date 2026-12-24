@@ -61,27 +61,35 @@ export function TaiTucPage() {
 function Body({ d, fut }: { d: RenewPreview; fut: RenewPoint[] }) {
   const toYear = d.to.slice(0, 4);
   const threshold = d.threshold_pct == null ? null : d.threshold_pct / 100; // allow-number: đổi % sang tỉ lệ
+  // Thư code-e 16:20, Chat 16:41: kỳ không có số thì chỉ ghi «Chưa có dữ liệu», không vẽ trục, cột 0/0, chú giải.
+  const hasData = d.series.some((p) => p.due > 0);
   return (
     <>
       <ChartCard
         span="s12"
-        h="h360"
+        h={hasData ? 'h360' : 'hauto'}
         eb={fut.length > 0 ? 'Tỉ lệ tái tục 12 tháng và 2 tháng tới' : 'Tỉ lệ tái tục 12 tháng'}
-        title={chartTitle(d) ?? (d.series.some((p) => p.due > 0) ? undefined : EMPTY_TEXT)}
+        title={chartTitle(d) ?? (hasData ? undefined : EMPTY_TEXT)}
         tools={
-          <Legend
-            items={[
-              { label: 'Đã qua', color: mix('var(--acc)', 60) }, // allow-number: phần trăm pha màu chép từ bản mẫu
-              { label: 'Kỳ đang xem', color: 'var(--acc)' },
-              ...(fut.length > 0 ? [{ label: 'Chưa tới', kind: 'dash' as const }] : []),
-            ]}
-          />
+          hasData && (
+            <Legend
+              items={[
+                { label: 'Đã qua', color: mix('var(--acc)', 60) }, // allow-number: phần trăm pha màu chép từ bản mẫu
+                { label: 'Kỳ đang xem', color: 'var(--acc)' },
+                ...(fut.length > 0 ? [{ label: 'Chưa tới', kind: 'dash' as const }] : []),
+              ]}
+            />
+          )
         }
-        foot={`Số dưới mỗi cột: đã chốt / đến lượt.${
-          d.threshold_pct == null ? '' : ` Vạch đứt là ngưỡng ${fN(d.threshold_pct)}%.`
-        }${fut.length > 0 ? ' Hai tháng tới không chấm đạt hay chưa đạt vì chưa hết hạn.' : ''}`}
+        foot={
+          hasData
+            ? `Số dưới mỗi cột: đã chốt / đến lượt.${
+                d.threshold_pct == null ? '' : ` Vạch đứt là ngưỡng ${fN(d.threshold_pct)}%.`
+              }${fut.length > 0 ? ' Hai tháng tới không chấm đạt hay chưa đạt vì chưa hết hạn.' : ''}`
+            : undefined
+        }
       >
-        <RenewBarsChart points={d.series} toYear={toYear} threshold={threshold} />
+        {hasData && <RenewBarsChart points={d.series} toYear={toYear} threshold={threshold} />}
       </ChartCard>
       {fut.length > 0 && <StaffCard d={d} fut={fut} toYear={toYear} />}
       <ChartCard
@@ -112,54 +120,61 @@ function StaffCard({ d, fut, toYear }: { d: RenewPreview; fut: RenewPoint[]; toY
       h="hauto"
       eb="Tái tục sớm theo nhân viên"
       title={staffTitle(d) ?? (d.staff.length === 0 ? EMPTY_TEXT : undefined)}
-      foot={`Mỗi dòng là người phụ trách phiếu tái tục; cộng các dòng bằng số của ${d.tier === 'T1' ? 'cả công ty' : 'cơ sở'}`}
+      foot={
+        d.staff.length === 0
+          ? undefined
+          : `Mỗi dòng là người phụ trách phiếu tái tục; cộng các dòng bằng số của ${d.tier === 'T1' ? 'cả công ty' : 'cơ sở'}`
+      }
     >
-      <div className="tw">
-        <table className="tb" style={{ minWidth: 0 }}>
-          <thead>
-            <tr>
-              <th>Nhân viên</th>
-              {tags.map((t) => (
-                <FutureHeads key={t} tag={t} />
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {d.staff.map((r) => (
-              <tr key={r.owner_id ?? 'none'}>
-                <td>{r.no_ticket || !r.name ? NO_OWNER : r.name}</td>
-                {fut.map((p) => {
-                  const c = staffCell(r, p.month);
-                  return (
-                    <FutureCells
-                      key={p.month}
-                      due={c.due}
-                      chot={c.chot}
-                      rate={rate(c.chot, c.due)}
-                    />
-                  );
-                })}
+      {/* Thư code-e 16:20: không có dòng nào thì không hiện dòng tổng 0. */}
+      {d.staff.length > 0 && (
+        <div className="tw">
+          <table className="tb" style={{ minWidth: 0 }}>
+            <thead>
+              <tr>
+                <th>Nhân viên</th>
+                {tags.map((t) => (
+                  <FutureHeads key={t} tag={t} />
+                ))}
               </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td>
-                <b>{d.tier === 'T1' ? 'Cả công ty' : 'Cả cơ sở'}</b>
-              </td>
-              {fut.map((p) => (
-                <FutureCells
-                  key={p.month}
-                  due={p.due}
-                  chot={p.chot}
-                  rate={p.value == null ? '—' : fP(pct01(p.value) ?? 0)}
-                  bold
-                />
+            </thead>
+            <tbody>
+              {d.staff.map((r) => (
+                <tr key={r.owner_id ?? 'none'}>
+                  <td>{r.no_ticket || !r.name ? NO_OWNER : r.name}</td>
+                  {fut.map((p) => {
+                    const c = staffCell(r, p.month);
+                    return (
+                      <FutureCells
+                        key={p.month}
+                        due={c.due}
+                        chot={c.chot}
+                        rate={rate(c.chot, c.due)}
+                      />
+                    );
+                  })}
+                </tr>
               ))}
-            </tr>
-          </tfoot>
-        </table>
-      </div>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>
+                  <b>{d.tier === 'T1' ? 'Cả công ty' : 'Cả cơ sở'}</b>
+                </td>
+                {fut.map((p) => (
+                  <FutureCells
+                    key={p.month}
+                    due={p.due}
+                    chot={p.chot}
+                    rate={p.value == null ? '—' : fP(pct01(p.value) ?? 0)}
+                    bold
+                  />
+                ))}
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
     </ChartCard>
   );
 }

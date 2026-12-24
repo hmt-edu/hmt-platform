@@ -52,4 +52,27 @@ describe('TT-01: ô tên một dòng', () => {
     const { getByText } = render(<MemoryRouter>{col?.render?.(row)}</MemoryRouter>);
     expect(getByText('Rủi ro vắng')).toBeTruthy();
   });
+  it('Môn một dòng, nhãn Giai đoạn dài cắt «…» rê thấy đủ (Code E 16:53)', () => {
+    const cat = {
+      ...catalogs,
+      name: (kind: string) =>
+        kind === 'SUBJECT'
+          ? 'Tiếng Anh'
+          : kind === 'UPSALE_STAGE'
+            ? 'Hoàn thành tái tục'
+            : undefined,
+    } as unknown as Parameters<typeof buildUpsaleConfig>[0];
+    const c2 = buildUpsaleConfig(cat, access, () => undefined).columns;
+    const r2 = { ...row, subject_code: 'TIENG_ANH', stage_code: 'L8' } as UpsaleRow;
+    const mon = render(
+      <MemoryRouter>{c2.find((c) => c.key === 'subject')?.render?.(r2)}</MemoryRouter>,
+    );
+    expect(mon.getByText('Tiếng Anh').className).toContain('whitespace-nowrap');
+    const st = render(
+      <MemoryRouter>{c2.find((c) => c.key === 'stage')?.render?.(r2)}</MemoryRouter>,
+    );
+    expect(st.container.querySelector('[title="L8 Hoàn thành tái tục"]')?.className).toContain(
+      'truncate',
+    );
+  });
 });

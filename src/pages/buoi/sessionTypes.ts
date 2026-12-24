@@ -168,6 +168,10 @@ export type MoveOptions = {
 };
 export type MoveCheck = {
   room_clash: string[];
+  /** Mig 1093: câu chặn của luật phòng học (lưu sẽ bị từ chối). Thiếu (máy chủ cũ) thì coi như rỗng. */
+  room_block?: string[];
+  /** Mig 1093: câu nhắc sĩ số vượt số chỗ của phòng (không chặn). */
+  room_note?: string[];
   teacher_clash: string[];
   /** Mig 944: ngày chọn đã qua (khác ngày cũ, trước hôm nay giờ Việt Nam): máy chủ chặn khi lưu. */
   past_date?: boolean;

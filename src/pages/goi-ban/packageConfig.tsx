@@ -5,6 +5,7 @@ import { FromLink } from '../../layout/FromLink';
 import type { ListConfig, ListState } from '../../list/types';
 import { Tag } from '../../ui/Data';
 import type { useLeadCatalogs } from '../lead/useCatalogs';
+import { packageGradeText } from './packageLogic';
 import type { PackageFilters, PackageRow, PackageServerFilters } from './usePackageData';
 
 type Catalogs = ReturnType<typeof useLeadCatalogs>;
@@ -47,13 +48,9 @@ export function packageGroupFilter(field: string, key: string): PackageServerFil
   return {};
 }
 
-/** «Khối 3 đến Khối 7», «Khối 9», hoặc «—» khi gói không theo khối. */
+/** Chữ khối theo danh sách khối của gói (grade_codes): «Khối 6 đến Khối 8», «Khối 6, Khối 8», hoặc «—» (Chat 15:48). */
 export function gradeText(catalogs: Catalogs, r: PackageRow): string {
-  if (!r.grade_from_code) return '—';
-  const from = catalogs.name('GRADE', r.grade_from_code) ?? r.grade_from_code;
-  return r.grade_to_code
-    ? `${from} đến ${catalogs.name('GRADE', r.grade_to_code) ?? r.grade_to_code}`
-    : from;
+  return packageGradeText(r.grade_codes, (c) => catalogs.name('PRODUCT_GRADE', c));
 }
 
 export function buildPackageConfig(opts: {

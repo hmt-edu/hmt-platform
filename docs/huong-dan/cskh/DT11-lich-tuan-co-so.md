@@ -32,7 +32,7 @@ nguoi_viet: Code D
    *Bạn thấy:* khoảng ngày ở đầu bảng đổi theo, bảng hiện buổi của tuần đó.
 3. Đổi cách xem bằng **«Theo phòng»** hoặc **«Theo giáo viên»**.
    *Bạn thấy:* các hàng đổi thành phòng hoặc thành giáo viên. Buổi chưa có phòng nằm ở hàng «Chưa có phòng».
-4. Đọc dòng chú thích: «Cùng nhóm: cùng màu viền», «Luân phiên: không báo trùng», «Cảnh báo trùng phòng hoặc giáo viên».
+4. Đọc dòng chú thích: «Cùng nhóm: cùng màu viền», «Luân phiên: không báo trùng giáo viên», «Cảnh báo trùng phòng hoặc giáo viên».
 5. Nếu có khung vàng «… buổi trùng phòng hoặc giáo viên»: đọc, rồi nhờ Trưởng cơ sở hoặc người xếp lịch đổi phòng, giờ hoặc giáo viên. Lịch vẫn dùng bình thường; buổi đã lưu từ trước không bị khoá.
 6. Bấm vào một buổi trên bảng.
    *Bạn thấy:* mở bản ghi của lớp có buổi đó.

@@ -35,7 +35,7 @@ import {
   buildRequestFilters,
   requestGroupFilter,
 } from './requestFilters';
-import { kindName, targetText, whenText, type RequestRow } from './requestLogic';
+import { kindName, roomApproveStep, targetText, whenText, type RequestRow } from './requestLogic';
 import {
   useApproveRequest,
   useRequestClashCheck,
@@ -111,7 +111,7 @@ export function SessionRequestListPage() {
   const canCreate = access.can('SESSION', 'TAO');
 
   // G21: kiểm trùng giờ TRƯỚC khi duyệt. R-LOP-08 (08/12/2026): trùng giờ giáo viên thì không duyệt được (máy chủ chặn, ở đây báo sớm);
-  // có câu về phòng thì hỏi lại: sai luật phòng học (mig 1082) thì máy chủ không cho duyệt, sĩ số vượt chỗ chỉ là nhắc. Kiểm lỗi thì cứ duyệt như cũ, máy chủ vẫn chặn trùng giáo viên.
+  // phòng (mig 1093): sai luật phòng học thì báo sớm, không duyệt (máy chủ cũng chặn); chỉ nhắc sĩ số vượt chỗ thì hỏi lại. Kiểm lỗi thì cứ duyệt như cũ, máy chủ vẫn chặn trùng giáo viên.
   async function startApprove(r: RequestRow) {
     setError(null);
     try {
@@ -122,8 +122,13 @@ export function SessionRequestListPage() {
         );
         return;
       }
-      if (clash.room_clash.length > 0) {
-        setClashing({ row: r, lines: clash.room_clash });
+      const room = roomApproveStep(clash);
+      if (room.kind === 'block') {
+        setError(room.text);
+        return;
+      }
+      if (room.kind === 'confirm') {
+        setClashing({ row: r, lines: room.lines });
         return;
       }
     } catch {
@@ -286,7 +291,7 @@ export function SessionRequestListPage() {
       <ConfirmDialog
         open={clashing !== null}
         onOpenChange={(o) => !o && setClashing(null)}
-        title="Kiểm phòng trước khi duyệt"
+        title="Sĩ số đông hơn số chỗ của phòng, vẫn duyệt?"
         description={
           clashing ? (
             <span className="flex flex-col gap-1">
@@ -296,7 +301,7 @@ export function SessionRequestListPage() {
             </span>
           ) : undefined
         }
-        note="Xếp phòng sai luật phòng học thì không duyệt được; sĩ số vượt số chỗ chỉ là lời nhắc."
+        note="Đây chỉ là lời nhắc, bạn vẫn duyệt được."
         confirmLabel="Vẫn duyệt"
         cancelLabel="Quay lại"
         busy={approve.isPending}

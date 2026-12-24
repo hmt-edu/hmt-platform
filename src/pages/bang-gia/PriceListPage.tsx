@@ -19,6 +19,7 @@ import { AddPricesDialog } from './AddPricesDialog';
 import { priceUnit, toDateKey, type PriceCell } from './priceLogic';
 import { usePricePage, useRefreshPrices, type PriceFilters, type PriceRow } from './usePriceData';
 import { PageFrame, PageHeader } from '../../ui/PageHeader';
+import { packageGradeText } from '../goi-ban/packageLogic';
 
 export function PriceCellView({ cell, type }: { cell: PriceCell; type: string }) {
   if (cell.state === 'CO_GIA') {
@@ -107,16 +108,16 @@ export function PriceListPage() {
         t.children.push(s);
       }
       s.count += 1;
-      const gKey = `${sKey}|g:${r.grade_from_code ?? ''}|${r.grade_to_code ?? ''}`;
+      // Nhóm Khối theo danh sách khối của gói (grade_codes, mig 1092), không theo khối đầu–cuối (Chat 15:48 24/12).
+      const codes = r.grade_codes ?? [];
+      const gKey = `${sKey}|g:${codes.join(',')}`;
       let g = s.children.find((x) => x.key === gKey);
       if (!g) {
-        const from = r.grade_from_code
-          ? (catalogs.name('GRADE', r.grade_from_code) ?? r.grade_from_code)
-          : 'Không gắn khối';
-        const to = r.grade_to_code
-          ? ` đến ${catalogs.name('GRADE', r.grade_to_code) ?? r.grade_to_code}`
-          : '';
-        g = { key: gKey, label: `${from}${to}`, count: 0, children: [], rows: [] };
+        const label =
+          codes.length === 0
+            ? 'Không gắn khối'
+            : packageGradeText(codes, (c) => catalogs.name('PRODUCT_GRADE', c));
+        g = { key: gKey, label, count: 0, children: [], rows: [] };
         s.children.push(g);
       }
       g.count += 1;

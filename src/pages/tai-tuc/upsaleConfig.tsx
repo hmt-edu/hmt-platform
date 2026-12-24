@@ -78,8 +78,15 @@ export function buildUpsaleConfig(
       {
         key: 'subject',
         label: 'Môn',
+        // Code E 16:53: «Tiếng Anh» gãy hai dòng làm dòng cao 53px; tên môn ngắn nên giữ một dòng.
         render: (r) =>
-          r.subject_code ? (catalogs.name('SUBJECT', r.subject_code) ?? r.subject_code) : MUTED,
+          r.subject_code ? (
+            <span className="whitespace-nowrap">
+              {catalogs.name('SUBJECT', r.subject_code) ?? r.subject_code}
+            </span>
+          ) : (
+            MUTED
+          ),
       },
       // Mã lớp dài (CS9-2627-TOAN-K09-CB-A-002) một dòng «…», rê thấy đủ.
       { key: 'class', label: 'Lớp', render: (r) => oneLine(r.class_code, 'max-w-48') },
@@ -106,13 +113,20 @@ export function buildUpsaleConfig(
       {
         key: 'stage',
         label: 'Giai đoạn',
-        render: (r) => (
-          <span className="whitespace-nowrap">
-            <Tag tone={upsaleStageTone(r.stage_code)} dot>
-              {r.stage_code} {catalogs.name('UPSALE_STAGE', r.stage_code) ?? ''}
-            </Tag>
-          </span>
-        ),
+        // Code E 16:53: nhãn dài («L8 Hoàn thành tái tục») đẩy bảng tràn nên cột Xử lý ghim che đuôi; nhãn tối đa 9rem, «…», rê thấy đủ.
+        render: (r) => {
+          const text =
+            `${r.stage_code} ${catalogs.name('UPSALE_STAGE', r.stage_code) ?? ''}`.trim();
+          return (
+            <span className="whitespace-nowrap">
+              <Tag tone={upsaleStageTone(r.stage_code)} dot>
+                <span className="block max-w-36 truncate" title={text}>
+                  {text}
+                </span>
+              </Tag>
+            </span>
+          );
+        },
       },
       {
         key: 'enrollments',

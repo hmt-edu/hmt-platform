@@ -39,7 +39,10 @@ function Body({ session, onClose }: { session: SessionRecord['session']; onClose
   const check = useMoveCheck(session.id, args);
   // R-LOP-08 (08/12/2026): trùng giờ giáo viên, trợ giảng bị CHẶN (máy chủ chặn, ở đây khoá nút sớm).
   // Mig 1082 (Q-176): room_clash gồm câu chặn của luật phòng (máy chủ từ chối khi lưu) và câu nhắc sĩ số vượt số chỗ (không chặn).
-  const roomClashes = check.data?.room_clash ?? [];
+  // Máy chủ chưa có mig 1093 (thiếu room_block) thì giữ cách cũ: mọi câu về phòng hiện vàng, không khoá nút.
+  const roomBlocks = check.data?.room_block ?? [];
+  const roomNotes =
+    check.data?.room_note ?? (check.data?.room_block ? [] : (check.data?.room_clash ?? []));
   const teacherClashes = check.data?.teacher_clash ?? [];
   // Mig 944: ngày đã qua bị chặn (khoá nút sớm); trước ngày khai giảng chỉ cảnh báo.
   const pastDate = check.data?.past_date === true;
@@ -75,6 +78,7 @@ function Body({ session, onClose }: { session: SessionRecord['session']; onClose
       canSubmit={canSubmitMove({
         validArgs: args !== null,
         teacherClashes: teacherClashes.length,
+        roomBlocks: roomBlocks.length,
         pastDate,
         unchanged,
       })}
@@ -131,7 +135,12 @@ function Body({ session, onClose }: { session: SessionRecord['session']; onClose
             </Alert>
           )}
           {beforeStartNotice && <Alert tone="warning">{beforeStartNotice}</Alert>}
-          {roomClashes.map((c) => (
+          {roomBlocks.map((c) => (
+            <Alert key={c} tone="danger">
+              {c}
+            </Alert>
+          ))}
+          {roomNotes.map((c) => (
             <Alert key={c} tone="warning">
               {c}
             </Alert>

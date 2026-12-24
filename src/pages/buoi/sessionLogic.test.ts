@@ -185,7 +185,13 @@ describe('BUOI-01 lọc nhanh «Chưa hoàn tất»', () => {
 });
 
 describe('BUOI-05 nút Xác nhận của hộp Dời buổi (mig 944, Soi UX 22/12)', () => {
-  const ok = { validArgs: true, teacherClashes: 0, pastDate: false, unchanged: false };
+  const ok = {
+    validArgs: true,
+    teacherClashes: 0,
+    roomBlocks: 0,
+    pastDate: false,
+    unchanged: false,
+  };
   it('bấm được khi có thay đổi hợp lệ', () => {
     expect(canSubmitMove(ok)).toBe(true);
   });
@@ -194,6 +200,9 @@ describe('BUOI-05 nút Xác nhận của hộp Dời buổi (mig 944, Soi UX 22/
   });
   it('khoá khi không đổi gì', () => {
     expect(canSubmitMove({ ...ok, unchanged: true })).toBe(false);
+  });
+  it('khoá khi xếp phòng sai luật phòng học (mig 1093, room_block có câu)', () => {
+    expect(canSubmitMove({ ...ok, roomBlocks: 1 })).toBe(false);
   });
   it('khoá khi trùng giờ người dạy hoặc giờ chưa hợp lệ', () => {
     expect(canSubmitMove({ ...ok, teacherClashes: 1 })).toBe(false);

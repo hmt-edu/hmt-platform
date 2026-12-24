@@ -16,6 +16,8 @@ export type PackageRow = {
   subject_code: string | null;
   grade_from_code: string | null;
   grade_to_code: string | null;
+  /** Mọi khối sản phẩm bán được (PRODUCT_GRADE); cột Khối hiện theo danh sách này. */
+  grade_codes: string[] | null;
   is_active: boolean;
   legacy_ref: string | null;
 };
