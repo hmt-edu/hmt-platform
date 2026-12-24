@@ -1,9 +1,11 @@
-// Gọi dữ liệu màn Gói bán (CH-01). Đọc bảng app.sales_package qua RLS (quyền Cấu hình bán hàng · Xem), lọc, tìm, phân trang ở máy chủ.
+// Gọi dữ liệu màn Gói bán (CH-01). Danh sách và số đếm Group By qua hàm máy chủ (mig 1090: list_sales_packages,
+// sales_package_group_counts), chạy với quyền người gọi nên vẫn theo RLS của bảng (Cấu hình bán hàng · Xem).
 // Ghi qua hàm DB save_sales_package, set_config_active (Admin).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import { fetchRows, rpc, useDb } from '../../lib/db';
+import { rpc, useDb } from '../../lib/db';
+import type { GroupCounts } from '../lead/leadTypes';
 import { sanitizeSearchTerm } from './packageLogic';
 
 export type PackageRow = {
@@ -23,31 +25,56 @@ export type PackageFilters = {
   status: '' | 'active' | 'inactive';
   type: string;
   subject: string;
+  /** Mã khối sản phẩm (PRODUCT_GRADE): gói bán được cho khối này (mig 1090). */
+  grade: string;
 };
 
-const COLUMNS =
-  'id, code, name, package_type_code, subject_code, grade_from_code, grade_to_code, is_active, legacy_ref';
+/** Bộ lọc gửi máy chủ; nhóm «Chưa có» môn của Group By thêm no_subject. */
+export type PackageServerFilters = Record<string, unknown>;
 
-export function usePackagePage(filters: PackageFilters, offset: number, limit: number | null) {
+export function toServerFilters(f: PackageFilters): PackageServerFilters {
+  const out: PackageServerFilters = {};
+  const q = sanitizeSearchTerm(f.q);
+  if (q !== '') out.q = q;
+  if (f.status !== '') out.status = f.status;
+  if (f.type !== '') out.type = f.type;
+  if (f.subject !== '') out.subject = f.subject;
+  if (f.grade !== '') out.grade = f.grade;
+  return out;
+}
+
+export function usePackagePage(
+  filters: PackageServerFilters,
+  offset: number,
+  limit: number | null,
+  enabled = true,
+) {
   const supabase = useDb();
   return useQuery({
     queryKey: ['package-list', filters, offset, limit],
-    enabled: limit !== null,
+    enabled: enabled && limit !== null,
     placeholderData: keepPreviousData,
-    queryFn: async () => {
-      let query = supabase
-        .schema('app')
-        .from('sales_package')
-        .select(COLUMNS, { count: 'exact' })
-        .order('is_active', { ascending: false })
-        .order('code');
-      const q = sanitizeSearchTerm(filters.q);
-      if (q !== '') query = query.or(`code.ilike.%${q}%,name.ilike.%${q}%,legacy_ref.ilike.%${q}%`);
-      if (filters.status !== '') query = query.eq('is_active', filters.status === 'active');
-      if (filters.type !== '') query = query.eq('package_type_code', filters.type);
-      if (filters.subject !== '') query = query.eq('subject_code', filters.subject);
-      return fetchRows<PackageRow>(query.range(offset, offset + (limit ?? 1) - 1));
-    },
+    queryFn: () =>
+      rpc<{ total: number; rows: PackageRow[] }>(supabase, 'list_sales_packages', {
+        p_filters: filters,
+        p_limit: limit,
+        p_offset: offset,
+      }),
+  });
+}
+
+/** Đếm nhóm cho Group By (một đến hai cấp: Loại gói, Môn, Trạng thái), tính ở máy chủ. */
+export function usePackageGroupCounts(filters: PackageServerFilters, fields: string[]) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['package-list', 'groups', filters, fields],
+    enabled: fields.length > 0,
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      rpc<GroupCounts>(supabase, 'sales_package_group_counts', {
+        p_filters: filters,
+        p_fields: fields,
+      }),
   });
 }
 
