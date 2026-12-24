@@ -10,6 +10,7 @@
 var DEPTH_LIMIT = 8; // số cấp thư mục tối đa khi kiểm một tệp có nằm trong thư mục gốc không
 var MAX_BYTES = 21 * 1024 * 1024; // trần cỡ MỘT tệp lưu (giới hạn nghiệp vụ 20 MB, chừa dư); Edge Function đã kiểm trước, đây là lớp chặn thứ hai nếu ai biết URL và mật khẩu
 var MIN_FREE_BYTES = 1024 * 1024 * 1024; // luôn chừa ít nhất 1 GB trống trong tài khoản (sao lưu đêm, thư): còn dưới mức này thì từ chối lưu
+var LOCK_WAIT_MS = 20 * 1000; // chờ khoá tạo thư mục tối đa 20 giây (lời gọi kia chỉ tạo vài thư mục); quá thì báo bận
 var NAME_RE = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/; // tên thư mục con và tên tệp: không bắt đầu bằng dấu chấm, không dấu cách, không ký tự lạ, không tên học sinh
 
 function out_(obj) {
@@ -66,13 +67,33 @@ function fileInRoot_(id) {
   return inRoot_(file, root.getId()) ? file : null;
 }
 
-/** Tìm hoặc tạo chuỗi thư mục con dưới thư mục gốc. Mỗi đoạn tên phải khớp NAME_RE. */
+/** Thư mục con tên `name` ngay dưới `parent`, hoặc null nếu chưa có. */
+function childFolder_(parent, name) {
+  var found = parent.getFoldersByName(name);
+  return found.hasNext() ? found.next() : null;
+}
+
+/**
+ * Tạo thư mục con có khoá (Chat 15:47 24/12): ảnh đầy và ảnh thu nhỏ lưu song song nên hai lời gọi cùng thấy «chưa có» rồi
+ * cùng tạo, ra HAI thư mục trùng tên (anh gặp trên bản chính). Vào khoá chung của tập lệnh, TÌM LẠI rồi mới tạo:
+ * lời gọi kia có thể vừa tạo xong trong lúc mình chờ khoá. Chờ quá LOCK_WAIT_MS thì báo bận, không tạo liều.
+ */
+function createFolderLocked_(parent, name) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(LOCK_WAIT_MS)) throw new Error('BAN');
+  try {
+    return childFolder_(parent, name) || parent.createFolder(name);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Tìm hoặc tạo chuỗi thư mục con dưới thư mục gốc. Mỗi đoạn tên phải khớp NAME_RE. Đã có thì không cần khoá. */
 function ensureFolders_(segments) {
   var folder = rootFolder_();
   for (var i = 0; i < segments.length; i++) {
     if (typeof segments[i] !== 'string' || !NAME_RE.test(segments[i])) throw new Error('TEN_SAI');
-    var found = folder.getFoldersByName(segments[i]);
-    folder = found.hasNext() ? found.next() : folder.createFolder(segments[i]);
+    folder = childFolder_(folder, segments[i]) || createFolderLocked_(folder, segments[i]);
   }
   return folder;
 }
@@ -130,6 +151,7 @@ function doPost(e) {
     var m = String(err2 && err2.message ? err2.message : err2);
     if (m === 'TEN_SAI') return fail_('TEN_SAI', 'Tên thư mục không hợp lệ.');
     if (m === 'THIEU_ROOT') return fail_('CHUA_CAU_HINH', 'Chưa đặt thư mục gốc.');
+    if (m === 'BAN') return fail_('BAN', 'Kho tệp đang bận, thử lại sau ít giây.');
     return fail_('LOI', 'Chưa xử lý được.');
   }
 }
