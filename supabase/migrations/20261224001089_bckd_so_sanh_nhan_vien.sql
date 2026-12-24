@@ -91,7 +91,7 @@ revoke execute on function app.bckd_staff_targets4(date, date, uuid[]) from publ
 -- Đầu vào: số đạt, mục tiêu (null: chưa đặt), phiếu đến lượt và đã chốt, hệ số nhịp (ngày đã qua ÷ số ngày), cơ sở của ngưỡng.
 -- ---------------------------------------------------------------------------
 create or replace function app.bckd_staff_compare_row(p_id uuid, p_name text, p_hs numeric, p_hs_t numeric, p_new numeric, p_new_t numeric,
-                                                      p_renew numeric, p_renew_t numeric, p_due bigint, p_chot bigint, p_rate_t numeric,
+                                                      p_renew numeric, p_renew_t numeric, p_due numeric, p_chot numeric, p_rate_t numeric,
                                                       p_tested numeric, p_closed numeric, p_open numeric, p_pace numeric, p_branch uuid)
 returns jsonb
 language sql
@@ -114,7 +114,7 @@ as $$
                                                   app.get_setting_int('bc_pace_good_pct', p_branch),
                                                   app.get_setting_int('bc_pace_warn_pct', p_branch), true, p_branch) end);
 $$;
-revoke execute on function app.bckd_staff_compare_row(uuid, text, numeric, numeric, numeric, numeric, numeric, numeric, bigint, bigint,
+revoke execute on function app.bckd_staff_compare_row(uuid, text, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric,
                                                       numeric, numeric, numeric, numeric, numeric, uuid) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
@@ -172,7 +172,7 @@ as $$
       select jsonb_agg(app.bckd_staff_compare_row(r.id, r.name, r.hs, r.hs_t, r.nw, r.nw_t, r.rn, r.rn_t, r.due, r.chot, r.rate_t,
                                                   r.tested, r.closed, r.open, dy.k, sb.b) order by r.name, r.id)
         from sr r), '[]'::jsonb),
-    'total', (select app.bckd_staff_compare_row(null, null, t.hs, t.hs_t, t.nw, t.nw_t, t.rn, t.rn_t, t.due, t.chot, t.rate_t,
+    'total', (select app.bckd_staff_compare_row(null::uuid, null::text, t.hs, t.hs_t, t.nw, t.nw_t, t.rn, t.rn_t, t.due, t.chot, t.rate_t,
                                                 t.tested, t.closed, t.open, dy.k, sb.b) from tot t))
     from sb cross join dy;
 $$;
