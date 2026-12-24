@@ -51,3 +51,8 @@ Chat 15:48 24/12: gói khối {6, 8} hiện «Khối 6 đến Khối 8» mà l�
   - rời nhau hoặc có khối đặc biệt (NC, Chuyên sâu, SAT): liệt kê «Khối 6, Khối 8, Khối 9NC, Chuyên sâu»;
   - không khối: «—».
   - Dùng ở cột Khối Gói bán, hồ sơ gói, nhóm Khối của Bảng giá.
+
+## Bảng giá: lọc Khối theo danh sách khối của gói (migration 1094)
+Chat 17:07 24/12. Kiểm thử: `1094_bang_gia_loc_khoi_grade_codes.test.sql`.
+- `app.list_package_prices` và `app.package_ids_for_filter` («Chọn tất cả theo bộ lọc») lọc Khối bằng `grade = any(grade_codes)`, như Gói bán. Gói {6, 8} ra khi lọc Khối 6 hoặc Khối 8.
+- Ô chọn Khối ở Bảng giá và hộp Thêm bảng giá mới lấy danh mục khối sản phẩm (PRODUCT_GRADE).
