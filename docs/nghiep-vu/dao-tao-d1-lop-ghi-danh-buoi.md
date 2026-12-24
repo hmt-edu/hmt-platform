@@ -440,6 +440,12 @@ Giao diện: ba biểu mẫu Học bù, Củng cố, Bổ trợ có cột phải
 - `app.room_capacity_note(phòng, lớp)` (nội bộ): câu nhắc khi sĩ số đông hơn số chỗ (`app.room.capacity`), không chặn.
 - `app.session_move_check`, `app.session_request_clash_check`: `room_clash` nay là câu chặn của luật mới và câu nhắc sĩ số. `app.class_clash_warnings` chỉ đếm buổi sai luật mới. Hai lớp riêng chung phòng trong mức không còn bị báo nhầm.
 
+## Buổi 0 em không vào «Buổi chưa hoàn tất» (migration 1096)
+Chat 17:25 24/12, Soi UX dao-tao 175; nối mig 1032. Kiểm thử: `1096_buoi_0_em_khong_chua_hoan_tat.test.sql`.
+- `app.session_pending_list` và `app.session_pending_group_counts` chỉ lấy buổi Đã chốt có ít nhất một dòng điểm danh đang hiệu lực.
+- Buổi 0 em không có hạn, không có việc (mig 1032), nên không vào lọc Chưa hoàn tất, không hiện Quá hạn, không đếm vào Group By.
+- Quyền, phạm vi, trạng thái buổi, trừ giờ không đổi.
+
 ### Mig 1093: tách chặn và nhắc về phòng; lịch tuần theo luật phòng (Chat 16:41 24/12)
 - `app.session_move_check`, `app.session_request_clash_check`: thêm `room_block` (câu chặn của luật phòng: lưu hoặc duyệt sẽ bị từ chối) và `room_note` (câu nhắc sĩ số vượt số chỗ, không chặn). `room_clash` giữ là gộp cả hai.
 - Giao diện: hộp Dời buổi khoá nút Xác nhận khi `room_block` có câu (câu hiện đỏ, câu nhắc hiện vàng). Duyệt yêu cầu buổi: có câu chặn thì báo lỗi, không duyệt; chỉ có câu nhắc thì hỏi lại «Vẫn duyệt».
