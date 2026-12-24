@@ -13,10 +13,10 @@
 --     (L5 DUNG_HOC, Q-84); chia theo người phụ trách phiếu (app.upsale_ticket.owner_id). Như get_sales_targets (mig 1075) và
 --     bảng tái tục sớm theo nhân viên (mig 1088): một cách tính, không viết công thức thứ hai (Chat 12:30).
 --   - Mục tiêu tỉ lệ (phần nghìn, mig 1075) của kỳ nhiều tháng: trung bình có trọng số theo phiếu đến lượt của từng tháng, như
---     app.bckd_renew_rate_target; tháng không có phiếu không vào. Không có phiếu cả kỳ thì lấy trung bình thường của các tháng.
+--     app.bckd_renew_rate_target; tháng không có phiếu không vào. Không có phiếu cả kỳ thì null, như dòng tổng (Ra soát 12:43).
 --   - Trạng thái: ba số cộng dồn so NHỊP mục tiêu (app.bckd_status_pace, như mig 925); tỉ lệ tái tục không cộng dồn theo ngày nên so
 --     thẳng mục tiêu: % đạt = tỉ lệ ÷ mục tiêu, cùng ngưỡng bc_pace_good_pct / bc_pace_warn_pct, đủ cỡ mẫu bc_min_sample.
---   - Dòng tổng: số của cả phạm vi (kể cả đơn, phiếu không có nhân viên), mục tiêu cộng mọi nhân viên, mục tiêu tỉ lệ của
+--   - Dòng tổng: số của CẢ phạm vi (kể cả đơn, phiếu không có nhân viên; màn ghi «Cả cơ sở» / «Cả công ty», không phải cộng các dòng), mục tiêu cộng mọi nhân viên, mục tiêu tỉ lệ của
 --     app.bckd_renew_rate_target. Tỉ lệ chốt sau test và cơ hội đang giữ: cộng các dòng nhân viên.
 -- Quyền: chỉ app.report_staff_compare cấp cho authenticated; trong hàm gọi app.bckd_scope (BC_KD_TONG_QUAN hoặc BC_KD_CO_SO · Xem).
 -- Tham số mới: không. Bảng mới: không.
@@ -54,7 +54,7 @@ as $$
        and s.branch_id = any (p_branches)),
   gt as (
     select g.user_id,
-           round(coalesce(sum(g.value * g.n) / nullif(sum(g.n), 0), avg(g.value)) / 10.0, 1) as target_pct -- allow-number: phần nghìn → %, một chữ số lẻ
+           round(sum(g.value * g.n) / nullif(sum(g.n), 0) / 10.0, 1) as target_pct -- allow-number: phần nghìn → %, một chữ số lẻ
       from g group by g.user_id),
   r as (select w.owner_id, sum(w.n)::bigint as due, sum(w.chot)::bigint as chot from w group by w.owner_id)
   select coalesce(r.owner_id, gt.user_id), coalesce(r.due, 0), coalesce(r.chot, 0), gt.target_pct

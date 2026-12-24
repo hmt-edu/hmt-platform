@@ -88,7 +88,7 @@ select is((select due from rs where owner_id is null), 1::bigint, '1089: phiếu
 select is((select target_pct from rs where owner_id = pg_temp.uid('o1')), 80.0, '1089: mục tiêu tỉ lệ một tháng đổi phần nghìn sang %');
 select is((select target_pct from app.bckd_renew_staff('2019-08-01', '2019-09-30', array[pg_temp.cs('CS5')]) where owner_id = pg_temp.uid('o1')),
           73.3, '1089: kỳ hai tháng: mục tiêu trung bình có trọng số theo phiếu đến lượt (60% × 1 + 80% × 2) ÷ 3');
-select is((select target_pct from rs where owner_id = pg_temp.uid('o3')), 70.0, '1089: không có phiếu đến lượt thì lấy trung bình thường của các tháng');
+select ok((select target_pct is null from rs where owner_id = pg_temp.uid('o3')), '1089 chặn: không có phiếu đến lượt thì không có mục tiêu tỉ lệ (như dòng tổng của mig 1075)');
 -- Cùng cách tính với mig 1075 (Chat 12:30): đến lượt cộng các người phụ trách bằng trọng số của bckd_renew_rate_target.
 select is((select sum(due) from rs where owner_id in (pg_temp.uid('o1'), pg_temp.uid('o2'), pg_temp.uid('o3'))),
           (select x.due from app.bckd_renew_rate_target('2019-09-01', '2019-09-30', array[pg_temp.cs('CS5')]) x where x.branch_id is null)::numeric,

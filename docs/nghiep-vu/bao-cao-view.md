@@ -231,8 +231,8 @@ Chat giao lúc 15:47 22/12 (thư Migrate 15:32). Kiểm thử: `954_danh_dau_hoc
 - Luật:
   - HS mới, DS mới, DS tái tục: cùng số của chiều «Nhân viên» màn Doanh số, HS mới (`app.bckd_sale_dims`, mig 1076).
   - Tỉ lệ tái tục = phiếu đã chốt ÷ phiếu đến lượt (tháng đến hạn trong kỳ, trừ dừng học), theo người phụ trách phiếu: cùng cách của mig 1075, 1088 (`app.bckd_renew_staff`).
-  - Mục tiêu tỉ lệ kỳ nhiều tháng: trung bình có trọng số theo phiếu đến lượt từng tháng (như `app.bckd_renew_rate_target`); không có phiếu thì trung bình thường.
+  - Mục tiêu tỉ lệ kỳ nhiều tháng: trung bình có trọng số theo phiếu đến lượt từng tháng (như `app.bckd_renew_rate_target`); không có phiếu thì null.
   - Trạng thái: ba số cộng dồn so nhịp mục tiêu (`app.bckd_status_pace`); tỉ lệ so thẳng mục tiêu (% đạt, ngưỡng `bc_pace_good_pct`, `bc_pace_warn_pct`, cỡ mẫu `bc_min_sample`).
-  - Dòng tổng: số của cả phạm vi (kể cả phiếu, đơn không có nhân viên); mục tiêu cộng mọi nhân viên; mục tiêu tỉ lệ của `app.bckd_renew_rate_target`.
+  - Dòng tổng: số của cả phạm vi (kể cả phiếu, đơn không có nhân viên), màn ghi «Cả cơ sở» hoặc «Cả công ty», không phải cộng các dòng; mục tiêu cộng mọi nhân viên; mục tiêu tỉ lệ của `app.bckd_renew_rate_target`.
 - Hàm trong (thu quyền): `app.bckd_renew_staff`, `app.bckd_staff_targets4`, `app.bckd_staff_compare_row`, `app.bckd_staff_compare_body`.
 - Không thêm bảng, tham số, chỉ mục.
