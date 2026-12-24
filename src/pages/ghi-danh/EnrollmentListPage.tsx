@@ -21,6 +21,12 @@ import { useLeadCatalogs } from '../lead/useCatalogs';
 import { useLeafRows } from '../lead/useLeadData';
 import { useToast } from '../../ui/toastContext';
 import { AssignClassDialog } from './AssignClassDialog';
+import { BulkAssignDialog, type BulkAssignPick } from './BulkAssignDialog';
+import { precheckLabel, precheckReason } from './bulkAssignLogic';
+import { BulkActionBar } from '../../ui/Data';
+import { Button } from '../../ui/Button';
+import { Alert } from '../../ui/Feedback';
+import type { AssignPrecheck } from './useEnrollmentData';
 import { buildEnrollConfig } from './enrollConfig';
 import {
   ENROLL_GROUP_FIELD_OF,
@@ -45,7 +51,7 @@ export function EnrollmentListPage() {
   const catalogs = useLeadCatalogs();
   const [assigning, setAssigning] = useState<string | null>(null);
   const offCount = useEnrollmentOffCount();
-  const config = useMemo(
+  const baseConfig = useMemo(
     () =>
       buildEnrollConfig(
         catalogs,
@@ -73,6 +79,41 @@ export function EnrollmentListPage() {
   const [view, setView] = useRememberedView('list');
   const [sort, setSort] = useRememberedSort();
   const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
+  // «Xếp thêm» nhiều em một lần (Soi UX LOP-03 dòng 129, mig 1063): chọn dòng, hộp «Xếp n em vào lớp», lý do em chưa xếp được ghi tại dòng.
+  const canBulkAssign = targetClass !== null && access.can('ENROLLMENT', 'SUA');
+  const [picked, setPicked] = useState<Map<string, BulkAssignPick>>(new Map());
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkResult, setBulkResult] = useState<{
+    assigned: number;
+    failed: Map<string, AssignPrecheck>;
+  } | null>(null);
+  const failed = bulkResult?.failed;
+  const config = useMemo(
+    () =>
+      failed && failed.size > 0
+        ? {
+            ...baseConfig,
+            columns: [
+              ...baseConfig.columns,
+              {
+                key: 'bulk_reason',
+                label: 'Lý do chưa xếp được',
+                locked: true,
+                render: (r: EnrollmentRow) => {
+                  const f = failed.get(r.id);
+                  return f ? (
+                    <span className="flex flex-col">
+                      <span className="font-medium text-danger">{precheckLabel(f)}</span>
+                      <span className="text-caption text-fg-muted">{precheckReason(f)}</span>
+                    </span>
+                  ) : null;
+                },
+              },
+            ],
+          }
+        : baseConfig,
+    [baseConfig, failed],
+  );
 
   const debouncedSearch = useDebounced(state.search);
   // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách; mở từ một đơn thì theo đơn đó, không thu hẹp thêm.
@@ -139,11 +180,48 @@ export function EnrollmentListPage() {
   );
   const total = grouped ? (counts.data?.total ?? 0) : (list.data?.total ?? 0);
   const active = grouped ? counts : list;
+  const selectRows = (next: Set<string>) =>
+    setPicked((prev) => {
+      const out = new Map<string, BulkAssignPick>();
+      for (const id of next) {
+        const row = rows.find((r) => r.id === id);
+        const old = prev.get(id);
+        if (row) out.set(id, { id, studentName: row.student_name });
+        else if (old) out.set(id, old);
+      }
+      return out;
+    });
+  const picks = useMemo(() => [...picked.values()], [picked]);
 
   return (
     <>
       <ListScreen
-        belowToolbar={<ViewBranchChip branchId={viewBranch} />}
+        belowToolbar={
+          <>
+            <ViewBranchChip branchId={viewBranch} />
+            {bulkResult && (
+              <Alert tone={bulkResult.failed.size > 0 ? 'warning' : 'success'}>
+                {bulkResult.failed.size > 0
+                  ? `Đã xếp ${bulkResult.assigned} em vào lớp. ${bulkResult.failed.size} em chưa xếp được, lý do ghi ngay tại dòng.`
+                  : `Đã xếp ${bulkResult.assigned} em vào lớp.`}
+              </Alert>
+            )}
+          </>
+        }
+        {...(canBulkAssign
+          ? {
+              selected: new Set(picked.keys()),
+              onSelectedChange: selectRows,
+              bulk:
+                view === 'list' ? (
+                  <BulkActionBar count={picked.size} unit="em" onClear={() => setPicked(new Map())}>
+                    <Button variant="primary" onClick={() => setBulkOpen(true)}>
+                      Xếp vào lớp
+                    </Button>
+                  </BulkActionBar>
+                ) : undefined,
+            }
+          : {})}
         parent={
           targetClass
             ? {
@@ -197,6 +275,20 @@ export function EnrollmentListPage() {
           hint: 'Ghi danh sinh từ dòng đơn khi tiền đã vào đủ cọc tối thiểu (mỗi dòng đơn một ghi danh). Danh sách này không có nút Tạo.',
         }}
       />
+      {canBulkAssign && targetClass && bulkOpen && (
+        <BulkAssignDialog
+          classId={targetClass}
+          picks={picks}
+          open={bulkOpen}
+          onClose={() => setBulkOpen(false)}
+          onDone={(assigned, fails) => {
+            setBulkOpen(false);
+            setPicked(new Map());
+            setBulkResult({ assigned, failed: new Map(fails.map((f) => [f.enrollment_id, f])) });
+            void refreshData();
+          }}
+        />
+      )}
       <AssignClassDialog
         enrollmentId={assigning}
         targetClassId={targetClass}
