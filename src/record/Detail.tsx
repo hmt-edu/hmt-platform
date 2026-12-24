@@ -89,10 +89,10 @@ export function SmartButtons({
                 </span>
                 {item.note && (
                   <span
-                    // Dòng 156: dòng phụ dài bị cắt ở hai dòng thì rê chuột đọc đủ.
+                    // Dòng 156: rê chuột đọc đủ. Soi UX Đào tạo 54 (tester 24/12): dòng phụ không cắt ở hai dòng nữa («Mở màn Buổi dạy…»), xuống dòng đủ chữ.
                     title={item.note}
                     className={cn(
-                      'line-clamp-2 text-caption break-words',
+                      'text-caption break-words',
                       item.tone === 'danger' ? 'text-danger' : 'text-fg-muted',
                     )}
                   >
