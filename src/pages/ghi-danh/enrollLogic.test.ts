@@ -13,6 +13,7 @@ import {
   upcomingLabel,
   weekdayLabel,
   parseHours,
+  pastClassDateNote,
 } from './enrollLogic';
 import {
   EMPTY_ENROLL_STATE,
@@ -237,5 +238,16 @@ describe('Bảo lưu theo dữ liệu cũ, chưa có hạn (mig 990)', () => {
         legacyHoldFrom: '2026-11-02',
       })?.title,
     ).toBe('Đang bảo lưu 01/12/2026 đến 01/03/2027.');
+  });
+});
+
+describe('pastClassDateNote (mig 1087: ngày vào của ghi danh nạp cũ đã nghỉ)', () => {
+  it('có ngày bắt đầu thì hiện ngày vào lớp, ghi rõ không có ngày rời', () => {
+    expect(pastClassDateNote('2025-07-01')).toBe(
+      '(dữ liệu cũ, vào lớp 01/07/2025, không có ngày rời)',
+    );
+  });
+  it('không có ngày thì giữ chữ cũ', () => {
+    expect(pastClassDateNote(null)).toBe('(dữ liệu cũ, không có ngày)');
   });
 });

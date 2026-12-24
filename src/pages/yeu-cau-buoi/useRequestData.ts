@@ -244,3 +244,15 @@ export function useRequestPlanner(args: {
       }),
   });
 }
+
+/** YC-03 (Soi UX dòng 121): buổi vắng gần nhất của từng em, hiện cạnh tên ở biểu mẫu học bù. Một lần gọi cho cả lớp. */
+export function useClassLastAbsences(classId: string) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['class-last-absences', classId],
+    queryFn: () =>
+      rpc<{ student_id: string; session_date: string }[]>(supabase, 'class_last_absences', {
+        p_class_id: classId,
+      }),
+  });
+}

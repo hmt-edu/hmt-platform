@@ -43,6 +43,12 @@ describe('GV2-08 chi tiết buổi: khối Báo cáo lớp và phiếu từng em
     );
     expect(html.replace(/<[^>]+>/g, '')).toBe('T3 01/12 05:15');
     expect(col?.render({ complete_due_at: null } as SessionRow)).not.toBe('');
+    // Tester 24/12: buổi 0 em (nhãn «Không có em học») không hiện hạn dù dòng có ngày.
+    const none = col?.render({
+      complete_due_at: '2026-11-30T22:15:00Z',
+      labels: [{ code: 'KHONG_CO_EM', text: 'Không có em học', tone: 'neutral' }],
+    } as SessionRow);
+    expect(none).toBe(col?.render({ complete_due_at: null } as SessionRow));
   });
 });
 

@@ -8,7 +8,8 @@ import { errorOf } from '../../lib/db';
 import { AttendanceStatusButtons, type AttendanceStatusOption } from '../../ui/AttendanceStatus';
 import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
-import { TextField } from '../../ui/Field';
+import { INPUT_CELL_CLASS } from '../../ui/Field';
+import { cn } from '../../ui/cn';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
 import type { BoardRow } from './attendanceTypes';
@@ -129,10 +130,11 @@ export function NoteCell({ row, canEdit }: { row: BoardRow; canEdit: boolean }) 
   if (readOnly(row, canEdit)) return <span>{row.ops_note ?? '—'}</span>;
   const note = draft.note ?? row.ops_note ?? '';
   return (
-    <div className="flex min-w-40 flex-col gap-1">
-      <TextField
-        label="Ghi chú"
+    // Không có chữ «Ghi chú» trên ô (tiêu đề cột đã nói, anh Trường 24/12): ô thẳng hàng với ô «Lý do liên hệ», dòng thấp lại.
+    <div className="flex w-48 flex-col gap-1">
+      <input
         aria-label={`Ghi chú ${row.student_name}`}
+        className={cn(INPUT_CELL_CLASS, 'w-full')}
         value={note}
         onChange={(e) => setDraftField(key, 'note', e.target.value)}
       />
@@ -184,10 +186,11 @@ export function VisibleNoteCell({ row, canEdit }: { row: BoardRow; canEdit: bool
       },
     );
   return (
-    <div className="flex min-w-48 flex-col gap-1">
-      <TextField
-        label="Ghi chú gửi GV"
+    // Cùng kiểu ô Ghi chú: không chữ trên ô, tên đọc được nằm ở aria-label.
+    <div className="flex w-48 flex-col gap-1">
+      <input
         aria-label={`Ghi chú gửi giáo viên ${row.student_name}`}
+        className={cn(INPUT_CELL_CLASS, 'w-full')}
         autoFocus
         maxLength={500} // allow-number: khớp giới hạn của hàm DB set_attendance_ops_visible_note
         value={text}

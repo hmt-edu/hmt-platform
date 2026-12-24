@@ -252,7 +252,8 @@ export function PermissionMatrixPage() {
                         Phân hệ
                       </th>
                       {actions.data.map((a) => (
-                        <th key={a.code} scope="col" className="px-2 py-2">
+                        // Tester 24/12: cột chỉ có «–» (vai Kế toán) bị bóp, tiêu đề dựng dọc; giữ tiêu đề một dòng.
+                        <th key={a.code} scope="col" className="whitespace-nowrap px-2 py-2">
                           {a.name}
                         </th>
                       ))}

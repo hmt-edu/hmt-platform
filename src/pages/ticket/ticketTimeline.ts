@@ -5,6 +5,7 @@ import type { TicketEvent } from './ticketTypes';
 export function ticketTimeline(
   events: TicketEvent[],
   statusName: (code: string | null) => string,
+  priorityName: (code: string) => string | null | undefined = () => null,
 ): ChatterEntry[] {
   // Mới nhất lên đầu, như các bản ghi khác.
   return [...events].reverse().map((e): ChatterEntry => {
@@ -43,8 +44,19 @@ export function ticketTimeline(
         e.event_type === 'SUA_TICKET'
           ? (e.note ?? 'Sửa ticket.')
           : e.note
-            ? `${text} ${e.note}`
+            ? `${text} ${e.event_type === 'DOI_MUC_DO' ? priorityNote(e.note, priorityName) : e.note}`
             : text,
     };
   });
+}
+
+/** Soi UX CSKH 19 (tester 24/12): ghi chú đổi mức độ lưu mã («THUONG → KHAN», mig 222, 765); hiện tên mức theo danh mục. Mã không có tên thì giữ. */
+function priorityNote(
+  note: string,
+  priorityName: (code: string) => string | null | undefined,
+): string {
+  return note.replace(
+    /^([A-Z0-9_]+) → ([A-Z0-9_]+)/,
+    (_m, from: string, to: string) => `${priorityName(from) ?? from} → ${priorityName(to) ?? to}`,
+  );
 }

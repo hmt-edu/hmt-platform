@@ -266,3 +266,43 @@ export function useAdjustMaxHours(branchId: string | undefined) {
     },
   });
 }
+
+/** Kết quả xem trước xếp một ghi danh vào lớp (mig 1063): ok, hoặc mã lỗi HMT_* và câu tiếng Việt. */
+export type AssignPrecheck = {
+  enrollment_id: string;
+  ok: boolean;
+  code: string | null;
+  message: string | null;
+};
+
+/** Buổi sắp tới của lớp đích để chọn «Ngày vào lớp» ở hộp Xếp n em (mig 1063). Chỉ gọi khi hộp mở. */
+export function useClassAssignDates(classId: string | null) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['class-assign-dates', classId],
+    enabled: classId !== null,
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: () =>
+      rpc<MatchingClass['upcoming']>(supabase, 'class_assign_dates', { p_class_id: classId }),
+  });
+}
+
+/** Xem trước từng em xếp được vào lớp không (mig 1063, chỉ đọc). Gọi lại mỗi khi đổi ngày vào lớp. */
+export function useAssignPrecheck(classId: string | null, enrollmentIds: string[], date: string) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['class-assign-precheck', classId, enrollmentIds, date],
+    enabled: classId !== null && enrollmentIds.length > 0 && date !== '',
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: () =>
+      rpc<AssignPrecheck[]>(supabase, 'class_assign_precheck', {
+        p_class_id: classId,
+        p_enrollment_ids: enrollmentIds,
+        p_start_date: date,
+      }),
+  });
+}
