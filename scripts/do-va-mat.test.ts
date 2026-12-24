@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { findLostPatches, outOfOrderTouches, tempFunctionsWithoutDrop } from './do-va-mat';
+import {
+  findLostPatches,
+  outOfOrderTouches,
+  patchCommentTails,
+  patchFnPairs,
+  tempFunctionsWithoutDrop,
+} from './do-va-mat';
 
 const fn = (name: string, body: string) =>
   `create or replace function app.${name}() returns void language sql as $$ ${body} $$;`;
@@ -124,5 +130,46 @@ describe('Hàm tạm pg_temp phải xoá trong cùng file (vụ #1767)', () => {
   });
   it('migration đã chạy trước luật (1016) không xét', () => {
     expect(tempFunctionsWithoutDrop([['20261223001016_c.sql', mk]])).toEqual([]);
+  });
+});
+
+describe('Chuỗi thay ở patch_fn không kết thúc bằng ghi chú «--» (#1923)', () => {
+  const positional = (fresh: string) =>
+    `create function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $f$ begin null; end $f$;
+select pg_temp.patch_fn('app.get_class_record(uuid)'::regprocedure,
+  $o$'end_date', c.end_date,$o$,
+  $n$${fresh}$n$);
+drop function pg_temp.patch_fn(regprocedure, text, text);`;
+  const arrayForm = (old: string, fresh: string) =>
+    `select pg_temp.patch_fn(f, array[$o1$${old}$o1$, $n1$${fresh}$n1$, 'cũ', 'mới'])
+  from unnest(array['app.list_classes(jsonb,text,integer,integer)'::regprocedure]) f;`;
+
+  it('đọc đúng cặp cũ, mới ở cả hai dạng gọi; bỏ chuỗi tên hàm', () => {
+    expect(patchFnPairs(positional("'x', 1, -- Mig 1080"))).toEqual([
+      ["'end_date', c.end_date,", "'x', 1, -- Mig 1080"],
+    ]);
+    expect(patchFnPairs(arrayForm(' v_off boolean;', ' v_off boolean; v_t uuid;'))).toEqual([
+      [' v_off boolean;', ' v_off boolean; v_t uuid;', 'cũ', 'mới'],
+    ]);
+  });
+  it('chuỗi mới dòng cuối có «--» thì báo (vụ #1923: «-- Mig 1080» làm mất vá 1013 đứng sau trên cùng dòng)', () => {
+    const found = patchCommentTails([
+      ['20261224001080_a.sql', positional("'x', 1, -- Mig 1080")],
+      ['20261224001090_b.sql', arrayForm(' v_off boolean;', ' v_off boolean; -- Mig 1090')],
+    ]);
+    expect(found.map((x) => [x.file, x.fn])).toEqual([
+      ['20261224001080_a.sql', 'pg_temp.patch_fn (lần gọi 1, cặp 1)'],
+      ['20261224001090_b.sql', 'pg_temp.patch_fn (lần gọi 1, cặp 1)'],
+    ]);
+  });
+  it('ghi chú khối kín, ghi chú ở dòng trước, kết thúc bằng xuống dòng, chuỗi cũ có «--»: không báo; trước mig 1080 không xét', () => {
+    const found = patchCommentTails([
+      ['20261224001080_a.sql', positional("'x', 1, /* Mig 1080 */")],
+      ['20261224001081_b.sql', positional("-- Mig 1081: thêm khoá\n  'x', 1,")],
+      ['20261224001082_c.sql', positional("'x', 1, -- Mig 1082\n")],
+      ['20261224001083_d.sql', arrayForm(' v_off boolean; -- cũ', ' v_off boolean;')],
+      ['20261223001027_e.sql', positional("'x', 1, -- Mig 1027")],
+    ]);
+    expect(found).toEqual([]);
   });
 });

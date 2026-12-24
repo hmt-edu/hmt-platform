@@ -2,7 +2,8 @@
 // nên thân trong file migration cũ không có vá; mig 862–865 ghi phạm vi cơ sở thành viên. Chép lại hàm từ file cũ là mất vá.
 // Script phát lại các file migration theo thứ tự tên, lấy thân CUỐI của mỗi hàm app.*, rồi kiểm từng vá.
 // Chạy: node scripts/do-va-mat.ts [thư mục migration], hoặc trên nhánh PR: node scripts/do-va-mat.ts --so-voi origin/main
-// (phát lại theo thứ tự chạy trên staging và cảnh báo migration số nhỏ mà đụng hàm main đã đổi ở số lớn hơn). Có lỗi thì in danh sách và thoát mã 1. Bài pgTAP cùng luật: 000_canh_ban_va_dong.
+// (phát lại theo thứ tự chạy trên staging và cảnh báo migration số nhỏ mà đụng hàm main đã đổi ở số lớn hơn). Từ mig 1080 còn kiểm
+// chuỗi thay ở pg_temp.patch_fn không kết thúc bằng ghi chú «--» (#1923). Có lỗi thì in danh sách và thoát mã 1. Bài pgTAP cùng luật: 000_canh_ban_va_dong.
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -206,6 +207,74 @@ export function tempFunctionsWithoutDrop(files: [string, string][]): Finding[] {
   return found;
 }
 
+/**
+ * Chuỗi cũ, mới của mỗi lần gọi pg_temp.patch_fn, theo thứ tự (cũ, mới, cũ, mới…). Nhận cả hai dạng đang dùng:
+ * patch_fn(f, array[cũ, mới, …]) (mig 1016) và patch_fn('app.x(…)'::regprocedure, cũ, mới) (mig 1080). Chuỗi $tag$…$tag$ hoặc '…';
+ * chuỗi tên hàm (theo sau là ::regproc…) không tính.
+ */
+export function patchFnPairs(sql: string): string[][] {
+  const out: string[][] = [];
+  for (const m of sql.matchAll(/(?<!function\s+(?:if\s+exists\s+)?)pg_temp\.patch_fn\s*\(/gi)) {
+    let i = (m.index ?? 0) + m[0].length;
+    let depth = 1;
+    const lits: string[] = [];
+    while (i < sql.length && depth > 0) {
+      const ch = sql[i];
+      const tag = ch === '$' ? /^\$\w*\$/.exec(sql.slice(i))?.[0] : undefined;
+      let text: string | undefined;
+      if (tag) {
+        const end = sql.indexOf(tag, i + tag.length);
+        if (end < 0) break;
+        text = sql.slice(i + tag.length, end);
+        i = end + tag.length;
+      } else if (ch === "'") {
+        let j = i + 1;
+        text = '';
+        while (j < sql.length && !(sql[j] === "'" && sql[j + 1] !== "'")) {
+          text += sql[j];
+          j += sql[j] === "'" ? 2 : 1;
+        }
+        i = j + 1;
+      } else {
+        if (ch === '(') depth++;
+        if (ch === ')') depth--;
+        i++;
+        continue;
+      }
+      if (!/^\s*::\s*regproc/i.test(sql.slice(i))) lits.push(text);
+    }
+    out.push(lits);
+  }
+  return out;
+}
+
+/** Từ mig 1080 (#1923): các migration trước đã soát tay, chỗ thay kết thúc đúng cuối dòng nên vô hại. */
+const COMMENT_TAIL_FROM = 1080;
+
+/**
+ * Chuỗi MỚI ở patch_fn mà dòng cuối có ghi chú «--» (vụ #1923, 24/12): chỗ thay nằm giữa dòng thì phần còn lại của dòng cũ
+ * nối vào sau ghi chú và thành ghi chú luôn, mất code (mig 1080 làm mất vá 1013). Luật: ghi chú trong chuỗi mới dùng
+ * khối kín, hoặc kết thúc chuỗi bằng xuống dòng.
+ */
+export function patchCommentTails(files: [string, string][]): Finding[] {
+  const found: Finding[] = [];
+  for (const [file, sql] of files) {
+    if (migNo(file) < COMMENT_TAIL_FROM) continue;
+    patchFnPairs(sql).forEach((lits, call) =>
+      lits.forEach((text, k) => {
+        if (k % 2 === 0 || !text.slice(text.lastIndexOf('\n') + 1).includes('--')) return;
+        found.push({
+          fn: `pg_temp.patch_fn (lần gọi ${call + 1}, cặp ${(k + 1) / 2})`, // allow-number: cặp (cũ, mới) đánh số từ 1
+          file,
+          issue:
+            'chuỗi thay kết thúc bằng ghi chú «--»: phần còn lại của dòng cũ thành ghi chú, mất code. Dùng /* … */ hoặc kết thúc bằng xuống dòng',
+        });
+      }),
+    );
+  }
+  return found;
+}
+
 // Chép lại cả thân (create or replace) hoặc đổi tên: chạy muộn thì ĐÈ thân mới hơn.
 const REWRITE = [
   /create\s+(?:or\s+replace\s+)?function\s+app\.(\w+)\s*\(/gi,
@@ -290,7 +359,12 @@ if (import.meta.main) {
       .sort()
       .map((f): [string, string] => [f, readFileSync(join(dir, f), 'utf8')]);
   }
-  const found = [...findLostPatches(files), ...order, ...tempFunctionsWithoutDrop(files)];
+  const found = [
+    ...findLostPatches(files),
+    ...order,
+    ...tempFunctionsWithoutDrop(files),
+    ...patchCommentTails(files),
+  ];
   for (const x of found) console.log(`${x.fn}\t${x.file}\t${x.issue}`);
   console.log(
     found.length === 0
