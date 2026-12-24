@@ -1,6 +1,8 @@
 // Hộp chạy đợt Lên khối (KH-08), sửa lỗi CHẶN Soi UX 22/12 (Chat 12:48): BẮT chọn một cơ sở (mặc định theo bộ lọc cơ sở đang xem),
 // số em tính lại theo đúng cơ sở chọn, xác nhận bằng cách gõ lại số học sinh. Máy chủ kiểm phạm vi và số em (mig run_grade_promotion).
 import { useState } from 'react';
+import { useIntSetting } from '../../lib/db';
+import { formatNumber } from '../../lib/format';
 import { FormDialog, Summary } from '../../ui/Dialogs';
 import { TextField } from '../../ui/Field';
 import { Combobox } from '../../ui/Inputs';
@@ -32,6 +34,7 @@ export function RunPromotionDialog({
   // Mỗi lần mở hộp, trang cha đổi key nên hộp dựng lại: cơ sở lấy lại theo bộ lọc, ô số trống.
   const [branchId, setBranchId] = useState(defaultBranchId ?? '');
   const [typed, setTyped] = useState('');
+  const undoDays = useIntSetting('grade_promotion_undo_days');
 
   const branch = branches.find((b) => b.id === branchId);
   const preview = usePromotionPreview(
@@ -92,8 +95,11 @@ export function RunPromotionDialog({
         />
       )}
       <p className="text-body text-fg-muted">
-        Mỗi học sinh lên một khối; lớp 12 chuyển sang tốt nghiệp. Hoàn tác cả đợt được trong số ngày
-        cho phép.
+        {/* Soi UX Đào tạo dòng 77: ghi rõ số ngày (tham số grade_promotion_undo_days) và chỗ hoàn tác. */}
+        Mỗi học sinh lên một khối; lớp 12 chuyển sang tốt nghiệp.{' '}
+        {undoDays != null
+          ? `Hoàn tác cả đợt được trong ${formatNumber(undoDays)} ngày, bằng nút «Hoàn tác» ở dòng của đợt trong bảng các đợt đã chạy.`
+          : 'Hoàn tác cả đợt bằng nút «Hoàn tác» ở dòng của đợt trong bảng các đợt đã chạy.'}
       </p>
     </FormDialog>
   );
