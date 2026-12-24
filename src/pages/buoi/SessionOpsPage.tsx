@@ -34,6 +34,7 @@ import { sessionTone } from './sessionConfig';
 import { classLabel, sessionNoLabel } from './sessionLogic';
 import type { OpsSheet, OpsStudent } from './sessionTypes';
 import { useOpsSheet, useSessionRecord, type OpsEntry } from './useSessionData';
+import { useSaveVisibleNote, useVisibleNotes } from '../diem-danh/useAttendanceData';
 
 type Statuses = OpsSheet['statuses'];
 
@@ -107,11 +108,14 @@ function DetailFields({
   st,
   sheet,
   disabled,
+  visibleNote,
   onSave,
 }: {
   st: OpsStudent;
   sheet: OpsSheet;
   disabled: boolean;
+  /** «Ghi chú gửi giáo viên» đang lưu; undefined là đang tải (ô khoá để không gõ đè chữ chưa về). */
+  visibleNote: string | null | undefined;
   onSave: (entry: OpsEntry) => void;
 }) {
   const [reason, setReason] = useState(st.contact_reason_code ?? '');
@@ -165,7 +169,65 @@ function DetailFields({
           />
         )}
       </Field>
+      <VisibleNoteField
+        key={visibleNote === undefined ? 'tai' : 'xong'}
+        sessionId={sheet.session.id}
+        st={st}
+        saved={visibleNote}
+        disabled={disabled}
+      />
     </div>
+  );
+}
+
+/**
+ * «Ghi chú gửi giáo viên» (R-DD-05, mig 872; Chat 17:45 24/12, Soi UX Đào tạo 59): tách khỏi ghi chú lý do liên hệ, giáo viên đọc ở bước Điểm
+ * danh. Lưu khi rời ô hoặc Enter như ô Ghi chú; dùng chung hàm đọc, ghi với màn Điểm danh (app.set_attendance_ops_visible_note).
+ */
+export function VisibleNoteField({
+  sessionId,
+  st,
+  saved,
+  disabled,
+}: {
+  sessionId: string;
+  st: OpsStudent;
+  saved: string | null | undefined;
+  disabled: boolean;
+}) {
+  const toast = useToast();
+  const save = useSaveVisibleNote();
+  const [text, setText] = useState(saved ?? '');
+  function commit() {
+    const next = text.trim();
+    if (saved === undefined || next === (saved ?? '')) return;
+    save.mutate(
+      { sessionId, studentId: st.student_id, note: next },
+      {
+        onSuccess: () => toast({ tone: 'success', title: 'Đã lưu ghi chú gửi giáo viên' }),
+        onError: (e) => toast({ tone: 'danger', title: errorOf(e).message }),
+      },
+    );
+  }
+  return (
+    <Field label="Ghi chú gửi giáo viên" className="min-w-0 flex-[1_1_16rem]">
+      {(f) => (
+        <input
+          {...f}
+          aria-label={`Ghi chú gửi giáo viên · ${st.full_name}`}
+          value={text}
+          placeholder="Giáo viên đọc khi điểm danh"
+          maxLength={500} // allow-number: khớp giới hạn của hàm DB set_attendance_ops_visible_note
+          disabled={disabled || saved === undefined || save.isPending}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') commit();
+          }}
+          className="focus-ring h-control w-full rounded-control border border-border bg-surface px-2.5 text-body"
+        />
+      )}
+    </Field>
   );
 }
 
@@ -194,6 +256,7 @@ export function AttendanceBoard({
   const id = sessionId;
   const query = useOpsSheet(id);
   const record = useSessionRecord(id);
+  const notes = useVisibleNotes(id ? [id] : []);
   const supabase = useDb();
   const client = useQueryClient();
   const toast = useToast();
@@ -314,7 +377,8 @@ export function AttendanceBoard({
       open[st.student_id] ??
       ((code !== null && ABSENT_CODES.includes(code)) ||
         st.contact_reason_code !== null ||
-        st.ops_note !== null)
+        st.ops_note !== null ||
+        Boolean(notes.data?.get(`${sess.id}:${st.student_id}`)))
     );
   };
   const noteButton = (st: OpsStudent) => (
@@ -341,6 +405,7 @@ export function AttendanceBoard({
       st={st}
       sheet={sheet}
       disabled={!editable}
+      visibleNote={notes.data ? (notes.data.get(`${sess.id}:${st.student_id}`) ?? null) : undefined}
       onSave={(entry) => send([entry])}
     />
   );

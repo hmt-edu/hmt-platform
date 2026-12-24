@@ -25,6 +25,12 @@ describe('Breadcrumbs', () => {
     expect(items[1]?.className).toContain('hidden min-[1400px]:flex');
     expect(items[2]?.className).not.toContain('hidden');
     expect(items[3]?.className).not.toContain('hidden');
+    // Tester 17:31 (390px): mục cha đứng đầu thì không có dấu «›» trước nó; mục cuối co hết cỡ để cắt «…».
+    expect(items[2]?.querySelector('svg')?.getAttribute('class')).toContain(
+      'hidden min-[1400px]:block',
+    );
+    expect(items[3]?.querySelector('svg')?.getAttribute('class')).not.toContain('hidden');
+    expect(items[3]?.className).toContain('min-w-0 shrink');
     // Dòng 164: mục cha có bề rộng tối thiểu, không co về 0 thành mục trống.
     expect(items[2]?.className).toContain('min-w-12');
     expect(items[2]?.className).not.toContain('shrink-0');

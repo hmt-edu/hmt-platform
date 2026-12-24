@@ -128,7 +128,7 @@ export function WeekCalendarPage() {
         aria-label="Chú giải"
       >
         <li>Cùng nhóm: cùng màu viền</li>
-        <li>Luân phiên: không báo trùng</li>
+        <li>Luân phiên: không báo trùng giáo viên</li>
         <li>Cảnh báo trùng phòng hoặc giáo viên</li>
       </ul>
 
@@ -137,7 +137,7 @@ export function WeekCalendarPage() {
       {clashes > 0 && (
         <Alert tone="warning" title={`${clashes} buổi trùng phòng hoặc giáo viên`}>
           Lịch chỉ đánh dấu để xem lại. Lưu buổi mới hoặc đổi buổi mà sai luật phòng học hay trùng
-          giờ giáo viên thì bị chặn. Lớp luân phiên cùng nhóm không báo trùng.
+          giờ giáo viên thì bị chặn. Lớp luân phiên cùng nhóm không báo trùng giáo viên.
         </Alert>
       )}
 

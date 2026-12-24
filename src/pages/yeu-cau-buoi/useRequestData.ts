@@ -102,7 +102,13 @@ export function useApproveRequest() {
 }
 
 /** Kết quả kiểm trùng giờ trước khi duyệt (G21): trùng giáo viên thì chặn (08/12/2026); room_clash gồm câu chặn luật phòng (mig 1082) và câu nhắc sĩ số. */
-export type RequestClash = { teacher_clash: string[]; room_clash: string[] };
+export type RequestClash = {
+  teacher_clash: string[];
+  room_clash: string[];
+  /** Mig 1093: câu chặn luật phòng (duyệt sẽ bị từ chối); câu nhắc sĩ số (không chặn). Thiếu thì coi như máy chủ cũ. */
+  room_block?: string[];
+  room_note?: string[];
+};
 
 export function useRequestClashCheck() {
   const supabase = useDb();

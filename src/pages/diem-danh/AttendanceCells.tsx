@@ -108,7 +108,7 @@ export function ReasonCell({
   if (readOnly(row, canEdit)) return <span>{row.contact_reason_name ?? '—'}</span>;
   const reason = draft.contact_reason_code ?? row.contact_reason_code ?? '';
   return (
-    <div className="flex w-44 flex-col gap-1">
+    <div className="flex w-full flex-col gap-1 sm:w-44">
       <OptionalSelect
         label={`Lý do liên hệ ${row.student_name}`}
         value={reason}
@@ -125,13 +125,14 @@ export function ReasonCell({
   );
 }
 
+// Chat 17:45 (Soi UX Đào tạo 61): ô rộng theo thẻ trên điện thoại (không lố mép thẻ); từ 640px giữ bề rộng cố định của cột.
 export function NoteCell({ row, canEdit }: { row: BoardRow; canEdit: boolean }) {
   const { key, draft, entry, run, pending } = useSaveRowDraft(row);
   if (readOnly(row, canEdit)) return <span>{row.ops_note ?? '—'}</span>;
   const note = draft.note ?? row.ops_note ?? '';
   return (
     // Không có chữ «Ghi chú» trên ô (tiêu đề cột đã nói, anh Trường 24/12): ô thẳng hàng với ô «Lý do liên hệ», dòng thấp lại.
-    <div className="flex w-48 flex-col gap-1">
+    <div className="flex w-full flex-col gap-1 sm:w-48">
       <input
         aria-label={`Ghi chú ${row.student_name}`}
         className={cn(INPUT_CELL_CLASS, 'w-full')}
@@ -158,7 +159,7 @@ export function VisibleNoteCell({ row, canEdit }: { row: BoardRow; canEdit: bool
   // Nháp gắn với dòng: bảng đổi trang mà dùng lại ô này thì không mang chữ của em trước sang em sau.
   const text = draft?.key === key ? draft.text : null;
   const shown = saved && (
-    <span className="block max-w-48 truncate" title={saved}>
+    <span className="block max-w-full truncate sm:max-w-48" title={saved}>
       {saved}
     </span>
   );
@@ -187,7 +188,7 @@ export function VisibleNoteCell({ row, canEdit }: { row: BoardRow; canEdit: bool
     );
   return (
     // Cùng kiểu ô Ghi chú: không chữ trên ô, tên đọc được nằm ở aria-label.
-    <div className="flex w-48 flex-col gap-1">
+    <div className="flex w-full flex-col gap-1 sm:w-48">
       <input
         aria-label={`Ghi chú gửi giáo viên ${row.student_name}`}
         className={cn(INPUT_CELL_CLASS, 'w-full')}

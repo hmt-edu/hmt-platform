@@ -56,3 +56,37 @@ export function gradeRangeError(order: string[], from: string, to: string): stri
   if (from === '' || to === '' || to === from) return null;
   return order.indexOf(to) < order.indexOf(from) ? 'Khối đến không được nhỏ hơn khối từ.' : null;
 }
+
+/** Mã khối Kxx thuần (không NC, HSA…): trả số khối, ngược lại null. */
+function plainGrade(code: string): number | null {
+  const m = /^K(\d{2})$/.exec(code);
+  return m ? Number(m[1]) : null;
+}
+
+/**
+ * Chữ khối của gói theo danh sách khối sản phẩm (grade_codes, mig 674; Chat 15:48 24/12):
+ * các khối Kxx liền số → «Khối 6 đến Khối 8»; một khối → «Khối 6»; rời nhau hoặc có khối đặc biệt (NC, Chuyên sâu, SAT)
+ * → liệt kê theo thứ tự đã lưu «Khối 6, Khối 8, Khối 9NC, Chuyên sâu»; không khối → «—».
+ * `name` là tên trong danh mục PRODUCT_GRADE («6», «9NC», «Chuyên sâu»).
+ */
+export function packageGradeText(
+  codes: readonly string[] | null | undefined,
+  name: (code: string) => string | undefined,
+): string {
+  const list = codes ?? [];
+  if (list.length === 0) return '—';
+  const label = (code: string) => {
+    const n = name(code) ?? code;
+    return /^K\d{2}/.test(code) ? `Khối ${n}` : n;
+  };
+  const nums = list.map(plainGrade);
+  const allPlain = nums.every((n): n is number => n !== null);
+  if (
+    allPlain &&
+    list.length > 1 &&
+    nums.every((n, i) => i === 0 || n === (nums[i - 1] as number) + 1)
+  ) {
+    return `${label(list[0] as string)} đến ${label(list[list.length - 1] as string)}`;
+  }
+  return list.map(label).join(', ');
+}
