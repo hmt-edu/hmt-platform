@@ -204,9 +204,15 @@ export function ClassListPage() {
       sort={sort}
       onSortChange={(next) => setSort(acceptClassSort(next))}
       onRowClick={(r) => void navigate(classPath(r.id))}
+      // UX-I01: trống lần đầu có câu bước tiếp và nút việc kế; lọc không ra thì ListScreen tự hiện «Xoá bộ lọc» (soát trạng thái trống 25/12).
       emptyMessage={{
         title: 'Chưa có lớp',
-        hint: 'Không có lớp nào trong bộ lọc này. Đổi bộ lọc hoặc tạo lớp mới.',
+        hint: canCreate
+          ? 'Bấm Tạo lớp để mở lớp đầu tiên. Buổi học tự sinh khi lớp được duyệt.'
+          : 'Lớp do quản lý cơ sở mở sẽ hiện ở đây.',
+        action: canCreate
+          ? { label: 'Tạo lớp', onClick: () => void navigate(NEW_CLASS_PATH) }
+          : undefined,
       }}
     />
   );

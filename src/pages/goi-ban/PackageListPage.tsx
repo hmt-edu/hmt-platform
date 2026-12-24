@@ -172,7 +172,16 @@ export function PackageListPage() {
         emptyMessage={
           filtered
             ? { title: 'Không có gói nào khớp bộ lọc', hint: 'Đổi bộ lọc để xem tiếp.' }
-            : { title: 'Chưa có gói nào', hint: 'Bấm «Tạo gói» để thêm gói bán.' }
+            : {
+                title: 'Chưa có gói nào',
+                hint: canCreate
+                  ? 'Bấm Tạo gói để thêm gói bán.'
+                  : 'Gói bán do bộ phận Cấu hình bán hàng tạo sẽ hiện ở đây.',
+                // UX-I01: trống lần đầu có câu bước tiếp và nút việc kế; lọc không ra thì ListScreen tự hiện «Xoá bộ lọc» (soát trạng thái trống 25/12).
+                action: canCreate
+                  ? { label: 'Tạo gói', onClick: () => setCreating(true) }
+                  : undefined,
+              }
         }
       />
       <p className="text-caption text-fg-muted">

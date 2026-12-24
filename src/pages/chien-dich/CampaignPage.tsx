@@ -118,7 +118,12 @@ export function CampaignPage() {
         emptyMessage={
           filtered
             ? { title: 'Không có chiến dịch nào khớp bộ lọc', hint: 'Đổi bộ lọc để xem tiếp.' }
-            : { title: 'Chưa có chiến dịch nào', hint: 'Bấm «Tạo» để thêm chiến dịch.' }
+            : {
+                title: 'Chưa có chiến dịch nào',
+                hint: 'Bấm Tạo chiến dịch để thêm chiến dịch đầu tiên.',
+                // UX-I01: trống lần đầu có câu bước tiếp và nút việc kế; lọc không ra thì ListScreen tự hiện «Xoá bộ lọc» (soát trạng thái trống 25/12).
+                action: { label: 'Tạo chiến dịch', onClick: () => setCreating(true) },
+              }
         }
       />
       {editing && (

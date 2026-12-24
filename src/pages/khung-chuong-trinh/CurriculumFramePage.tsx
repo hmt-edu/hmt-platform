@@ -306,7 +306,13 @@ export function CurriculumFramePage() {
         onSortChange={() => undefined}
         emptyMessage={{
           title: 'Chưa có khung chương trình nào',
-          hint: 'Tạo bản đầu tiên để bắt đầu.',
+          hint: canCreate
+            ? 'Bấm Tạo bản mới để lập khung đầu tiên (môn, khối, danh sách bài).'
+            : 'Khung chương trình do bộ phận Đào tạo lập sẽ hiện ở đây.',
+          // UX-I01: trống lần đầu có câu bước tiếp và nút việc kế; lọc không ra thì ListScreen tự hiện «Xoá bộ lọc» (soát trạng thái trống 25/12).
+          action: canCreate
+            ? { label: 'Tạo bản mới', onClick: () => setCreating(true) }
+            : undefined,
         }}
       />
       {/* Soi UX Đào tạo dòng 88: bỏ câu «Sửa khung thì tạo bản mới», sai với luật R-LOP-07 (bài sửa thẳng được, kể cả khi đã có lớp dùng).

@@ -154,6 +154,10 @@ export function HolidayPage() {
         emptyMessage={{
           title: 'Chưa có ngày nghỉ nào',
           hint: 'Ngày nghỉ dùng để tính ngày kết thúc lớp. Thêm sau khi đã sinh buổi thì xem các buổi bị ảnh hưởng, rồi dời ở màn Buổi học.',
+          // UX-I01: trống lần đầu có câu bước tiếp và nút việc kế; lọc không ra thì ListScreen tự hiện «Xoá bộ lọc» (soát trạng thái trống 25/12).
+          action: canCreate
+            ? { label: 'Thêm ngày nghỉ', onClick: () => setAdding(true) }
+            : undefined,
         }}
       />
       {adding && (

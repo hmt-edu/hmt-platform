@@ -382,7 +382,13 @@ export function OpportunityListPage() {
         emptyMessage={branchAwareEmpty(
           {
             title: 'Chưa có cơ hội',
-            hint: 'Bấm Tạo, hoặc tạo cơ hội từ trang Lead.',
+            hint: canCreate
+              ? 'Bấm Tạo cơ hội, hoặc tạo cơ hội từ trang Lead.'
+              : 'Cơ hội tạo từ trang Lead sẽ hiện ở đây.',
+            // UX-I01: trống lần đầu có nút việc kế (soát trạng thái trống 25/12).
+            action: canCreate
+              ? { label: 'Tạo cơ hội', onClick: () => openFrom('/crm/co-hoi/moi') }
+              : undefined,
           },
           'cơ hội',
           access.branchFilter,

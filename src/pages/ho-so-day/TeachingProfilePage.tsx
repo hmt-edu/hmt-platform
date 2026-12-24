@@ -249,7 +249,9 @@ export function TeachingProfilePage() {
           title: 'Chưa có hồ sơ dạy',
           hint: canEdit
             ? 'Bấm Tạo hồ sơ để lập hồ sơ cho giáo viên, trợ giảng (môn, khối, cơ sở thường dạy).'
-            : 'Chưa có hồ sơ nào trong bộ lọc này.',
+            : 'Hồ sơ dạy do Admin lập sẽ hiện ở đây.',
+          // UX-I01: trống lần đầu có câu bước tiếp và nút việc kế; lọc không ra thì ListScreen tự hiện «Xoá bộ lọc» (soát trạng thái trống 25/12).
+          action: canEdit ? { label: 'Tạo hồ sơ', onClick: () => setEditing('new') } : undefined,
         }}
       />
       {editing !== null && (

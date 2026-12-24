@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { rpc, useDb } from '../../lib/db';
 import { formatDateTime } from '../../lib/format';
+import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { Spinner, StateView } from '../../ui/Feedback';
 import { ProgressBar } from '../../ui/Lms';
@@ -95,7 +96,20 @@ export function LmsGradingListPage() {
             Các em xem kết quả ở màn Kết quả bài.
           </StateView>
         ) : (
-          <StateView kind="empty" title="Không có em nào trong mục này" />
+          // UX-I01 (soát trạng thái trống 25/12): mục lọc rỗng phải nói vì sao và cho nút về «Tất cả».
+          <StateView
+            kind="empty"
+            title={filter === 'DA_CHAM' ? 'Chưa chấm bài nào' : 'Không có em nào trong mục này'}
+            actions={
+              filter !== 'TAT_CA' ? (
+                <Button onClick={() => setFilter('TAT_CA')}>Xem tất cả bài nộp</Button>
+              ) : undefined
+            }
+          >
+            {filter === 'DA_CHAM'
+              ? 'Bài thầy cô chấm xong sẽ chuyển sang mục này.'
+              : 'Mục đang chọn chưa có bài nộp nào.'}
+          </StateView>
         )
       ) : wide ? (
         <LmsGradingTable rows={rows} classId={classId} assignmentId={assignmentId} />
