@@ -75,3 +75,28 @@ export function BranchDetailPage() {
     </>
   );
 }
+
+/**
+ * Màn bổ sung chưa dựng (khung menu Khối Kinh doanh, thư Chat 11:40 24/12): tiêu đề, cơ sở, kỳ và thẻ «Đang dựng».
+ * Người dựng màn thay cả tệp man/<Tên>Page.tsx của mình, không sửa ở đây.
+ */
+export function ScreenPending({ title }: { title: string }) {
+  const { month, branch, tier } = useReport();
+  return (
+    <>
+      <div className="ph">
+        <div>
+          <h1>{title}</h1>
+          <div className="meta">
+            {[tier === 't1' ? 'Toàn công ty' : branch?.name, monthLabel(month)]
+              .filter(Boolean)
+              .join(' · ')}
+          </div>
+        </div>
+      </div>
+      <div className="gd">
+        <PendingCard />
+      </div>
+    </>
+  );
+}

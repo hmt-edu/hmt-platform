@@ -26,8 +26,12 @@ import {
   IcBranch,
   IcChevron,
   IcCollapse,
+  IcGrowth,
+  IcMoney,
   IcOverview,
   IcRefresh,
+  IcRenew,
+  IcStudent,
   IcTeacher,
   IcTheme,
 } from './icons';
@@ -36,6 +40,7 @@ import { branchLabel, type ReportBranch, type ReportContext } from './reportCont
 import {
   COMPARE_LABEL,
   COMPARE_MENU_LABEL,
+  KD_SCREENS,
   SECTIONS,
   TIER_PATH,
   TIER_SLUG,
@@ -47,14 +52,25 @@ import {
   periodOf,
   readFilters,
   reportHref,
+  screenHref,
+  screenOfPath,
   sectionId,
   updateLine,
   vnToday,
   type Compare,
   type ReportFilters,
+  type ScreenKey,
   type SectionKey,
   type Tier,
 } from './reportNav';
+
+/** Biểu tượng của từng màn bổ sung trên sidebar (sidebar thu gọn chỉ còn biểu tượng). */
+const SCREEN_ICON: Record<ScreenKey, () => React.JSX.Element> = {
+  'doanh-so': IcGrowth,
+  'tai-tuc': IcRenew,
+  'nhan-vien': IcStudent,
+  'thu-no': IcMoney,
+};
 
 /** Khoá lưu trên máy (không phải dữ liệu người dùng): kiểu sáng/tối và sidebar thu gọn của khung báo cáo. */
 const THEME_KEY = 'hmt.bc.theme';
@@ -181,6 +197,8 @@ export function ReportShell() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const tier = tierOfPath(location.pathname);
+  // Màn bổ sung của Khối Kinh doanh (Doanh số, Tái tục, Nhân viên, Thu nợ) dưới đường dẫn của loại báo cáo đang xem.
+  const screen = screenOfPath(location.pathname);
   const today = useMemo(() => vnToday(), []);
 
   // Mục sidebar theo đúng luật của menu CRM: quyền xem (BC_KD_*), công tắc Báo cáo của cơ sở, Admin xem được mọi mục.
@@ -316,10 +334,13 @@ export function ReportShell() {
 
   const setFilters = useCallback(
     (next: Partial<ReportFilters>) => {
+      const f = { ...filters, ...next };
       if (!tier) return;
-      void navigate(reportHref(tier, { ...filters, ...next }, today), { replace: true });
+      void navigate(screen ? screenHref(tier, screen, f, today) : reportHref(tier, f, today), {
+        replace: true,
+      });
     },
-    [navigate, tier, filters, today],
+    [navigate, tier, screen, filters, today],
   );
   const goTo = useCallback(
     (to: Tier, opts?: { section?: SectionKey; branch?: string }) => {
@@ -407,6 +428,7 @@ export function ReportShell() {
   const period = periodOf(filters.month, today);
   const ctx: ReportContext = {
     tier,
+    screen,
     filters,
     today,
     period,
@@ -473,9 +495,9 @@ export function ReportShell() {
                     {canT1 && (
                       <Link
                         to={reportHref('t1', filters, today)}
-                        className={`it${tier === 't1' ? ' on' : ''}`}
+                        className={`it${tier === 't1' && !screen ? ' on' : ''}`}
                         data-label="Tổng quan công ty"
-                        aria-current={tier === 't1' ? 'page' : undefined}
+                        aria-current={tier === 't1' && !screen ? 'page' : undefined}
                         onClick={() => window.scrollTo(0, 0)}
                       >
                         <IcOverview />
@@ -486,9 +508,9 @@ export function ReportShell() {
                       <>
                         <Link
                           to={reportHref('t2', filters, today)}
-                          className={`it${tier === 't2' ? ' on' : ''}`}
+                          className={`it${tier === 't2' && !screen ? ' on' : ''}`}
                           data-label="Chi tiết cơ sở"
-                          aria-current={tier === 't2' ? 'page' : undefined}
+                          aria-current={tier === 't2' && !screen ? 'page' : undefined}
                           onClick={() => window.scrollTo(0, 0)}
                         >
                           <IcBranch />
@@ -506,7 +528,7 @@ export function ReportShell() {
                             <a
                               key={s.key}
                               href={reportHref('t2', filters, today, s.key)}
-                              className={`sub${tier === 't2' && current === s.key ? ' on' : ''}`}
+                              className={`sub${tier === 't2' && !screen && current === s.key ? ' on' : ''}`}
                               onClick={(e) => {
                                 e.preventDefault();
                                 goTo('t2', { section: s.key });
@@ -518,6 +540,28 @@ export function ReportShell() {
                         </div>
                       </>
                     )}
+                    {(canT1 || canT2) &&
+                      KD_SCREENS.map((x) => {
+                        const Icon = SCREEN_ICON[x.key];
+                        return (
+                          <Link
+                            key={x.key}
+                            to={screenHref(
+                              tier === 't1' || (tier !== 't2' && canT1) ? 't1' : 't2',
+                              x.key,
+                              filters,
+                              today,
+                            )}
+                            className={`it${screen === x.key ? ' on' : ''}`}
+                            data-label={x.label}
+                            aria-current={screen === x.key ? 'page' : undefined}
+                            onClick={() => window.scrollTo(0, 0)}
+                          >
+                            <Icon />
+                            <span className="lab">{x.label}</span>
+                          </Link>
+                        );
+                      })}
                   </div>
                 </div>
                 <div className="grp dis">

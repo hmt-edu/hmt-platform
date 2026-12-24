@@ -3,8 +3,10 @@ import type { ListState } from '../../list/types';
 import {
   buildMoneyInFilters,
   buildReceivableFilters,
+  initialReceivableState,
   moneyInSortParam,
   nextReceivableSort,
+  receivableHref,
   receivableSortParam,
 } from './treasuryFilters';
 
@@ -73,5 +75,34 @@ describe('bộ lọc Công nợ (TC-13)', () => {
       key: 'due',
       direction: 'asc',
     });
+  });
+});
+
+describe('Công nợ mở từ báo cáo Thu nợ (BC-1): lọc sẵn qua đường dẫn', () => {
+  const base: ListState = {
+    search: '',
+    quick: {},
+    conditions: [],
+    group: [],
+    columns: [],
+    dateField: 'due',
+    datePreset: '',
+  };
+  const branches = [{ id: 'id-cs4', code: 'CS4' }];
+  it('?loc=qua-han lọc Tình trạng Quá hạn; ?co-so=<mã> lọc Cơ sở theo id', () => {
+    const s = initialReceivableState(new URLSearchParams('loc=qua-han&co-so=CS4'), branches, base);
+    expect(s.quick.status).toEqual(['QUA_HAN']);
+    expect(buildReceivableFilters(s)).toEqual({ status: ['QUA_HAN'], branch_id: 'id-cs4' });
+  });
+  it('không tham số, mã cơ sở lạ hoặc không có ô Cơ sở thì giữ trạng thái đầu', () => {
+    expect(initialReceivableState(new URLSearchParams(''), branches, base)).toBe(base);
+    expect(initialReceivableState(new URLSearchParams('co-so=CS9'), branches, base)).toBe(base);
+    expect(initialReceivableState(new URLSearchParams('co-so=CS4'), [], base)).toBe(base);
+  });
+  it('đường dẫn mở Công nợ đã lọc', () => {
+    expect(receivableHref({ branchCode: 'CS4', overdue: true })).toBe(
+      '/crm/cong-no?loc=qua-han&co-so=CS4',
+    );
+    expect(receivableHref({})).toBe('/crm/cong-no');
   });
 });

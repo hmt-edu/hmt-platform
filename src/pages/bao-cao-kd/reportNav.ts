@@ -178,6 +178,32 @@ export function reportHref(
   return `${TIER_PATH[tier]}${q ? `?${q}` : ''}${section ? `#${section}` : ''}`;
 }
 
+/**
+ * Các màn bổ sung của Khối Kinh doanh (bản mẫu anh duyệt 09:56 24/12, thư Chat 11:40, 11:54): đứng sau Tổng quan công ty,
+ * Chi tiết cơ sở trên sidebar. Mỗi màn nằm dưới đường dẫn của từng loại báo cáo (cách của Thu nợ, Code E) nên chạy được cả hai
+ * tầng: dưới Tổng quan công ty xem toàn công ty, dưới Chi tiết cơ sở xem một cơ sở; cùng quyền, cùng bộ lọc useReport().
+ * Người dựng từng màn chỉ sửa tệp của mình (Code D: Doanh số, Nhân viên; Code B: Tái tục; Code E: Thu nợ), không sửa khung.
+ */
+export const KD_SCREENS = [
+  { key: 'doanh-so', label: 'Doanh số, HS mới' },
+  { key: 'tai-tuc', label: 'Tái tục, xem trước T+2' },
+  { key: 'nhan-vien', label: 'So sánh nhân viên' },
+  { key: 'thu-no', label: 'Thu nợ' },
+] as const;
+export type ScreenKey = (typeof KD_SCREENS)[number]['key'];
+
+/** Màn bổ sung của đường dẫn đang mở (null ở chính Tổng quan công ty, Chi tiết cơ sở). */
+export function screenOfPath(pathname: string): ScreenKey | null {
+  const m = /\/crm\/bao-cao-kd\/(?:tong-quan|co-so)\/([\w-]+)\/?$/.exec(pathname);
+  return KD_SCREENS.find((s) => s.key === m?.[1])?.key ?? null;
+}
+
+/** Địa chỉ mở một màn bổ sung dưới một loại báo cáo, giữ bộ lọc (Tầng 2 ghi cơ sở). */
+export function screenHref(tier: Tier, key: ScreenKey, f: ReportFilters, today: string): string {
+  const q = writeFilters(f, today, tier).toString();
+  return `${TIER_PATH[tier]}/${key}${q ? `?${q}` : ''}`;
+}
+
 /** Phần đang xem khi cuộn: phần cuối cùng có mép trên đã qua vạch `line` (px từ đỉnh cửa sổ); cuộn tới đáy thì phần cuối. */
 export function activeSection(
   tops: { key: SectionKey; top: number }[],
