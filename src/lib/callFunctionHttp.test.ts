@@ -34,12 +34,23 @@ describe('callFunction: lỗi không có câu của hàm thì nói theo mã HTTP
   });
   it('546: hết bộ nhớ hoặc quá giờ, khuyên gửi ít ảnh hơn', async () => {
     respond(546);
-    const e = await callFunction(supabase, 'file-upload', {}).catch((x: unknown) => errorOf(x));
-    expect(e.message).toContain('mã 546');
-    expect(e.message).toContain('ít ảnh hơn');
+    const e = await callFunction(supabase, 'file-upload', {}).then(
+      () => null,
+      (x: unknown) => errorOf(x),
+    );
+    expect(e?.message).toContain('mã 546');
+    expect(e?.message).toContain('ít ảnh hơn');
   });
   it('413: dữ liệu quá lớn', () => {
     expect(httpFailure(413).message).toContain('quá lớn');
+  });
+  it('không có phiên: báo hết phiên, không câu chung (Ra soát 15:40, A2)', async () => {
+    const none = {
+      auth: { getSession: () => Promise.resolve({ data: { session: null } }) },
+    } as unknown as SupabaseClient;
+    await expect(callFunction(none, 'file-upload', {})).rejects.toMatchObject({
+      code: 'HMT_HET_PHIEN',
+    });
   });
   it('mã lạ vẫn kèm mã để báo quản trị', () => {
     expect(httpFailure(502).message).toContain('mã 502');

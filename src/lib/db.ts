@@ -103,7 +103,9 @@ export async function callFunction<T>(
 ): Promise<T> {
   const config = getSupabaseConfig();
   const { data } = await supabase.auth.getSession();
-  if (config.status !== 'ok' || !data.session) throw new HmtError('HMT_LOI', GENERIC);
+  if (config.status !== 'ok') throw new HmtError('HMT_LOI', GENERIC);
+  // Không còn phiên (hết hạn, đăng xuất ở thẻ khác): nói rõ để người dùng tải lại trang (Ra soát 15:40, A2).
+  if (!data.session) throw httpFailure(HTTP_UNAUTHORIZED);
   let response: Response;
   try {
     response = await fetch(`${config.config.url}/functions/v1/${name}`, {
