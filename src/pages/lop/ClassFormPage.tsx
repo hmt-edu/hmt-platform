@@ -10,13 +10,21 @@ import { INPUT_CLASS } from '../../ui/Field';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { useAuth } from '../../lib/auth/authContext';
 import { errorOf, rpc, useDb } from '../../lib/db';
-import { formatDate, formatDateWeekday } from '../../lib/format';
+import { formatDate } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
 import { useAccess } from '../../nav/AccessContext';
 import { useToast } from '../../ui/toastContext';
-import { DetailField, DetailSection, RecordDetail, type DetailMode } from '../../record/Detail';
+import {
+  DetailField,
+  DetailSection,
+  InfoTip,
+  RecordDetail,
+  type DetailMode,
+} from '../../record/Detail';
 import { ClassChatter } from './ClassChatter';
 import { ClassTimeTable, type TimeTableCells } from './ClassTimeTable';
+import { TimetableChangePreview } from './TimetableChangePreview';
+import type { TimetablePreview } from './timetablePreview';
 import { classPath } from './classConfig';
 import {
   EMPTY_FORM,
@@ -48,7 +56,7 @@ import {
   type ClassFormState,
   type SlotDraft,
 } from './classForm';
-import { APPROVED_EDIT_TEXT, WEEKDAY_LABEL } from './classLabels';
+import { APPROVED_EDIT_SHORT, APPROVED_EDIT_TEXT, WEEKDAY_LABEL } from './classLabels';
 import { editKind } from './classTransitions';
 import type { ClassRecord } from './classTypes';
 import {
@@ -134,7 +142,7 @@ function FormView({ record }: { record: ClassRecord | null }) {
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<Warnings>([]);
-  const [preview, setPreview] = useState<string | null>(null);
+  const [preview, setPreview] = useState<TimetablePreview | null>(null);
   const options = useClassFormOptions(form.branchId);
   const opt = options.data;
   const timetableChanged = slotsChanged(initial, form);
@@ -244,21 +252,13 @@ function FormView({ record }: { record: ClassRecord | null }) {
     setBusy(true);
     setSaveError(null);
     try {
-      const r = await rpc<{ replaced?: number; created?: number }>(
-        supabase,
-        'save_class_timetable',
-        {
-          p_id: record.id,
-          p_slots: slotsPayload(form.slots),
-          p_apply_from: form.applyFrom,
-          p_preview: true,
-        },
-      );
-      setPreview(
-        // Soi UX Đào tạo dòng 118: ngày có thứ, dd/mm/yyyy. Máy chủ chỉ đếm buổi sẽ thay khi xem trước (chưa tính số buổi sinh mới),
-        // nên không ghi «sinh mới 0 buổi» (sai khi lưu sẽ sinh lại theo Time Table mới).
-        `Từ ${formatDateWeekday(form.applyFrom)}: ${r.replaced ?? 0} buổi chưa diễn ra sẽ được thay theo Time Table mới. Buổi trước ngày này giữ nguyên.`,
-      );
+      // Soi UX Đào tạo dòng 118 (mig 1041): máy chủ tính buổi bị thay, buổi sẽ sinh và số buổi sinh mới (chỉ đọc).
+      const r = await rpc<TimetablePreview>(supabase, 'preview_class_timetable_change', {
+        p_id: record.id,
+        p_slots: slotsPayload(form.slots),
+        p_apply_from: form.applyFrom,
+      });
+      setPreview(r);
     } catch (e) {
       setSaveError(errorOf(e).message);
     } finally {
@@ -470,9 +470,17 @@ function FormView({ record }: { record: ClassRecord | null }) {
             </Button>
           </Alert>
         )}
+        {/* Soi UX Đào tạo dòng 118 (Chat 22:20): lớp Đã duyệt chỉ một câu ngắn, danh sách trường mở/khoá thu vào (i). */}
         {!full && kind !== null && (
           <Alert tone="info">
-            {approvedEdit ? APPROVED_EDIT_TEXT : 'Lớp đang chờ duyệt: chỉ sửa được Time Table.'}
+            {approvedEdit ? (
+              <span className="inline-flex flex-wrap items-center gap-x-2">
+                {APPROVED_EDIT_SHORT}
+                <InfoTip label="Trường nào sửa được" text={APPROVED_EDIT_TEXT} />
+              </span>
+            ) : (
+              'Lớp đang chờ duyệt: chỉ sửa được Time Table.'
+            )}
           </Alert>
         )}
 
@@ -606,7 +614,8 @@ function FormView({ record }: { record: ClassRecord | null }) {
                 locked: !infoOpen,
                 value: form.curriculumRef,
                 options: frameOptions,
-                hint: 'Lớp chung cần khung khi Trình (lúc tạo chưa cần). Chọn môn, khối, phân loại, năm học trước; khung lấy ở Cấu hình, Khung chương trình.',
+                // Q-158 (anh chốt 23/12): tạm thời khung chương trình không bắt buộc.
+                hint: 'Không bắt buộc. Chọn môn, khối, phân loại, năm học trước; khung lấy ở Cấu hình, Khung chương trình.',
                 onChange: (v) => setForm({ ...form, curriculumRef: v, startLesson: '' }),
               })}
               {select({
@@ -769,11 +778,7 @@ function FormView({ record }: { record: ClassRecord | null }) {
               <Button onClick={() => void previewChange()} disabled={!form.applyFrom || busy}>
                 Xem trước số buổi đổi
               </Button>
-              {preview && (
-                <p role="status" className="text-body">
-                  {preview}
-                </p>
-              )}
+              {preview && <TimetableChangePreview preview={preview} />}
             </div>
           )}
           <ClassTimeTable

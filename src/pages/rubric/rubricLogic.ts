@@ -94,3 +94,26 @@ export function changedPhrases(rows: Phrase[], draft: Record<string, string>): P
   }
   return out;
 }
+
+/** Một dòng lịch sử sửa phiên bản rubric (list_rubric_history, mig 1064). */
+export type RubricHistoryRow = {
+  id: number;
+  at: string;
+  actor_name: string | null;
+  kind: 'TAO' | 'SUA';
+  criterion_name: string | null;
+  level: number | null;
+  old: string | null;
+  new: string | null;
+};
+export type RubricHistoryPage = {
+  total: number;
+  last: { at: string; actor_name: string | null } | null;
+  rows: RubricHistoryRow[];
+};
+
+/** Câu mô tả một dòng lịch sử: «Tạo phiên bản» hoặc «Tiêu chí · Mức n: cũ → mới». */
+export function describeRubricChange(row: RubricHistoryRow): string {
+  if (row.kind === 'TAO') return 'Tạo phiên bản';
+  return `${row.criterion_name ?? ''} · Mức ${row.level ?? ''}: ${row.old ?? ''} → ${row.new ?? ''}`;
+}

@@ -114,14 +114,18 @@ test('GD-07: em còn 2 giờ hiện ở danh sách với tình trạng Sắp h�
   await expect(row).toContainText('Sắp hết giờ');
   await expect(row).toContainText(classCode);
   await expect(row).toContainText('2');
-  // Canvas GD07: câu giải thích đầu danh sách (ngưỡng lấy từ tham số) và cột Tình trạng đứng trước Phiếu tái tục.
-  await expect(page.getByText(/Mỗi dòng là một học sinh trong một lớp/)).toBeVisible();
+  // Canvas GD07: câu giải thích (ngưỡng lấy từ tham số) thu vào (i) «Cách tính» (Soi UX dòng 75); cột Tình trạng đứng trước Phiếu tái tục.
+  await page.getByRole('button', { name: 'Cách tính' }).click();
+  await expect(page.getByText(/Mỗi dòng là một học sinh trong một lớp/).last()).toBeVisible();
+  await page.keyboard.press('Escape');
   const headers = await page.getByRole('columnheader').allInnerTexts();
   expect(headers.findIndex((h) => h.includes('Tình trạng'))).toBeLessThan(
     headers.findIndex((h) => h.includes('Phiếu tái tục')),
   );
   await expectAccessible(page);
-  // Lọc nhanh «Tình trạng» nằm trong Filters (khuôn K03): chọn Hết giờ thì dòng Sắp hết giờ biến mất, đổi sang Sắp hết giờ thì hiện lại.
+  // Soi UX Đào tạo dòng 162: mở màn có sẵn chip Tình trạng «Hết giờ», «Sắp hết giờ».
+  await expect(page.getByRole('button', { name: /^Bỏ điều kiện: Tình trạng/ })).toHaveCount(1);
+  // Lọc nhanh «Tình trạng» nằm trong Filters (khuôn K03): chỉ để Hết giờ thì dòng Sắp hết giờ biến mất, bật lại Sắp hết giờ thì hiện lại.
   const phone = isPhone(page);
   const pick = async (label: string, on: boolean) => {
     await page.getByRole('button', { name: 'Filters', exact: true }).click();
@@ -131,9 +135,8 @@ test('GD-07: em còn 2 giờ hiện ở danh sách với tình trạng Sắp h�
     if (phone) await page.getByRole('button', { name: 'Áp dụng' }).click();
     else await page.keyboard.press('Escape');
   };
-  await pick('Hết giờ', true);
+  await pick('Sắp hết giờ', false);
   await expect(page.getByRole('row').filter({ hasText: STUDENT })).toHaveCount(0);
-  await pick('Hết giờ', false);
   await pick('Sắp hết giờ', true);
   await expect(page.getByRole('row').filter({ hasText: STUDENT })).toBeVisible();
 });

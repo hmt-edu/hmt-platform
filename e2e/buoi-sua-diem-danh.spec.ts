@@ -1,7 +1,7 @@
 // BUOI-14 Sửa điểm danh sau khi buổi Done: chỉ Trưởng cơ sở (Điểm danh · Duyệt), bắt buộc lý do; CSKH không thấy nút. Máy tính (cổng CRM ưu tiên máy tính).
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
-import { PASSWORD, enterAs, pickOption } from './helpers';
+import { PASSWORD, enterAs, pickOption, openSessionAttendance } from './helpers';
 import { DB_URL } from './bao-gia-seed';
 import { seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
 import { donBuoiCuCuaBai } from './nguoi-day-bai';
@@ -30,7 +30,7 @@ test('BUOI-14: CSKH không có nút Sửa điểm danh (thiếu quyền Điểm 
 }) => {
   await enterAs(page, 'cskh.cs5');
   await page.goto(`/crm/buoi-hoc/${seed.chot}`);
-  await expect(page.getByRole('heading', { name: 'Danh sách và điểm danh' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sửa điểm danh' })).toHaveCount(0);
 });
 
@@ -63,6 +63,7 @@ test('BUOI-14: Trưởng cơ sở sửa điểm danh một em kèm lý do; bản
   await expect(save).toBeEnabled();
   await save.click();
   await expect(page.getByText('Đã sửa điểm danh', { exact: true })).toBeVisible();
+  await openSessionAttendance(page);
   const row = page.getByRole('row').filter({ hasText: seed.names[0] });
   await expect(row).toContainText('Vắng không phép');
 });

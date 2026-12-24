@@ -31,13 +31,17 @@ test('GD-01: danh sách ghi danh có đủ cột, tìm theo tên học sinh, m�
   await expect(row).toContainText('24');
   await expectAccessible(page);
   await table.getByRole('link', { name: seed.learning.code }).click();
-  await expect(page.getByRole('heading', { level: 2, name: seed.learning.code })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: new RegExp(`^${seed.learning.code} · `) }),
+  ).toBeVisible();
 });
 
 test('GD-02, GD-04: bản ghi nêu quỹ giờ và lớp; Sổ giờ nêu dòng cấp giờ', async ({ page }) => {
   await enterAs(page, 'cskh.cs5');
   await page.goto(`/crm/ghi-danh/${seed.learning.id}`);
-  await expect(page.getByRole('heading', { level: 2, name: seed.learning.code })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: new RegExp(`^${seed.learning.code} · `) }),
+  ).toBeVisible();
   await expect(page.getByText('Quỹ giờ', { exact: true })).toBeVisible();
   // Soi UX Đào tạo dòng 34: mỗi ô quỹ giờ ghi đơn vị «giờ» (nhiều ô có thể cùng số).
   const quy = page.getByRole('region', { name: 'Quỹ giờ' });
@@ -65,7 +69,9 @@ test('GD-02: ghi danh Chờ xếp lớp có câu «Chưa có lớp. Bấm Xếp 
   await expect(page.getByText('Bấm Xếp lớp để chọn lớp và ngày vào lớp.').first()).toBeVisible();
   await expect(page.getByText(/ngày kết thúc dự kiến Chưa có lớp/)).toBeVisible();
   await page.goto(`/crm/ghi-danh/${seed.learning.id}`);
-  await expect(page.getByRole('heading', { level: 2, name: seed.learning.code })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: new RegExp(`^${seed.learning.code} · `) }),
+  ).toBeVisible();
   await expect(page.getByText('Quỹ giờ bằng 0.')).toHaveCount(0);
   await expect(page.getByText('Chưa có lớp.', { exact: true })).toHaveCount(0);
 });

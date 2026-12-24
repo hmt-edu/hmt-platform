@@ -5,6 +5,7 @@ import {
   cardTitle,
   dueText,
   isOverdue,
+  completeLink,
   itemLink,
   urgentItems,
 } from './workLogic';
@@ -143,5 +144,13 @@ describe('Phiếu nghiệp vụ chờ thực hiện (RS-1205-04)', () => {
     expect(itemLink(item)).toEqual({ to: '/crm/phieu-nghiep-vu/p', label: 'Mở phiếu' });
     expect(isOverdue(item, now)).toBe(false);
     expect(dueText(item, now)).toMatch(/^Duyệt /);
+  });
+});
+
+describe('nút Hoàn thành ngay dòng lịch hẹn (Soi UX TS dòng 47)', () => {
+  it('mở Việc của tôi với lịch, giờ hẹn và lam=hoan-thanh', () => {
+    expect(completeLink({ entity_id: 'a1', due_at: '2026-12-24T02:00:00Z' })).toBe(
+      '/crm/viec-cua-toi?lich=a1&gio=2026-12-24T02%3A00%3A00Z&lam=hoan-thanh',
+    );
   });
 });

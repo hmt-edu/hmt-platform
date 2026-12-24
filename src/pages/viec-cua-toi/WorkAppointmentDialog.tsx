@@ -1,6 +1,7 @@
 // Hộp một lịch hẹn mở từ thẻ việc (Trang chủ, «Việc của tôi»): ?lich=<id>&gio=<giờ hẹn>. Thẻ việc chỉ có mã lịch và giờ hẹn,
 // nên tra bằng app.list_appointments trong cửa sổ một giây quanh giờ hẹn rồi lấy đúng mã.
 import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 import type { useAppointmentActions } from '../../features/appointments/useAppointmentActions';
 import { errorOf, rpc, useDb, useIntSetting } from '../../lib/db';
 import { Button } from '../../ui/Button';
@@ -17,9 +18,12 @@ export function WorkAppointmentDialog({
   dueAt,
   actionsApi,
   onClose,
+  autoComplete = false,
 }: {
   id: string;
   dueAt: string;
+  /** Nút «Hoàn thành» ngay dòng việc (Soi UX TS dòng 47): tìm thấy lịch chưa làm thì mở thẳng hộp Hoàn thành. */
+  autoComplete?: boolean;
   actionsApi: ReturnType<typeof useAppointmentActions>;
   onClose: () => void;
 }) {
@@ -39,6 +43,14 @@ export function WorkAppointmentDialog({
   });
   const row = query.data?.rows.find((r) => r.id === id);
   const missing = range === null || (query.data !== undefined && !row);
+  const started = useRef(false);
+  const actions = closingActions(actionsApi.actions, onClose);
+  useEffect(() => {
+    if (!autoComplete || started.current || !row) return;
+    if (row.status !== 'CHUA_LAM' || !actionsApi.actions.canEdit) return;
+    started.current = true;
+    actions.onComplete(row);
+  }, [autoComplete, row, actions, actionsApi.actions.canEdit]);
   return (
     <Dialog
       open
@@ -52,7 +64,7 @@ export function WorkAppointmentDialog({
         <CalendarDetail
           row={row}
           activity={actionsApi.activityName(row.activity_code)}
-          actions={closingActions(actionsApi.actions, onClose)}
+          actions={actions}
         />
       ) : missing ? (
         <p className="text-fg-muted">Không tìm thấy lịch hẹn này. Lịch có thể đã được dời.</p>

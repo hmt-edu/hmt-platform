@@ -30,23 +30,42 @@ export function groupLabel(s: WeekSession, by: GroupBy): string {
   return by === 'ROOM' ? (s.room_name ?? 'Chưa có phòng') : (s.teacher_name ?? 'Chưa có giáo viên');
 }
 
-/** Dòng của lịch: mỗi phòng hoặc giáo viên là một dòng, mỗi ngày là một ô chứa các buổi theo giờ. */
+/** Buổi chưa có phòng (xem theo phòng) hoặc chưa có giáo viên (xem theo giáo viên). */
+export function isUnassigned(s: WeekSession, by: GroupBy): boolean {
+  return by === 'ROOM' ? s.room_name == null : s.teacher_name == null;
+}
+
+/** Dòng của lịch: mỗi phòng hoặc giáo viên là một dòng, mỗi ngày là một ô chứa các buổi theo giờ.
+ * Soi UX Đào tạo dòng 146 (khung SOI2_BUOI04): hàng «Chưa có phòng/giáo viên» luôn nằm dưới cùng (`unassigned`). */
 export function buildRows(sessions: WeekSession[], days: string[], by: GroupBy) {
-  const rows = new Map<string, Map<string, WeekSession[]>>();
+  const rows = new Map<string, { unassigned: boolean; byDay: Map<string, WeekSession[]> }>();
   for (const s of sessions) {
     const label = groupLabel(s, by);
-    const byDay = rows.get(label) ?? new Map<string, WeekSession[]>();
-    byDay.set(s.session_date, [...(byDay.get(s.session_date) ?? []), s]);
-    rows.set(label, byDay);
+    const row = rows.get(label) ?? {
+      unassigned: isUnassigned(s, by),
+      byDay: new Map<string, WeekSession[]>(),
+    };
+    row.byDay.set(s.session_date, [...(row.byDay.get(s.session_date) ?? []), s]);
+    rows.set(label, row);
   }
   return [...rows.entries()]
-    .sort(([a], [b]) => a.localeCompare(b, 'vi'))
-    .map(([label, byDay]) => ({
+    .sort(
+      ([a, x], [b, y]) => Number(x.unassigned) - Number(y.unassigned) || a.localeCompare(b, 'vi'),
+    )
+    .map(([label, row]) => ({
       label,
+      unassigned: row.unassigned,
       cells: days.map((d) =>
-        (byDay.get(d) ?? []).sort((x, y) => x.start_time.localeCompare(y.start_time)),
+        (row.byDay.get(d) ?? []).sort((x, y) => x.start_time.localeCompare(y.start_time)),
       ),
     }));
+}
+
+/** Câu báo đầu lịch: «60/109 buổi chưa có phòng»; không có buổi nào thiếu thì null (không hiện câu báo). */
+export function unassignedNotice(sessions: WeekSession[], by: GroupBy): string | null {
+  const n = sessions.filter((s) => isUnassigned(s, by)).length;
+  if (n === 0) return null;
+  return `${n}/${sessions.length} buổi chưa có ${by === 'ROOM' ? 'phòng' : 'giáo viên'}`;
 }
 
 const PALETTE = ['#EF6925', '#2563EB', '#059669', '#9333EA', '#DB2777', '#CA8A04'];

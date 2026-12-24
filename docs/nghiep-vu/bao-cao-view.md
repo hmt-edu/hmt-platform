@@ -139,7 +139,9 @@ Anh Trường chốt 00:49 ngày 22/12: báo cáo KD không có Hội sở CS3. 
   - `app.bckd_e_tickets` đọc tham số quá hạn một lần cho mỗi cơ sở, và cộng tiền đơn một lần theo phiếu.
 - Hàm mới:
   - `app.bckd_e_cands(p_branches)`: ứng viên tái tục như `app.upsale_candidates()`, nhưng chỉ có các cột báo cáo dùng, lọc theo cơ sở, và tính lịch lớp một lần. `app.bckd_e_due` dùng hàm này. `app.upsale_candidates()` (đợt quét sinh phiếu) không đổi.
+  - Mig 1072 (tốc độ phần Tái tục): `app.bckd_e_m12` gọi `app.bckd_e_due`, `app.bckd_e_renew`, `app.bckd_e_tickets` một lần cho cả phạm vi rồi lấy dòng từng cơ sở; trước đó gọi `app.bckd_e_potential` thêm một lần cho từng cơ sở. Hàm mới `app.bckd_e_due_months(cơ sở[], tháng[])`: như `app.bckd_e_due` cho nhiều tháng trong một lần dò; `app.bckd_e_m09` dùng hàm này cho tháng này và tháng sau. Luật và kết quả giữ nguyên. Tổng quan Tái tục trên staging giảm từ khoảng 770 ms xuống 324–363 ms.
   - `app.bckd_e_renew_months(p_branches, p_to)`: tái tục 12 tháng trong một lần quét. Chuỗi của M10, M11 và `app.bckd_t1_renew_series` dùng hàm này thay 12 lần gọi `app.bckd_e_renew`.
+  - Mig 1074 (BC-2, anh yêu cầu 09:37 24/12): `app.bckd_e_renew_future(p_branches, p_to)` trả hai tháng sau tháng của `p_to` (k 12, 13) khi tháng đó còn ở tương lai: `chot` = phiếu đến hạn tháng đó đã chốt sớm, `due` = mọi em đến lượt (Chốt, Mất/Quá hạn, Đang mở, Chưa có phiếu như `app.bckd_e_due`; dừng học không tính). M10 trả thêm khoá `series_future` (tổng các cơ sở đang xem), `app.bckd_t1_renew_series` thêm `series_future` cho từng cơ sở; mỗi điểm `{month, value = chot ÷ due, n = due, chot, due, future: true}`. `series` 12 tháng giữ luật cũ.
   - M13: một lần gọi `app.bckd_e_active` cho ngày so sánh và 12 ngày cuối tháng.
 - Không thêm chỉ mục: các cột lọc đã có chỉ mục.
 - pgTAP `929_bckd_hieu_nang_tai_tuc_lop`: so từng hàm với bản mig 918 (chép trong bài) trên cùng dữ liệu giả.
@@ -155,6 +157,7 @@ Chat chốt 05:24 22/12 sau soi BC-12 với dữ liệu thật (staging). Kiểm
 Anh OK Q-117, Q-118 lúc 11:38 22/12; Chat cấp số 936 lúc 12:18. Kiểm thử: `936_bckd_online_lop_nhom.test.sql` (918 sửa theo luật mới).
 - **Q-117:** cột mới `app.opportunity.legacy_branch_code` (cơ sở gốc trong file nạp, ví dụ ONLINE). Cơ hội ONLINE vẫn thuộc cơ sở của nhân sự phụ trách (Q-98). Một cơ hội là ONLINE khi cơ sở gốc là ONLINE, hoặc mã nguồn / mã kênh nằm trong tham số `bc_online_source_codes` (mặc định KHONG: chưa mã nào).
   - `app.bckd_is_online(cơ sở gốc, nguồn, kênh)`, `app.bckd_online_counts(từ, đến, cơ sở[], bỏ nạp)` (cùng nhóm cơ hội của phễu, `app.bckd_cohort`), `app.bckd_attach_online` (gắn vào kết quả). Hàm con, không cấp cho ai.
+  - Mig 1070 (tốc độ): `app.bckd_online_counts` đọc tham số `bc_online_source_codes` một lần cho cả câu và so mã ngay trong câu, không gọi `app.bckd_is_online` theo từng cơ hội. Luật và kết quả giữ nguyên. Tổng quan Tuyển sinh cả năm trên staging giảm từ 1.383 ms xuống 204 ms.
   - `app.report_business` phần TUYEN_SINH: `M05_SO_DAT_BUOC.online_count`; T1 thêm `by_branch[].online_count`. Giao diện: T1 dòng từng cơ sở «… · trong đó ONLINE: N»; T2 chân thẻ phễu. Không thêm thẻ.
 - **Q-118:** `QUY_MO_LOP.value` = số **lớp nhóm** đang chạy (cũng là số «N lớp» ở dòng đầu Tổng quan). Thêm `private_students` (em khác nhau đang học ít nhất một lớp kèm riêng LR). `by_dim[].classes` chỉ lớp nhóm, thêm `private_classes`; hàng chỉ có kèm riêng hiện 0. «Học sinh trong lớp» giữ cả lượt kèm riêng; sĩ số TB, % lấp đầy chỉ lớp nhóm (như cũ). Thẻ «Lớp đang chạy» có dòng phụ «Kèm riêng: N học sinh đang học kèm».
 - `app.report_class_table(p_branch, p_limit, p_offset, p_class_kind)`: thêm lọc loại lớp `NHOM` / `RIENG` (trống: mọi lớp; giá trị khác lỗi `HMT_BAO_CAO_LOAI_LOP_SAI`). Bản 3 tham số đã xoá. Bảng lớp có nút [Tất cả · Lớp nhóm · Kèm riêng].
@@ -191,3 +194,9 @@ Chat cấp số và chốt luật lúc 15:06 22/12. Kiểm thử: `949_bckd_chot
 Chat giao lúc 15:47 22/12 (thư Migrate 15:32). Kiểm thử: `954_danh_dau_hoc_sinh_thu.test.sql`.
 - `app.mark_demo_students(mã cơ sở, mã học sinh[])` (hàm con, không cấp cho ai): đặt `is_demo` cho học sinh đúng mã, đúng cơ sở, không có mã cũ; cho ghi danh của các em; cho đơn mà mọi dòng đều là của các em, và phiếu thu của các đơn đó. Đơn có dòng của em khác giữ nguyên. Chạy lại không đổi gì.
 - Khối DO chỉ chạy ở STAGING: CS1 HSSTCS11..18, CS4 HSDM261214CS4A1..A6. Nơi khác không làm gì.
+
+## Mig 1046: đếm số lớp theo từng lớp (anh chốt 14:03 23/12/2026)
+- Lớp Toán đã tách Đại, Hình thì là HAI lớp. Gỡ cách đếm theo nhóm lớp của mig 960 ở `app.bckd_e_scale_dims`, `app.bckd_t2_head`, `app.bckd_t1_m17`, `app.bckd_e_m16`, `app.report_class_table` (vá thân đang chạy, giữ 963, 970, 1023).
+- Sĩ số trung bình = lượt học sinh trong các lớp chung / số lớp chung (ở từng chiều và đầu thẻ; cột `group_students` của `bckd_e_scale_dims` nay là lượt). Số học sinh giữ không trùng. Lấp đầy, kèm riêng tách riêng, tái tục theo em không đổi. Chiều Môn vẫn gộp Đại, Hình thành Toán nhưng đếm từng lớp.
+- Giao diện: «lớp nhóm» đổi thành «lớp chung»; bỏ chú thích «N lớp, M chấm» ở dải lấp đầy.
+- Kiểm thử: `960_bckd_dem_lop_theo_nhom`, `970_bckd_m17_tach_lop_nhom_kem_rieng` sửa theo luật mới.

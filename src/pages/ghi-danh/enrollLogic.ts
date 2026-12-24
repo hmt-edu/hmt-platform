@@ -1,6 +1,6 @@
 // Hàm thuần cho các hộp chọn lớp (BH-08, GD-03): nhãn thứ, nhãn buổi sắp tới, ngày vào lớp mặc định, lý do mờ. Luật (đúng thứ, đúng buổi, trùng giờ)
 // do máy chủ quyết (app.assert_enrol_start_date, app.assert_no_time_clash); giao diện chỉ gợi ý và hiện lý do báo trước.
-import { formatDate } from '../../lib/format';
+import { formatDate, formatNumber } from '../../lib/format';
 import type { MatchingClass } from './enrollTypes';
 import { legacyHoldLabel } from './useLegacyHoldFrom';
 
@@ -233,7 +233,35 @@ export function targetClassChoice(
   return { target: found, note: null };
 }
 
+/**
+ * Lỗi tại ô «Số giờ» của hộp Điều chỉnh giờ (Soi UX GD-02 dòng 31, 32): vượt trần mỗi lần, hoặc trừ quá quỹ còn (R-GD-18).
+ * null khi hợp lệ. Máy chủ vẫn kiểm (app.adjust_enrollment_hours).
+ */
+export function adjustHoursError(
+  amount: number | null,
+  subtract: boolean,
+  remaining: number,
+  maxPerCall: number | null,
+): string | null {
+  if (amount === null || amount <= 0) return null;
+  if (maxPerCall !== null && amount > maxPerCall)
+    return `Tối đa ${formatNumber(maxPerCall)} giờ mỗi lần. Cần nhiều hơn thì chia nhiều lần hoặc nhờ Admin.`;
+  if (subtract && remaining - amount < 0)
+    return `Chỉ trừ được tối đa ${formatNumber(Math.max(remaining, 0))} giờ: quỹ giờ không được âm.`;
+  return null;
+}
+
 /** Mig 1029 (Chat 11:27 23/12): chữ tra cứu ở cột Lớp khi ghi danh Hoàn thành, Dừng không còn ở lớp nào. Chỉ để tra, không phải lớp đang xếp. */
 export function pastClassLabel(classCode: string): string {
   return `Lớp đã học: ${classCode}`;
+}
+
+/**
+ * Mig 1087: chữ phụ cạnh «Lớp đã học» ở hồ sơ ghi danh. Ghi danh nạp cũ không có dòng xếp lớp nhưng file có ngày vào (lưu ở ngày bắt đầu
+ * của ghi danh) thì hiện ngày đó; không có thì giữ chữ cũ. Không có ngày rời (không đoán).
+ */
+export function pastClassDateNote(startDate: string | null | undefined): string {
+  return startDate
+    ? `(dữ liệu cũ, vào lớp ${formatDate(startDate)}, không có ngày rời)`
+    : '(dữ liệu cũ, không có ngày)';
 }

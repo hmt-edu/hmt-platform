@@ -45,6 +45,8 @@ Mig 771 (anh Trường 01/12): lớp riêng cũng chia Cơ bản/Nâng cao. `cre
 
 Mig 787 (D1(b), 02/12): `create_order_from_quotation` thêm bản 4 tham số `(báo giá, số dòng, điều khoản, p_line_classes jsonb)`: chọn lớp và ngày vào lớp ngay khi tạo đơn từ báo giá, `p_line_classes = [{line_no (dòng báo giá), class_id, enrol_start_date}]`, kiểm bằng `check_order_line_class` và `assert_enrol_start_date` như đường cơ hội (mig 778); đơn tái tục xếp lớp theo phiếu nên không nhận. Chữ ký 3 tham số cũ giữ làm lớp mỏng gọi bản mới, không truyền lớp.
 
+Mig 1057 (23/12, Soi UX LOP-01 dòng 16): mỗi dòng của `enrollment_list` trả thêm `class_info` của lớp đang xếp (mã, tên môn, khối, phân loại, Cơ bản/Nâng cao của lớp riêng, trình độ; chưa có lớp thì null). Dữ liệu chỉ để tab Học tập ở hồ sơ học sinh ghép tên hiển thị lớp như danh sách Lớp. Lọc, sắp, nhóm, quyền như cũ.
+
 Mig 957 (22/12, Soi UX LOP-03): `enrollment_list` và `enrollment_group_counts` thêm bộ lọc `fits_class_id`, dùng hàm con nội bộ `enrollment_fits_class(gói, môn, lớp)` (cùng luật môn, khối với `enrollment_matching_classes`, mig 931; không gọi thẳng được). Màn «Xếp thêm» của lớp truyền lớp đích.
 
 Mig 784 (D2 phần đọc, 02/12): cờ «Lệch lịch» (mig 781) ra màn đọc. `enrollment_list` và `enrollment_group_counts` thêm bộ lọc `schedule_off` (true: đang lệch, false: không) và mỗi dòng trả `schedule_off`, `schedule_off_reason`; `list_classes` và `class_group_counts` thêm bộ lọc `schedule_off` (lớp có em đang lệch) và `list_classes` trả `schedule_off_count`. Quyền và phạm vi như cũ.
@@ -119,6 +121,8 @@ Luật: R-GD-05 (hàng chờ CHỈ ghi danh Chờ xếp lớp), R-GD-04 (sổ gi
 | `enrollment_matching_classes(gói, cơ sở, học sinh, môn)` | Ghi danh · Sửa hoặc Đơn hàng · Sửa | BH-08, GD-03. Lớp đã duyệt, còn chỗ, đúng môn, khối của gói; kèm lịch, giáo viên, buổi sắp tới, số buổi trùng với lớp em đang học. Không có gói (ghi danh nạp đầu kỳ, mig 931): lọc theo `môn` truyền vào, mọi khối. |
 | `enrollment_assign_options(ghi danh)` | Ghi danh · Sửa | GD-03. Ghi danh cùng học sinh đang chờ, lớp phù hợp, nhóm lớp (mỗi ghi danh một lớp trong nhóm, không trùng buổi). Mig 931: ghi danh không gói vẫn có lớp (cơ sở + môn của ghi danh); khối `enrollment` thêm `subject_code`, `student_grade_code` (khối hiện tại của học sinh) để điền sẵn ô Khối. Mig 933: học sinh chưa có khối thì lấy khối lớp gần nhất (`app.student_recent_class_grade`: lớp xếp có ngày vào lớp mới nhất, không có thì lớp cũ ghi khi nạp); chỉ gợi ý, không ghi vào hồ sơ. |
 | `assign_enrollments_to_classes([{enrollment_id, class_id, start_date}])` | Ghi danh · Sửa | GD-03. Xếp nhiều ghi danh một giao dịch, gọi lại `assign_enrollment_class`; một dòng lỗi thì không xếp dòng nào. |
+| `class_assign_precheck(lớp, ghi danh[], ngày vào)` | Ghi danh · Sửa (cơ sở của lớp) | LOP-03 «Xếp thêm» nhiều em (mig 1063). CHỈ ĐỌC: gọi lại các bước kiểm của `assign_enrollment_class` (R-GD-05, R-GD-08, ngày vào lớp, trùng giờ) cho từng em, chỗ trống tính dồn trong lô; trả từng em `ok` hoặc mã lỗi và câu. Giao diện chỉ xếp các em `ok` bằng `assign_enrollments_to_classes`. |
+| `class_assign_dates(lớp)` | Ghi danh · Sửa (cơ sở của lớp) | Buổi sắp tới của một lớp cho ô «Ngày vào lớp» ở hộp Xếp n em (cùng cách tính `upcoming` của `enrollment_matching_classes`). |
 | `set_order_line_class(đơn, số dòng, lớp, ngày)` | Đơn hàng · Sửa | BH-08. Gắn lớp, ngày vào lớp cho dòng đơn Nháp; lớp null = chưa chọn lớp. Ghi nhật ký đơn. |
 | `order_line_classes(đơn)` | Đơn hàng · Xem | Mã lớp, ngày vào lớp của từng dòng đơn. |
 
@@ -177,6 +181,7 @@ Không đổi luật ghi; chỉ thêm hàm đọc (security definer, kiểm quy�
 | `set_attendance_teacher_note(buổi, [{student_id, note?, reason_code?}])` (bản 904) | như trên | ghi thêm lý do đi muộn, vắng (R-DD-08); khoá vắng thì giữ nguyên. `HMT_LY_DO_SAI_TRANG_THAI` khi em Có mặt hoặc chưa điểm danh, `HMT_CAN_GHI_CHU` khi mục cần ghi chú, `HMT_DANH_MUC_KHONG_CO` khi mục đã Ngừng |
 | `teacher_attendance_sheet(buổi)` (bản 904) | như trên | thêm `reasons` (mục còn dùng), `teacher_reason_code`, `teacher_reason_name` từng em; `ops_synced_at`: giờ gần nhất vận hành tự tích trong buổi, một mốc chung |
 | `attendance_board` (bản 904) | như bản 903 | thêm `teacher_reason_name` từng dòng, chỉ xem |
+| `attendance_board` (bản 1079) | như bản 904 | nhóm tối đa **ba** tầng, thêm trường `start_time` (giờ bắt đầu, khoá HH24:MI); không gửi `group` thì mặc định `[cskh, start_time, class]` (anh Trường 24/12); dòng và `groups` trả thêm `k3`; sắp: ngày mới trước, trường chữ tăng dần, «Chưa giao» sau cùng. Hàm con `attendance_group_key` (không cấp cho ai gọi thẳng) |
 | `set_attendance_ops_visible_note(buổi, [{student_id, note}])` (872) | vận hành có quyền Điểm danh · Sửa (không phải giáo viên) | ghi `ops_visible_note`; buổi phải Đã chốt. Màn Điểm danh CRM có cột «Ghi chú gửi GV» gọi hàm này |
 
 Chưa có: lý do huỷ buổi (cụm Buổi B, BUOI-04), "Báo nghỉ trước", dòng thời gian của buổi, ghi lý do hàng loạt, lọc theo giáo viên ở BUOI-01.
@@ -311,7 +316,9 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 | `app.session_staff_clash(buổi)` | Nội bộ (trigger) | Câu báo buổi đầu tiên chồng giờ với giáo viên hoặc trợ giảng của buổi đã cho (buổi khác còn sống: Nháp, Chốt lịch, Hoàn thành; cùng ngày; giờ giao nhau, chạm đầu mút không tính; tính chéo vai), NULL nếu không trùng. |
 | `app.person_session_clash(người, ngày, giờ đầu, giờ cuối, buổi bỏ qua)` | Nội bộ | Buổi đầu tiên còn sống của một người (GV hoặc TG) chồng khung giờ đã cho, hoặc null; trả vai, tên, mã lớp, dòng mô tả. Dùng chung cho trigger, huỷ, xem trước huỷ. |
 | `app.staff_drop_note(bỏ GV, bỏ TG)` | Nội bộ | Nhãn «Cần xếp giáo viên/trợ giảng (trùng giờ khi thêm buổi bù)». |
-| `app.assert_no_session_staff_clash()` | Trigger `class_session_staff_clash_ins`, `class_session_staff_clash_upd` (AFTER) | Gọi hàm trên; trùng thì lỗi `HMT_TRUNG_GIO_NGUOI_DAY`, cả giao dịch lùi lại. Chạy khi thêm buổi sống, hoặc đổi ngày, giờ, giáo viên, trợ giảng, hoặc buổi sống lại; đổi trạng thái giữa các trạng thái sống thì không kiểm (dữ liệu cũ không bị chặn khi tự chốt, tự hoàn thành). |
+| `app.assert_no_session_staff_clash()` | Trigger `class_session_staff_clash_ins` (AFTER) | Gọi hàm trên; trùng thì lỗi `HMT_TRUNG_GIO_NGUOI_DAY`, cả giao dịch lùi lại. Chạy khi thêm buổi sống, hoặc đổi ngày, giờ, giáo viên, trợ giảng, hoặc buổi sống lại; đổi trạng thái giữa các trạng thái sống thì không kiểm (dữ liệu cũ không bị chặn khi tự chốt, tự hoàn thành). |
+| `app.assert_no_session_staff_clash_upd()` (mig 1058) | Trigger `class_session_staff_clash_upd` (AFTER) | Sửa buổi: chỉ đổi trợ giảng thì chỉ kiểm trùng giờ trợ giảng mới; chỉ đổi giáo viên thì chỉ kiểm giáo viên mới (trùng cũ của người kia không chặn); đổi ngày, giờ hoặc buổi sống lại thì kiểm cả hai. Trùng thì lỗi `HMT_TRUNG_GIO_NGUOI_DAY`, cùng câu báo. |
+| `app.staff_clash_message(jsonb)` (mig 1058) | Nội bộ | Câu báo trùng giờ từ kết quả `person_session_clash` (cùng dạng câu của `session_staff_clash`). |
 - Vì kiểm ở bảng buổi nên mọi đường sinh, đổi buổi đều qua: duyệt lớp, sinh lại lịch, duyệt yêu cầu buổi, dạy thay, dời buổi, đổi lịch qua phiếu. Lớp luân phiên Đại/Hình khác ngày nên không trùng.
 - Hàm xem trước `session_move_check`, `session_request_clash_check` giữ nguyên; giao diện dùng kết quả `teacher_clash` để chặn sớm, `room_clash` vẫn chỉ cảnh báo.
 - Trung tâm huỷ → tự thêm buổi cuối lịch (`app.cancel_session`, chốt Chat 08/12 theo Ra soát #1212): người dạy (xét riêng GV, TG) đã có buổi chồng giờ thì buổi VẪN được thêm (Nháp) nhưng bỏ người đó, ghi cột mới `class_session.staff_note` «Cần xếp giáo viên (trùng giờ khi thêm buổi bù)»; huỷ không bị lùi. `app.session_cancel_preview` trả thêm `staff_clash` (mảng câu cảnh báo); hộp Huỷ hiện vàng, không chặn.
@@ -352,6 +359,7 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 - `app.enrollment_record`: `hours.adjusted` (Điều chỉnh + Chuyển phí), để Cấp + Tặng − Học ± Điều chỉnh = Còn lại.
 - `app.enrollment_list`: `gifted_hours`, `class_start_date`, `expected_end` (chỉ dòng của trang).
 - `app.list_expiring_enrollments`: sắp theo Giờ còn (`p_filters.sort` = `hours_asc` mặc định | `hours_desc`); ngày hiện ra tính như trên chỉ cho dòng của trang. Cờ tình trạng (Sắp hết giờ…) vẫn theo ước tính Time Table của `app.expiring_enrollment_rows` (tính cho mọi dòng). Không sắp theo Hết giờ dự kiến (phải tính cho mọi dòng).
+- Mig 1068 (Soi UX Đào tạo dòng 72, 73): `app.list_expiring_enrollments` sắp thêm `end_asc` | `end_desc` (Hết giờ dự kiến, theo đúng ngày đang hiện; chỉ khi chọn sắp này mới tính ngày cho mọi dòng trong phạm vi; dòng chưa có ngày xếp cuối) và `validity_asc` | `validity_desc` (Hạn gói). Mỗi dòng trả thêm `enrollments` [{id, code}] để cột Ghi danh là liên kết; `enrollment_codes` giữ nguyên.
 - `app.list_class_students`: `expected_end`, `below_threshold` (giờ còn ≤ `upsale_hours_left_threshold` của cơ sở lớp).
 
 ## Đào tạo Lô 3 phần máy chủ (migration 973, Code D 22/12/2026)
@@ -409,3 +417,14 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 - `app.list_classes`, `app.class_group_counts` nhận khoá `missing` (mảng, chọn nhiều là HOẶC): `SCHEDULE` lớp không có khung giờ đang dùng; `TEACHER` lớp không có khung giờ đang dùng nào có giáo viên (gồm lớp chưa có lịch). Vá trên thân đang chạy, giữ 1011, 1015, 1016.
 - Giao diện: nhóm chip «Còn thiếu»; lớp Đã duyệt chưa có lịch hiện nhãn «Chưa có lịch» ở cột Thứ; ô Phòng, Vận hành trống để trắng (anh chốt 26/11); dòng phụ «mã cũ LR» (mã đã che chỉ còn tiền tố) không hiện.
 - Kiểm thử: `1021_lop_loc_chua_co_lich_giao_vien`, `classFilters.test.ts`, `maCu.test.ts`.
+
+## Migration 1056 (23/12/2026, Soi UX 2 khung SOI2_YC02_form, SOI2_YC02_xung_dot_gv): lịch lớp, gợi ý khung trống, trùng giờ khi tạo yêu cầu buổi
+
+| Hàm | Ai | Việc |
+| --- | --- | --- |
+| `session_request_planner(lớp, tháng, giáo viên, ngày, giờ bắt đầu, giờ kết thúc)` | SESSION · Tạo trong cơ sở của lớp | Chỉ đọc. Trả buổi của lớp trong tháng (lịch), câu trùng giờ giáo viên ở giờ đang chọn (dạy chính hoặc trợ giảng; chỉ báo, duyệt vẫn chặn theo R-LOP-08), và gợi ý khung trống. Giáo viên rỗng thì lấy theo Time Table của lớp. |
+| `request_planner_sessions`, `request_planner_clash`, `request_planner_suggestions`, `request_teacher_busy`, `request_free_room` | nội bộ | Các phần của hàm trên. |
+
+Luật gợi ý (Chat chốt 16:04): khung giờ lấy từ Time Table của chính lớp; ngày từ hôm nay tới hết tháng, bỏ ngày lớp đã có buổi và ngày nghỉ (`is_holiday`), hôm nay bỏ giờ đã qua; giáo viên rảnh và còn phòng của cơ sở rảnh (phòng của ca lớp ưu tiên); tối đa `request_slot_suggest_max` (mặc định 3). Yêu cầu đang Chờ duyệt chưa giữ phòng, giờ (chỉ buổi đã sinh mới tính).
+
+Giao diện: ba biểu mẫu Học bù, Củng cố, Bổ trợ có cột phải «Lịch lớp tháng M/YYYY» (bấm ngày để điền ngày) và «Gợi ý khung trống» (bấm Chọn thì điền ngày, giờ, phòng); cảnh báo trùng giờ giáo viên hiện dưới ô giờ.

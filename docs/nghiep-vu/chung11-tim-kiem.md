@@ -4,4 +4,6 @@
 
 Loại: STUDENT, PARENT, LEAD, OPPORTUNITY, ORDER, RECEIPT, CLASS, USER_ACCOUNT. Mọi bảng đã có chỉ mục gin trgm trên `search_text`.
 
+Dòng phụ (mig 1050): Đơn hàng, Phiếu thu, Lớp hiện tên trạng thái trong danh mục `ORDER_STATUS`, `RECEIPT_STATUS`, `CLASS_STATUS` (không có tên thì giữ mã), không hiện mã kỹ thuật như «DA_DUYET». pgTAP `1050_tim_kiem_ten_trang_thai.test.sql`.
+
 Giao diện: ô tìm ở thanh trên CRM (`src/layout/GlobalSearch.tsx`), kết quả nhóm theo loại, bàn phím lên/xuống/Enter/Esc; điện thoại thu thành biểu tượng. pgTAP `552_chung11_tim_kiem.test.sql`.

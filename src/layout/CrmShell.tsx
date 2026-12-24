@@ -9,7 +9,6 @@ import {
   routeTabs,
   sidebarEntries,
   visibleMenu,
-  type MenuEntry,
   type MenuGroup,
 } from '../nav/crmMenu';
 import { IconButton } from '../ui/Button';
@@ -17,9 +16,10 @@ import { Icon } from '../ui/icons';
 import { Drawer, Select } from '../ui/Overlays';
 import { ButtonLink } from '../ui/Button';
 import { RouteTabs } from '../ui/RouteTabs';
-import { activeSlug, shownSub } from '../nav/menuTree';
+import { activeSlug } from '../nav/menuTree';
 import { AccountMenu } from './AccountMenu';
 import { Breadcrumbs } from './Breadcrumbs';
+import { menuBreadcrumb } from './menuBreadcrumb';
 import { CrmMenuGroup } from './CrmMenuGroup';
 import { CrumbTailContext, FilteredListContext } from './CrumbTail';
 import { GlobalSearch } from './GlobalSearch';
@@ -62,43 +62,6 @@ function useBreadcrumb(menu: MenuGroup[], tail: string | null): Crumb[] {
   const { pathname } = location;
   const state: unknown = location.state;
   return mergeTrail(fromOf(state), menuBreadcrumb(menu, tail, pathname), pathname);
-}
-
-/** Phần đầu đường dẫn theo ba bậc của menu: nhóm, rồi nhóm con nếu menu có hiện nhóm con đó. */
-function groupCrumbs(group: MenuGroup, entry: MenuEntry): Crumb[] {
-  const sub = shownSub(group, entry);
-  return sub ? [{ label: group.label }, { label: sub }] : [{ label: group.label }];
-}
-
-function menuBreadcrumb(menu: MenuGroup[], tail: string | null, pathname: string): Crumb[] {
-  for (const group of menu) {
-    const entry = group.entries.find((e) => crmPath(e.slug) === pathname);
-    if (entry) {
-      if (pathname === '/crm') return [{ label: entry.label }];
-      const tabParent = group.entries.find((e) => e.slug === entry.tabOf);
-      const head = groupCrumbs(group, tabParent ?? entry);
-      return tabParent
-        ? [
-            ...head,
-            { label: tabParent.label, to: crmPath(tabParent.slug) },
-            { label: entry.tabLabel ?? entry.label },
-          ]
-        : [...head, { label: entry.label }];
-    }
-    const parent = group.entries.find(
-      (e) => e.slug !== '' && pathname.startsWith(`${crmPath(e.slug)}/`),
-    );
-    if (parent) {
-      return [
-        ...groupCrumbs(group, parent),
-        { label: parent.label, to: crmPath(parent.slug) },
-        { label: tail ?? '…' },
-      ];
-    }
-  }
-  if (pathname === '/crm/tai-khoan') return [{ label: 'Hồ sơ cá nhân' }];
-  if (pathname.startsWith('/crm/huong-dan')) return [{ label: 'Hướng dẫn sử dụng' }];
-  return [{ label: 'CRM' }];
 }
 
 /**

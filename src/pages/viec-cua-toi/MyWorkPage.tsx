@@ -15,17 +15,19 @@ import { PageFrame, PageHeader } from '../../ui/PageHeader';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { MyWorkWeek } from './MyWorkWeek';
 import { WorkAppointmentDialog } from './WorkAppointmentDialog';
-import { URGENCY_GROUPS, cardTag, cardTitle, dueText, itemLink } from './workLogic';
+import { URGENCY_GROUPS, cardTag, cardTitle, completeLink, dueText, itemLink } from './workLogic';
 import type { WorkCard, WorkPage } from './workTypes';
 
 function Card({
   card,
   now,
   canTakeAttendance,
+  canCompleteAppointment,
 }: {
   card: WorkCard;
   now: Date;
   canTakeAttendance: boolean;
+  canCompleteAppointment: boolean;
 }) {
   const title = cardTitle(card);
   const tag = cardTag(card, now);
@@ -67,6 +69,11 @@ function Card({
                   {due ? ` · ${due}` : ''}
                 </p>
               </div>
+              {item.signal === 'APPOINTMENT' && canCompleteAppointment && (
+                <ButtonLink to={completeLink(item)} size="sm" icon="checkMark">
+                  Hoàn thành
+                </ButtonLink>
+              )}
               <ButtonLink to={link.to} size="sm">
                 {link.label}
               </ButtonLink>
@@ -124,6 +131,7 @@ export function MyWorkPage() {
         const out = new URLSearchParams(prev);
         out.delete('lich');
         out.delete('gio');
+        out.delete('lam');
         return out;
       },
       { replace: true },
@@ -187,6 +195,7 @@ export function MyWorkPage() {
                             card={card}
                             now={now}
                             canTakeAttendance={access.can('ATTENDANCE', 'SUA')}
+                            canCompleteAppointment={appointmentActions.actions.canEdit}
                           />
                         ))}
                       </ul>
@@ -242,6 +251,7 @@ export function MyWorkPage() {
       {openId && (
         <WorkAppointmentDialog
           id={openId}
+          autoComplete={params.get('lam') === 'hoan-thanh'}
           dueAt={params.get('gio') ?? ''}
           actionsApi={appointmentActions}
           onClose={closeAppointment}

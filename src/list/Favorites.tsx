@@ -53,7 +53,7 @@ export function FavoritesList({
 
   return (
     <div className="flex flex-col">
-      <p className="px-4 pt-3 pb-1 font-display text-h4">Bộ lọc của tôi</p>
+      <p className="px-4 pt-3 pb-1 font-display text-h4">Favorites</p>
       {saved.isError && (
         <div className="px-4 pb-2">
           <Alert tone="danger">Không tải được bộ lọc đã lưu. Kiểm tra mạng rồi mở lại.</Alert>

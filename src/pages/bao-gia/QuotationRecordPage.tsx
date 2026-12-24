@@ -448,17 +448,6 @@ function QuotationView({ record }: { record: QuotationRecord }) {
                 Gửi
               </Button>
             )}
-            {!editing && canReject && (
-              <Button
-                disabled={busy}
-                onClick={() => {
-                  setRejectError(null);
-                  setRejectOpen(true);
-                }}
-              >
-                Từ chối
-              </Button>
-            )}
             {!editing && canConvert && notL8 && (
               // HMT-13: lý do chặn nằm trong hộp khi bấm, không giấu trong title.
               <BlockedButton
@@ -481,6 +470,18 @@ function QuotationView({ record }: { record: QuotationRecord }) {
                 onClick={() => openFrom(`/crm/don-hang/tao?bao-gia=${record.id}`)}
               >
                 Chuyển thành đơn
+              </Button>
+            )}
+            {/* Soi UX BH dòng 8: «Từ chối» đứng sau «Chuyển thành đơn», không nằm đúng chỗ nút «Gửi» vừa bấm (bấm đúp không trúng Từ chối); có hộp hỏi lý do. */}
+            {!editing && canReject && (
+              <Button
+                disabled={busy}
+                onClick={() => {
+                  setRejectError(null);
+                  setRejectOpen(true);
+                }}
+              >
+                Từ chối
               </Button>
             )}
           </>

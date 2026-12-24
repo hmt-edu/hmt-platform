@@ -41,10 +41,13 @@ import {
   runTaskAction,
   useRefreshTasks,
   useHoldBackdateSessions,
-  useTaskEnrollmentCode,
+  useHoldTaskSummary,
+  useTaskContext,
   useTaskRecord,
   type TaskAction,
 } from './usePhieuData';
+import { holdSummaryFields } from './holdSummary';
+import { TASK_ACTION_DONE, waitingApprovalText } from './taskText';
 import { FromLink } from '../../layout/FromLink';
 
 const STEPS: StageStep[] = ['NHAP', 'CHO_DUYET', 'DA_DUYET', 'DA_THUC_HIEN'].map((code) => ({
@@ -77,7 +80,15 @@ export function TaskRecordPage() {
   const destBranches = useDestBranches(
     record.data?.task.payload.kind_code === TRANSFER_BRANCH_KIND,
   );
-  const enrollmentCode = useTaskEnrollmentCode(record.data?.task.payload.enrollment_id);
+  const context = useTaskContext(
+    record.data?.task.payload,
+    record.data?.task.task_type,
+    record.data?.task.status_code === 'DA_THUC_HIEN',
+  );
+  const holdSummary = useHoldTaskSummary(
+    record.data?.task.id,
+    record.data?.task.task_type === 'BAO_LUU',
+  );
   const [asking, setAsking] = useState<Asking>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -111,7 +122,7 @@ export function TaskRecordPage() {
     try {
       await runTaskAction(supabase, action, task.id, text);
       close();
-      toast({ tone: 'success', title: 'Đã cập nhật phiếu.' });
+      toast({ tone: 'success', title: `${TASK_ACTION_DONE[action]} ${task.code}.` });
       await refresh();
     } catch (cause) {
       setError(errorOf(cause).message);
@@ -197,6 +208,14 @@ export function TaskRecordPage() {
             <Alert tone="warning">{featureOff}</Alert>
           </div>
         )}
+        {task.status_code === 'CHO_DUYET' && !task.can_approve && (
+          // Soi UX CS-06: không có nút Duyệt thì nói lý do, để người tạo không tưởng là lỗi quyền.
+          <div className="mb-4">
+            <Alert tone="info">
+              {waitingApprovalText(task.level, task.levels, task.next_approver)}
+            </Alert>
+          </div>
+        )}
         {/* CSN06a «Lỗi lưu»: lỗi khi Gửi duyệt (không có hộp thoại) hiện ngay trên phiếu, giữ nguyên nội dung, có nút Thử lại. */}
         {error && asking === null && (
           <div className="mb-4">
@@ -242,7 +261,11 @@ export function TaskRecordPage() {
               />
               <DetailField label="Học sinh" mode="view" value={ticket.student_name ?? ''} />
               {task.payload.enrollment_id && (
-                <DetailField label="Ghi danh" mode="view" value={enrollmentCode.data ?? ''} />
+                <DetailField
+                  label="Ghi danh"
+                  mode="view"
+                  value={context.data?.enrollmentCode ?? ''}
+                />
               )}
               <DetailField
                 label="Cơ sở"
@@ -316,32 +339,24 @@ export function TaskRecordPage() {
             <DetailSection
               title={`Nội dung ${task.task_type === 'BAO_LUU' ? 'bảo lưu' : 'chuyển lớp'}`}
             >
+              {/* Soi UX CS-06: người duyệt thấy lớp nào → lớp nào và lý do đã chọn, không phải mở ghi danh. */}
+              <DetailField
+                label={task.task_type === 'CHUYEN_LOP' ? 'Lớp hiện tại → Lớp mới' : 'Lớp'}
+                mode="view"
+                value={
+                  task.task_type === 'CHUYEN_LOP' && task.payload.to_class_id
+                    ? `${context.data?.fromClass ?? 'Chưa xếp lớp'} → ${context.data?.toClass ?? ''}`
+                    : (context.data?.fromClass ?? 'Chưa xếp lớp')
+                }
+              />
+              {context.data?.reasonName && (
+                <DetailField label="Nhóm lý do" mode="view" value={context.data.reasonName} />
+              )}
               {task.task_type === 'BAO_LUU' ? (
-                task.payload.return_date !== undefined ? (
-                  // 968 (Q-135): phiếu mới mang ngày; gia hạn không có ngày bắt đầu (nối tiếp bản đang chạy).
-                  <>
-                    <DetailField
-                      label="Ngày bắt đầu"
-                      mode="view"
-                      value={
-                        task.payload.start_date
-                          ? formatDate(task.payload.start_date)
-                          : 'Nối tiếp bảo lưu đang chạy'
-                      }
-                    />
-                    <DetailField
-                      label="Ngày học lại"
-                      mode="view"
-                      value={formatDate(task.payload.return_date)}
-                    />
-                  </>
-                ) : (
-                  <DetailField
-                    label="Số tháng bảo lưu"
-                    mode="view"
-                    value={task.payload.months !== undefined ? String(task.payload.months) : ''}
-                  />
-                )
+                // 968 (Q-135) và 1067 (Soi UX CSKH dòng 30): khoảng ngày (bản ghi thật nếu đã thực hiện) và giờ còn giữ.
+                holdSummaryFields(holdSummary.data, task.payload).map((row) => (
+                  <DetailField key={row.label} label={row.label} mode="view" value={row.value} />
+                ))
               ) : (
                 <>
                   <DetailField

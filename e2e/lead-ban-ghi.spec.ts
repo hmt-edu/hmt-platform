@@ -199,8 +199,14 @@ test('Thông tin học sinh: thêm em mới (chỉ bắt buộc họ tên), thi�
   ).toBeVisible();
   await dialog.getByRole('button', { name: 'Thêm học sinh' }).click();
   await expect(dialog.getByText('Nhập họ tên của học sinh.')).toBeVisible();
+  // Soi UX TS dòng 26: sửa lỗi xong dòng lỗi biến mất nhưng nút Thêm học sinh không dời chỗ.
+  const addButton = dialog.getByRole('button', { name: 'Thêm học sinh' });
+  const before = await addButton.boundingBox();
   await dialog.getByLabel('Họ tên học sinh').fill('Em thêm bằng e2e');
-  await dialog.getByRole('button', { name: 'Thêm học sinh' }).click();
+  await expect(dialog.getByText('Nhập họ tên của học sinh.')).toHaveCount(0);
+  const after = await addButton.boundingBox();
+  expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeLessThan(2);
+  await addButton.click();
   await expect(dialog).toHaveCount(0);
   await expect(section.getByRole('button', { name: /Em thêm bằng e2e/ })).toBeVisible();
   await section.getByRole('button', { name: /Em thêm bằng e2e/ }).click();

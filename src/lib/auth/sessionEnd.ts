@@ -15,6 +15,15 @@ export function markSessionEnded(reason: SessionEndReason, minutes?: number | nu
   }
 }
 
+/** Ghi «ended» chỉ khi chưa có lý do nào (không đè «idle» do tự thoát vì không thao tác đã ghi trước). */
+export function markSessionEndedIfUnset(): void {
+  try {
+    if (sessionStorage.getItem(KEY) === null) sessionStorage.setItem(KEY, 'ended');
+  } catch {
+    // Trình duyệt chặn lưu trữ: bỏ qua.
+  }
+}
+
 /** Đọc rồi xoá (chỉ hiện hộp thoại một lần). */
 export function takeSessionEnded(): SessionEnd | null {
   try {

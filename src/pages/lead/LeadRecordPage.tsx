@@ -45,7 +45,8 @@ import { Chatter } from '../../ui/Chatter';
 import { Tag } from '../../ui/Data';
 import { ConfirmDialog, DuplicateDialog, ReasonDialog } from '../../ui/Dialogs';
 import { Alert, StateView, Spinner } from '../../ui/Feedback';
-import { INPUT_CLASS, TextAreaField } from '../../ui/Field';
+import { INPUT_CLASS, TEXTAREA_CLASS } from '../../ui/Field';
+import { lockedFieldSize } from '../../ui/lockedFieldSize';
 import { Icon } from '../../ui/icons';
 import { DateInput } from '../../ui/Inputs';
 import { OptionalSelect } from '../../ui/OptionalSelect';
@@ -207,6 +208,8 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
   const [oppOpen, setOppOpen] = useState(false);
   // Giai đoạn đang chờ chọn nhóm con (R-CRM-41): mở hộp chọn Sub-stage.
   const [stagePick, setStagePick] = useState<string | null>(null);
+  // Nhóm con chọn sẵn của hộp chuyển giai đoạn khi mở từ lối tắt «Chuyển sang C4C» (Soi UX rà Sale 23/12).
+  const [stagePickSub, setStagePickSub] = useState<string | undefined>(undefined);
   const [moving, setMoving] = useState<AppointmentRow | null>(null);
   const [canceling, setCanceling] = useState<UpcomingAppointment | null>(null);
   const [cancelBusy, setCancelBusy] = useState(false);
@@ -403,7 +406,8 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
   }
 
   // Chọn giai đoạn: có nhóm con chọn tay thì hỏi nhóm con trước (R-CRM-41), không thì đổi luôn.
-  function requestStage(stage: string) {
+  function requestStage(stage: string, preferSubstage?: string) {
+    setStagePickSub(preferSubstage);
     if (record && blocksBackToFirst(record.stage_code, stage, record.opportunities_total > 0)) {
       toast({ tone: 'danger', title: BACK_TO_FIRST_BLOCKED });
       return;
@@ -483,6 +487,10 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
   }));
   const substageOptions = record ? selectableSubstages(catalogs, record.stage_code) : [];
   const lockedSubstage = record?.substage_code === SYSTEM_SUBSTAGE;
+  const lockedSubstageText = codeAndName(
+    SYSTEM_SUBSTAGE,
+    catalogs.name('LEAD_SUBSTAGE', SYSTEM_SUBSTAGE),
+  );
 
   const title = creating ? '' : [view.parent_name, view.student_name].filter(Boolean).join(' · ');
   useCrumbTail(creating ? 'Tạo mới' : title);
@@ -651,7 +659,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                   {
                     text: CREATE_OPP_BLOCKED_REASON,
                     goLabel: 'Chuyển sang C4C',
-                    onGo: () => requestStage('C4'),
+                    onGo: () => requestStage('C4', 'C4C'),
                   },
                 ]}
               >
@@ -664,7 +672,9 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
           record === null ? (
             // Lead mới chưa lưu (R-CRM-39: bắt đầu ở C1, chưa có nhóm con): ô Sub-stage "Chưa có", mờ cùng cả hàng (khuôn K3).
             <>
-              <span className="text-caption font-semibold text-fg-label">Sub-stage</span>
+              <span className="text-caption font-semibold whitespace-nowrap text-fg-label">
+                Sub-stage
+              </span>
               <input
                 readOnly
                 aria-label="Sub-stage"
@@ -674,20 +684,21 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
             </>
           ) : substageOptions.length > 0 || lockedSubstage ? (
             <>
-              <span className="text-caption font-semibold text-fg-label">Sub-stage</span>
+              <span className="text-caption font-semibold whitespace-nowrap text-fg-label">
+                Sub-stage
+              </span>
               {lockedSubstage ? (
                 <span
                   className="relative"
                   title="Nhóm con do hệ thống tự gắn khi tạo cơ hội thành công, không đổi được."
                 >
+                  {/* Soi UX Tuyển sinh dòng 68: ô khoá giãn theo chữ (tối thiểu w-60, không quá khung), không cắt «C4D Tạo cơ hội thành c…». */}
                   <input
                     readOnly
                     aria-label="Sub-stage"
-                    value={codeAndName(
-                      SYSTEM_SUBSTAGE,
-                      catalogs.name('LEAD_SUBSTAGE', SYSTEM_SUBSTAGE),
-                    )}
-                    className={`${INPUT_CLASS} w-60 pr-8`}
+                    value={lockedSubstageText}
+                    size={lockedFieldSize(lockedSubstageText)}
+                    className={`${INPUT_CLASS} w-auto min-w-60 max-w-full pr-8`}
                   />
                   <Icon
                     name="forbidden"
@@ -889,11 +900,13 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
               mode={mode}
               value={view.need}
               editor={
-                <TextAreaField
-                  label="Nhu cầu"
+                // Soi UX TS dòng 25: nhãn trái đã có, ô không lặp nhãn nhỏ «Nhu cầu» lần nữa.
+                <textarea
+                  aria-label="Nhu cầu"
                   value={draft.need}
                   placeholder="Nhu cầu của phụ huynh"
                   onChange={(e) => set('need', e.target.value)}
+                  className={TEXTAREA_CLASS}
                 />
               }
             />
@@ -1372,6 +1385,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
           stageLabel={codeAndName(stagePick, catalogs.name('LEAD_STAGE', stagePick))}
           stageCode={stagePick}
           options={selectableSubstages(catalogs, stagePick)}
+          initialSubstage={stagePickSub}
           onSubmit={(substage) => moveStage(stagePick, substage, true)}
         />
       )}

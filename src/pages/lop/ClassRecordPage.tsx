@@ -18,7 +18,17 @@ import type { MenuItem } from '../../ui/Overlays';
 import { useToast } from '../../ui/toastContext';
 import { editKind, transitionsFrom, type Transition } from './classTransitions';
 import { CloseClassDialog } from './CloseClassDialog';
-import { NO_GROUP_TEXT, classNotes, recordSlotSummary, timeText } from './classLabels';
+import {
+  NO_GROUP_TEXT,
+  classDisplayName,
+  classNotes,
+  classTeacherText,
+  classStageCodes,
+  recordSlotSummary,
+  sessionCountText,
+  timeText,
+  totalSessionsText,
+} from './classLabels';
 import { editClassPath } from './classConfig';
 import { PRIVATE_TYPE, organizationText, remainingClassPath } from './classForm';
 import { OPERATING_LABEL, type ClassRecord } from './classTypes';
@@ -31,6 +41,9 @@ import {
   useRefreshClasses,
 } from './useClassData';
 import { FromLink } from '../../layout/FromLink';
+import { CustTabs } from '../khach-hang/CustTabs';
+import { ClassSessionsTab, ClassStudentsTab } from './ClassRecordTabs';
+import { expiringCount, useClassStudentsTab } from './classRecordTabsLogic';
 import { useNavigateFrom } from '../../layout/crumbTrail';
 import { maCuHienThi } from '../../lib/maCu';
 
@@ -85,10 +98,11 @@ function ClassView({ record }: { record: ClassRecord }) {
   const edit = editKind(record.status_code);
   const allowed = (action: Transition['action']) => access.can('CLASS', action);
   const menu: MenuItem[] = [
-    // BUOI-09, BUOI-07, BUOI-08: yêu cầu học bổ trợ (R-BUOI-05), học bù (R-BUOI-03) và củng cố (R-BUOI-04) tạo từ lớp đã duyệt; có quyền tạo yêu cầu buổi và phân hệ YEU_CAU_BUOI bật.
+    // BUOI-09, BUOI-07, BUOI-08: yêu cầu học bổ trợ (R-BUOI-05), học bù (R-BUOI-03) và củng cố (R-BUOI-04) tạo từ lớp đã duyệt; có quyền tạo yêu cầu buổi và phân hệ YEU_CAU_BUOI bật ở cơ sở của lớp.
     ...(record.status_code === 'DA_DUYET' &&
     access.can('SESSION', 'TAO') &&
-    access.featureOn('YEU_CAU_BUOI')
+    // Soi UX YC-03: công tắc theo cơ sở CỦA LỚP (như app.require_feature), không theo «có cơ sở nào trong phạm vi bật».
+    access.featureOnAt('YEU_CAU_BUOI', record.branch_code)
       ? [
           {
             kind: 'action' as const,
@@ -148,16 +162,22 @@ function ClassView({ record }: { record: ClassRecord }) {
   }
 
   const clash = Array.isArray(record.clash_warnings) ? record.clash_warnings : [];
-  const counts = Object.entries(record.session_counts);
+  const sessionCount = sessionCountText(record.session_counts);
   const notes = classNotes(record.status_code, record.slots.length);
   const summary = recordSlotSummary(record.slots);
   const [dayTab, setDayTab] = useState(() => defaultDayTab(record.slots));
+  // Khung SOI2_LOP02_*: ba tab Tổng quan, Học sinh (kèm số em sắp hết giờ), Buổi học ngay trong bản ghi.
+  const [tab, setTab] = useState('overview');
+  const studentsTab = useClassStudentsTab(record.id);
+  const expiring = expiringCount(studentsTab.data?.rows);
 
   return (
     <>
       <RecordDetail
-        kind="Lớp"
-        title={record.code}
+        // Soi UX LOP-02 dòng 23 (khung SOI2_LOP02_tong_quan): đầu trang là mã lớp, dưới thanh duyệt là tên lớp; «Hành động» cạnh nút Sửa.
+        kind={record.code}
+        title={classDisplayName(record)}
+        menuBesideEdit
         mode="view"
         readOnly
         showEdit={Boolean(edit) && allowed('SUA')}
@@ -181,13 +201,14 @@ function ClassView({ record }: { record: ClassRecord }) {
             key: 'buoi-hoc',
             label: 'Buổi học',
             icon: 'calendar',
-            count: counts.reduce((sum, [, n]) => sum + n, 0),
+            count: sessionCount.total,
+            countText: sessionCount.text,
             onOpen: () => openFrom(`/crm/buoi-hoc?lop=${record.id}`),
           },
         ]}
         stageShowCode={false}
         stage={{
-          steps: ['NHAP', 'DA_TRINH', 'DA_XAC_NHAN', 'DA_DUYET', 'DA_DONG'].map((code) => ({
+          steps: classStageCodes(record.status_code).map((code) => ({
             code,
             label: STEP_LABEL[code] ?? code,
           })),
@@ -201,172 +222,221 @@ function ClassView({ record }: { record: ClassRecord }) {
             {notes.top.text}
           </Alert>
         )}
+        {/* Q-158 (anh chốt 23/12): khung chương trình tạm không bắt buộc, bỏ cảnh báo «Lớp chung chưa có khung chương trình». */}
         {clash.length > 0 && (
           <Alert tone="warning" title="Cảnh báo trùng phòng hoặc giáo viên">
             Có buổi trùng phòng hoặc giáo viên với lớp khác. Trùng phòng chỉ cảnh báo; buổi mới hoặc
             buổi đổi giờ mà trùng giờ giáo viên, trợ giảng thì không lưu được.
           </Alert>
         )}
-        <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
-          <DetailSection title="Thông tin chung">
-            <DetailField mode="view" label="Mã lớp" value={record.code} />
-            <DetailField
-              mode="view"
-              label="Mã cũ (Sheet)"
-              value={maCuHienThi(record.legacy_ref) ?? ''}
-            />
-            <DetailField
-              mode="view"
-              label="Tình trạng duyệt"
-              value={<Tag>{record.status_name ?? record.status_code}</Tag>}
-            />
-            <DetailField
-              mode="view"
-              label="Vận hành"
-              value={record.operating_status ? OPERATING_LABEL[record.operating_status] : ''}
-            />
-            <DetailField
-              mode="view"
-              label="Cơ sở"
-              value={access.branchName(record.branch_code) ?? record.branch_code}
-            />
-            <DetailField
-              mode="view"
-              label="Môn"
-              value={record.subject_name ?? record.subject_code}
-            />
-            <DetailField mode="view" label="Khối" value={record.grade_code.replace(/^K0?/, '')} />
-            {/* Anh Trường 01/12: Phân loại chỉ Cơ bản / Nâng cao; lớp riêng ghi ở «Hình thức tổ chức». */}
-            <DetailField
-              mode="view"
-              label="Phân loại"
-              value={
-                record.class_type_code === PRIVATE_TYPE
-                  ? (record.private_type_name ?? '')
-                  : (record.class_type_name ?? '')
-              }
-            />
-            <DetailField mode="view" label="Trình độ" value={record.level_name ?? ''} />
-            <DetailField
-              mode="view"
-              label="Hình thức học"
-              value={record.delivery_mode_name ?? record.delivery_mode_code ?? ''}
-            />
-            <DetailField
-              mode="view"
-              label="Hình thức tổ chức"
-              value={organizationText(record.class_type_code)}
-            />
-            <DetailField
-              mode="view"
-              label="Nhóm lớp"
-              value={
-                record.group_id === null
-                  ? NO_GROUP_TEXT
-                  : (record.group_name ?? 'Nhóm chưa đặt tên chung')
-              }
-            />
-          </DetailSection>
-          <DetailSection title="Thời gian và địa điểm">
-            <DetailField
-              mode="view"
-              label="Khai giảng"
-              value={formatDateWeekday(record.start_date)}
-            />
-            <DetailField
-              mode="view"
-              label="Kết thúc dự kiến"
-              value={
-                record.expected_end_date
-                  ? formatDateWeekday(record.expected_end_date)
-                  : record.slots.length === 0
-                    ? 'chưa tính (chưa có thời khoá biểu)'
-                    : 'chưa tính'
-              }
-            />
-            <DetailField mode="view" label="Lịch học" value={summary.schedule} />
-            <DetailField mode="view" label="Phòng học" value={summary.rooms} />
-            <DetailField mode="view" label="Giáo viên" value={summary.teachers} />
-            <DetailField mode="view" label="Trợ giảng" value={summary.assistants} />
-            <DetailField mode="view" label="Tổng số buổi" value={record.total_sessions} />
-            <DetailField
-              mode="view"
-              label="Sĩ số tối đa"
-              value={record.max_students > 0 ? record.max_students : 'Không giới hạn'}
-            />
-            <DetailField
-              mode="view"
-              label="Còn chỗ"
-              value={record.seats_left === null ? 'Không giới hạn' : record.seats_left}
-            />
-            <DetailField
-              mode="view"
-              label="Khung chương trình"
-              value={record.curriculum_ref ?? ''}
-            />
-            <DetailField mode="view" label="Bài bắt đầu" value={record.start_lesson ?? ''} />
-          </DetailSection>
+        <div className="mb-6">
+          <CustTabs
+            active={tab}
+            onChange={setTab}
+            tabs={[
+              { key: 'overview', label: 'Tổng quan' },
+              {
+                key: 'students',
+                label: 'Học sinh',
+                badge: expiring > 0 ? `${expiring} sắp hết giờ` : undefined,
+              },
+              { key: 'sessions', label: 'Buổi học' },
+            ]}
+          />
         </div>
+        {tab === 'students' && <ClassStudentsTab classId={record.id} />}
+        {tab === 'sessions' && <ClassSessionsTab classId={record.id} />}
+        {tab === 'overview' && (
+          <>
+            <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
+              <DetailSection title="Thông tin chung">
+                <DetailField
+                  mode="view"
+                  label="Mã cũ (Sheet)"
+                  value={maCuHienThi(record.legacy_ref) ?? ''}
+                />
+                <DetailField
+                  mode="view"
+                  label="Tình trạng duyệt"
+                  value={<Tag>{record.status_name ?? record.status_code}</Tag>}
+                />
+                <DetailField
+                  mode="view"
+                  label="Vận hành"
+                  value={record.operating_status ? OPERATING_LABEL[record.operating_status] : ''}
+                />
+                <DetailField
+                  mode="view"
+                  label="Cơ sở"
+                  value={access.branchName(record.branch_code) ?? record.branch_code}
+                />
+                <DetailField
+                  mode="view"
+                  label="Môn"
+                  value={record.subject_name ?? record.subject_code}
+                />
+                <DetailField
+                  mode="view"
+                  label="Khối"
+                  value={record.grade_code.replace(/^K0?/, '')}
+                />
+                {/* Anh Trường 01/12: Phân loại chỉ Cơ bản / Nâng cao; lớp riêng ghi ở «Hình thức tổ chức». */}
+                <DetailField
+                  mode="view"
+                  label="Phân loại"
+                  value={
+                    record.class_type_code === PRIVATE_TYPE
+                      ? (record.private_type_name ?? '')
+                      : (record.class_type_name ?? '')
+                  }
+                />
+                <DetailField mode="view" label="Trình độ" value={record.level_name ?? ''} />
+                <DetailField
+                  mode="view"
+                  label="Hình thức học"
+                  value={record.delivery_mode_name ?? record.delivery_mode_code ?? ''}
+                />
+                <DetailField
+                  mode="view"
+                  label="Hình thức tổ chức"
+                  value={organizationText(record.class_type_code)}
+                />
+                <DetailField
+                  mode="view"
+                  label="Nhóm lớp"
+                  value={
+                    record.group_id === null
+                      ? NO_GROUP_TEXT
+                      : (record.group_name ?? 'Nhóm chưa đặt tên chung')
+                  }
+                />
+              </DetailSection>
+              <DetailSection title="Thời gian và địa điểm">
+                <DetailField
+                  mode="view"
+                  label="Khai giảng"
+                  value={formatDateWeekday(record.start_date)}
+                />
+                <DetailField
+                  mode="view"
+                  label="Kết thúc dự kiến"
+                  value={
+                    record.expected_end_date
+                      ? formatDateWeekday(record.expected_end_date)
+                      : record.slots.length === 0
+                        ? 'chưa tính (chưa có thời khoá biểu)'
+                        : 'chưa tính'
+                  }
+                />
+                <DetailField mode="view" label="Lịch học" value={summary.schedule} />
+                <DetailField mode="view" label="Phòng học" value={summary.rooms} />
+                <DetailField
+                  mode="view"
+                  label="Giáo viên"
+                  value={
+                    // Mig 1080: máy chủ chỉ trả tên phụ trách khi lớp không có khung giờ đang dùng.
+                    record.planned_teacher_name
+                      ? classTeacherText(null, record.planned_teacher_name, summary.teachers)
+                      : summary.teachers
+                  }
+                />
+                <DetailField mode="view" label="Trợ giảng" value={summary.assistants} />
+                <DetailField mode="view" label="Tổng số buổi" value={totalSessionsText(record)} />
+                <DetailField
+                  mode="view"
+                  label="Sĩ số tối đa"
+                  value={record.max_students > 0 ? record.max_students : 'Không giới hạn'}
+                />
+                <DetailField
+                  mode="view"
+                  label="Còn chỗ"
+                  value={record.seats_left === null ? 'Không giới hạn' : record.seats_left}
+                />
+                <DetailField
+                  mode="view"
+                  label="Khung chương trình"
+                  value={record.curriculum_ref ?? ''}
+                />
+                <DetailField mode="view" label="Bài bắt đầu" value={record.start_lesson ?? ''} />
+              </DetailSection>
+            </div>
 
-        {record.group_id !== null && (
-          <div className="mt-6">
-            <DetailSection title="Nhóm lớp">
-              <DetailField mode="view" label="Cùng nhóm" value={record.group_name ?? 'Nhóm lớp'} />
-              <ul className="flex flex-col gap-1 py-1">
-                {(record.group_classes ?? []).map((g) => (
-                  <li key={g.id} className="flex flex-wrap items-center gap-x-3">
-                    <span className="text-caption text-fg-muted">Lớp còn lại của nhóm:</span>
-                    <FromLink className="font-medium text-link underline" to={`/crm/lop/${g.id}`}>
-                      {[g.subject_name, g.code].filter(Boolean).join(' · ')}
-                    </FromLink>
-                    {g.teacher_names && <span className="text-fg-muted">GV {g.teacher_names}</span>}
-                    <Tag>{g.status_name ?? g.status_code}</Tag>
-                  </li>
-                ))}
-              </ul>
-              {/* «Tạo lớp còn lại cho nhóm này» (anh Trường chốt 20/11): chỉ điền sẵn nhóm, cơ sở, năm, khối, phân loại; để trống môn, giáo viên, lịch. */}
-              {access.can('CLASS', 'TAO') &&
-                (record.group_classes ?? []).every((g) => g.status_code === 'HUY') && (
-                  <div className="py-1">
-                    <Button
-                      variant="secondary"
-                      onClick={() => openFrom(remainingClassPath(record))}
-                    >
-                      Tạo lớp còn lại cho nhóm này
-                    </Button>
-                  </div>
-                )}
-              <p className="text-caption text-fg-muted">
-                Nhóm không có mã riêng. Mỗi lớp trong nhóm vẫn độc lập: giáo viên, lịch, sĩ số, bước
-                duyệt riêng.
-              </p>
-            </DetailSection>
-          </div>
+            {record.group_id !== null && (
+              <div className="mt-6">
+                <DetailSection title="Nhóm lớp">
+                  <DetailField
+                    mode="view"
+                    label="Cùng nhóm"
+                    value={record.group_name ?? 'Nhóm lớp'}
+                  />
+                  <ul className="flex flex-col gap-1 py-1">
+                    {(record.group_classes ?? []).map((g) => (
+                      <li key={g.id} className="flex flex-wrap items-center gap-x-3">
+                        <span className="text-caption text-fg-muted">Lớp còn lại của nhóm:</span>
+                        <FromLink
+                          className="font-medium text-link underline"
+                          to={`/crm/lop/${g.id}`}
+                        >
+                          {[g.subject_name, g.code].filter(Boolean).join(' · ')}
+                        </FromLink>
+                        {g.teacher_names && (
+                          <span className="text-fg-muted">GV {g.teacher_names}</span>
+                        )}
+                        <Tag>{g.status_name ?? g.status_code}</Tag>
+                      </li>
+                    ))}
+                  </ul>
+                  {/* «Tạo lớp còn lại cho nhóm này» (anh Trường chốt 20/11): chỉ điền sẵn nhóm, cơ sở, năm, khối, phân loại; để trống môn, giáo viên, lịch. */}
+                  {access.can('CLASS', 'TAO') &&
+                    (record.group_classes ?? []).every((g) => g.status_code === 'HUY') && (
+                      <div className="py-1">
+                        <Button
+                          variant="secondary"
+                          onClick={() => openFrom(remainingClassPath(record))}
+                        >
+                          Tạo lớp còn lại cho nhóm này
+                        </Button>
+                      </div>
+                    )}
+                  <p className="text-caption text-fg-muted">
+                    Nhóm không có mã riêng. Mỗi lớp trong nhóm vẫn độc lập: giáo viên, lịch, sĩ số,
+                    bước duyệt riêng.
+                  </p>
+                </DetailSection>
+              </div>
+            )}
+
+            <div className="mt-6">
+              {/* Soi UX LOP-02 dòng 24 (khung SOI2_LOP02_tong_quan_i_mo): chữ hướng dẫn vào (i) cạnh tiêu đề, không chèn giữa bảng. */}
+              <DetailSection
+                title="Time Table"
+                hint={[
+                  'Bốn ô Lịch học, Phòng, Giáo viên, Trợ giảng của lớp tự sinh từ Time Table này.',
+                  notes.bottom,
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+              >
+                <ClassTimeTable
+                  rows={record.slots}
+                  day={dayTab}
+                  onDayChange={setDayTab}
+                  rowKey={(x) => x.id}
+                  cells={{
+                    time: (x) => `${timeText(x.start_time)}–${timeText(x.end_time)}`,
+                    // Soi UX Đào tạo vòng 2 dòng 137: trống để trắng; giáo viên trống thì nói rõ.
+                    teacher: (x) => x.teacher_name ?? 'Chưa phân công',
+                    assistant: (x) => x.assistant_name ?? '',
+                    room: (x) => x.room_name ?? '',
+                    repeat: (x) =>
+                      x.repeat_weeks > 1 ? `Mỗi ${x.repeat_weeks} tuần` : 'Hàng tuần',
+                    first: (x) => formatDateWeekday(x.first_date),
+                  }}
+                />
+              </DetailSection>
+            </div>
+          </>
         )}
-
-        <div className="mt-6">
-          <DetailSection title="Time Table">
-            <p className="text-caption text-fg-muted">
-              Bốn ô Lịch học, Phòng, Giáo viên, Trợ giảng của lớp tự sinh từ Time Table này.
-            </p>
-            <ClassTimeTable
-              rows={record.slots}
-              day={dayTab}
-              onDayChange={setDayTab}
-              rowKey={(x) => x.id}
-              cells={{
-                time: (x) => `${timeText(x.start_time)}–${timeText(x.end_time)}`,
-                // Soi UX Đào tạo vòng 2 dòng 137: trống để trắng; giáo viên trống thì nói rõ.
-                teacher: (x) => x.teacher_name ?? 'Chưa phân công',
-                assistant: (x) => x.assistant_name ?? '',
-                room: (x) => x.room_name ?? '',
-                repeat: (x) => (x.repeat_weeks > 1 ? `Mỗi ${x.repeat_weeks} tuần` : 'Hàng tuần'),
-                first: (x) => formatDateWeekday(x.first_date),
-              }}
-            />
-            {notes.bottom && <p className="text-caption text-fg-muted">{notes.bottom}</p>}
-          </DetailSection>
-        </div>
       </RecordDetail>
 
       {pending?.to === 'DA_DONG' && (
@@ -412,7 +482,7 @@ function ClassView({ record }: { record: ClassRecord }) {
           subtitle={pending.description}
           confirmLabel={pending.label}
           tone={pending.danger ? 'danger' : 'primary'}
-          cancelLabel={pending.to === 'HUY' ? 'Quay lại' : undefined}
+          cancelLabel="Quay lại"
           canSubmit={!pending.noteRequired || note.trim() !== ''}
           busy={busy}
           error={error}
@@ -441,4 +511,5 @@ const STEP_LABEL: Record<string, string> = {
   DA_XAC_NHAN: 'Đã xác nhận',
   DA_DUYET: 'Đã duyệt',
   DA_DONG: 'Đã đóng',
+  HUY: 'Huỷ',
 };

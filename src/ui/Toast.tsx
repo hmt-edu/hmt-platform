@@ -1,5 +1,5 @@
 // Thông báo nổi sau một thao tác (.hmt-toast của gói): nền tối, chữ trắng, có thể kèm nút (Hoàn tác, Thử lại).
-// 5 giây, 8 giây khi có nút, lỗi không tự ẩn; tối đa ba cái, cái mới đẩy cái cũ.
+// 5 giây, 10 giây khi có nút, lỗi không tự ẩn; tối đa ba cái, cái mới đẩy cái cũ.
 // Toast có nút (Hoàn tác…) tắt khi rời màn: nút chỉ đúng cho bản ghi vừa thao tác trên màn đó (Soi UX 22/12, Chat 12:48).
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Toast as RadixToast } from 'radix-ui';
@@ -7,7 +7,8 @@ import { Icon, type IconName } from './icons';
 import { ToastContext, ToastDismissContext, type ToastInput, type ToastTone } from './toastContext';
 
 const DURATION_MS = 5_000; // allow-number: thời gian hiện thông báo theo hệ thống thiết kế, không phải số nghiệp vụ
-const DURATION_WITH_ACTION_MS = 8_000; // allow-number: như trên, khi có nút thao tác
+// Soi UX Đào tạo dòng 167: có nút (Hoàn tác) thì giữ 10 giây cho kịp bấm; rê chuột vào thì Radix tự dừng đếm.
+const DURATION_WITH_ACTION_MS = 10_000; // allow-number: như trên, khi có nút thao tác
 const STAY_OPEN_MS = 600_000; // allow-number: lỗi không tự ẩn (để rất lâu, người dùng tự đóng)
 const MAX_VISIBLE = 3; // allow-number: tối đa ba thông báo cùng lúc theo hệ thống thiết kế
 
@@ -65,7 +66,7 @@ export function ToastProvider({
                 key={item.id}
                 type={tone === 'danger' ? 'foreground' : 'background'}
                 duration={
-                  tone === 'danger'
+                  tone === 'danger' || item.sticky
                     ? STAY_OPEN_MS
                     : item.action
                       ? DURATION_WITH_ACTION_MS

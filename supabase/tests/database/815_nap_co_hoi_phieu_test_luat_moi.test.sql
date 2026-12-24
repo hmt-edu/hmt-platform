@@ -75,10 +75,11 @@ select is((select stage_code || '/' || substage_code from app.opportunity where 
           'L8: nhóm con theo tiến độ đơn (chưa có đơn là L8A), không nhận L8C từ file (mig 789)');
 select ok((select n.body from app.note n join app.opportunity o on o.id = n.entity_id where o.legacy_ref = '0900815002') like '%Nhóm con cũ: L8C%',
           'Nhóm con cũ của file vào ghi chú');
-select is((select stage_code || '/' || substage_code from app.opportunity where legacy_ref = '0900815003'), 'L5/L5A',
-          'L5: nhóm con theo phiếu kiểm tra (chưa có phiếu là L5A), không nhận từ file (R-CRM-15)');
-select is((select substage_code from app.opportunity where legacy_ref = '0900815004'), 'L6B',
-          'L6 chưa có phiếu nạp: coi như đã có kết quả (L6B), không nhận L6A từ file (R-CRM-13)');
+-- Mig 1044 thay câu 5 của mig 815: L5, L6 chưa có phiếu test thì giữ nhóm con của file (bài 1044 kiểm chi tiết).
+select is((select stage_code || '/' || substage_code from app.opportunity where legacy_ref = '0900815003'), 'L5/L5B',
+          'L5 chưa có phiếu: giữ nhóm con của file (mig 1044)');
+select is((select substage_code from app.opportunity where legacy_ref = '0900815004'), 'L6A',
+          'L6 chưa có phiếu nạp: giữ L6A của file (mig 1044); nạp phiếu hoàn thành sau thì thành L6B');
 select is((select source_type_code || '/' || source_code from app.opportunity where legacy_ref = '0900815005'), 'TELEMARKETING/' ||
           (select code from app.catalog_item where catalog_code = 'SOURCE' and name = 'Cold Call'), 'Loại nguồn trống: suy từ mục cha của nguồn (Telemarketing)');
 select is((select source_type_code from app.opportunity where legacy_ref = '0900815008'), 'EVENT', 'Loại nguồn chữ tự do: suy từ mục cha của nguồn (Event)');

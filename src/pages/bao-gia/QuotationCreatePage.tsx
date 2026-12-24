@@ -1,7 +1,7 @@
 // BH-02 Tạo báo giá từ cơ hội (khung BH02_tao, R-CRM-19, R-TIEN-02): bấm "Tạo báo giá" trên bản ghi cơ hội chỉ mở form trắng; chưa có bản ghi, chưa cấp
 // mã. Bấm Lưu mới tạo báo giá Nháp và cấp mã (app.save_quotation); bấm Huỷ thì bỏ hết, về cơ hội. Danh sách báo giá không có nút Tạo.
 // Hai nguồn, cùng một form (R-GD-13): ?co-hoi= (cơ hội) hoặc ?phieu= (phiếu tái tục, mọi giai đoạn). Điện thoại cũng lập được (B-27-09, anh cho phép 27/11).
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useNavigate, useSearchParams, useLocation } from 'react-router';
 import { useNavigateFrom } from '../../layout/crumbTrail';
@@ -50,6 +50,15 @@ type Source = {
   /** Chỉ có ở phiếu tái tục: em của phiếu. */
   ticketStudent?: OppStudent;
 };
+
+/** Ô Phụ huynh của form: «tên · mã · SĐT», SĐT không gãy dòng (Soi UX rà Sale 23/12: «0996 / 231 201»). */
+function parentLine(name: string, code: string, phone: string): ReactNode {
+  return (
+    <>
+      {name} · {code} · <span className="tabular whitespace-nowrap">{formatPhone(phone)}</span>
+    </>
+  );
+}
 
 export function QuotationCreatePage() {
   const [params] = useSearchParams();
@@ -106,7 +115,7 @@ function FromTicket({ ticketId }: { ticketId: string }) {
         },
       }}
       branchId={ticket.branch_id}
-      parent={`${parent.name} · ${parent.code} · ${formatPhone(parent.phone)}`}
+      parent={parentLine(parent.name, parent.code, parent.phone)}
       branch={branchLabel(ticket.branch_code, access.teachingBranches)}
     />
   );
@@ -160,7 +169,7 @@ function FromOpportunity() {
     <CreateForm
       source={{ id: opp.id, code: opp.code, href: `/crm/co-hoi/${opp.id}`, label: 'Cơ hội' }}
       branchId={opp.branch_id}
-      parent={`${opp.parent_name} · ${opp.parent_code} · ${formatPhone(opp.parent_phone)}`}
+      parent={parentLine(opp.parent_name, opp.parent_code, opp.parent_phone)}
       branch={`${opp.branch_code} ${opp.branch_name}`}
     />
   );
@@ -174,7 +183,7 @@ function CreateForm({
 }: {
   source: Source;
   branchId: string;
-  parent: string;
+  parent: ReactNode;
   branch: string;
 }) {
   const navigate = useNavigate();

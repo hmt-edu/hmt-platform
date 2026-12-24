@@ -153,12 +153,10 @@ export function ClassListPage() {
             }))}
             cardKey={(c) => c.id}
             cardLabel={(c) => c.code}
-            rule={() => ({
-              ok: false,
-              reason: 'Đổi tình trạng duyệt bằng nút Hành động trong hồ sơ lớp.',
-            })}
+            // Soi UX LOP-01 (dao-tao dòng 3, 4): Kanban lớp chỉ để xem; thẻ không kéo, không có menu «Chuyển sang…»
+            // (trước đây bày mọi cột rồi từ chối bằng toast tự tắt). Đổi tình trạng ở nút Hành động trong hồ sơ lớp.
+            readOnly
             onMove={() => undefined}
-            onBlocked={(reason) => toast({ tone: 'warning', title: reason })}
             note="Đổi tình trạng duyệt bằng nút Hành động trong hồ sơ lớp (Trình, Xác nhận, Duyệt, Từ chối)."
             renderCard={(c) => <ClassCard row={c} />}
           />

@@ -35,6 +35,7 @@ Màn CH-07 `/crm/cau-hinh/rubric` (chỉ Admin, máy tính): tab «Mô tả mứ
 | 810 | `app.active_rubric_version(môn)` | Bản Đang dùng cho buổi: CHUNG nếu có, không thì bộ của môn như cũ. | nội bộ | 2.6 |
 | 810 | `app.open_session_review(buổi)` (viết lại) | Lấy bản qua `active_rubric_version`; buổi đã có tiêu chí thì giữ nguyên (mở lại không thêm tiêu chí bộ mới). | Giáo viên, trợ giảng của buổi | CH-07, 2.6 |
 | 810 | `app.get_rubric`, `app.create_rubric_version` (viết lại) | Nhận phạm vi `CHUNG`; tạo phiên bản chỉ cho bộ chung. Bộ cũ vẫn xem được (đã Ngừng). | Admin | CH-07 |
+| 1064 | `app.list_rubric_history(p_version_id, p_limit, p_offset)` | Chỉ đọc nhật ký: lần tạo phiên bản và mỗi lần đổi mô tả mức của phiên bản đó (cũ → mới), mới nhất trước, phân trang; kèm `last` (ai, lúc) cho dòng «Sửa lần cuối». Không gồm dòng mô tả chép khi tạo phiên bản. | Admin (Quản trị · Xem) | CH-07, Soi UX dòng 96 |
 | 810 | `app.demo_make_sessions` (viết lại) | Dữ liệu mẫu staging lấy bản qua `active_rubric_version`. | nội bộ | — |
 
 Bài pgTAP: `810` (buổi mở sau dùng bộ mới, buổi cũ giữ bộ cũ, môn nào cũng 9 tiêu chí); `503`, `104` sửa theo bộ CHUNG.

@@ -4,7 +4,7 @@
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { DB_URL } from './bao-gia-seed';
-import { DOMAIN, PASSWORD, enterAs, showAllColumns } from './helpers';
+import { DOMAIN, PASSWORD, enterAs, showAllColumns, openSessionAttendance } from './helpers';
 import { donBuoiCuCuaBai, emailNguoiDayBai, nguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD || !DB_URL, 'Cần SEED_PASSWORD và DB_URL (dựng lớp, học sinh giả).');
@@ -144,6 +144,7 @@ test('Đường đi trọn: ghi danh 3 giờ, chốt lịch, điểm danh, nhậ
     await page.getByRole('button', { name: 'Chốt danh sách' }).click();
     await page.getByRole('button', { name: 'Chốt danh sách', exact: true }).last().click();
     await expect(page.getByText('Đã chốt danh sách').first()).toBeVisible();
+    await openSessionAttendance(page);
     await expect(page.getByText(STUDENT).first()).toBeVisible();
     expect(await balance()).toBe(START_HOURS);
   });

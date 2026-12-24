@@ -9,6 +9,21 @@ export const WEEKDAY_LABEL: Record<number, string> = {
   7: 'Chủ nhật',
 };
 
+/**
+ * Mig 1080: ô Giáo viên của lớp. Có giáo viên ở khung giờ thì hiện như cũ; lớp chưa có khung giờ mà có giáo viên phụ trách (nạp từ file cũ)
+ * thì hiện «<tên> (chưa có lịch)»; không có gì thì trả fallback.
+ */
+export function classTeacherText(
+  teacherNames: string | null | undefined,
+  plannedTeacherName: string | null | undefined,
+  fallback: string,
+): string {
+  if (teacherNames && teacherNames.trim() !== '') return teacherNames;
+  if (plannedTeacherName && plannedTeacherName.trim() !== '')
+    return `${plannedTeacherName} (chưa có lịch)`;
+  return fallback;
+}
+
 export const SESSION_STATUS_LABEL: Record<string, string> = {
   NHAP: 'Nháp',
   DA_CHOT: 'Chốt lịch',
@@ -18,6 +33,30 @@ export const SESSION_STATUS_LABEL: Record<string, string> = {
 };
 
 export const timeText = (value: string) => value.slice(0, 5);
+
+/**
+ * Tên hiển thị của lớp, dùng chung cho danh sách, Kanban và trang Học sinh của lớp (Soi UX LOP-01 dòng 16, khung SOI2_LOP01_*):
+ * «Môn Khối Phân loại Trình độ», ví dụ «Toán 9 Cơ bản A». Trước đây ba nơi ba cách gọi («Toán 8 · A», «Toán 8 · cơ bản A», chỉ mã).
+ * Lớp riêng thêm Cơ bản/Nâng cao của lớp riêng (mig 775). Thiếu tên môn thì dùng mã môn; bỏ phần trống. Mã lớp vẫn hiện riêng.
+ */
+export function classDisplayName(c: {
+  subject_name: string | null;
+  subject_code: string;
+  grade_code: string;
+  class_type_name: string | null;
+  private_type_name?: string | null | undefined;
+  level_name: string | null;
+}): string {
+  const grade = c.grade_code.replace(/^K0?/, '');
+  return [
+    `${c.subject_name ?? c.subject_code} ${grade}`.trim(),
+    c.class_type_name,
+    c.private_type_name,
+    c.level_name,
+  ]
+    .filter((x) => x && x.trim())
+    .join(' ');
+}
 
 export type ClassNotes = {
   /** Dòng trên đầu bản ghi (canvas LOP05_*, LOP06_*). */
@@ -101,6 +140,10 @@ export const NO_TIME_TABLE_TEXT = 'Lớp chưa có Time Table.';
 /** Ô Nhóm lớp ở màn xem: chỉ tên nhóm hoặc câu này; hướng dẫn gắn nhóm chỉ ở màn tạo, sửa (A-30-24). */
 export const NO_GROUP_TEXT = 'Chưa thuộc nhóm nào';
 
+/** Câu ngắn đầu màn sửa lớp Đã duyệt (Soi UX Đào tạo dòng 118); chi tiết trong (i) là APPROVED_EDIT_TEXT. */
+export const APPROVED_EDIT_SHORT =
+  'Lớp đã duyệt: sửa được Time Table và vài thông tin vận hành; thông tin tạo nên mã lớp vẫn khoá.';
+
 /** Dòng báo đầu màn sửa lớp Đã duyệt: trường mở và lý do các trường còn lại khoá (R-LOP-02). */
 export const APPROVED_EDIT_TEXT =
   'Lớp đã duyệt: sửa được Time Table (đổi lịch thì chọn ngày áp dụng; buổi đã diễn ra và buổi chỉnh lẻ tay giữ nguyên), CSKH phụ trách, sĩ số tối đa, mã lớp cũ, khung chương trình, bài bắt đầu, hình thức học và nhóm lớp. Vẫn khoá: cơ sở, năm học, môn, khối, phân loại, trình độ vì tạo nên mã lớp (nhầm thì huỷ lớp và tạo lớp mới); tổng số buổi và ngày khai giảng vì lịch buổi đã sinh theo hai giá trị này.';
@@ -140,4 +183,41 @@ export function recordSlotSummary(
     teachers: join(uniq(sorted.map((x) => x.teacher_name)), 'Chưa phân công'),
     assistants: join(uniq(sorted.map((x) => x.assistant_name)), 'Không có'),
   };
+}
+
+/**
+ * Soi UX Đào tạo dòng 113: bước của thanh tình trạng lớp. Lớp đã Huỷ thêm bước «Huỷ» ở cuối để thanh có bước sáng
+ * (trước đây không bước nào sáng). Từ chối hiện ở bước Nháp như cũ.
+ */
+export function classStageCodes(status: string): string[] {
+  const base = ['NHAP', 'DA_TRINH', 'DA_XAC_NHAN', 'DA_DUYET', 'DA_DONG'];
+  return status === 'HUY' ? [...base, 'HUY'] : base;
+}
+
+/**
+ * Dòng 113: ô đếm «Buổi học» của hồ sơ lớp. Số lớn là mọi buổi (để nút vẫn mở danh sách); có buổi huỷ thì ghi tách
+ * «10 + 1 huỷ» cho khớp với ô Tổng số buổi (chỉ buổi còn hiệu lực).
+ */
+export function sessionCountText(counts: Record<string, number>): {
+  total: number;
+  text: string | undefined;
+} {
+  let active = 0;
+  let cancelled = 0;
+  for (const [code, n] of Object.entries(counts)) {
+    if (code.startsWith('HUY')) cancelled += n;
+    else active += n;
+  }
+  return {
+    total: active + cancelled,
+    text: cancelled > 0 ? `${active} + ${cancelled} huỷ` : undefined,
+  };
+}
+
+/** Ô «Tổng số buổi» ở hồ sơ lớp: lớp nạp đã kết thúc mà file cũ không ghi số buổi đã học (mig 1069) thì nói rõ, không hiện số 0 như số thật. */
+export function totalSessionsText(r: {
+  total_sessions: number;
+  legacy_sessions_unknown?: boolean;
+}): string | number {
+  return r.legacy_sessions_unknown ? 'Chưa rõ số buổi đã học' : r.total_sessions;
 }

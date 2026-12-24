@@ -61,11 +61,17 @@ export type ColumnDef<Row> = {
   label: string;
   render: (row: Row) => ReactNode;
   locked?: boolean | undefined;
+  /** Cột khoá đứng CUỐI thay vì đầu (cột thao tác «⋯»): vẫn luôn hiện, không kéo được (Soi UX Cấu hình dòng 2, Chat 22:07 23/12). */
+  pinEnd?: boolean | undefined;
   /** Cột làm tiêu đề thẻ khi bảng thành danh sách thẻ trên điện thoại. */
   primary?: boolean | undefined;
   defaultVisible?: boolean | undefined;
   numeric?: boolean | undefined;
   sortable?: boolean | undefined;
+  /** Ghim trái khi bảng cuộn ngang (xem Column.pinned trong ui/Data). */
+  pinned?: boolean | undefined;
+  /** Ghim phải khi bảng cuộn ngang (xem Column.pinnedEnd trong ui/Data). */
+  pinnedEnd?: boolean | undefined;
 };
 
 /** Mức gom của trường ngày ở Group By: theo ngày, tuần, tháng, quý hoặc năm (mig 890, 893, p_date_levels). */

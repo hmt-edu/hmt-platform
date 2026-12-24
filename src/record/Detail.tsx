@@ -60,7 +60,11 @@ export function SmartButtons({
         return (
           <li
             key={item.key}
-            className="border-r border-b border-border last:border-r-0 xl:border-b-0"
+            className={cn(
+              'border-r border-b border-border last:border-r-0 xl:border-b-0',
+              // Tester 24/12: ô có dòng phụ (Buổi học: Nhận xét buổi, Phiếu từng em) chỉ rộng 1/6 nên chữ bị cắt; ở màn rộng chiếm hai cột.
+              item.note && 'xl:col-span-2',
+            )}
           >
             <button
               type="button"
@@ -89,8 +93,10 @@ export function SmartButtons({
                 </span>
                 {item.note && (
                   <span
+                    // Dòng 156: rê chuột đọc đủ. Soi UX Đào tạo 54 (tester 24/12): dòng phụ không cắt ở hai dòng nữa («Mở màn Buổi dạy…»), xuống dòng đủ chữ.
+                    title={item.note}
                     className={cn(
-                      'line-clamp-2 text-caption break-words',
+                      'text-caption break-words',
                       item.tone === 'danger' ? 'text-danger' : 'text-fg-muted',
                     )}
                   >
@@ -110,7 +116,8 @@ export function SmartButtons({
  * Chú thích thường trực thu vào biểu tượng (i): rê chuột để đọc (mẫu B3, rà soát 23/11).
  * Soi UX TS dòng 37 (kiểm staging 23/12): bấm (i) không ra gì, điện thoại không rê chuột được. Nay bấm mở ô chú thích nhỏ.
  */
-export function InfoTip({ text }: { text: string }) {
+/** Nút (i) mở lời giải thích; `label` cho chữ cạnh biểu tượng (khung SOI2_GD02: «Giải thích tình trạng»), không thì chỉ biểu tượng. */
+export function InfoTip({ text, label }: { text: string; label?: string | undefined }) {
   return (
     <Popover
       label={text}
@@ -119,15 +126,30 @@ export function InfoTip({ text }: { text: string }) {
         <button
           type="button"
           title={text}
-          aria-label={text}
-          className="focus-ring ml-1.5 inline-flex align-middle text-fg-muted hover:text-fg-label"
+          aria-label={label ? undefined : text}
+          className="focus-ring ml-1.5 inline-flex items-center gap-1 align-middle text-fg-muted hover:text-fg-label"
         >
           <Icon name="info" size={16} />
+          {label}
         </button>
       }
     >
       {text}
     </Popover>
+  );
+}
+
+/** Nút menu của đầu trang bản ghi (vd «Hành động»): chữ kèm mũi tên, mở danh sách việc. */
+function menuButton(menu: { label: string; items: MenuItem[] }) {
+  return (
+    <DropdownMenu
+      trigger={
+        <Button variant="text" icon="chevronDown">
+          {menu.label}
+        </Button>
+      }
+      items={menu.items}
+    />
   );
 }
 
@@ -185,11 +207,21 @@ export function DetailField({
 }
 
 /** Nhóm trường có tiêu đề nhỏ viết hoa (THÔNG TIN PHỤ HUYNH). */
-export function DetailSection({ title, children }: { title: string; children: ReactNode }) {
+export function DetailSection({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  /** Chữ hướng dẫn của mục, đưa vào (i) cạnh tiêu đề thay vì đoạn chữ chèn giữa (Soi UX LOP-02 dòng 24, khung SOI2_LOP02_tong_quan_i_mo). */
+  hint?: string | undefined;
+  children: ReactNode;
+}) {
   return (
     <section className="flex min-w-0 flex-col">
       <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
         {title}
+        {hint && <InfoTip text={hint} />}
       </h3>
       <dl className="flex flex-col">{children}</dl>
     </section>
@@ -229,6 +261,7 @@ export function RecordDetail({
   onSave,
   onCancel,
   headerActions,
+  menuBesideEdit = false,
   attachments,
   menu,
   pager,
@@ -242,6 +275,7 @@ export function RecordDetail({
   stickyHeader,
   stage,
   stageNote,
+  stageNoteLabel,
   stageShowCode = true,
   businessActions,
   subStage,
@@ -272,6 +306,8 @@ export function RecordDetail({
   onCancel: () => void;
   /** Nút cạnh Sửa (Tạo, Assign…). */
   headerActions?: ReactNode | undefined;
+  /** Menu (vd «Hành động») đứng ngay cạnh nút Sửa thay vì ở mép phải (Soi UX LOP-02 dòng 23, khung SOI2_LOP02_tong_quan). */
+  menuBesideEdit?: boolean | undefined;
   attachments?: { count: number } | undefined;
   menu?: { label: string; items: MenuItem[] } | undefined;
   pager?: DetailPager | undefined;
@@ -297,12 +333,18 @@ export function RecordDetail({
         forwardOnly?: boolean | undefined;
         /** Thanh co vừa khung (không cuộn ngang): nhãn bước cắt «…», bước hiện tại rộng gấp đôi. Dùng cho thanh dài như L1–L8. */
         fit?: boolean | undefined;
+        /** Rút gọn: chỉ bước hiện tại và bước kế ghi tên, bước khác chỉ mã (StageBar.abbreviate). */
+        abbreviate?: boolean | undefined;
         onSelect: (step: StageStep) => void;
         onLockedClick?: ((step: StageStep, reason: string) => void) | undefined;
+        /** Dải chỉ để xem: chuyển bước bằng nút trên thanh nút (ticket, Soi UX CSKH dòng 7). */
+        readOnly?: boolean | undefined;
       }
     | undefined;
   /** Dòng chú dưới thanh giai đoạn ("Stage chỉ đọc, đổi bằng nút bên dưới"). */
   stageNote?: string | undefined;
+  /** Chữ cạnh nút (i) của dòng chú (Ghi danh: «Giải thích tình trạng»); bỏ trống thì chỉ biểu tượng. */
+  stageNoteLabel?: string | undefined;
   /** Hiện mã bước trên thanh Stage; tắt khi mã là tên kỹ thuật (phiếu kiểm tra). */
   stageShowCode?: boolean | undefined;
   businessActions?: ReactNode | undefined;
@@ -357,6 +399,7 @@ export function RecordDetail({
               </Button>
             )}
             {headerActions}
+            {menu && menuBesideEdit && menuButton(menu)}
           </>
         )}
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -365,16 +408,7 @@ export function RecordDetail({
               Đính kèm ({attachments.count})
             </Button>
           )}
-          {menu && (menuWhileEditing || !editing) && (
-            <DropdownMenu
-              trigger={
-                <Button variant="text" icon="chevronDown">
-                  {menu.label}
-                </Button>
-              }
-              items={menu.items}
-            />
-          )}
+          {menu && !menuBesideEdit && (menuWhileEditing || !editing) && menuButton(menu)}
           {pager && !editing && (
             <div
               className="tabular flex items-center gap-1 text-body text-fg-label"
@@ -424,13 +458,15 @@ export function RecordDetail({
                 current={stage.current}
                 forwardOnly={stage.forwardOnly}
                 fit={stage.fit}
+                abbreviate={stage.abbreviate}
                 onSelect={stage.onSelect}
                 onLockedClick={stage.onLockedClick}
+                readOnly={stage.readOnly}
                 disabled={creating || readOnly}
               />
               {stageNote && (
                 <p className="px-3.5 pt-1.5 pb-1 text-caption text-fg-muted">
-                  <InfoTip text={stageNote} />
+                  <InfoTip text={stageNote} label={stageNoteLabel} />
                 </p>
               )}
             </div>

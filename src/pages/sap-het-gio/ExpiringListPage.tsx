@@ -2,6 +2,7 @@
 // phân trang «1–n / tổng». ĐỀ XUẤT docs/spec/de-xuat-luat-a.md: mỗi dòng một (học sinh, lớp); giờ còn, hết giờ dự kiến, hạn gói (dự báo, R-GD-07: không chặn gì),
 // tình trạng gợi ý. Không sinh phiếu tái tục (R-V2-25), không có nút tạo tay (R-TIEN-02). Phân hệ SAP_HET_GIO tắt mặc định (cờ theo cơ sở).
 // Máy chủ quyết quyền, cờ và tính toán (app.list_expiring_enrollments); phân trang ở máy chủ. Cột «Phiếu tái tục» (canvas GD07, F51) lấy mã phiếu đang mở do máy chủ trả (migration 561).
+import { InfoTip } from '../../record/Detail';
 import { useMemo, useState } from 'react';
 import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
 import { ListScreen } from '../../list/ListScreen';
@@ -12,6 +13,7 @@ import { Tag, type SortState } from '../../ui/Data';
 import { StateView } from '../../ui/Feedback';
 import {
   dateText,
+  projectedEndText,
   hoursText,
   statusName,
   statusTone,
@@ -21,7 +23,9 @@ import {
   noUpsaleText,
   EXPIRING_GROUP_FIELD_OF,
   expiringBranchCondition,
+  expiringConditionFilters,
   expiringGroupFilter,
+  expiringSortParam,
 } from './expiringLogic';
 import { useExpiringGroupCounts, useExpiringPage } from './useExpiringData';
 import { buildLeadGroupTree } from '../lead/leadGroups';
@@ -33,6 +37,7 @@ import { FromLink } from '../../layout/FromLink';
 import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useAccess } from '../../nav/AccessContext';
 import { withViewBranch } from '../../nav/viewBranch';
+import { useClassCatalogs, useClassFormOptions } from '../lop/useClassData';
 
 const STATUS_OPTIONS: { value: ExpiringStatus; label: string }[] = [
   { value: 'SAP_HET_GIO', label: statusName('SAP_HET_GIO') },
@@ -49,6 +54,15 @@ const EMPTY_STATE: ListState = {
   columns: [],
   dateField: '',
   datePreset: '',
+};
+
+/**
+ * Trạng thái khi mở màn (Soi UX Đào tạo dòng 162, Chat 23:23 23/12): mở sẵn chip Tình trạng «Hết giờ», «Sắp hết giờ» để không
+ * hiện cả em còn nhiều giờ; bỏ được bằng dấu × hay «Xoá tất cả» (như chip «Tôi phụ trách» ở Cơ hội).
+ */
+const INITIAL_EXPIRING_STATE: ListState = {
+  ...EMPTY_STATE,
+  quick: { status: ['HET_GIO', 'SAP_HET_GIO'] },
 };
 
 const CONFIG: ListConfig<ExpiringRow> = {
@@ -83,7 +97,23 @@ const CONFIG: ListConfig<ExpiringRow> = {
     {
       key: 'enrollments',
       label: 'Ghi danh',
-      render: (r) => r.enrollment_codes.join(', '),
+      // Soi UX Đào tạo dòng 73 (mig 1068): mỗi mã ghi danh là liên kết mở trang ghi danh.
+      render: (r) =>
+        r.enrollments && r.enrollments.length > 0 ? (
+          <span className="flex flex-wrap gap-x-2">
+            {r.enrollments.map((e) => (
+              <FromLink
+                key={e.id}
+                className="text-link hover:underline"
+                to={`/crm/ghi-danh/${e.id}`}
+              >
+                {e.code}
+              </FromLink>
+            ))}
+          </span>
+        ) : (
+          r.enrollment_codes.join(', ')
+        ),
     },
     {
       key: 'hours',
@@ -95,11 +125,16 @@ const CONFIG: ListConfig<ExpiringRow> = {
     {
       key: 'end',
       label: 'Hết giờ dự kiến',
-      render: (r) => <span className="tabular">{dateText(r.projected_end)}</span>,
+      // Soi UX Đào tạo dòng 72 (mig 1068): sắp ở máy chủ theo đúng ngày đang hiện; dòng chưa có lịch xếp cuối.
+      sortable: true,
+      render: (r) => (
+        <span className="tabular">{projectedEndText(r.projected_end, r.hours_left)}</span>
+      ),
     },
     {
       key: 'validity',
       label: 'Hạn gói (dự báo)',
+      sortable: true,
       render: (r) => <span className="tabular">{dateText(r.validity_date)}</span>,
     },
     {
@@ -139,17 +174,20 @@ export function ExpiringListPage() {
   const pageSize = useIntSetting('list_page_size_default');
   const hoursThreshold = useIntSetting('upsale_hours_left_threshold');
   const daysThreshold = useIntSetting('upsale_days_left_threshold');
-  const [state, setState] = useRememberedListState(EMPTY_STATE);
+  const [state, setState] = useRememberedListState(INITIAL_EXPIRING_STATE);
   const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const search = useDebounced(state.search).trim();
   const status = state.quick.status ?? [];
   const statusKey = status.join(',');
   // Mig 980 (Soi UX GD-07 dòng 72): sắp theo Giờ còn ở máy chủ, mặc định tăng dần.
   const [sort, setSort] = useState<SortState>({ key: 'hours', direction: 'asc' });
-  const sortParam = sort?.direction === 'desc' ? 'hours_desc' : 'hours_asc';
+  const sortParam = expiringSortParam(sort);
   // Lọc nâng cao Cơ sở (mig 940 đã nhận branch_id); ô «Cơ sở đang xem» ở thanh trên vẫn thắng (withViewBranch).
   const branchCond = expiringBranchCondition(state.conditions);
-  const pagingKey = `${search}|${statusKey}|${branchFilter ?? ''}|${branchCond ?? ''}|${sortParam}`;
+  // Mig 1059 (Soi UX dòng 67): thêm lọc nâng cao Môn, CSKH phụ trách lớp.
+  const condFilters = expiringConditionFilters(state.conditions);
+  const condKey = JSON.stringify(condFilters);
+  const pagingKey = `${search}|${statusKey}|${branchFilter ?? ''}|${condKey}|${sortParam}`;
   const page = paging.key === pagingKey ? paging.page : 0;
   const setPage = (next: number) => setPaging({ key: pagingKey, page: next });
   // Group By ở máy chủ: số đếm từ expiring_group_counts, dòng tải khi mở nhóm lá (list_expiring_enrollments).
@@ -167,13 +205,13 @@ export function ExpiringListPage() {
           status: status.length > 0 ? status : null,
           search,
           sort: sortParam,
-          ...(branchCond ? { branch_id: branchCond } : {}),
+          ...condFilters,
         },
         branchFilter,
       ),
     // statusKey đổi khi bộ lọc nhanh đổi.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [statusKey, search, branchFilter, branchCond, sortParam],
+    [statusKey, search, branchFilter, condKey, sortParam],
   );
   const list = useExpiringPage(filters, page * (pageSize ?? 0), pageSize, !grouped);
   const counts = useExpiringGroupCounts(filters, groupFields);
@@ -203,27 +241,52 @@ export function ExpiringListPage() {
   const query = grouped ? counts : list;
   const rows = list.data?.rows ?? [];
   const total = grouped ? (counts.data?.total ?? 0) : (list.data?.total ?? 0);
-  // Lọc nâng cao Cơ sở chỉ khi người xem thấy nhiều cơ sở (như Ghi danh).
+  // Lọc nâng cao: Cơ sở chỉ khi người xem thấy nhiều cơ sở (như Ghi danh); Môn luôn có;
+  // CSKH phụ trách khi đã biết cơ sở (ô cơ sở đang xem hoặc điều kiện Cơ sở), như Giáo viên ở LOP-01.
+  const catalogs = useClassCatalogs();
+  const formOptions = useClassFormOptions(branchFilter ?? branchCond ?? '');
+  const cskhOptions = (formOptions.data?.cskh ?? []).map((u) => ({ value: u.id, label: u.name }));
   const config = useMemo<ListConfig<ExpiringRow>>(
-    () =>
-      access.seesAllBranches
-        ? {
-            ...CONFIG,
-            filterFields: [
+    () => ({
+      ...CONFIG,
+      filterFields: [
+        ...(access.seesAllBranches
+          ? [
               {
                 key: 'branch',
                 label: 'Cơ sở',
-                type: 'select',
-                ops: ['eq'],
+                type: 'select' as const,
+                ops: ['eq' as const],
                 options: access.teachingBranches.map((b) => ({
                   value: b.id,
                   label: `${b.code} ${b.name}`,
                 })),
               },
-            ],
-          }
-        : CONFIG,
-    [access.seesAllBranches, access.teachingBranches],
+            ]
+          : []),
+        {
+          key: 'subject',
+          label: 'Môn',
+          type: 'select' as const,
+          ops: ['eq' as const],
+          options: catalogs.options('SUBJECT'),
+        },
+        ...(cskhOptions.length > 0
+          ? [
+              {
+                key: 'cskh',
+                label: 'CSKH phụ trách',
+                type: 'select' as const,
+                ops: ['eq' as const],
+                options: cskhOptions,
+              },
+            ]
+          : []),
+      ],
+    }),
+    // cskhOptions dựng lại mỗi lần vẽ; theo dữ liệu gốc formOptions.data.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [access.seesAllBranches, access.teachingBranches, catalogs, formOptions.data],
   );
 
   // Phân hệ chưa bật ở cơ sở này: câu riêng, không phải lỗi chung.
@@ -274,8 +337,12 @@ export function ExpiringListPage() {
       belowToolbar={
         <>
           <ViewBranchChip branchId={branchFilter} />
+          {/* Soi UX Đào tạo dòng 75: câu giải thích dài không chèn trên bảng; thu vào (i) «Cách tính», bấm hoặc rê chuột để đọc. */}
           <p className="px-4 pt-2 text-caption text-fg-muted">
-            {expiringIntro(hoursThreshold, daysThreshold, formatDate(vnToday()))}
+            <InfoTip
+              label="Cách tính"
+              text={expiringIntro(hoursThreshold, daysThreshold, formatDate(vnToday()))}
+            />
           </p>
         </>
       }

@@ -26,7 +26,7 @@ import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { Alert, StateView, Spinner } from '../../ui/Feedback';
 import { ConfirmDialog } from '../../ui/Dialogs';
-import { INPUT_CLASS, TextAreaField } from '../../ui/Field';
+import { INPUT_CLASS, TEXTAREA_CLASS } from '../../ui/Field';
 import { Icon } from '../../ui/icons';
 import { DateInput } from '../../ui/Inputs';
 import { OptionalSelect } from '../../ui/OptionalSelect';
@@ -59,7 +59,7 @@ import { L8D_CODE, l8dReason } from './oppL8d';
 import { L8dDialog } from './L8dDialog';
 import { StageDialog, type StageSubmit } from './StageDialog';
 import { StopCareDialog } from './StopCareDialog';
-import { renewToast, stoppedLine, willCancelLines } from './oppCare';
+import { CARE_CHOICE, careChoiceLine, renewToast, stoppedLine, willCancelLines } from './oppCare';
 import {
   changeOpportunityStage,
   renewOpportunities,
@@ -404,6 +404,9 @@ function OpportunityView({ record }: { record: OppRecord }) {
   const sourceName = catalogs.name('SOURCE', record.source_code);
   const sourceType = catalogs.name('SOURCE_TYPE', record.source_type_code);
 
+  const lockedSubstageText = record.substage_code
+    ? codeAndName(record.substage_code, catalogs.name('OPP_SUBSTAGE', record.substage_code))
+    : 'Chưa có';
   return (
     <>
       <RecordDetail
@@ -514,12 +517,20 @@ function OpportunityView({ record }: { record: OppRecord }) {
               </Button>
             )}
             {canEdit && lost && (
-              <Button variant="secondary" onClick={() => setResumeOpen(true)}>
+              <Button
+                variant="secondary"
+                title={CARE_CHOICE.resume}
+                onClick={() => setResumeOpen(true)}
+              >
                 Chăm sóc lại
               </Button>
             )}
             {canRenew && care.data && (
-              <Button variant="secondary" onClick={() => setRenewOpen(true)}>
+              <Button
+                variant="secondary"
+                title={CARE_CHOICE.renew}
+                onClick={() => setRenewOpen(true)}
+              >
                 Tái khai thác
               </Button>
             )}
@@ -530,6 +541,8 @@ function OpportunityView({ record }: { record: OppRecord }) {
             <Alert tone="warning">
               {stoppedLine(care.data.stop, formatDateTime(care.data.stop.stopped_at))}
               {care.data.stop.note ? ` · ${care.data.stop.note}` : ''}
+              {/* Soi UX Tuyển sinh dòng 38: nói rõ hai lối ra khi đang dừng để sale mới không nhầm Chăm sóc lại với Tái khai thác. */}
+              <p className="mt-1">{careChoiceLine(canRenew)}</p>
               {careError ? <p className="mt-1 text-danger">{careError}</p> : null}
             </Alert>
           ) : undefined
@@ -537,21 +550,18 @@ function OpportunityView({ record }: { record: OppRecord }) {
         subStage={
           showSubstage ? (
             <>
-              <span className="text-caption font-semibold text-fg-label">Sub-stage</span>
+              <span className="text-caption font-semibold whitespace-nowrap text-fg-label">
+                Sub-stage
+              </span>
               {rule.lockedReason ? (
-                <span className="relative" title={rule.lockedReason}>
+                // Soi UX TS dòng 33 (Chat 22:07): rê chuột thấy cả tên đầy đủ (ô cắt «…») và lý do khoá.
+                <span className="relative" title={`${lockedSubstageText}\n${rule.lockedReason}`}>
                   <input
                     readOnly
                     aria-label="Sub-stage"
-                    value={
-                      record.substage_code
-                        ? codeAndName(
-                            record.substage_code,
-                            catalogs.name('OPP_SUBSTAGE', record.substage_code),
-                          )
-                        : 'Chưa có'
-                    }
-                    className={`${INPUT_CLASS} w-72 pr-8`}
+                    value={lockedSubstageText}
+                    // Soi UX TS dòng 33: tên Sub-stage dài («L5B Đồng ý tham gia test») cắt có «…», không cắt cụt chữ.
+                    className={`${INPUT_CLASS} w-72 pr-8 text-ellipsis`}
                   />
                   <Icon
                     name="forbidden"
@@ -716,11 +726,13 @@ function OpportunityView({ record }: { record: OppRecord }) {
               mode={mode}
               value={view.need}
               editor={
-                <TextAreaField
-                  label="Nhu cầu"
+                // Soi UX TS dòng 25: nhãn trái đã có, ô không lặp nhãn nhỏ «Nhu cầu» lần nữa.
+                <textarea
+                  aria-label="Nhu cầu"
                   value={draft.need}
                   placeholder="Nhu cầu của phụ huynh"
                   onChange={(e) => set('need', e.target.value)}
+                  className={TEXTAREA_CLASS}
                 />
               }
             />
@@ -780,7 +792,7 @@ function OpportunityView({ record }: { record: OppRecord }) {
                   placeholder: 'Tên trường',
                 })}
                 {text('self_rating', 'Học lực tự đánh giá', {
-                  placeholder: 'VD Khá, yếu phần Hình',
+                  placeholder: 'Ví dụ: Khá, yếu phần Hình',
                 })}
                 {text('goal', 'Mục tiêu', {
                   placeholder: 'Mục tiêu của học sinh',

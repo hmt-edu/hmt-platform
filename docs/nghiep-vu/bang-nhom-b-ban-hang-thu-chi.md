@@ -145,6 +145,7 @@ Cấu trúc: `money_in.receipt_id` cho phép rỗng; khoản âm bắt buộc c�
 | --- | --- | --- |
 | `reverse_money_in(khoản, mã lý do, ghi chú)` | Kế toán · Duyệt trong cơ sở của khoản (Kế toán; Admin, Quản lý, Sale: không) | Thêm khoản âm đúng bằng khoản gốc, đảo từng phần chia về dòng đơn, gọi `sync_enrollment_hours` để sổ giờ lùi theo tiền còn lại. Lỗi: HMT_TINH_NANG_TAT, HMT_KHONG_CO_QUYEN, HMT_KHONG_DAO_KHOAN_AM, HMT_DA_DAO_KHOAN, HMT_THIEU_LY_DO, HMT_THIEU_GHI_CHU. Trả `enrollments_negative` (số ghi danh của đơn có giờ âm). |
 | `list_money_in(...)` (thay ở migration 180) | như trước | Nối trái phiếu thu (khoản đảo không có phiếu); thêm `reversal_of_code`, `is_reversed`, `reason_code`; tìm kiếm khoản đảo theo chữ tìm của phiếu khoản gốc. |
+| `list_money_in(...)` (vá ở migration 1052) | như trước | Mỗi dòng thêm `payment_method_code`, `payment_method_name`, `receiving_account_code`, `receiving_account_name` của phiếu thu (khoản đảo lấy của phiếu khoản gốc; tài khoản nhận tuỳ chọn). Soi UX 2 khung SOI2_KT01. |
 
 Giao diện: cột «Hoàn tác» ở TC-08 (nút «Hoàn tác khoản tiền», hộp thoại lý do K08); khoản đã hoàn tác hiện nhãn «Đã hoàn tác», khoản đảo hiện «Hoàn tác của KTV-…» (khung TC09_dao, TC09_chan).
 

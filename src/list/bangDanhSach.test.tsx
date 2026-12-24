@@ -115,4 +115,10 @@ describe('phân trang ở chân bảng', () => {
     expect(screen.queryByText('0–0 / 0')).toBeNull();
     expect(screen.getAllByText('Đang tải…').length).toBeGreaterThan(0);
   });
+
+  it('Soi UX TS dòng 66: tải xong mà không có dòng thì ô đếm ghi «0 dòng», không ghi «0–0 / 0»', () => {
+    render(screenWith({ from: 0, to: 0, total: 0 }));
+    expect(screen.queryByText('0–0 / 0')).toBeNull();
+    expect(screen.getAllByText('0 dòng').length).toBeGreaterThan(0);
+  });
 });

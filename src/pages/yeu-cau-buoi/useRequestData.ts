@@ -6,6 +6,7 @@ import { rpc, useDb } from '../../lib/db';
 import type { GroupCounts } from '../lead/leadTypes';
 import { labelRequestGroups, type RequestFilters } from './requestFilters';
 import type { RequestPage } from './requestLogic';
+import type { Planner } from './plannerLogic';
 
 /** Một trang danh sách (mig 994: lọc, sắp xếp trong p_filters). `limit` null: đang Group By, không tải danh sách phẳng. */
 export function useRequestPage(filters: RequestFilters, offset: number, limit: number | null) {
@@ -215,5 +216,43 @@ export function useSaveMakeup() {
       return saved;
     },
     onSuccess: () => refresh(),
+  });
+}
+
+/** Lịch lớp trong tháng, trùng giờ giáo viên ở giờ đang chọn, gợi ý khung trống (mig 1056). Một lần gọi, chỉ đọc. */
+export function useRequestPlanner(args: {
+  classId: string;
+  month: string;
+  teacherId: string | null;
+  date: string | null;
+  start: string | null;
+  end: string | null;
+}) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['session-request-planner', args],
+    enabled: args.classId !== '',
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      rpc<Planner>(supabase, 'session_request_planner', {
+        p_class_id: args.classId,
+        p_month: args.month,
+        p_teacher_id: args.teacherId,
+        p_date: args.date,
+        p_start: args.start,
+        p_end: args.end,
+      }),
+  });
+}
+
+/** YC-03 (Soi UX dòng 121): buổi vắng gần nhất của từng em, hiện cạnh tên ở biểu mẫu học bù. Một lần gọi cho cả lớp. */
+export function useClassLastAbsences(classId: string) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['class-last-absences', classId],
+    queryFn: () =>
+      rpc<{ student_id: string; session_date: string }[]>(supabase, 'class_last_absences', {
+        p_class_id: classId,
+      }),
   });
 }

@@ -2,6 +2,7 @@
 // Group By, Favorites, Cột, chip điều kiện, bảng (có nhóm hai cấp), phân trang. Mọi nội dung nghiệp vụ do
 // cấu hình truyền vào; khung không viết cứng bộ lọc của màn nào.
 import { useFilteredListCrumb } from '../layout/CrumbTail';
+import { useSelectedBranchOrNull } from '../nav/AccessContext';
 import { useState, type ReactNode } from 'react';
 import { Button, IconButton } from '../ui/Button';
 import { cn } from '../ui/cn';
@@ -9,7 +10,7 @@ import { Table, type Column, type SortState, type TableGroup } from '../ui/Data'
 import { StateView } from '../ui/Feedback';
 import { Icon, type IconName } from '../ui/icons';
 import { DateRange } from '../ui/Inputs';
-import { Select } from '../ui/Overlays';
+import { DropdownMenu, Select, type MenuItem } from '../ui/Overlays';
 import { formatNumber } from '../lib/format';
 import { customRangeDays, customRangePreset } from '../lib/dateRange';
 import { useMedia } from '../ui/useMedia';
@@ -47,6 +48,8 @@ type Action = {
   onClick: () => void;
   primary?: boolean;
   loading?: boolean;
+  /** Có thì nút mở menu thả xuống chọn một trong các mục (YC-01 «Tạo yêu cầu»: Học bù, Củng cố, Bổ trợ); onClick không dùng. */
+  menu?: MenuItem[] | undefined;
 };
 
 // Giá trị riêng của ô "Khoảng thời gian" khi đang chọn khoảng ngày.
@@ -198,6 +201,8 @@ export function ListScreen<Row>({
     | undefined;
 }) {
   const sheet = useMedia('(max-width: 639px)');
+  // Đổi cơ sở ở thanh trên: bảng hiện khung chờ, không giữ dòng của cơ sở cũ (Chat 00:10 24/12).
+  const branchScope = useSelectedBranchOrNull();
   usePersistedColumns(config.screenCode, state, onStateChange);
   useDefaultFavorite(
     config.screenCode,
@@ -280,6 +285,8 @@ export function ListScreen<Row>({
             numeric: c.numeric,
             sortable: c.sortable,
             primary: c.primary,
+            pinned: c.pinned,
+            pinnedEnd: c.pinnedEnd,
           },
         ]
       : [];
@@ -439,9 +446,12 @@ export function ListScreen<Row>({
               <>
                 {/* Soi UX KH dòng 9, GD-07 dòng 70 (cùng cách #1676): lần tải đầu chưa có số thì ghi «Đang tải…», không hiện «0–0 / 0». */}
                 <span>
+                  {/* Soi UX TS dòng 66: tải xong mà không có dòng thì ghi «0 dòng», không ghi «0–0 / 0». */}
                   {loading && pager.total === 0
                     ? 'Đang tải…'
-                    : `${pager.from}–${pager.to} / ${pager.total}`}
+                    : pager.total === 0
+                      ? '0 dòng'
+                      : `${pager.from}–${pager.to} / ${pager.total}`}
                 </span>
                 <IconButton
                   icon="chevronLeft"
@@ -493,17 +503,33 @@ export function ListScreen<Row>({
       )}
       <div className="flex flex-wrap items-center gap-2">
         {!hideTitle && <h1 className="mr-1 font-display text-h2">{config.title}</h1>}
-        {actions.map((a) => (
-          <Button
-            key={a.label}
-            variant={a.primary ? 'primary' : 'secondary'}
-            icon={a.icon}
-            loading={a.loading}
-            onClick={a.onClick}
-          >
-            {a.label}
-          </Button>
-        ))}
+        {actions.map((a) =>
+          a.menu ? (
+            <DropdownMenu
+              key={a.label}
+              align="start"
+              trigger={
+                <Button
+                  variant={a.primary ? 'primary' : 'secondary'}
+                  icon={a.icon ?? 'chevronDown'}
+                >
+                  {a.label}
+                </Button>
+              }
+              items={a.menu}
+            />
+          ) : (
+            <Button
+              key={a.label}
+              variant={a.primary ? 'primary' : 'secondary'}
+              icon={a.icon}
+              loading={a.loading}
+              onClick={a.onClick}
+            >
+              {a.label}
+            </Button>
+          ),
+        )}
         {/* Màn không có ô tìm (searchPlaceholder rỗng, vd. Việc chờ tôi duyệt) không vẽ ô trống không nhãn (axe: label). */}
         {noFilterButtons && (
           <div className="order-last flex min-w-60 flex-1 basis-full flex-wrap items-center gap-2 md:order-none md:basis-0">
@@ -882,6 +908,7 @@ export function ListScreen<Row>({
           rowKey={rowKey}
           rowLabel={rowLabel}
           loading={loading}
+          scopeKey={branchScope}
           groups={tree}
           groupsDefaultOpen={groupsOpenByDefault ?? groupTree === undefined}
           onGroupToggle={onGroupToggle}

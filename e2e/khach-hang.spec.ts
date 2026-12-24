@@ -73,6 +73,8 @@ test('KH-01 → KH-02: tìm phụ huynh theo SĐT, mở bản ghi, thấy hai co
     .click();
   await expect(page.getByText('Chưa có con đang học').first()).toBeVisible();
   await expect(page.getByRole('group', { name: 'Làm nhanh' })).toBeVisible();
+  // Canvas a8d7 KH02_360: dòng «Nhu cầu» chỉ đọc, lấy từ cơ hội mới nhất (phụ huynh giả có thể chưa có cơ hội: «—»).
+  await expect(page.getByText('Nhu cầu', { exact: true }).first()).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('tab', { name: 'Các con' }).click();
   await expect(page.getByText(`Em E2EKH ${suffix(testInfo.project.name)} 1`)).toBeVisible();
@@ -152,7 +154,7 @@ test('KH-03, KH-06: nhân viên Sale sửa phụ huynh và học sinh; số đi�
 
 // Quyền đọc từng vai: tab của hồ sơ phụ huynh mở được, đủ cột, không báo lỗi tải.
 for (const account of ['sale.cs5', 'cskh.cs5']) {
-  test(`KH-02: ${account} mở các tab Đơn hàng, Phiếu thu, Tài chính`, async ({
+  test(`KH-02: ${account} mở tab Tài chính (gộp Đơn hàng, Phiếu thu)`, async ({
     page,
   }, testInfo) => {
     const sfx = suffix(testInfo.project.name);
@@ -165,20 +167,23 @@ for (const account of ['sale.cs5', 'cskh.cs5']) {
       .getByRole('link', { name: `Phụ huynh E2EKH ${sfx}` })
       .first()
       .click();
-    await page.getByRole('tab', { name: 'Đơn hàng' }).click();
-    await expect(page.getByText('Chưa có đơn hàng.')).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'Đã đóng (đ)' })).toBeVisible();
-    await page.getByRole('tab', { name: 'Phiếu thu' }).click();
-    await expect(page.getByText('Chưa có phiếu thu.')).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'Người nhận tiền' })).toBeVisible();
+    // Khung SOI2_KH02_tai_chinh: không còn tab Đơn hàng, Phiếu thu riêng; tab Tài chính có cả hai bảng.
+    await expect(page.getByRole('tab', { name: 'Đơn hàng' })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'Phiếu thu' })).toHaveCount(0);
     await page.getByRole('tab', { name: 'Tài chính' }).click();
+    await expect(page.getByText('Chưa có đơn hàng.')).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Đã thu (đ)' })).toBeVisible();
+    await expect(page.getByText('Chưa có phiếu thu.')).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Hình thức' })).toBeVisible();
     await expect(page.getByText('Chưa có ghi danh.')).toBeVisible();
     await expect(page.getByText(/Không tải được/)).toHaveCount(0);
     await expectAccessible(page);
   });
 }
 
-test('KH-05: Admin thấy khối tài khoản app và mở hộp cấp tài khoản', async ({ page }, testInfo) => {
+test('KH-05: Admin thấy khối tài khoản app; em chưa ghi danh thì nút Cấp mờ, nêu lý do', async ({
+  page,
+}, testInfo) => {
   const name = `Em E2EKH ${suffix(testInfo.project.name)} 2`;
   await enterAsAdmin(page, 'quantri.cs5');
   await page.goto('/crm/hoc-sinh');
@@ -189,9 +194,12 @@ test('KH-05: Admin thấy khối tài khoản app và mở hộp cấp tài kho�
   const issue = page.getByRole('button', { name: 'Cấp tài khoản', exact: true });
   await expect(issue).toHaveCount(2);
   await expect(page.getByRole('button', { name: 'Khoá tài khoản' })).toHaveCount(0);
+  // KH 12 (mig 1053): em chưa có ghi danh đang hiệu lực thì nút mờ; bấm ra hộp nêu lý do, không mở hộp cấp.
+  await expect(issue.first()).toHaveAttribute('data-blocked', 'true');
   await issue.first().click();
-  await expect(page.getByText(/CHỈ HIỆN MỘT LẦN/)).toBeVisible();
-  await page.getByRole('button', { name: 'Huỷ' }).click();
+  const blocked = page.getByRole('alertdialog', { name: 'Chưa cấp được tài khoản app' });
+  await expect(blocked.getByText(/chưa có ghi danh đang hiệu lực/)).toBeVisible();
+  await expect(page.getByText(/CHỈ HIỆN MỘT LẦN/)).toHaveCount(0);
 });
 
 // Kiểm staging 22/12: hộp Ghi nhận liên hệ có nhãn nhìn thấy cho Kênh, Kết quả; lưu xong dòng thời gian chuyển sang «Liên hệ» để thấy ngay dòng vừa lưu.

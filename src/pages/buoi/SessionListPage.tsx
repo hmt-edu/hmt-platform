@@ -38,6 +38,7 @@ import type { SessionRow } from './sessionTypes';
 import { useClassRecord } from '../lop/useClassData';
 import { useRefreshSessions, useSessionGroupCounts, useSessionPage } from './useSessionData';
 import { useNavigateFrom } from '../../layout/crumbTrail';
+import { CREATE_REQUEST_LABEL, requestCreateItems } from '../yeu-cau-buoi/createMenu';
 
 // Đường dẫn cũ /crm/buoi-chua-done chuyển về đây với ?loc=chua-hoan-tat. Đổi tham số thì dựng lại màn để bộ lọc theo đúng đường dẫn.
 export function SessionListPage() {
@@ -162,8 +163,20 @@ function SessionList({ classId, startPending }: { classId: string | null; startP
         error={active.isError ? errorOf(active.error).message : null}
         onRetry={() => void active.refetch()}
         onRefresh={() => refreshData()}
-        actions={
-          classId
+        actions={[
+          // Soi UX 2 (SOI2_YC01_tu_buoi_hoc): «Tạo yêu cầu» học bù, củng cố, bổ trợ ngay từ Buổi học; đang lọc theo lớp thì mở biểu mẫu
+          // của lớp đó. Cùng điều kiện với menu Hành động ở hồ sơ lớp: quyền tạo yêu cầu buổi và phân hệ YEU_CAU_BUOI bật.
+          ...(access.can('SESSION', 'TAO') && access.featureOn('YEU_CAU_BUOI')
+            ? [
+                {
+                  label: CREATE_REQUEST_LABEL,
+                  primary: true,
+                  onClick: () => undefined,
+                  menu: requestCreateItems(openFrom, classId ?? undefined),
+                },
+              ]
+            : []),
+          ...(classId
             ? [
                 {
                   label: `Quay lại lớp ${classRecord?.code ?? ''}`.trim(),
@@ -171,8 +184,8 @@ function SessionList({ classId, startPending }: { classId: string | null; startP
                   onClick: () => openFrom(`/crm/lop/${classId}`),
                 },
               ]
-            : []
-        }
+            : []),
+        ]}
         onRowClick={(r) => openFrom(`/crm/buoi-hoc/${r.id}`)}
         pager={{
           from: total === 0 ? 0 : page * (pageSize ?? 0) + 1,

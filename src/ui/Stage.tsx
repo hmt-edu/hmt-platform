@@ -25,6 +25,7 @@ export function StageBar({
   showCode = true,
   readOnly = false,
   fit = false,
+  abbreviate = false,
 }: {
   steps: StageStep[];
   /** Mã bước hiện tại. */
@@ -43,6 +44,11 @@ export function StageBar({
   readOnly?: boolean | undefined;
   /** Co vừa khung, không cuộn ngang: nhãn dài cắt «…» (đủ chữ ở chú giải khi rê chuột), bước hiện tại rộng gấp đôi. */
   fit?: boolean | undefined;
+  /**
+   * Rút gọn thanh dài (L1–L8 phiếu tái tục, Soi UX CSKH dòng 23, khung SOI2_TT02_chi_tiet): chỉ bước hiện tại và bước kế
+   * ghi đủ «mã + tên»; bước khác chỉ ghi mã, rê chuột hiện đủ tên. Không cắt chữ giữa chừng như `fit`.
+   */
+  abbreviate?: boolean | undefined;
 }) {
   const index = steps.findIndex((s) => s.code === current);
   // Thanh dài (L1–L8) cuộn ngang: đưa bước hiện tại vào tầm nhìn khi mở và khi đổi giai đoạn.
@@ -66,6 +72,10 @@ export function StageBar({
           const isPast = i < index;
           const blocked = isPast && forwardOnly;
           const locked = step.lockedReason !== undefined && !isCurrent;
+          // Rút gọn: chỉ bước hiện tại và bước kế hiện tên; tên vẫn nằm trong nhãn đọc (sr-only) và chú giải khi rê.
+          // Bản ghi ở nhánh đóng ngoài dải (index < 0, ví dụ phiếu Không tái tục) thì chỉ bước đầu hiện tên, dải không tràn ngang.
+          const showLabel = !abbreviate || i === index || i === index + 1;
+          const fullName = `${showCode ? `${step.code} ` : ''}${step.fullLabel ?? step.label}`;
           // Mũi tên: bước đầu phẳng bên trái, các bước sau lõm vào và chồng nhẹ lên bước trước.
           const shape =
             i === 0
@@ -84,7 +94,10 @@ export function StageBar({
                 type="button"
                 aria-current={isCurrent ? 'step' : undefined}
                 aria-disabled={blocked || isCurrent || locked || disabled || readOnly || undefined}
-                title={step.lockedReason ?? (fit ? (step.fullLabel ?? step.label) : undefined)}
+                title={
+                  step.lockedReason ??
+                  (abbreviate ? fullName : fit ? (step.fullLabel ?? step.label) : undefined)
+                }
                 onClick={() => {
                   if (disabled || isCurrent || readOnly) return;
                   if (locked) onLockedClick?.(step, step.lockedReason ?? '');
@@ -105,7 +118,9 @@ export function StageBar({
               >
                 {locked && <Icon name="forbidden" size={16} />}
                 {showCode && <span className="tabular font-semibold">{step.code}</span>}
-                <span className={fit ? 'min-w-0 truncate' : undefined}>{step.label}</span>
+                <span className={cn(fit && 'min-w-0 truncate', !showLabel && 'sr-only')}>
+                  {step.label}
+                </span>
                 {step.fullLabel && <span className="sr-only">{step.fullLabel}</span>}
               </button>
             </li>

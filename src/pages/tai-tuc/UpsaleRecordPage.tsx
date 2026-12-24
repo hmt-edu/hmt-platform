@@ -239,7 +239,8 @@ function UpsaleView({ record }: { record: UpsaleRecord }) {
                 steps,
                 current: t.stage_code,
                 forwardOnly: false,
-                fit: true,
+                // Soi UX CSKH dòng 23 (khung SOI2_TT02_chi_tiet): không cắt «L2 Tổng …»; bước hiện tại và kế ghi đủ, bước khác chỉ mã.
+                abbreviate: true,
                 onSelect: (step) => {
                   if (step.code !== t.stage_code) setMoveTo(step.code);
                 },
@@ -247,6 +248,8 @@ function UpsaleView({ record }: { record: UpsaleRecord }) {
             : undefined
         }
         stageNote="Nhánh rẽ: Không tái tục (nút bên dưới); đổi ý thì chuyển lại sang giai đoạn khác."
+        // Soi UX CSKH dòng 43: (i) có chữ, không đứng lẻ (như ticket CS-02 «Cách chuyển bước»).
+        stageNoteLabel="Cách chuyển bước"
         businessActions={
           canCreateQuote || showOrderButton || can('doi_giai_doan') ? (
             <>

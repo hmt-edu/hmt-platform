@@ -18,6 +18,7 @@ import {
   setGroupDateLevel,
   sortByLabel,
   toggleGroupKey,
+  lockedColumnKeys,
   visibleColumnKeys,
 } from './state';
 import {
@@ -263,15 +264,25 @@ export function ColumnsPanel<Row>({
 }) {
   const visible = visibleColumnKeys(config, state);
   const locked = config.columns.filter((c) => c.locked);
-  // Danh sách hiển thị: cột đang hiện theo thứ tự, rồi các cột đang ẩn theo khai báo.
-  const order = [
-    ...visible,
+  const pinned = lockedColumnKeys(config);
+  // Danh sách hiển thị: cột đang hiện theo thứ tự, rồi các cột đang ẩn theo khai báo; cột khoá `pinEnd` ở cuối cùng.
+  const fresh = [
+    ...visible.filter((k) => !pinned.end.includes(k)),
     ...config.columns.filter((c) => !visible.includes(c.key)).map((c) => c.key),
+    ...pinned.end,
   ];
+  // Tester 24/12: tick xong mục nhảy chỗ (cột vừa hiện lên khối trên, cột vừa ẩn xuống khối dưới), dễ bấm nhầm.
+  // Panel đang mở thì giữ nguyên thứ tự đang thấy; chỉ kéo, mũi tên hoặc «Mặc định» mới đổi chỗ.
+  const [stable, setStable] = useState<string[] | null>(null);
+  const order =
+    stable && stable.length === fresh.length && fresh.every((k) => stable.includes(k))
+      ? stable
+      : fresh;
   const [dragging, setDragging] = useState<string | null>(null);
 
   const commit = (nextOrder: string[], nextVisible: string[]) => {
     const shown = nextOrder.filter((k) => nextVisible.includes(k));
+    setStable(nextOrder);
     onChange({ ...state, columns: shown });
   };
   const toggle = (key: string) => {
@@ -285,8 +296,8 @@ export function ColumnsPanel<Row>({
     const next = [...order];
     next.splice(from, 1);
     next.splice(to, 0, key);
-    // Cột khoá luôn đứng đầu: không cho chen lên trên chúng.
-    if (to < locked.length) return;
+    // Cột khoá đứng đầu, cột khoá `pinEnd` đứng cuối: không cho chen qua chúng.
+    if (to < pinned.start.length || to >= order.length - pinned.end.length) return;
     commit(next, visible);
   };
   const drop = (event: DragEvent, targetKey: string) => {
@@ -360,7 +371,12 @@ export function ColumnsPanel<Row>({
         {locked.length > 0 && ` ${locked.map((c) => c.label).join(' và ')} luôn hiện.`}
       </p>
       <div className="flex justify-end border-t border-border px-4 py-3">
-        <Button onClick={() => onChange({ ...state, columns: defaultColumnKeys(config) })}>
+        <Button
+          onClick={() => {
+            setStable(null);
+            onChange({ ...state, columns: defaultColumnKeys(config) });
+          }}
+        >
           Mặc định
         </Button>
       </div>

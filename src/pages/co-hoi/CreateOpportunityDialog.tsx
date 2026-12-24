@@ -125,8 +125,9 @@ function CreateForm({ onOpenChange, lead, catalogs, onCreated, onOpenExisting }:
           <Alert tone="warning" title={`Lead này đã có ${rows.length} cơ hội đang dùng`}>
             <ul className="mt-1 flex flex-col gap-1">
               {rows.map((r) => (
-                <li key={r.id} className="flex items-center justify-between gap-2">
-                  <span>
+                // Soi UX Tuyển sinh dòng 24: ở 1280 hai nút trên cùng một hàng làm hộp cuộn ngang, nút cuối bị cắt; cho xuống dòng.
+                <li key={r.id} className="flex flex-wrap items-center gap-2">
+                  <span className="min-w-0 flex-1 basis-full">
                     <b>{r.code}</b> ·{' '}
                     {codeAndName(r.stage_code, catalogs.name('OPP_STAGE', r.stage_code))}
                     {r.student_name ? ` · ${r.student_name}` : ''}
@@ -160,7 +161,8 @@ function CreateForm({ onOpenChange, lead, catalogs, onCreated, onOpenExisting }:
         <dl className="grid grid-cols-[120px_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-control bg-surface-subtle px-3 py-2.5">
           <dt className="text-fg-muted">Phụ huynh</dt>
           <dd>
-            {lead.parent_name} · {formatPhone(lead.parent_phone)}
+            {lead.parent_name} ·{' '}
+            <span className="tabular whitespace-nowrap">{formatPhone(lead.parent_phone)}</span>
           </dd>
           <dt className="text-fg-muted">Nhu cầu</dt>
           <dd className="break-words">{lead.need ?? '—'}</dd>
@@ -192,10 +194,6 @@ function CreateForm({ onOpenChange, lead, catalogs, onCreated, onOpenExisting }:
             <p className="text-caption text-danger-action">{pickEmText.tooMany(max)}</p>
           )}
         </fieldset>
-        <p className="text-caption text-fg-muted">
-          Cơ hội mới chép thông tin từ lead, bắt đầu ở giai đoạn L1; lead tự chuyển về C4D "Tạo cơ
-          hội thành công". Hồ sơ phụ huynh khớp theo số điện thoại, không có thì tạo mới.
-        </p>
         {hasExisting && (
           <Checkbox
             label="Tôi xác nhận: vẫn tạo thêm cơ hội mới cho lead này"

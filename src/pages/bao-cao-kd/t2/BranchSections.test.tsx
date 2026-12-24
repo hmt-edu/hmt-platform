@@ -265,6 +265,8 @@ const cohort: CohortGroup[] = [
   { start: '2026-12-03', n: 4, pre: false, small: true, vals: [0, 10, 20], external_l8d: 0 },
 ];
 
+/** Bài khung xương (Soi UX báo cáo dòng 11): phần đang tải, và chưa có cơ sở. */
+const loadCtl = vi.hoisted(() => ({ pending: false, noBranch: false }));
 vi.mock('../reportContext', () => ({
   useReport: () => ({
     period: {
@@ -277,7 +279,7 @@ vi.mock('../reportContext', () => ({
     },
     cmp: 'prev',
     month: '2026-12',
-    branch: { id: 'b4', code: 'CS4', name: 'Cơ sở giả', slot: 4 },
+    branch: loadCtl.noBranch ? null : { id: 'b4', code: 'CS4', name: 'Cơ sở giả', slot: 4 },
     refreshKey: 0,
     setBusy: () => undefined,
     goTo: () => undefined,
@@ -289,9 +291,10 @@ const failing = vi.hoisted(() => new Set<string>());
 const kinds = vi.hoisted(() => [] as (string | null)[]);
 vi.mock('./useT2Data', () => ({
   useT2Section: (section: string) => ({
-    data: failing.has(section)
-      ? undefined
-      : { KET_QUA: kq, TUYEN_SINH: ts, TAI_TUC: tt, LOP: lop }[section],
+    data:
+      failing.has(section) || loadCtl.pending
+        ? undefined
+        : { KET_QUA: kq, TUYEN_SINH: ts, TAI_TUC: tt, LOP: lop }[section],
     isError: failing.has(section),
     isFetching: false,
     refetch: () => undefined,
@@ -433,14 +436,14 @@ describe('Chi tiết cơ sở · Kết quả, Tuyển sinh (14.3)', () => {
     // Q-118 (mig 936): thẻ Lớp đang chạy có dòng phụ kèm riêng; hàng chỉ có kèm riêng hiện 0 ở cột Số lớp (UX-I05, Ra soát 13:09).
     expect(screen.getByText('Kèm riêng: 2 học sinh đang học kèm')).toBeTruthy();
     // Chat 15:06 22/12 (mig 949): thẻ vẫn hiện số lớp kèm riêng, mất sau mig 936.
-    expect(screen.getByText('10 lớp nhóm · 2 kèm riêng')).toBeTruthy();
+    expect(screen.getByText('10 lớp chung · 2 kèm riêng')).toBeTruthy();
     const k9 = screen.getByText('Khối giả 9').closest('tr');
     expect(k9?.querySelectorAll('td')[1]?.textContent).toBe('0');
-    // Q-118: Bảng lớp lọc Lớp nhóm / Kèm riêng, gửi loại lớp xuống DB.
+    // Q-118: Bảng lớp lọc Lớp chung / Kèm riêng, gửi loại lớp xuống DB.
     expect(kinds.at(-1)).toBeNull();
     fireEvent.click(screen.getByRole('radio', { name: 'Kèm riêng' }));
     expect(kinds.at(-1)).toBe('RIENG');
-    fireEvent.click(screen.getByRole('radio', { name: 'Lớp nhóm' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Lớp chung' }));
     expect(kinds.at(-1)).toBe('NHOM');
   });
 });
@@ -634,6 +637,37 @@ describe('Soi UX BC vòng hai dòng 5: tái tục có DS từ đơn nạp mà ch
       m10.value = saved.v10;
       m11.value = saved.v11;
       m12.detail.note = saved.note;
+    }
+  });
+});
+
+describe('Chi tiết cơ sở · khung xương khi đang tải (Soi UX báo cáo dòng 11)', () => {
+  const mount = () =>
+    render(
+      <div className="bc">
+        <TipProvider>
+          <BranchSections />
+        </TipProvider>
+      </div>,
+    );
+  it('đang tải số của cơ sở mới: mỗi phần hiện khung xương, không để trống', () => {
+    loadCtl.pending = true;
+    try {
+      mount();
+      expect(screen.getAllByRole('status').length).toBe(4);
+    } finally {
+      loadCtl.pending = false;
+    }
+  });
+  it('chưa có cơ sở (truy vấn tắt): để trống, không hiện khung xương mãi (Tester 19:18)', () => {
+    loadCtl.pending = true;
+    loadCtl.noBranch = true;
+    try {
+      mount();
+      expect(screen.queryAllByRole('status')).toHaveLength(0);
+    } finally {
+      loadCtl.pending = false;
+      loadCtl.noBranch = false;
     }
   });
 });

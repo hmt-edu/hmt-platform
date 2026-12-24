@@ -104,8 +104,8 @@ export function CompanyOverview() {
             {monthLabel(month)}
             {` · ${branches.length} cơ sở`}
             {active != null ? ` · ${fN(active)} học sinh đang học` : ''}
-            {/* Soi UX BC vòng hai (dòng 7): số ở đầu trang là lớp nhóm (kèm riêng đếm riêng ở phần Lớp). */}
-            {classes != null ? ` · ${fN(classes)} lớp nhóm` : ''}
+            {/* Soi UX BC vòng hai (dòng 7): số ở đầu trang là lớp chung (kèm riêng đếm riêng ở phần Lớp). */}
+            {classes != null ? ` · ${fN(classes)} lớp chung` : ''}
           </div>
         </div>
       </div>
@@ -1113,6 +1113,7 @@ function TaiTuc({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; mont
   }));
   const ccW = pick(cc, (x) => x.v);
   const ccSeries = monthSeries(m15);
+  const ccLines = branchLines(m15, ctx.branches, ratio);
   const bad = ctx.th.bc_attend_bad_pct;
   return (
     <>
@@ -1413,26 +1414,36 @@ function TaiTuc({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; mont
         }
         foot="Số ở tiêu đề tính cả kỳ · điểm cuối đường là tuần cuối · chuyên cần giảm thì 1–2 tháng sau tái tục giảm"
       >
-        <div className="plot">
-          <div className="panes">
-            <div style={{ flex: 1 }}>
-              <LinesChart
-                labels={ccSeries.map((x) => x.label)}
-                series={branchLines(m15, ctx.branches, ratio)}
-                // Soi UX báo cáo Lô 3 (dòng 10): «Dải an toàn 85–90%» làm tưởng trên 90% là không an toàn; chỉ vạch
-                // ngưỡng cảnh báo (dưới ngưỡng là xấu).
-                {...(bad != null
-                  ? { refs: [{ v: ratio(bad) ?? 0, label: `Ngưỡng cảnh báo ${fD(bad, 0)}%` }] }
-                  : {})} // allow-number: đơn vị phần trăm
-                yFmt={(v) => fP(v)}
-                vFmt={(v) => fP(v, 1)}
-                xEvery={2}
-                rw={76}
-                lw={36}
-              />
+        {!ccLines.some((x) => x.values.some((v) => v != null)) ? (
+          // Soi UX báo cáo dòng 7 (Chat 20:49 23/12): chưa có buổi điểm danh thì một câu, không vẽ trục rỗng. Trục rỗng chỉ có
+          // vạch ngưỡng nên thang co về một điểm rồi nới thành 85–185%.
+          <div className="ch-f">
+            Chưa có dữ liệu chuyên cần trong kỳ: chưa có buổi điểm danh nào.
+          </div>
+        ) : (
+          <div className="plot">
+            <div className="panes">
+              <div style={{ flex: 1 }}>
+                <LinesChart
+                  labels={ccSeries.map((x) => x.label)}
+                  series={ccLines}
+                  // Chuyên cần không quá 100%: trục dừng ở 100%.
+                  yMax={1}
+                  // Soi UX báo cáo Lô 3 (dòng 10): «Dải an toàn 85–90%» làm tưởng trên 90% là không an toàn; chỉ vạch
+                  // ngưỡng cảnh báo (dưới ngưỡng là xấu).
+                  {...(bad != null
+                    ? { refs: [{ v: ratio(bad) ?? 0, label: `Ngưỡng cảnh báo ${fD(bad, 0)}%` }] }
+                    : {})} // allow-number: đơn vị phần trăm
+                  yFmt={(v) => fP(v)}
+                  vFmt={(v) => fP(v, 1)}
+                  xEvery={2}
+                  rw={76}
+                  lw={36}
+                />
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </ChartCard>
     </>
   );
@@ -1493,7 +1504,7 @@ function Lop({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
     fill: num(r.fill_bad) ?? 0,
     attend: num(r.attend_bad) ?? 0,
     renew: num(r.renew_bad) ?? 0,
-    // Mig 970 (Soi UX báo cáo Lô 2 dòng 3): tách lớp nhóm và kèm riêng, cùng mẫu số với «Quy mô lớp». DB cũ chưa có thì coi như toàn lớp nhóm.
+    // Mig 970 (Soi UX báo cáo Lô 2 dòng 3): tách lớp chung và kèm riêng, cùng mẫu số với «Quy mô lớp». DB cũ chưa có thì coi như toàn lớp chung.
     groupBad: num(r.group_bad) ?? num(r.value) ?? 0,
     groupTotal: num(r.group_total) ?? num(r.total) ?? 0,
     privateBad: num(r.private_bad) ?? 0,
@@ -1518,15 +1529,15 @@ function Lop({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
             : 'Chưa có lớp đang chạy'
         }
         tools={<Seg label="Chiều" options={DIMS} value={dim} onChange={setDim} />}
-        foot="Sĩ số TB và % lấp đầy chỉ tính lớp nhóm; kèm riêng hiện «—»"
+        foot="Sĩ số TB và % lấp đầy chỉ tính lớp chung; kèm riêng hiện «—»"
       >
         <div className="sck">
           <div>
-            {/* Q-118 (mig 936): số lớn chỉ đếm lớp nhóm. Chat 15:06 22/12: vẫn hiện số lớp kèm riêng (bỏ khỏi tổng, không bỏ khỏi màn). */}
+            {/* Q-118 (mig 936): số lớn chỉ đếm lớp chung. Chat 15:06 22/12: vẫn hiện số lớp kèm riêng (bỏ khỏi tổng, không bỏ khỏi màn). */}
             <span>Lớp đang chạy</span>
             <b>{fN(num(sc?.value) ?? 0)}</b>
             <small>
-              {fN(num(sc?.group_classes) ?? 0)} lớp nhóm · {fN(num(sc?.private_classes) ?? 0)} kèm
+              {fN(num(sc?.group_classes) ?? 0)} lớp chung · {fN(num(sc?.private_classes) ?? 0)} kèm
               riêng
             </small>
             <small>Kèm riêng: {fN(num(sc?.private_students) ?? 0)} học sinh đang học kèm</small>
@@ -1537,12 +1548,12 @@ function Lop({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
             <small>một em học 2 lớp tính 2 lượt</small>
           </div>
           <div>
-            <span>Sĩ số TB lớp nhóm</span>
+            <span>Sĩ số TB lớp chung</span>
             <b>{avg == null ? '—' : dec(avg)}</b>
             <small>học sinh / lớp</small>
           </div>
           <div>
-            <span>% lấp đầy lớp nhóm</span>
+            <span>% lấp đầy lớp chung</span>
             <b>{fill == null ? '—' : fP(fill)}</b>
             <small>sĩ số ÷ sĩ số tối đa</small>
           </div>
@@ -1566,7 +1577,7 @@ function Lop({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
                 return (
                   <tr key={r.key || r.label}>
                     <td>{r.label}</td>
-                    {/* Q-118: Số lớp chỉ đếm lớp nhóm; hàng chỉ có kèm riêng hiện 0 (có số liệu, không phải «—», UX-I05). */}
+                    {/* Q-118: Số lớp chỉ đếm lớp chung; hàng chỉ có kèm riêng hiện 0 (có số liệu, không phải «—», UX-I05). */}
                     <td className="num">{fN(num(r.classes) ?? 0)}</td>
                     <td>
                       <div className="scb">
@@ -1591,11 +1602,11 @@ function Lop({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
         <ChartCard
           span="s6"
           sec="lop"
-          eb="% lấp đầy lớp nhóm · số lớp theo mức"
+          eb="% lấp đầy lớp chung · số lớp theo mức"
           title={
             fzW
               ? `${fzW.b.name} có ${fN(fzW.parts[0] ?? 0)} lớp ${lo != null ? `dưới ${fN(lo)}% sĩ số` : 'sĩ số vắng'}, nên xem gộp lớp`
-              : 'Chưa có lớp nhóm đặt sĩ số tối đa'
+              : 'Chưa có lớp chung đặt sĩ số tối đa'
           }
         >
           <Stack100Chart
@@ -1620,7 +1631,7 @@ function Lop({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
           />
         </ChartCard>
       ) : (
-        <Empty eb="% lấp đầy lớp nhóm" />
+        <Empty eb="% lấp đầy lớp chung" />
       )}
       {weak.length ? (
         <ChartCard

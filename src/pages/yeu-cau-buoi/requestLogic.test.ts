@@ -1,5 +1,7 @@
+import type { DraftError } from './requestLogic';
 import { describe, expect, it } from 'vitest';
 import {
+  lastAbsenceMap,
   kindName,
   shiftedSessions,
   statusName,
@@ -9,6 +11,7 @@ import {
   validateMakeup,
   validateSupport,
   whenText,
+  clearFieldErrors,
 } from './requestLogic';
 
 describe('yêu cầu buổi (BUOI-08, BUOI-10)', () => {
@@ -39,10 +42,10 @@ describe('yêu cầu buổi (BUOI-08, BUOI-10)', () => {
       }),
     ).toBe('Cả lớp C1 (0 học sinh)');
   });
-  it('whenText: ngày dd/mm/yyyy và giờ hh:mm', () => {
+  it('whenText: ngày có thứ dd/mm/yyyy và giờ hh:mm (dòng 161)', () => {
     expect(
       whenText({ session_date: '2026-11-17', start_time: '18:00:00', end_time: '19:30:00' }),
-    ).toBe('17/11/2026 · 18:00–19:30');
+    ).toBe('T3 17/11/2026 · 18:00–19:30');
   });
   it('validateDraft: thiếu ô, giờ kết thúc không sau giờ bắt đầu', () => {
     expect(validateDraft({ classId: '', date: '', start: '', end: '' })).toEqual({
@@ -137,5 +140,28 @@ describe('BUOI-08 xem trước dời số buổi (R-BUOI-04)', () => {
   it('chưa chọn đủ ngày giờ, hoặc buổi đã huỷ không tính phí: không liệt kê', () => {
     expect(shiftedSessions(all, '2026-11-05', '')).toEqual([]);
     expect(shiftedSessions([s(4, '2026-11-24', 'HUY')], '2026-11-05', '18:00')).toEqual([]);
+  });
+});
+
+describe('Buổi vắng gần nhất (mig 1065)', () => {
+  it('tra theo id học sinh; chưa có dữ liệu thì bảng rỗng', () => {
+    const m = lastAbsenceMap([{ student_id: 'a', session_date: '2026-12-01' }]);
+    expect(m.get('a')).toBe('2026-12-01');
+    expect(m.get('b')).toBeUndefined();
+    expect(lastAbsenceMap(undefined).size).toBe(0);
+  });
+});
+
+describe('Soi UX Đào tạo dòng 169: điền ô thì bỏ lỗi cũ của ô đó', () => {
+  it('chọn ngày từ lịch bỏ lỗi ngày, giữ lỗi ô khác', () => {
+    const errs = validateDraft({ classId: 'x', date: '', start: '', end: '' });
+    expect(errs.date).toBeDefined();
+    const next = clearFieldErrors(errs, ['date']);
+    expect(next.date).toBeUndefined();
+    expect(next.start).toBe(errs.start);
+  });
+  it('không có lỗi nào bị bỏ thì trả lại chính đối tượng cũ', () => {
+    const errs: DraftError = { start: 'Nhập giờ bắt đầu.' };
+    expect(clearFieldErrors(errs, ['date'])).toBe(errs);
   });
 });

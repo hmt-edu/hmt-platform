@@ -2,6 +2,7 @@
 // Thời gian), bốn ô số quỹ giờ, dòng xếp lớp, sổ giờ gần nhất. Ô trống hiện «—». Tình trạng đổi bằng nút nghiệp vụ, không bấm trên Stage. Nút Xếp lớp (khi
 // Chờ xếp lớp), Điều chỉnh giờ (GD-05). Chưa làm: Tạo ticket (CS-04). Giao diện không tính giờ: số do hàm DB trả.
 import { useParams } from 'react-router';
+import { placementLabel } from '../lop/placementLabel';
 import { useState, type ReactNode } from 'react';
 import { useNavigateFrom } from '../../layout/crumbTrail';
 import { useCrumbTail } from '../../layout/CrumbTail';
@@ -20,7 +21,7 @@ import { AdjustHoursDialog } from './AdjustHoursDialog';
 import { AssignClassDialog } from './AssignClassDialog';
 import { ScheduleOffNotice } from './ScheduleOffNotice';
 import { statusTone } from './enrollConfig';
-import { enrollmentNotice, pastClassLabel } from './enrollLogic';
+import { enrollmentNotice, pastClassDateNote, pastClassLabel } from './enrollLogic';
 import {
   useEnrollmentLedger,
   useEnrollmentOff,
@@ -109,8 +110,9 @@ export function EnrollmentRecordPage() {
   return (
     <>
       <RecordDetail
-        kind="Ghi danh"
-        title={e.code}
+        // Khung SOI2_GD02_chi_tiet (Soi UX Đào tạo dòng 35): thanh đầu ghi «mã · tên em», nút nghiệp vụ cạnh tiêu đề, (i) có nhãn.
+        kind={`${e.code} · ${e.student_name}`}
+        title="Thông tin ghi danh"
         mode="view"
         readOnly
         showEdit={false}
@@ -124,7 +126,18 @@ export function EnrollmentRecordPage() {
           forwardOnly: true,
           onSelect: () => undefined,
         }}
-        stageNote="Tình trạng chỉ đọc, đổi bằng nút bên dưới."
+        stageNote="Tình trạng chỉ đọc, đổi bằng nút trên thanh đầu."
+        stageNoteLabel="Giải thích tình trạng"
+        headerActions={
+          <>
+            {canAssign && (
+              <Button variant="primary" onClick={() => setAssigning(true)}>
+                Xếp lớp
+              </Button>
+            )}
+            {canAdjust && <Button onClick={() => setAdjusting(true)}>Điều chỉnh giờ</Button>}
+          </>
+        }
         aside={
           <RecordChatter
             entityType="ENROLLMENT"
@@ -135,18 +148,14 @@ export function EnrollmentRecordPage() {
           />
         }
         businessActions={
-          <span className="flex flex-wrap items-center gap-2">
-            {waitingAssign && (
-              <span className="text-caption text-fg-label">Chờ vận hành/CSKH xếp lớp</span>
-            )}
-            {canAssign && (
-              <Button variant="primary" onClick={() => setAssigning(true)}>
-                Xếp lớp
-              </Button>
-            )}
-            {canAdjust && <Button onClick={() => setAdjusting(true)}>Điều chỉnh giờ</Button>}
-            {!inStages && <Tag tone={statusTone(e.status_code)}>{e.status_name}</Tag>}
-          </span>
+          (waitingAssign || !inStages) && (
+            <span className="flex flex-wrap items-center gap-2">
+              {waitingAssign && (
+                <span className="text-caption text-fg-label">Chờ vận hành/CSKH xếp lớp</span>
+              )}
+              {!inStages && <Tag tone={statusTone(e.status_code)}>{e.status_name}</Tag>}
+            </span>
+          )
         }
         smart={[
           {
@@ -205,7 +214,10 @@ export function EnrollmentRecordPage() {
                 ? 'Chưa có lớp'
                 : e.expected_end_date
                   ? formatDate(e.expected_end_date)
-                  : '—'}{' '}
+                  : // Soi UX GD-02 dòng 34: còn giờ mà lịch buổi hiện có chưa đủ để tính thì nói rõ, không để «—».
+                    hours.remaining > 0
+                    ? 'chưa tính được (lịch buổi hiện có chưa đủ giờ)'
+                    : '—'}{' '}
               · hạn gói {e.package_deadline ? formatDate(e.package_deadline) : '—'}
             </p>
           </div>
@@ -251,7 +263,7 @@ export function EnrollmentRecordPage() {
               // Mig 1029: Hoàn thành, Dừng nạp từ dữ liệu cũ thiếu ngày: không có dòng xếp lớp, chỉ biết lớp đã học (không đoán ngày).
               <p className="text-body">
                 {pastClassLabel(query.data.past_class.class_code)}{' '}
-                <span className="text-fg-muted">(dữ liệu cũ, không có ngày)</span>
+                <span className="text-fg-muted">{pastClassDateNote(e.start_date)}</span>
               </p>
             ) : classes.length === 0 ? (
               <p className="text-body text-fg-muted">
@@ -276,12 +288,21 @@ export function EnrollmentRecordPage() {
                           {recordLink(`/crm/lop/${c.class_id}`, c.class_code)}
                         </td>
                         <td className="px-3 py-2">{formatDate(c.start_date)}</td>
-                        <td className="px-3 py-2">{c.end_date ? formatDate(c.end_date) : '—'}</td>
+                        <td className="px-3 py-2">{c.end_date ? formatDate(c.end_date) : ''}</td>
                         <td className="px-3 py-2 text-right tabular">
                           {formatNumber(c.studied_hours)}
                         </td>
                         <td className="px-3 py-2">
-                          {c.end_reason ? (END_REASON[c.end_reason] ?? c.end_reason) : 'Đang học'}
+                          {/* Soi UX Đào tạo dòng 152 (Chat chốt 21:16, 21:54 23/12): một nhãn chung với LOP-09, LOP-02;
+                              lý do rời là chữ phụ nhỏ dưới nhãn (máy tính bảng không rê chuột được). */}
+                          <span className="flex flex-col">
+                            <span>{placementLabel(c)}</span>
+                            {c.end_reason && (
+                              <span className="text-caption text-fg-muted">
+                                {END_REASON[c.end_reason] ?? c.end_reason}
+                              </span>
+                            )}
+                          </span>
                         </td>
                       </tr>
                     ))}
@@ -317,6 +338,7 @@ export function EnrollmentRecordPage() {
       </RecordDetail>
       <AdjustHoursDialog
         enrollmentId={e.id}
+        branchCode={e.branch_code}
         remaining={hours.remaining}
         open={adjusting}
         onClose={() => setAdjusting(false)}

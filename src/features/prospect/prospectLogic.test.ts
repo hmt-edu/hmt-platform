@@ -78,7 +78,7 @@ describe('Danh sách em: dữ liệu gửi và câu chữ', () => {
   });
   it('chữ theo canvas TS-02/TS-08: danh sách trống, hộp Thêm em, con có sẵn', () => {
     expect(emptyListText('OPPORTUNITY')).toBe(
-      'Cơ hội chưa có học sinh. Bấm “+ Thêm học sinh” để ghi họ tên, năm sinh của học sinh.',
+      'Cơ hội chưa có học sinh. Bấm nút + (Thêm học sinh) ở góc phải khối này để ghi họ tên, năm sinh của học sinh.',
     );
     expect(addEmText.note('OPPORTUNITY')).toBe(
       'Thêm học sinh chỉ ghi nhận vào cơ hội. Hồ sơ học sinh được tạo khi tạo phiếu kiểm tra hoặc duyệt đơn.',

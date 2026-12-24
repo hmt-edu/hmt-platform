@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   dateText,
+  expiringSortParam,
+  projectedEndText,
   expiringIntro,
   hoursText,
   noUpsaleText,
   statusName,
   statusTone,
   expiringBranchCondition,
+  expiringConditionFilters,
   expiringGroupFilter,
 } from './expiringLogic';
 
@@ -50,6 +53,14 @@ describe('GD-07 câu theo canvas', () => {
   });
 });
 
+describe('Hết giờ dự kiến (Soi UX GD-07 dòng 69)', () => {
+  it('còn giờ mà chưa tính được ngày thì «Chưa có lịch»', () => {
+    expect(projectedEndText(null, 8)).toBe('Chưa có lịch');
+    expect(projectedEndText(null, 0)).toBe('—');
+    expect(projectedEndText('2027-01-05', 8)).toBe('05/01/2027');
+  });
+});
+
 describe('GD-07 nhóm, lọc Cơ sở, Lớp (mig 1027)', () => {
   it('mở nhóm Cơ sở, Lớp gửi đúng khoá lọc', () => {
     expect(expiringGroupFilter('branch', 'b1')).toEqual({ branch_id: 'b1' });
@@ -61,5 +72,35 @@ describe('GD-07 nhóm, lọc Cơ sở, Lớp (mig 1027)', () => {
     expect(expiringBranchCondition([{ field: 'branch', op: 'eq', value: 'b1' }])).toBe('b1');
     expect(expiringBranchCondition([{ field: 'branch', op: 'eq', value: '' }])).toBeUndefined();
     expect(expiringBranchCondition([])).toBeUndefined();
+  });
+});
+
+describe('GD-07 lọc nâng cao Môn, CSKH (mig 1059, Soi UX dòng 67)', () => {
+  it('điều kiện Cơ sở, Môn, CSKH thành khoá máy chủ', () => {
+    expect(
+      expiringConditionFilters([
+        { field: 'branch', op: 'eq', value: 'b1' },
+        { field: 'subject', op: 'eq', value: 'TOAN' },
+        { field: 'cskh', op: 'eq', value: ['u1'] },
+      ]),
+    ).toEqual({ branch_id: 'b1', subject_code: 'TOAN', cskh_id: 'u1' });
+  });
+  it('bỏ điều kiện trống, trường lạ', () => {
+    expect(
+      expiringConditionFilters([
+        { field: 'subject', op: 'eq', value: '' },
+        { field: 'creator', op: 'eq', value: 'x' },
+      ]),
+    ).toEqual({});
+  });
+});
+
+describe('GD-07 sắp ở máy chủ (Soi UX Đào tạo dòng 72, mig 1068)', () => {
+  it('Giờ còn, Hết giờ dự kiến, Hạn gói đổi thành tham số sort; không chọn thì Giờ còn tăng dần', () => {
+    expect(expiringSortParam(null)).toBe('hours_asc');
+    expect(expiringSortParam({ key: 'hours', direction: 'desc' })).toBe('hours_desc');
+    expect(expiringSortParam({ key: 'end', direction: 'asc' })).toBe('end_asc');
+    expect(expiringSortParam({ key: 'validity', direction: 'desc' })).toBe('validity_desc');
+    expect(expiringSortParam({ key: 'student', direction: 'asc' })).toBe('hours_asc');
   });
 });

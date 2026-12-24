@@ -7,6 +7,8 @@ export type ExpiringRow = {
   class_id: string;
   class_code: string;
   enrollment_codes: string[];
+  /** Mig 1068 (Soi UX Đào tạo dòng 73): id và mã từng ghi danh, để cột Ghi danh là liên kết. Bản cũ chưa có thì dùng enrollment_codes. */
+  enrollments?: { id: string; code: string }[];
   hours_left: number;
   projected_end: string | null;
   validity_date: string | null;
@@ -82,6 +84,15 @@ export function expiringGroupFilter(field: string, key: string): Record<string, 
   return {};
 }
 
+/**
+ * Ô «Hết giờ dự kiến» (Soi UX GD-07 dòng 69): còn giờ mà máy chủ không tính được ngày (lớp chưa có Time Table) thì ghi «Chưa có lịch»,
+ * không để «—» như ô bỏ trống.
+ */
+export function projectedEndText(iso: string | null, hoursLeft: number): string {
+  if (iso === null) return hoursLeft > 0 ? 'Chưa có lịch' : '—';
+  return dateText(iso);
+}
+
 /** Lọc nâng cao Cơ sở (Soi UX Đào tạo dòng 68): điều kiện «Cơ sở là …» → khoá branch_id của máy chủ (mig 940). */
 export function expiringBranchCondition(
   conditions: { field: string; op: string; value: string | string[] }[],
@@ -91,4 +102,33 @@ export function expiringBranchCondition(
     if (c.field === 'branch' && c.op === 'eq' && v) return v;
   }
   return undefined;
+}
+
+/** Mig 1059 (Soi UX Đào tạo dòng 67): điều kiện lọc nâng cao → khoá máy chủ. Cơ sở → branch_id, Môn → subject_code,
+ *  CSKH phụ trách lớp → cskh_id. Chỉ toán tử «là» một giá trị; điều kiện trống bỏ qua. */
+const CONDITION_KEY: Record<string, string> = {
+  branch: 'branch_id',
+  subject: 'subject_code',
+  cskh: 'cskh_id',
+};
+
+export function expiringConditionFilters(
+  conditions: { field: string; op: string; value: string | string[] }[],
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const c of conditions) {
+    const key = CONDITION_KEY[c.field];
+    const v = (Array.isArray(c.value) ? c.value[0] : c.value)?.trim();
+    if (key && c.op === 'eq' && v && out[key] === undefined) out[key] = v;
+  }
+  return out;
+}
+
+/** Mig 1068 (Soi UX Đào tạo dòng 72): cột sắp được ở máy chủ và tham số sort tương ứng; mặc định Giờ còn tăng dần. */
+const SORT_PARAM: Record<string, string> = { hours: 'hours', end: 'end', validity: 'validity' };
+
+export function expiringSortParam(sort: { key: string; direction: 'asc' | 'desc' } | null): string {
+  const base = sort ? SORT_PARAM[sort.key] : undefined;
+  if (!base || !sort) return 'hours_asc';
+  return `${base}_${sort.direction}`;
 }

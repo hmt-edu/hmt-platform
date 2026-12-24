@@ -1,7 +1,7 @@
 // YC-01 Yêu cầu buổi (khuôn K03, mig 994; Soi UX Đào tạo dòng 122, 81): cột như bảng cũ (Mã, Loại, Học sinh, Lớp, Ngày giờ, Ngày đề nghị,
 // Người tạo, Tình trạng, Xử lý) thêm Cơ sở. Lọc nhanh Tình trạng, Loại; Filters Cơ sở, Ngày buổi; Group By Loại, Tình trạng, Cơ sở, Lớp ở máy chủ.
 import type { ReactNode } from 'react';
-import { formatDate } from '../../lib/format';
+import { formatDateWeekday } from '../../lib/format';
 import type { ListConfig } from '../../list/types';
 import type { AccessView } from '../../nav/access';
 import { Tag } from '../../ui/Data';
@@ -32,19 +32,25 @@ export function buildRequestConfig(
       render: (r) => <span className="font-medium whitespace-nowrap">{r.code}</span>,
     },
     { key: 'kind', label: 'Loại', render: (r) => kindName(r.kind) },
-    { key: 'target', label: 'Học sinh', render: (r) => targetText(r) },
+    // Soi UX 2 (SOI2_YC01_co_yeu_cau): Lớp đứng trước Học sinh.
     {
       key: 'class',
       label: 'Lớp',
       render: (r) => <span className="whitespace-nowrap">{r.class_code}</span>,
     },
+    { key: 'target', label: 'Học sinh', render: (r) => targetText(r) },
     {
       key: 'when',
       label: 'Ngày giờ',
       sortable: true,
       render: (r) => <span className="whitespace-nowrap">{whenText(r)}</span>,
     },
-    { key: 'created', label: 'Ngày đề nghị', render: (r) => formatDate(r.created_at) },
+    // Soi UX Đào tạo 165: ngày có thứ như cột Ngày giờ.
+    {
+      key: 'created',
+      label: 'Ngày đề nghị',
+      render: (r) => <span className="whitespace-nowrap">{formatDateWeekday(r.created_at)}</span>,
+    },
     { key: 'creator', label: 'Người tạo', render: (r) => r.created_by_name ?? MUTED },
     ...(access.seesAllBranches
       ? [{ key: 'branch', label: 'Cơ sở', render: (r: RequestRow) => r.branch_code ?? MUTED }]
@@ -61,7 +67,8 @@ export function buildRequestConfig(
         </span>
       ),
     },
-    { key: 'actions', label: 'Xử lý', render: (r) => actions(r) },
+    // Soi UX Đào tạo dòng 165: ghim phải để Duyệt, Từ chối, Huỷ yêu cầu luôn thấy ở màn 1280 và 1440.
+    { key: 'actions', label: 'Xử lý', pinnedEnd: true, render: (r) => actions(r) },
   ];
   return {
     screenCode: REQUEST_SCREEN_CODE,

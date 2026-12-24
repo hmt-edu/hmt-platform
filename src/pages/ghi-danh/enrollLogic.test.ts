@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  adjustHoursError,
   dateKey,
   enrollmentNotice,
   scheduleOffReasonText,
@@ -12,6 +13,7 @@ import {
   upcomingLabel,
   weekdayLabel,
   parseHours,
+  pastClassDateNote,
 } from './enrollLogic';
 import {
   EMPTY_ENROLL_STATE,
@@ -199,6 +201,23 @@ describe('«Lệch lịch» (D2b)', () => {
   });
 });
 
+describe('Hộp Điều chỉnh giờ kiểm tại ô (Soi UX GD-02 dòng 31, 32)', () => {
+  it('vượt trần mỗi lần thì báo bằng chữ, không lộ tên tham số', () => {
+    const msg = adjustHoursError(100, false, 39.5, 20);
+    expect(msg).toContain('Tối đa 20 giờ mỗi lần');
+    expect(msg).not.toContain('hours_adjust');
+  });
+  it('trừ quá quỹ còn thì chặn (quỹ không âm)', () => {
+    expect(adjustHoursError(10, true, 3, 20)).toContain('tối đa 3 giờ');
+    expect(adjustHoursError(3, true, 3, 20)).toBeNull();
+  });
+  it('hợp lệ, hoặc chưa đọc được trần thì để máy chủ kiểm', () => {
+    expect(adjustHoursError(5, false, 0, 20)).toBeNull();
+    expect(adjustHoursError(100, false, 0, null)).toBeNull();
+    expect(adjustHoursError(null, true, 0, 20)).toBeNull();
+  });
+});
+
 describe('Bảo lưu theo dữ liệu cũ, chưa có hạn (mig 990)', () => {
   const hours = { granted: 30, gifted: 0, remaining: 18 };
   it('không có bảo lưu thật: hiện ngày bắt đầu của dữ liệu cũ, nói rõ chưa có ngày học lại', () => {
@@ -219,5 +238,16 @@ describe('Bảo lưu theo dữ liệu cũ, chưa có hạn (mig 990)', () => {
         legacyHoldFrom: '2026-11-02',
       })?.title,
     ).toBe('Đang bảo lưu 01/12/2026 đến 01/03/2027.');
+  });
+});
+
+describe('pastClassDateNote (mig 1087: ngày vào của ghi danh nạp cũ đã nghỉ)', () => {
+  it('có ngày bắt đầu thì hiện ngày vào lớp, ghi rõ không có ngày rời', () => {
+    expect(pastClassDateNote('2025-07-01')).toBe(
+      '(dữ liệu cũ, vào lớp 01/07/2025, không có ngày rời)',
+    );
+  });
+  it('không có ngày thì giữ chữ cũ', () => {
+    expect(pastClassDateNote(null)).toBe('(dữ liệu cũ, không có ngày)');
   });
 });

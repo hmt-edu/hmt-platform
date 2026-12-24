@@ -133,7 +133,7 @@ export function studentLabel(s: {
 
 /** Câu khi danh sách trống. */
 export function emptyListText(entity: 'LEAD' | 'OPPORTUNITY'): string {
-  return `${entity === 'LEAD' ? 'Lead' : 'Cơ hội'} chưa có học sinh. Bấm “+ Thêm học sinh” để ghi họ tên, năm sinh của học sinh.`;
+  return `${entity === 'LEAD' ? 'Lead' : 'Cơ hội'} chưa có học sinh. Bấm nút + (Thêm học sinh) ở góc phải khối này để ghi họ tên, năm sinh của học sinh.`;
 }
 
 /** Chữ hộp «Thêm em» (K08c). */

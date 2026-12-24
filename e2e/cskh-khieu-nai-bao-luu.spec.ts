@@ -69,6 +69,14 @@ async function runTask(
   await openTicket(page, title);
   await page.getByRole('button', { name: 'Tạo phiếu', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Tạo phiếu Bảo lưu, tiếp tục học' });
+  if (mode === 'Bảo lưu mới') {
+    // Soi UX CSKH dòng 31: bấm khi còn ô trống thì nút vẫn sáng, con trỏ về ô lỗi đầu tiên.
+    const draftButton = dialog.getByRole('button', { name: 'Lưu nháp', exact: true });
+    await draftButton.click();
+    await expect(draftButton).toBeEnabled();
+    await expect(dialog.getByRole('button', { name: 'Tạo và gửi duyệt' })).toBeEnabled();
+    await expect(page.locator(':focus')).toHaveAttribute('aria-invalid', 'true');
+  }
   await pickOption(page, dialog.getByRole('combobox', { name: 'Hình thức' }), mode);
   await pickOption(
     page,

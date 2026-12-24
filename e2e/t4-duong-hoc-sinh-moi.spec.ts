@@ -12,6 +12,7 @@ import {
   loginStaff,
   pickOption,
   pickProduct,
+  openSessionAttendance,
 } from './helpers';
 import { DB_URL } from './bao-gia-seed';
 import { donBuoiCuCuaBai, emailNguoiDayBai, nguoiDayBai } from './nguoi-day-bai';
@@ -350,7 +351,8 @@ test('16. CSKH chốt lịch buổi (BUOI-02): em mới có trong danh sách', a
     .getByRole('button', { name: 'Chốt danh sách' })
     .click();
   await expect(page.getByText('Đã chốt danh sách').first()).toBeVisible();
-  await expect(page.getByRole('cell', { name: new RegExp(STUDENT) })).toBeVisible();
+  await openSessionAttendance(page);
+  await expect(page.getByRole('cell', { name: new RegExp(`^${STUDENT} `) })).toBeVisible();
 });
 
 test('17. Giáo viên điểm danh Có mặt, tự lưu (GV-05)', async ({ page }) => {

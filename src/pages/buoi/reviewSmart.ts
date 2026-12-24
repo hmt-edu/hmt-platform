@@ -12,6 +12,8 @@ export function reviewSmartItem(sheet: ReviewSheet | undefined, onOpen: () => vo
       label: `Nhận xét buổi (${done}/${total})`,
       icon: 'file',
       count: done,
+      // GV2-08_crm_chi_tiet_buoi: dòng phụ nói rõ nút mở màn của giáo viên ở chế độ chỉ đọc.
+      note: 'Mở màn Buổi dạy chỉ đọc',
       onOpen,
     },
   ];

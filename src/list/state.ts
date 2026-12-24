@@ -126,13 +126,23 @@ export function defaultColumnKeys<Row>(config: ListConfig<Row>): string[] {
     .map((c) => c.key);
 }
 
-/** Cột đang hiện, theo thứ tự người dùng chọn; cột khoá luôn hiện và luôn đứng đầu. */
+/** Cột đang hiện, theo thứ tự người dùng chọn; cột khoá luôn hiện và luôn đứng đầu, trừ cột khoá `pinEnd` luôn đứng cuối. */
 export function visibleColumnKeys<Row>(config: ListConfig<Row>, state: ListState): string[] {
   const chosen = state.columns.length > 0 ? state.columns : defaultColumnKeys(config);
   const known = new Set(config.columns.map((c) => c.key));
   const locked = config.columns.filter((c) => c.locked).map((c) => c.key);
+  const { start, end } = lockedColumnKeys(config);
   const rest = chosen.filter((k) => known.has(k) && !locked.includes(k));
-  return [...locked, ...rest];
+  return [...start, ...rest, ...end];
+}
+
+/** Cột khoá đứng đầu (`start`) và cột khoá `pinEnd` đứng cuối (`end`), theo thứ tự khai báo. */
+export function lockedColumnKeys<Row>(config: ListConfig<Row>): { start: string[]; end: string[] } {
+  const locked = config.columns.filter((c) => c.locked);
+  return {
+    start: locked.filter((c) => !c.pinEnd).map((c) => c.key),
+    end: locked.filter((c) => c.pinEnd).map((c) => c.key),
+  };
 }
 
 export type Chip = {

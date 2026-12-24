@@ -120,13 +120,16 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
     'Lớp chung',
   );
   // Chi tiết lớp: Time Table màn xem gộp một bảng có cột Thứ (Soi UX Đào tạo vòng 2 dòng 148, thẻ thứ chỉ ở màn sửa);
-  // Học sinh và Buổi học là smart button (không còn bảng tab lặp bên dưới).
+  // Khung SOI2_LOP02 (Chat 14:59): tab Tổng quan, Học sinh, Buổi học ngay trong bản ghi; smart button vẫn mở danh sách đầy đủ.
   await expect(
     page.getByRole('table', { name: 'Khung giờ của lớp' }).getByRole('cell', { name: 'Thứ 3' }),
   ).toBeVisible();
   await expect(page.getByRole('tab', { name: /^Thứ 3/ })).toHaveCount(0);
-  await expect(page.getByRole('tab', { name: /^Học sinh/ })).toHaveCount(0);
-  await expect(page.getByRole('tab', { name: /^Buổi học/ })).toHaveCount(0);
+  await page.getByRole('tab', { name: /^Học sinh/ }).click();
+  await expect(page.getByText('Lớp chưa có học sinh.')).toBeVisible();
+  await page.getByRole('tab', { name: 'Buổi học', exact: true }).click();
+  await expect(page.getByText('Lớp chưa có buổi học.')).toBeVisible();
+  await page.getByRole('tab', { name: 'Tổng quan', exact: true }).click();
   // Nút Sửa hiện ở thanh trên (lớp Nháp), không chỉ trong menu Hành động.
   await expect(page.getByRole('button', { name: 'Sửa', exact: true })).toBeVisible();
   // Smart button mở danh sách của lớp, có nút quay lại lớp.
@@ -134,7 +137,8 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
   await expect(page).toHaveURL(/\/crm\/lop\/[0-9a-f-]{36}\/hoc-sinh$/);
   // Đường dẫn trên thanh trên có tên trang (không «…»), và «Xếp thêm» mở danh sách Ghi danh lọc Chờ xếp lớp của lớp này.
   const crumbs = page.getByRole('navigation', { name: 'Đường dẫn' }).first();
-  await expect(crumbs).toContainText('· Học sinh');
+  // Soi UX Đào tạo dòng 28: mục cuối là «Học sinh», không lặp mã lớp.
+  await expect(crumbs.locator('[aria-current="page"]')).toHaveText('Học sinh');
   const studentsUrl = page.url();
   await page.getByRole('button', { name: 'Xếp thêm' }).click();
   // Soi UX LOP-03: «Xếp thêm» mang lớp đích và cơ sở của lớp; danh sách có chip «Lớp … › Xếp thêm».
@@ -154,7 +158,7 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
   await page.goto('/crm/lop');
   await expect(page.getByRole('heading', { level: 1, name: 'Lớp' })).toBeVisible();
   await page.getByPlaceholder('Tìm mã lớp hoặc mã cũ…').fill(mark);
-  await expect(page.getByRole('link', { name: /^CS5-/ }).first()).toBeVisible();
+  await expect(page.getByRole('main').getByText(/^CS5-/).first()).toBeVisible();
   await expect(page.getByText(`mã cũ ${mark}`).first()).toBeVisible();
   // Mig 775: lọc «Hình thức tổ chức» ở máy chủ. Lớp vừa tạo là Lớp chung: lọc Lớp riêng thì không còn, bỏ lọc thì hiện lại.
   await page.getByRole('button', { name: 'Filters', exact: true }).click();
@@ -239,7 +243,10 @@ test('LOP-03 sửa lớp đã duyệt: Time Table mở đúng thứ có khung, k
   await expectAccessible(page);
 
   // A-30-24: trường mở thêm ở lớp Đã duyệt sửa được; trường tạo mã, tổng số buổi, ngày khai giảng không có ô nhập và có câu giải thích.
-  await expect(page.getByText('nhầm thì huỷ lớp và tạo lớp mới', { exact: false })).toBeVisible();
+  // Soi UX Đào tạo dòng 118: câu giải thích dài nằm trong (i) «Trường nào sửa được»; bấm mới đọc.
+  await page.getByRole('button', { name: 'Trường nào sửa được' }).click();
+  await expect(page.getByRole('dialog')).toContainText('nhầm thì huỷ lớp và tạo lớp mới');
+  await page.keyboard.press('Escape');
   for (const label of ['Mã lớp cũ (Sheet)', 'Hình thức học', 'Khung chương trình', 'Bài bắt đầu'])
     await expect(page.getByLabel(label, { exact: true })).toBeVisible();
   for (const label of [

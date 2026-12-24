@@ -1,5 +1,6 @@
 // Hàm thuần của cụm Buổi A: đổi trạng thái màn danh sách (ListState) thành bộ lọc gửi máy chủ, nhãn lớp, nhãn lý do loại khỏi danh sách.
 // Cùng nhóm lọc nhanh là HOẶC, khác nhóm là VÀ (R-CRM-07). Lọc, sắp xếp, phân trang làm ở máy chủ.
+import { formatDateWeekday } from '../../lib/format';
 import { datePresetRange } from '../../lib/dateRange';
 import type { Condition, ListState } from '../../list/types';
 import type { SortState } from '../../ui/Data';
@@ -281,5 +282,32 @@ export function doneModeLabel(info: {
     info.done_reason && `Lý do: ${info.done_reason}`,
   ]
     .filter(Boolean)
+    .join(' · ');
+}
+
+/** BUOI-05 Dời buổi: câu cảnh báo «trước ngày khai giảng… vẫn lưu được» chỉ hiện khi ngày chưa bị chặn vì đã qua (Soi UX dòng 149). */
+export function moveBeforeStartNotice(
+  pastDate: boolean,
+  beforeStart: string | null,
+): string | null {
+  return pastDate ? null : beforeStart;
+}
+
+/**
+ * Tiêu đề thẻ thân bản ghi buổi (BUOI-02; Soi UX Đào tạo dòng 160): đầu trang đã ghi «mã lớp · Buổi n» nên thẻ không lặp mã lớp,
+ * chỉ ghi môn · buổi · ngày có thứ, ví dụ «Toán · Buổi 3 · T4 23/12/2026».
+ */
+export function sessionCardTitle(s: {
+  subject_name: string;
+  session_no: number | null;
+  type_name: string;
+  session_date: string;
+}): string {
+  return [
+    s.subject_name,
+    sessionNoLabel(s.session_no, s.type_name),
+    formatDateWeekday(s.session_date),
+  ]
+    .filter((part) => part !== '')
     .join(' · ');
 }

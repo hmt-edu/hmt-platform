@@ -129,7 +129,7 @@ export function validateForm(
   f: ClassFormState,
   full: boolean,
   approvedEdit: boolean,
-  /** Lớp đang sửa đã có khung chương trình: lớp chung không được xoá trống (R-LOP-07). */
+  /** Lớp đang sửa đã có khung chương trình. Q-158: tạm không dùng để chặn (giữ chữ ký cho nơi gọi). */
   hadCurriculum = false,
   /** Lớp Đã duyệt: khung giờ có đổi không; chỉ khi đổi mới đòi ngày áp dụng. */
   timetableChanged = true,
@@ -164,8 +164,9 @@ export function validateForm(
   });
   if (approvedEdit) {
     Object.assign(e, groupErrors(f));
-    if (hadCurriculum && f.typeCode !== PRIVATE_TYPE && !f.curriculumRef.trim())
-      e.curriculumRef = 'Lớp chung bắt buộc có khung chương trình.';
+    // Q-158 (anh chốt 23/12): khung chương trình tạm không bắt buộc; máy chủ chỉ chặn xoá trống khi tham số
+    // class_curriculum_required_enabled bật (mig 1061), giao diện không chặn trước.
+    void hadCurriculum;
     if (timetableChanged && !f.applyFrom) e.applyFrom = 'Chọn ngày áp dụng Time Table.';
   }
   return e;
