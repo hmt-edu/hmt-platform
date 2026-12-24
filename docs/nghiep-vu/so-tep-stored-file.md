@@ -21,7 +21,15 @@ Thiết kế: `docs/ke-hoach/luu-tru-tep-drive.md`. Phần này chỉ có **bả
 
 - **Lịch:** pg_cron 20:00 UTC (03:00 giờ Việt Nam) gọi `app.file_cleanup_tick()`; hàm gọi Edge Function `file-cleanup` bằng pg_net. Tham số `file_cleanup_url` còn `TAT` thì không gọi gì (mặc định).
 - **Chạy thử là mặc định** (`file_cleanup_dry_run` bật): chỉ ghi sổ «sẽ xoá N tệp, X byte», KHÔNG đổi trạng thái, KHÔNG xoá. Bật xoá thật là việc của Admin sau khi xem sổ.
-- **Tệp được dọn (hạng 3):** `DANG_DUNG` có `delete_after` trước hôm nay (giờ Việt Nam); `CHO_TAI` tạo quá 1 giờ. Mỗi lần tối đa `file_cleanup_batch` (200) tệp. Hạng 1, 2 (theo học sinh Dừng học, kết thúc ghi danh) và xoá hẳn dòng `DA_XOA` quá `file_log_keep_days` CHƯA làm.
+- **Tệp được dọn (hạng 3):** `DANG_DUNG` có `delete_after` trước hôm nay (giờ Việt Nam); `CHO_TAI` tạo quá 1 giờ; ảnh xoá tay (`DA_XOA` chưa có `cleaned_at`, mig 1091). Mỗi lần tối đa `file_cleanup_batch` (200) tệp. Hạng 1, 2 (theo học sinh Dừng học, kết thúc ghi danh) và xoá hẳn dòng `DA_XOA` quá `file_log_keep_days` CHƯA làm.
 - **Hàm:** `file_cleanup_begin()` chọn tệp và mở một dòng sổ (gọi dồn trong 10 phút thì bỏ qua); Function xoá từng tệp ở kho rồi `file_cleanup_mark(lần, tệp, ok, mã lỗi)`; `file_cleanup_finish(lần)`. Chỉ `service_role` gọi.
-- **Lỗi một tệp không chặn tệp khác;** tệp lỗi giữ nguyên, đêm sau thử lại. Chạy lại không xoá trùng (tệp `DA_XOA` không được chọn).
+- **Lỗi một tệp không chặn tệp khác;** tệp lỗi giữ nguyên, đêm sau thử lại. Chạy lại không xoá trùng (tệp đã có `cleaned_at` không được chọn).
+- **Quy ước `cleaned_at` (mig 1091):** mọi đường tự đổi `DA_XOA` (việc dọn, tải dở ở Edge Function) đều ghi `cleaned_at`. `DA_XOA` mà `cleaned_at` trống nghĩa là người dùng xoá tay, tệp còn trên Drive: việc dọn đêm xoá rồi ghi `cleaned_at`, giữ `deleted_by`, `deleted_at`.
+
+## Xoá tay ảnh bài làm của phiếu (migration 1091, Q-190)
+
+- **Hàm:** `app.delete_test_file(p_file_id)`. Ai gọi: người có quyền Sửa Phiếu Test (`test_scope_ok('SUA')`), phiếu chưa Huỷ. Học sinh, phụ huynh, khách không gọi được.
+- **Luật:** chỉ ảnh `BAI_TEST` đang dùng; đổi `DA_XOA` (không xoá cứng), ghi `deleted_by`, `deleted_at`, nhật ký qua trigger chuẩn; tệp trên Drive để việc dọn đêm xoá. Tải lại đúng ảnh đó được (chỉ mục chặn trùng trừ `DA_XOA`).
+- **Lỗi:** `HMT_KHONG_CO_QUYEN` (không quyền, ảnh không có, khác loại), `HMT_PHIEU_TRANG_THAI_SAI` (phiếu Huỷ), `HMT_TEP_DA_XOA` (xoá lần hai), `HMT_KHONG_TIM_THAY` (chưa tải xong).
+- **Chỉ mục:** `stored_file_manual_delete_idx (created_at) where status = 'DA_XOA' and cleaned_at is null` cho việc dọn đêm.
 - **Sổ `app.file_cleanup_run`:** thời điểm, chạy thử hay thật, số tệp tìm thấy, đã xoá, lỗi, dung lượng, mã lỗi tóm tắt. Không ghi tên tệp hay tên học sinh. Chỉ Admin đọc.
