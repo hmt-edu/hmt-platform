@@ -220,12 +220,12 @@ Chat giao lúc 15:47 22/12 (thư Migrate 15:32). Kiểm thử: `954_danh_dau_hoc
 - Kiểm thử: `960_bckd_dem_lop_theo_nhom`, `970_bckd_m17_tach_lop_nhom_kem_rieng` sửa theo luật mới.
 
 ## Mig 1076: doanh số và học sinh mới theo chiều (BC-4, BC-7, BC-8; Chat 09:39 24/12)
-- **`app.report_sales_breakdown(tầng, từ, đến, cơ sở?, so sánh?)`** (authenticated; quyền như `app.report_business` qua `app.bckd_scope`): dữ liệu cho màn «Doanh số và học sinh mới» và «So sánh nhân viên». Trả `{meta, totals, dims, source_close, source_months, staff_test}`.
+- **`app.report_sales_breakdown(tầng, từ, đến, cơ sở?, so sánh?)`** (authenticated; quyền như `app.report_business` qua `app.bckd_scope`): dữ liệu cho màn «Doanh số, HS mới». Màn «So sánh nhân viên» dùng `app.report_staff_compare` (mig 1089), lấy cùng số qua `app.bckd_sale_dims`. Trả `{meta, totals, dims, source_close, source_months, staff_test}`.
   - `dims.source | channel | campaign | staff | grade | kind`: mỗi nhóm `{key, name, unset, new, renew, renew_out, hs, cmp_*}`. Không có nguồn, kênh, chiến dịch, nhân viên hay khối thì vào nhóm «Chưa ghi» (`key` null, `unset` true), đứng cuối. Mỗi chiều cộng lại bằng đúng `totals`, và `totals` khớp thẻ Doanh số, HS mới (`app.bckd_kq_raw`).
   - Khối: tiền dòng ghi danh theo khối. Phần chênh giữa tổng đơn và tổng dòng ghi danh vào «Chưa ghi». Học sinh mới: mỗi (cơ sở, học sinh) một lần, gắn chiều của đơn gần nhất trong kỳ.
   - `source_close`: cơ hội tạo trong kỳ và số đã chốt theo nguồn (cùng nhóm với phễu, `app.bckd_cohort`). `source_months`: doanh số tuyển mới theo nguồn từng tháng; số tháng là tham số **`bc_source_trend_months`** (mặc định 6). `staff_test`: HS đã test và HS mới theo nhân viên (tỉ lệ chốt sau test, cùng luật chỉ số 7).
 - Hàm con (không cấp cho ai): `app.bckd_sale_events`, `app.bckd_sale_grade`, `app.bckd_sale_new_students`, `app.bckd_sale_dims`, `app.bckd_sale_source_close`, `app.bckd_sale_source_months`, `app.bckd_sale_staff_test`, `app.bckd_sale_breakdown_body`.
-- Chưa có: «Cơ hội đang giữ» theo nhân viên (chưa có định nghĩa chốt, chờ Chat); tỉ lệ tái tục theo nhân viên nằm ở mig của Code B (BC-3).
+- «Cơ hội đang giữ» và tỉ lệ tái tục theo nhân viên không nằm ở hàm này: có ở `app.report_staff_compare` (mig 1089, mục bên dưới).
 
 ## Mig 1089: So sánh nhân viên (BC-5; Chat 12:30 24/12)
 
