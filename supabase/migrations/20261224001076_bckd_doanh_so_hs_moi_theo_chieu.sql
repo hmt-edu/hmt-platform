@@ -7,7 +7,7 @@
 --   (2) app.bckd_sale_grade: doanh số theo khối, tổng luôn bằng tổng doanh số (phần đơn không nằm trong dòng ghi danh vào nhóm «Chưa ghi»).
 --   (3) app.bckd_sale_new_students: mỗi học sinh mới một dòng, gắn chiều của đơn gần nhất trong kỳ.
 --   (4) app.bckd_sale_dims: số theo từng chiều.
---   (5) app.bckd_sale_source_close, app.bckd_sale_source_months, app.bckd_sale_staff_test: các khối phụ của màn.
+--   (5) app.bckd_sale_source_close, app.bckd_sale_source_months, app.bckd_sale_staff_test, app.bckd_sale_staff_open: các khối phụ của màn.
 --   (6) app.report_sales_breakdown: hàm màn gọi; kiểm quyền như app.report_business (app.bckd_scope).
 -- Luật chung:
 --   - Cùng luật doanh số của thẻ Doanh số, HS mới (mig 917, 934): đơn đã duyệt cộng vào kỳ duyệt, đơn huỷ sau duyệt trừ vào kỳ huỷ;
@@ -237,6 +237,27 @@ $$;
 revoke execute on function app.bckd_sale_staff_test(date, date, uuid[]) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
+-- (5e) Cơ hội đang giữ theo nhân viên (bảng tổng hợp màn So sánh nhân viên).
+-- Ai gọi: app.bckd_sale_breakdown_body. Kết quả: (nhân viên phụ trách, số cơ hội).
+-- Luật (Chat 10:39 24/12, theo Q-148): cơ hội đang dùng, đang chăm sóc (care_status active, gồm cả L3), chưa ở L8; không tính dữ liệu thử.
+--   Số lúc xem (không theo kỳ).
+-- ---------------------------------------------------------------------------
+create or replace function app.bckd_sale_staff_open(p_branches uuid[])
+returns table (staff_id uuid, open_opps bigint)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select o.owner_id, count(*)::bigint
+    from app.opportunity o
+   where o.branch_id = any (p_branches) and o.record_status = 'DANG_DUNG' and o.care_status = 'active'
+     and o.stage_code <> 'L8' and not o.is_demo
+   group by o.owner_id;
+$$;
+revoke execute on function app.bckd_sale_staff_open(uuid[]) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
 -- (5d) Thân kết quả của hàm màn (tách cho gọn).
 -- Ai gọi: app.report_sales_breakdown sau khi kiểm quyền. Kết quả: {totals, dims, source_close, source_months, staff_test}.
 -- Luật:
@@ -295,6 +316,10 @@ as $$
     'staff_test', (select coalesce(jsonb_agg(jsonb_build_object('key', s.staff_id, 'name', u.display_name, 'tested', s.tested, 'hs', s.hs)
                                              order by u.display_name, s.staff_id), '[]'::jsonb)
                      from app.bckd_sale_staff_test(p_from, p_to, p_branches) s
+                     join app.user_account u on u.id = s.staff_id),
+    'staff_open', (select coalesce(jsonb_agg(jsonb_build_object('key', s.staff_id, 'name', u.display_name, 'open', s.open_opps)
+                                             order by u.display_name, s.staff_id), '[]'::jsonb)
+                     from app.bckd_sale_staff_open(p_branches) s
                      join app.user_account u on u.id = s.staff_id));
 $$;
 revoke execute on function app.bckd_sale_breakdown_body(date, date, date, date, uuid[]) from public, anon, authenticated;
@@ -304,7 +329,7 @@ revoke execute on function app.bckd_sale_breakdown_body(date, date, date, date, 
 -- Ai gọi: authenticated (màn Doanh số và học sinh mới, So sánh nhân viên). Quyền: app.bckd_scope như app.report_business
 --   (T1: BC_KD_TONG_QUAN · Xem, mọi cơ sở trong phạm vi; T2: BC_KD_CO_SO · Xem, một cơ sở thuộc phạm vi).
 -- Đầu vào: tầng, kỳ (từ, đến), cơ sở (T2), kiểu so sánh (prev | yoy).
--- Kết quả: {meta, totals, dims: {source, channel, campaign, staff, grade, kind}, source_close, source_months, staff_test}.
+-- Kết quả: {meta, totals, dims: {source, channel, campaign, staff, grade, kind}, source_close, source_months, staff_test, staff_open}.
 --   Mỗi dòng chiều: {key, name, unset, new, renew, renew_out, hs, cmp_new, cmp_renew, cmp_renew_out, cmp_hs}; xếp theo tổng doanh số giảm dần,
 --   nhóm «Chưa ghi» cuối.
 -- Lỗi: HMT_BAO_CAO_KHOANG_NGAY_SAI, HMT_BAO_CAO_SO_SANH_SAI, và lỗi quyền của app.bckd_scope.

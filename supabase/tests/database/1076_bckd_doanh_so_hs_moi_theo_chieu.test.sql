@@ -125,6 +125,25 @@ select is((select coalesce(sum((x ->> 'tested')::int), 0)::int from rt, jsonb_ar
                                                               array(select (b #>> '{}')::uuid from jsonb_array_elements(rt.j -> 'meta' -> 'branches') b))),
           true, 'HS đã test theo nhân viên không vượt số HS đã test của chỉ số 7');
 
+-- ================= Cơ hội đang giữ (Chat 10:39, Q-148) =================
+select is((select coalesce(sum((x ->> 'open')::int), 0)::int from rt, jsonb_array_elements(rt.j -> 'staff_open') x),
+          (select count(*)::int from app.opportunity o
+            where o.record_status = 'DANG_DUNG' and o.care_status = 'active' and o.stage_code <> 'L8' and not o.is_demo
+              and o.branch_id in (select (b #>> '{}')::uuid from rt, jsonb_array_elements(rt.j -> 'meta' -> 'branches') b)),
+          'Cơ hội đang giữ: đếm cơ hội đang chăm sóc, chưa ở L8, của các cơ sở trong báo cáo');
+create temp table mat as
+  with x as (update app.opportunity set care_status = 'lost'
+              where id = (select o.id from app.opportunity o where o.care_status = 'active' and o.stage_code <> 'L8'
+                            and o.record_status = 'DANG_DUNG' and not o.is_demo
+                            and o.branch_id in (select (b #>> '{}')::uuid from rt, jsonb_array_elements(rt.j -> 'meta' -> 'branches') b)
+                          order by o.id limit 1)
+             returning id)
+  select count(*)::int as n from x;
+select is((select coalesce(sum((x ->> 'open')::int), 0)::int
+             from jsonb_array_elements(app.report_sales_breakdown('T1', '2019-01-01', '2019-01-31') -> 'staff_open') x),
+          (select coalesce(sum((x ->> 'open')::int), 0)::int from rt, jsonb_array_elements(rt.j -> 'staff_open') x) - (select n from mat),
+          'Cơ hội chuyển sang mất (care_status lost) thì không còn tính là đang giữ');
+
 -- ================= Quyền và lỗi đầu vào =================
 select ok(has_function_privilege('authenticated', 'app.report_sales_breakdown(text, date, date, uuid, text)', 'execute'), 'Hàm màn cấp cho người dùng');
 select ok(not has_function_privilege('authenticated', 'app.bckd_sale_dims(date, date, uuid[])', 'execute'), 'Chặn: hàm con theo chiều không cấp cho người dùng');
