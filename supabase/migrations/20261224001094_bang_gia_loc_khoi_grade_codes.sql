@@ -22,7 +22,7 @@ end $f$;
 
 select pg_temp.patch_fn('app.list_package_prices(date,jsonb,integer,integer)'::regprocedure,
   $o$(v_grade is null or p.grade_from_code = v_grade)$o$,
-  $n$(v_grade is null or v_grade = any(p.grade_codes)) -- Mig 1094$n$, 1);
+  $n$(v_grade is null or v_grade = any(p.grade_codes)) /* Mig 1094 */$n$, 1);
 
 select pg_temp.patch_fn('app.package_ids_for_filter(jsonb)'::regprocedure,
   $o$(v_grade is null or p.grade_from_code = v_grade)$o$,
