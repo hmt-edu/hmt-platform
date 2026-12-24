@@ -151,15 +151,22 @@ export function PackageListPage() {
             ? [{ label: 'Tạo gói', icon: 'plus', primary: true, onClick: () => setCreating(true) }]
             : []
         }
-        pager={{
-          from: total === 0 ? 0 : page * size + 1,
-          to: page * size + rows.length,
-          total,
-          ...(page > 0 ? { onPrev: () => setPaging({ key: pagingKey, page: page - 1 }) } : {}),
-          ...(page * size + rows.length < total
-            ? { onNext: () => setPaging({ key: pagingKey, page: page + 1 }) }
-            : {}),
-        }}
+        // Chat 17:45 24/12: đang Group By thì không truyền pager (như Lead) để ô đếm ghi «N · k nhóm», không «1–0 / 79».
+        pager={
+          grouped
+            ? undefined
+            : {
+                from: total === 0 ? 0 : page * size + 1,
+                to: page * size + rows.length,
+                total,
+                ...(page > 0
+                  ? { onPrev: () => setPaging({ key: pagingKey, page: page - 1 }) }
+                  : {}),
+                ...(page * size + rows.length < total
+                  ? { onNext: () => setPaging({ key: pagingKey, page: page + 1 }) }
+                  : {}),
+              }
+        }
         sort={null}
         onSortChange={() => undefined}
         emptyMessage={

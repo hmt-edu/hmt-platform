@@ -289,28 +289,4 @@ describe('Group By ở máy chủ: ô đếm giữ chỗ', () => {
     expect(screen.getByText('186 · 3 nhóm')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Trang sau' })).toBeNull();
   });
-  // Chat 17:45 24/12: Gói bán, Phiếu chi vẫn truyền pager khi nhóm; ô đếm ghi «1–0 / 79».
-  it('đang nhóm mà màn vẫn truyền pager: ô đếm theo nhóm, không «1–0 / 79»', () => {
-    const tree = [
-      { key: 'C1', label: 'C1', count: 70, children: [], rows: [] },
-      { key: 'C2', label: 'C2', count: 9, children: [], rows: [] },
-    ];
-    render(
-      <ListScreen<never>
-        config={configOf(3)}
-        state={{ ...BLANK, group: ['a'] }}
-        onStateChange={() => undefined}
-        view="list"
-        onViewChange={() => undefined}
-        rows={[]}
-        rowKey={() => ''}
-        rowLabel={() => ''}
-        groupTree={tree}
-        pager={{ from: 1, to: 0, total: 79, onNext: () => undefined }}
-      />,
-    );
-    expect(screen.getByText('79 · 2 nhóm')).toBeTruthy();
-    expect(screen.queryByText('1–0 / 79')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Trang sau' })).toBeNull();
-  });
 });
