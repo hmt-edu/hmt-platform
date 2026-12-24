@@ -1,4 +1,4 @@
--- Mig 1099 (Q-192, Chat 21:00 24/12): Kế toán «Sửa tiền đầu kỳ» cho một ghi danh nạp. Dữ liệu giả.
+-- Mig 1099 (Q-192, Chat 21:00 24/12), mig 1101 (chặn Dừng học mở): Kế toán «Sửa tiền đầu kỳ» cho một ghi danh nạp. Dữ liệu giả.
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
@@ -64,8 +64,9 @@ select is((select app.import_training_records('GHI_DANH', jsonb_build_array(
   pg_temp.gd(6, '{"ma_ghi_danh_cu":"GD1099-DUNG"}'), pg_temp.gd(7, '{"ma_ghi_danh_cu":"GD1099-HOAN"}'),
   pg_temp.gd(8, '{"ma_ghi_danh_cu":"GD1099-AM","gio_du_kien":"10","gio_da_hoc":"12","gio_con_lai":"-2"}'),
   pg_temp.gd(9, '{"ma_ghi_danh_cu":"GD1099-XONG","hoc_sinh_ma_cu":"HS1099-2","gio_du_kien":"12","gio_con_lai":"0"}'),
-  pg_temp.gd(10, '{"ma_ghi_danh_cu":"GD1099-IT","gio_du_kien":"13","gio_con_lai":"1"}')), true, 'gd.csv') ->> 'imported'),
-  '9', 'Nền: 9 ghi danh nạp, tiền đầu kỳ 0');
+  pg_temp.gd(10, '{"ma_ghi_danh_cu":"GD1099-IT","gio_du_kien":"13","gio_con_lai":"1"}'),
+  pg_temp.gd(11, '{"ma_ghi_danh_cu":"GD1099-DUNGMO"}')), true, 'gd.csv') ->> 'imported'),
+  '10', 'Nền: 10 ghi danh nạp, tiền đầu kỳ 0');
 reset role;
 
 create function pg_temp.eid(p_ref text) returns uuid language sql stable security definer as $$ select id from app.enrollment where legacy_ref = p_ref $$;
@@ -103,6 +104,11 @@ select pg_temp.sudo(format($$insert into app.refund_request (enrollment_id, stud
   hours_used, unit_price_base, unit_price_net, base_amount, fee_percent, fee_amount, refund_amount, status_code)
   select e.id, e.student_id, e.branch_id, 'TOAN_BO', (select code from app.catalog_item where catalog_code = 'REFUND_REASON' order by sort_order limit 1),
          18, 1000000, 0, 100000, 100000, 1000000, 0, 0, 1000000, 'CHO_QL' from app.enrollment e where e.legacy_ref = %L$$, 'GD1099-HOAN'));
+-- DUNGMO: phiếu Dừng học chờ quản lý (mig 1101).
+select pg_temp.sudo(format($$insert into app.enrollment_stop (enrollment_id, student_id, parent_id, branch_id, reason_code, hours_left,
+  hours_paid_left, hours_cancelled, unit_price_net, balance_amount, status_code)
+  select e.id, e.student_id, e.parent_id, e.branch_id, (select code from app.catalog_item where catalog_code = 'STOP_REASON' order by sort_order limit 1),
+         18, 18, 0, 0, 0, 'CHO_QL' from app.enrollment e where e.legacy_ref = %L$$, 'GD1099-DUNGMO'));
 select is(pg_temp.unknown('GD1099-AM'), true, 'Nền: ghi danh âm giờ có dấu «Cần kiểm giờ»');
 select is(pg_temp.amt('GD1099-AM'), null, 'Nền: ghi danh âm giờ không tiền thì chưa có đơn đầu kỳ');
 
@@ -172,6 +178,8 @@ select ok(pg_temp.err($$select app.preview_enrollment_opening_amount(pg_temp.eid
   'Xem trước cũng báo tiền còn lại âm');
 select is(pg_temp.err($$select pg_temp.set_amt('GD1099-DUNG', 1000000, 'Sửa file')$$), 'HMT_SO_DU_DAU_KY_KHOA', 'Chặn: ghi danh đã đóng');
 select is(pg_temp.err($$select pg_temp.set_amt('GD1099-HOAN', 1000000, 'Sửa file')$$), 'HMT_SO_DU_DAU_KY_KHOA', 'Chặn: đang có phiếu Hoàn mở');
+select is(pg_temp.err($$select pg_temp.set_amt('GD1099-DUNGMO', 1000000, 'Sửa file')$$), 'HMT_SO_DU_DAU_KY_KHOA',
+  'Mig 1101 chặn: đang có phiếu Dừng học mở (số dư đã chụp theo tiền cũ)');
 reset role;
 select is(pg_temp.amt('GD1099-TRU'), 1000000::bigint, 'Sửa sau khi đã học: ghi đúng số mới');
 select is(pg_temp.amt('GD1099-IT'), 0::bigint, 'Ca chặn không đổi số');
@@ -205,5 +213,13 @@ select is(pg_temp.unknown('GD1099-XONG'), true, 'Hết giờ, tạo đơn 0 gi�
 select is((select count(*)::int from app.sales_order o where o.is_opening and o.legacy_ref = 'GD1099-XONG'), 1, 'Tạo đúng một đơn đầu kỳ');
 select is(pg_temp.ev('GD1099-XONG'), 1, 'Ghi một sự kiện SUA khi tạo đơn');
 
+-- Mig 1101 (Ra soát 22:13): câu báo tiền âm hiện «0 giờ», không bỏ trống.
+reset role;
+select throws_like($$select app.opening_amount_not_negative('{"status":"DOI","hours_used":0,"remaining_now":-5000}'::jsonb)$$,
+  '%đã học 0 giờ%', 'Câu báo tiền âm: chưa học buổi nào thì ghi «0 giờ»');
+select throws_like($$select app.opening_amount_not_negative('{"status":"DOI","hours_used":4.50,"remaining_now":-5000}'::jsonb)$$,
+  '%đã học 4,5 giờ%', 'Câu báo tiền âm: giờ lẻ ghi dấu phẩy, bỏ số 0 cuối');
+select throws_like($$select app.opening_amount_not_negative('{"status":"DOI","hours_used":3,"remaining_now":-1250000}'::jsonb)$$,
+  '%âm 1.250.000 đồng%', 'Câu báo tiền âm: số tiền có dấu chấm nghìn');
 select * from finish();
 rollback;
