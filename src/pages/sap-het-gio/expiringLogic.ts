@@ -7,6 +7,8 @@ export type ExpiringRow = {
   class_id: string;
   class_code: string;
   enrollment_codes: string[];
+  /** Mig 1068 (Soi UX Đào tạo dòng 73): id và mã từng ghi danh, để cột Ghi danh là liên kết. Bản cũ chưa có thì dùng enrollment_codes. */
+  enrollments?: { id: string; code: string }[];
   hours_left: number;
   projected_end: string | null;
   validity_date: string | null;
@@ -120,4 +122,13 @@ export function expiringConditionFilters(
     if (key && c.op === 'eq' && v && out[key] === undefined) out[key] = v;
   }
   return out;
+}
+
+/** Mig 1068 (Soi UX Đào tạo dòng 72): cột sắp được ở máy chủ và tham số sort tương ứng; mặc định Giờ còn tăng dần. */
+const SORT_PARAM: Record<string, string> = { hours: 'hours', end: 'end', validity: 'validity' };
+
+export function expiringSortParam(sort: { key: string; direction: 'asc' | 'desc' } | null): string {
+  const base = sort ? SORT_PARAM[sort.key] : undefined;
+  if (!base || !sort) return 'hours_asc';
+  return `${base}_${sort.direction}`;
 }

@@ -6,9 +6,14 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const seen = vi.hoisted(() => {
-  const state: { filters: Record<string, unknown>[]; branch: string | null } = {
+  const state: {
+    filters: Record<string, unknown>[];
+    branch: string | null;
+    columns: { key: string; sortable?: boolean; render: (row: unknown) => unknown }[];
+  } = {
     filters: [],
     branch: 'b9',
+    columns: [],
   };
   return state;
 });
@@ -18,7 +23,16 @@ const capture = (filters: Record<string, unknown>) => {
 };
 
 vi.mock('../../list/ListScreen', () => ({
-  ListScreen: ({ belowToolbar }: { belowToolbar?: ReactNode }) => <div>{belowToolbar}</div>,
+  ListScreen: ({
+    belowToolbar,
+    config,
+  }: {
+    belowToolbar?: ReactNode;
+    config: { columns: typeof seen.columns };
+  }) => {
+    seen.columns = config.columns;
+    return <div>{belowToolbar}</div>;
+  },
 }));
 vi.mock('../../lib/db', async (orig) => ({
   ...(await orig<typeof import('../../lib/db')>()),
@@ -80,5 +94,27 @@ describe('UX-K02: ô cơ sở thanh trên lọc danh sách Sắp hết giờ', (
     seen.branch = null;
     show();
     expect(seen.filters.every((f) => !('branch_id' in f))).toBe(true);
+  });
+});
+
+describe('Soi UX Đào tạo dòng 72, 73 (mig 1068)', () => {
+  it('Hết giờ dự kiến, Hạn gói sắp được; mã ghi danh là liên kết mở trang ghi danh', () => {
+    show();
+    const col = (key: string) => seen.columns.find((c) => c.key === key);
+    expect(col('end')?.sortable).toBe(true);
+    expect(col('validity')?.sortable).toBe(true);
+    render(
+      <MemoryRouter>
+        {
+          col('enrollments')?.render({
+            enrollment_codes: ['GD000001'],
+            enrollments: [{ id: 'e1', code: 'GD000001' }],
+          }) as ReactNode
+        }
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'GD000001' }).getAttribute('href')).toBe(
+      '/crm/ghi-danh/e1',
+    );
   });
 });
