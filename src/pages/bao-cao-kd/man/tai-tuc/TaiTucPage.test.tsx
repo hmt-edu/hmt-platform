@@ -2,17 +2,34 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { chartTitle, monthTag, staffCell, staffTitle, type RenewPreview } from './renewPreview';
 
-const state = vi.hoisted((): { data: RenewPreview | undefined; error: boolean } => ({
-  data: undefined,
-  error: false,
-}));
+const state = vi.hoisted(
+  (): {
+    data: RenewPreview | undefined;
+    error: boolean;
+    fetching: boolean;
+    setBusy: (b: boolean) => void;
+  } => ({
+    data: undefined,
+    error: false,
+    fetching: false,
+    setBusy: () => {},
+  }),
+);
 vi.mock('./useRenewPreview', () => ({
-  useRenewPreview: () => ({ data: state.data, isError: state.error, refetch: vi.fn() }),
+  useRenewPreview: () => ({
+    data: state.data,
+    isError: state.error,
+    isFetching: state.fetching,
+    refetch: vi.fn(),
+  }),
 }));
 vi.mock('../../reportContext', () => ({
   useReport: () => ({
     month: '2026-12',
     branch: { id: 'b4', code: 'CS4', name: 'Cơ sở giả', slot: 4 },
+    setBusy: (b: boolean) => {
+      state.setBusy(b);
+    },
   }),
 }));
 
@@ -123,5 +140,21 @@ describe('Màn Tái tục T+2: hiển thị', () => {
     render(<TaiTucPage />);
     expect(screen.getByRole('alert')).toBeTruthy();
     state.error = false;
+  });
+
+  it('báo khung đang tải rồi tải xong (để khung ghi «Số liệu tới hh:mm» như các màn khác; soi local 24/12)', () => {
+    const calls: boolean[] = [];
+    state.setBusy = (b) => {
+      calls.push(b);
+    };
+    state.data = data;
+    state.fetching = true;
+    const { rerender, unmount } = render(<TaiTucPage />);
+    state.fetching = false;
+    rerender(<TaiTucPage />);
+    expect(calls.slice(0, 2)).toEqual([true, false]);
+    unmount();
+    state.setBusy = () => {};
+    state.data = undefined;
   });
 });

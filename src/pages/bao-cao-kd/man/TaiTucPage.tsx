@@ -2,6 +2,7 @@
 // Một lần gọi app.report_renew_preview (mig 1088): 12 tháng + 2 tháng tới, bảng tái tục sớm theo nhân viên phụ trách phiếu.
 // Bộ lọc dùng chung của khung (useReport): chạy ở Tổng quan công ty (mọi cơ sở, cộng dồn) và Chi tiết cơ sở (một cơ sở);
 // kỳ quyết định tháng của cột màu nhấn và hai tháng tới.
+import { useEffect } from 'react';
 import { ChartCard, Legend } from '../charts/parts';
 import { fN, fP, mix } from '../charts/format';
 import { useReport } from '../reportContext';
@@ -28,8 +29,11 @@ const NOTE_STYLE = { fontSize: 13.5, lineHeight: '21px', color: 'var(--text-2)',
 const NO_OWNER = 'Chưa có phiếu hoặc chưa giao';
 
 export function TaiTucPage() {
-  const { month, branch, tier } = useReport();
+  const { month, branch, tier, setBusy } = useReport();
   const q = useRenewPreview();
+  // Báo khung đang tải (thanh tải, dòng «Số liệu tới hh:mm» như 5 màn kia; soi local 24/12, Chat 00:04).
+  useEffect(() => setBusy(q.isFetching), [q.isFetching, setBusy]);
+  useEffect(() => () => setBusy(false), [setBusy]);
   const d = q.data;
   const fut = d ? futurePoints(d) : [];
   return (
