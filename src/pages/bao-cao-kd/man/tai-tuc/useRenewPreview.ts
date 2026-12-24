@@ -20,7 +20,8 @@ export function useRenewPreview() {
     placeholderData: keepWithin(queryKey, [2, 3, 4]), // allow-number: vị trí loại báo cáo, cơ sở, kỳ trong queryKey
     queryFn: () =>
       rpc<RenewPreview>(supabase, 'report_renew_preview', {
-        p_branch: branch?.id,
+        p_tier: tier === 't1' ? 'T1' : 'T2',
+        p_branch: branchId,
         p_to: period.to,
       }),
   });
