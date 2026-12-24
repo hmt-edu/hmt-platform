@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       buoc:
-        description: 'kiem: ba bước kiểm như cũ; do-bao-cao-kd: đo tốc độ Báo cáo KD; do-ham-nap: thống kê câu chậm của hàm nạp; do-bckd-lop: đo từng hàm con Tổng quan phần Lớp; do-bckd-ts: đo từng hàm con Tổng quan phần Tuyển sinh, trước và sau mig 1070; do-bckd-tt: đo từng hàm con Tổng quan phần Tái tục, trước và sau mig 1072; do-bckd-fill: CHỈ chạy scripts/staging/do-bckd-fill.sql (đo phần Lớp Báo cáo KD Tầng 1; quet-ham-definer: hàm definer trả dòng bảng ai gọi được'
+        description: 'kiem: ba bước kiểm như cũ; do-bao-cao-kd: đo tốc độ Báo cáo KD; do-ham-nap: thống kê câu chậm của hàm nạp; do-bckd-lop: đo từng hàm con Tổng quan phần Lớp; do-bckd-ts: đo từng hàm con Tổng quan phần Tuyển sinh, trước và sau mig 1070; do-bckd-tt: đo từng hàm con Tổng quan phần Tái tục, trước và sau mig 1072; do-bckd-fill: phần Lớp trước và sau mig 1073; quet-ham-definer: hàm definer trả dòng bảng ai gọi được'
         type: choice
         options:
           [
