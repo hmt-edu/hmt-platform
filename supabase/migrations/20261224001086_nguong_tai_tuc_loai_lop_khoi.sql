@@ -24,8 +24,8 @@ values
    'Lớp chung, khối không thuộc danh sách khối cao: giờ còn bằng hoặc dưới số này thì gắn «Sắp hết giờ» và tự sinh phiếu tái tục.'),
   ('renew_hours_group_high', 'Ngưỡng tái tục theo giờ còn: lớp chung khối cao', 'NUMERIC', 'giờ', 0, 100, '20', true, 'BAN_HANG', 'Q-183',
    'Lớp chung thuộc khối cao (danh sách ở tham số «Khối cao»): giờ còn bằng hoặc dưới số này thì gắn «Sắp hết giờ» và tự sinh phiếu tái tục.'),
-  ('renew_group_high_grades', 'Khối cao (dùng ngưỡng tái tục lớp chung khối cao)', 'TEXT', null, null, null, 'K08,K09,K10,K11,K12', true, 'BAN_HANG', 'Q-183',
-   'Mã khối, cách nhau bằng dấu phẩy. Lớp chung thuộc các khối này dùng ngưỡng «lớp chung khối cao»; khối khác dùng ngưỡng «lớp chung».')
+  ('renew_group_high_grades', 'Khối cao (dùng ngưỡng tái tục lớp chung khối cao)', 'TEXT', null, null, null, 'K08, K09, K10, K11, K12', true, 'BAN_HANG', 'Q-183',
+   'Mã khối, cách nhau bằng dấu phẩy (khoảng trắng bỏ qua). Lớp chung thuộc các khối này dùng ngưỡng «lớp chung khối cao»; khối khác dùng ngưỡng «lớp chung».')
 on conflict (key) do nothing;
 
 update app.setting_def
