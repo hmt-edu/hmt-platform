@@ -22,7 +22,7 @@ export function assignableIds(results: AssignPrecheck[]): string[] {
   return results.filter((r) => r.ok).map((r) => r.enrollment_id);
 }
 
-/** Ô «Ngày vào lớp»: mỗi ngày một lựa chọn. Lớp có nhiều buổi cùng ngày thì gộp số buổi («buổi 3, 4»),
+/** Ô «Ngày vào lớp» (hộp Xếp thêm và xếp lớp theo nhóm): mỗi ngày một lựa chọn. Lớp có nhiều buổi cùng ngày thì gộp số buổi («buổi 3, 4»),
  * tránh hai lựa chọn trùng giá trị làm ô ngày dính chữ (Chat 10:54 24/12, sau #1857). */
 export function assignDateOptions(
   dates: { date: string; session_no: number | null }[],
