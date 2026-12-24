@@ -18,14 +18,15 @@ export function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
                 'flex items-center gap-1.5',
                 // Soi UX Đào tạo dòng 28: thiếu chỗ thì mục cha ngay trước (thường là mã dài) cắt trước, mục cuối co ít hơn.
                 // Dòng 164: mục cha giữ tối thiểu min-w-16 (trước đó co về 0 khi mục cuối dài, thành mục trống «› ›»).
-                // Dòng 172: mục cuối co ít (shrink 0.2) để mã bản ghi còn đọc được; mục cha co trước tới min-w-16.
+                // Dòng 172: mục cuối co ít (shrink 0.2) để mã bản ghi còn đọc được; mục cha co trước tới min-w-12.
                 last
                   ? 'min-w-24 shrink-[0.2]'
                   : index === crumbs.length - 2
-                    ? 'min-w-16'
+                    ? 'min-w-12'
                     : 'shrink-0',
-                // Điện thoại hẹp: chỉ hiện hai mục cuối (mục cha và trang hiện tại), đủ để quay lại.
-                index < crumbs.length - 2 && 'hidden md:flex',
+                // Dưới 1400px chỉ hiện hai mục cuối (mục cha và trang hiện tại), đủ để quay lại. Dòng 172 (staging 24/12):
+                // ở 1280 ô đường dẫn chỉ còn khoảng 200px, mục phân hệ không co đẩy mã bản ghi ra ngoài.
+                index < crumbs.length - 2 && 'hidden min-[1400px]:flex',
               )}
             >
               {index > 0 && <Icon name="chevronRight" size={16} className="shrink-0" />}
