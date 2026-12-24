@@ -17,7 +17,8 @@ export type RenewStaffRow = {
   months: RenewStaffMonth[];
 };
 export type RenewPreview = {
-  branch_id: string;
+  tier?: 'T1' | 'T2';
+  branch_id: string | null;
   to: string;
   series: RenewPoint[];
   staff: RenewStaffRow[];
