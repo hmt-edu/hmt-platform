@@ -336,8 +336,12 @@ export function Table<Row>({
   const headCells = useRef<(HTMLTableCellElement | null)[]>([]);
   const [lefts, setLefts] = useState<number[]>([]);
   const columnSig = columns.map((c) => c.key).join(',');
+  const isEmpty = !loading && (groups ? groups.length === 0 : rows.length === 0);
+  // Bảng (thẻ <table>) đang có trên trang: bảng trống không giữ đầu cột thì chỉ hiện khung trống, không có ô tiêu đề để đo.
+  // Phải đo lại khi bảng hiện lại (Ra soát 10:34 24/12: gõ tìm không ra dòng rồi xoá chữ, cả ba cột ghim nhận left 0 và đè nhau).
+  const tableShown = !(isEmpty && !keepHeader);
   useLayoutEffect(() => {
-    if (pinSlots === 0 || narrow) return;
+    if (pinSlots === 0 || narrow || !tableShown) return;
     const measure = () => {
       const next = pinnedLefts(
         headCells.current.slice(0, pinSlots).map((cell) => cell?.offsetWidth ?? 0),
@@ -350,7 +354,7 @@ export function Table<Row>({
     const observer = new ResizeObserver(measure);
     observer.observe(table);
     return () => observer.disconnect();
-  }, [pinSlots, narrow, columnSig]);
+  }, [pinSlots, narrow, columnSig, tableShown]);
   const pin = (slot: number, head: boolean): { className?: string; style?: CSSProperties } =>
     slot < pinSlots
       ? {
@@ -410,7 +414,6 @@ export function Table<Row>({
     else onSortChange(null);
   };
 
-  const isEmpty = !loading && (groups ? groups.length === 0 : rows.length === 0);
   // Lỗi e2e goi-ban.spec:72 (23/12): đang tải lại mà đã có dòng (giữ dữ liệu cũ khi đổi lọc, tải lại sau khi lưu) thì giữ nguyên
   // dòng, chỉ làm mờ. Trước đây thay cả bảng bằng khung chờ nên nút «⋯» bị gỡ, menu đang mở đóng mất giữa lúc người dùng bấm.
   // Chat 00:10 24/12: đổi cơ sở thì vẫn hiện khung chờ, không để dữ liệu cơ sở cũ nằm lại.
