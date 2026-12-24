@@ -183,7 +183,7 @@ export function PriceListPage() {
               label="Khối"
               value={grade}
               onChange={setGrade}
-              options={[{ value: '', label: 'Mọi khối' }, ...catalogs.options('GRADE')]}
+              options={[{ value: '', label: 'Mọi khối' }, ...catalogs.options('PRODUCT_GRADE')]}
             />
           )}
         </Field>

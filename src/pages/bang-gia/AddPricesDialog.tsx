@@ -231,7 +231,7 @@ function AddPricesForm({
             label="Khối"
             value={grade}
             onChange={setGrade}
-            options={[{ value: '', label: 'Mọi khối' }, ...catalogs.options('GRADE')]}
+            options={[{ value: '', label: 'Mọi khối' }, ...catalogs.options('PRODUCT_GRADE')]}
           />
           <Button loading={selecting} onClick={() => void selectAllByFilter()}>
             Chọn tất cả theo bộ lọc
