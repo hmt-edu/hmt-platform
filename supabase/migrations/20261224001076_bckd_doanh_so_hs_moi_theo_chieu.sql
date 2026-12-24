@@ -222,13 +222,19 @@ as $$
                                     order by st.completed_at, st.id limit 1) f
                left join app.opportunity op on op.id = f.opportunity_id
               group by op.owner_id),
-       h as (select x.staff_id, sum(x.k)::bigint as n
-               from (select e.branch_id, l.student_id, max(e.staff_id::text)::uuid as staff_id, sign(sum(e.sign)) as k
-                       from app.bckd_sale_events(p_from, p_to, p_branches) e
-                       join app.sales_order so on so.id = e.order_id
-                       join app.sales_order_line l on l.order_id = e.order_id
-                      where e.sale_kind = 'MOI' and l.line_kind = 'ENROL' and l.student_id is not null and (l.is_live or so.status_code = 'HUY')
-                      group by e.branch_id, l.student_id) x
+       -- Luật: nhân viên của HS mới chọn như app.bckd_sale_new_students (sự kiện gần nhất cùng dấu), để hai bảng của màn chia em cho cùng người.
+       ev as (select e.branch_id, l.student_id, e.event_on, e.sign, e.staff_id
+                from app.bckd_sale_events(p_from, p_to, p_branches) e
+                join app.sales_order so on so.id = e.order_id
+                join app.sales_order_line l on l.order_id = e.order_id
+               where e.sale_kind = 'MOI' and l.line_kind = 'ENROL' and l.student_id is not null and (l.is_live or so.status_code = 'HUY')),
+       k as (select ev.branch_id, ev.student_id, sign(sum(ev.sign))::int as n from ev group by ev.branch_id, ev.student_id),
+       h as (select x.staff_id, sum(k.n)::bigint as n
+               from k
+               cross join lateral (select ev.staff_id from ev
+                                    where ev.branch_id = k.branch_id and ev.student_id = k.student_id and ev.sign = k.n
+                                    order by ev.event_on desc limit 1) x
+              where k.n <> 0
               group by x.staff_id)
   select coalesce(t.staff_id, h.staff_id), coalesce(t.n, 0), coalesce(h.n, 0)
     from t full join h on t.staff_id = h.staff_id
