@@ -127,6 +127,11 @@ export function expiringConditionFilters(
 /** Mig 1068 (Soi UX Đào tạo dòng 72): cột sắp được ở máy chủ và tham số sort tương ứng; mặc định Giờ còn tăng dần. */
 const SORT_PARAM: Record<string, string> = { hours: 'hours', end: 'end', validity: 'validity' };
 
+/** Soi UX Đào tạo dòng 72 (Tester 24/12): cột nào màn cho sắp ở máy chủ (Số giờ còn, Hết giờ dự kiến, Hạn gói). */
+export function isExpiringSortKey(key: string): boolean {
+  return key in SORT_PARAM;
+}
+
 export function expiringSortParam(sort: { key: string; direction: 'asc' | 'desc' } | null): string {
   const base = sort ? SORT_PARAM[sort.key] : undefined;
   if (!base || !sort) return 'hours_asc';

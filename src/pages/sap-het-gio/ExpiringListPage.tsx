@@ -26,6 +26,7 @@ import {
   expiringConditionFilters,
   expiringGroupFilter,
   expiringSortParam,
+  isExpiringSortKey,
 } from './expiringLogic';
 import { useExpiringGroupCounts, useExpiringPage } from './useExpiringData';
 import { buildLeadGroupTree } from '../lead/leadGroups';
@@ -338,7 +339,7 @@ export function ExpiringListPage() {
         </>
       }
       sort={sort}
-      onSortChange={(next) => setSort(next?.key === 'hours' ? next : null)}
+      onSortChange={(next) => setSort(next && isExpiringSortKey(next.key) ? next : null)}
       emptyMessage={{
         title: 'Chưa có học sinh sắp hết giờ',
         hint: 'Dự báo theo từng ghi danh (từng lớp). Hạn gói chỉ để dự báo: quá hạn gói mà còn giờ vẫn học.',
