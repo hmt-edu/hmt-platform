@@ -56,14 +56,16 @@ create function pg_temp.gd(p_n integer, p_over jsonb default '{}'::jsonb) return
     'thoi_luong_buoi', '1.5', 'gio_du_kien', '30', 'gio_da_hoc', '12', 'gio_con_lai', '18', 'hoc_phi_con_du_dong', '0') || p_over $$;
 grant execute on function pg_temp.gd(integer, jsonb) to public;
 -- 1: sửa thường. HOC: học 3 buổi rồi sửa. DC: đã Điều chỉnh giờ. TRU: đã trừ buổi, giờ đã kiểm. DUNG: đã dừng. HOAN: có phiếu Hoàn mở.
+-- IT: còn 1 giờ đầu kỳ, đã học 2 buổi (3 giờ) sau nạp.
 -- AM: âm giờ, không tiền (không đơn, «Cần kiểm giờ»). XONG: hết giờ, không tiền (không đơn, không dấu).
 select is((select app.import_training_records('GHI_DANH', jsonb_build_array(
   pg_temp.gd(2, '{"ma_ghi_danh_cu":"GD1099-1"}'), pg_temp.gd(3, '{"ma_ghi_danh_cu":"GD1099-HOC"}'),
   pg_temp.gd(4, '{"ma_ghi_danh_cu":"GD1099-DC"}'), pg_temp.gd(5, '{"ma_ghi_danh_cu":"GD1099-TRU"}'),
   pg_temp.gd(6, '{"ma_ghi_danh_cu":"GD1099-DUNG"}'), pg_temp.gd(7, '{"ma_ghi_danh_cu":"GD1099-HOAN"}'),
   pg_temp.gd(8, '{"ma_ghi_danh_cu":"GD1099-AM","gio_du_kien":"10","gio_da_hoc":"12","gio_con_lai":"-2"}'),
-  pg_temp.gd(9, '{"ma_ghi_danh_cu":"GD1099-XONG","hoc_sinh_ma_cu":"HS1099-2","gio_du_kien":"12","gio_con_lai":"0"}')), true, 'gd.csv') ->> 'imported'),
-  '8', 'Nền: 8 ghi danh nạp, tiền đầu kỳ 0');
+  pg_temp.gd(9, '{"ma_ghi_danh_cu":"GD1099-XONG","hoc_sinh_ma_cu":"HS1099-2","gio_du_kien":"12","gio_con_lai":"0"}'),
+  pg_temp.gd(10, '{"ma_ghi_danh_cu":"GD1099-IT","gio_du_kien":"13","gio_con_lai":"1"}')), true, 'gd.csv') ->> 'imported'),
+  '9', 'Nền: 9 ghi danh nạp, tiền đầu kỳ 0');
 reset role;
 
 create function pg_temp.eid(p_ref text) returns uuid language sql stable security definer as $$ select id from app.enrollment where legacy_ref = p_ref $$;
@@ -95,6 +97,7 @@ select pg_temp.sudo($$update app.legacy_enrollment_check set hours_unknown = tru
 select pg_temp.tru('GD1099-HOC', 0); select pg_temp.tru('GD1099-HOC', 1); select pg_temp.tru('GD1099-HOC', 2);
 select pg_temp.adjust('GD1099-DC', 2);
 select pg_temp.tru('GD1099-TRU', 0);
+select pg_temp.tru('GD1099-IT', 0); select pg_temp.tru('GD1099-IT', 1);
 select pg_temp.sudo($$update app.enrollment set status_code = 'DUNG' where legacy_ref = 'GD1099-DUNG'$$);
 select pg_temp.sudo(format($$insert into app.refund_request (enrollment_id, student_id, branch_id, kind_code, reason_code, hours_refund, paid_amount,
   hours_used, unit_price_base, unit_price_net, base_amount, fee_percent, fee_amount, refund_amount, status_code)
@@ -161,12 +164,27 @@ select pg_temp.claims(pg_temp.uid('kt'), 'aal2');
 select is(pg_temp.err($$select pg_temp.set_amt('GD1099-DC', 2000000, 'File điền sai')$$), 'KHONG_LOI',
   'Đúng: đã Điều chỉnh giờ vẫn sửa được tiền đầu kỳ');
 -- ================= Các ca chặn =================
-select is(pg_temp.err($$select pg_temp.set_amt('GD1099-TRU', 1000000, 'Sửa file')$$), 'HMT_SO_DU_DAU_KY_KHOA',
-  'Chặn: đã trừ buổi và giờ đã kiểm (không còn dấu «Cần kiểm giờ»)');
+select is(pg_temp.err($$select pg_temp.set_amt('GD1099-TRU', 1000000, 'Phát hiện muộn')$$), 'KHONG_LOI',
+  'Đúng: đã học buổi, giờ đã kiểm (không còn dấu) vẫn sửa được tiền đầu kỳ (Chat 21:49)');
+select is(pg_temp.err($$select pg_temp.set_amt('GD1099-IT', 100000, 'Sửa file')$$), 'HMT_SO_DU_DAU_KY_AM',
+  'Chặn: số mới làm tiền còn lại hiện nay âm (học 3 giờ, giờ đầu kỳ 1)');
+select ok(pg_temp.err($$select app.preview_enrollment_opening_amount(pg_temp.eid('GD1099-IT'), 100000)$$) = 'HMT_SO_DU_DAU_KY_AM',
+  'Xem trước cũng báo tiền còn lại âm');
 select is(pg_temp.err($$select pg_temp.set_amt('GD1099-DUNG', 1000000, 'Sửa file')$$), 'HMT_SO_DU_DAU_KY_KHOA', 'Chặn: ghi danh đã đóng');
 select is(pg_temp.err($$select pg_temp.set_amt('GD1099-HOAN', 1000000, 'Sửa file')$$), 'HMT_SO_DU_DAU_KY_KHOA', 'Chặn: đang có phiếu Hoàn mở');
 reset role;
-select is(pg_temp.amt('GD1099-TRU'), 0::bigint, 'Ca chặn không đổi số');
+select is(pg_temp.amt('GD1099-TRU'), 1000000::bigint, 'Sửa sau khi đã học: ghi đúng số mới');
+select is(pg_temp.amt('GD1099-IT'), 0::bigint, 'Ca chặn không đổi số');
+-- DC: phiếu hoàn đã chi theo số cũ thì không sửa nữa.
+select pg_temp.sudo(format($$insert into app.refund_request (enrollment_id, student_id, branch_id, kind_code, reason_code, hours_refund, paid_amount,
+  hours_used, unit_price_base, unit_price_net, base_amount, fee_percent, fee_amount, refund_amount, status_code)
+  select e.id, e.student_id, e.branch_id, 'MOT_PHAN', (select code from app.catalog_item where catalog_code = 'REFUND_REASON' order by sort_order limit 1),
+         1, 2000000, 0, 100000, 100000, 100000, 0, 0, 100000, 'DA_CHI' from app.enrollment e where e.legacy_ref = %L$$, 'GD1099-DC'));
+set local role authenticated;
+select pg_temp.claims(pg_temp.uid('kt'), 'aal2');
+select is(pg_temp.err($$select pg_temp.set_amt('GD1099-DC', 2500000, 'Sửa lại')$$), 'HMT_SO_DU_DAU_KY_KHOA', 'Chặn: đã có phiếu hoàn Đã chi');
+reset role;
+select is(pg_temp.amt('GD1099-DC'), 2000000::bigint, 'Đã chi thì giữ số cũ');
 
 -- ================= Chưa có đơn đầu kỳ: tự tạo =================
 -- AM: âm giờ, đã có dấu: tạo đơn 0 giờ, dấu giữ nguyên; trừ buổi khi dấu còn thì vẫn sửa được.

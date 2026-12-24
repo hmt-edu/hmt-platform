@@ -14,13 +14,15 @@
 --   S2 ghi danh còn hiệu lực (Chờ xếp lớp, Đã xếp lớp, Đang học, Bảo lưu); đã đóng thì chặn.
 --   S3 đang có phiếu Hoàn (refund_request chưa xong, hoặc phiếu nghiệp vụ HOAN_PHI mở) hoặc phiếu Chuyển phí mở: chặn.
 --   S4 số tiền đồng nguyên, không âm.
---   S5 đã có buổi trừ giờ (sổ giờ TRU_BUOI) mà dấu «Cần kiểm giờ» đã tắt: chặn (Chat 17:45). Còn dấu, hoặc chỉ có Điều chỉnh giờ: được.
---       Khác lõi 932 (R3 chặn mọi giao dịch giờ sau đầu kỳ): lõi 932 dùng cho nạp lại cả tệp, giữ nguyên.
+--   S5 đã có phiếu hoàn Đã chi: chặn (tiền đã trả theo số cũ; Chat 21:49). Đã học, đã Điều chỉnh giờ, đã «Đã kiểm giờ» vẫn sửa được:
+--       số nhập là tiền đầu kỳ nên giờ học sau nạp vẫn trừ đúng (Chat 21:49 bỏ luật chặn 17:45). Khác lõi 932 (R3 chặn mọi giao dịch giờ
+--       sau đầu kỳ): lõi 932 dùng cho nạp lại cả tệp, giữ nguyên.
 --   S6 có đơn: phải là đơn đầu kỳ Đã duyệt 0 đồng, dòng có opening_amount, chưa có phiếu thu hay khoản tiền vào (như R2 mig 932).
 --   S7 chưa có đơn (nạp lúc hết giờ hoặc chưa có giờ, Code A 17:46): tạo đơn đầu kỳ bằng app.create_opening_order với số giờ = giờ
 --       đầu kỳ (dòng DAU_KY + các dòng Điều chỉnh giờ, như «Đã kiểm giờ» mig 1097) nếu dương, không thì 0. Đơn 0 giờ thì BẬT dấu «Cần kiểm giờ» (để Hoàn, Dừng học không chia cho 0; bấm «Đã kiểm giờ»
 --       ghi số giờ dòng đơn, mig 1097). Không có dòng kiểm nạp để bật dấu thì chặn: cộng giờ trước. Số mới 0 mà chưa có đơn: không tạo.
 --   S8 lý do bắt buộc (khi ghi). Cùng số thì không ghi gì (GIU).
+--   S10 số mới làm «Tiền còn lại hiện nay» âm: chặn (Chat 21:49), câu báo nêu số giờ đã học và số tiền tối thiểu.
 --   S9 ghi một sự kiện «SUA» ở dòng thời gian đơn (số cũ → số mới, lý do); trigger nhật ký ghi dòng đơn đổi. Không đổi giờ, sổ giờ,
 --       công nợ, thu thừa.
 -- Đơn giá một giờ (hộp xác nhận): tiền đầu kỳ mới ÷ giờ đầu kỳ (số giờ dòng đơn, cơ số Hoàn và Dừng học, mig 1097 L8); 0 giờ thì không có.
@@ -50,6 +52,25 @@ as $$
     'remaining_now', case when p_hours > 0 then round(p_amount - p_used * (p_amount::numeric / p_hours) - p_prior)::bigint end);
 $$;
 revoke execute on function app.opening_amount_numbers(bigint, numeric, numeric, bigint) from public, anon, authenticated;
+
+-- Làm gì: luật S10, số mới làm tiền còn lại hiện nay âm thì chặn (chỉ khi đổi số). Ai gọi: app.opening_amount_plan (nội bộ).
+-- Đầu vào: kết quả app.opening_amount_numbers kèm status. Kết quả: chính nó.
+create or replace function app.opening_amount_not_negative(p_plan jsonb)
+returns jsonb
+language plpgsql
+stable
+set search_path = ''
+as $$
+begin
+  if p_plan ->> 'status' = 'DOI' and (p_plan ->> 'remaining_now')::bigint < 0 then
+    perform app.raise_error('HMT_SO_DU_DAU_KY_AM', format(
+      'Tiền đầu kỳ này nhỏ hơn số đã dùng: em đã học %s giờ sau ngày nạp, tiền còn lại hiện nay sẽ âm %s đồng. Kiểm lại số tiền hoặc giờ.',
+      replace(rtrim(rtrim(p_plan ->> 'hours_used', '0'), '.'), '.', ','), -(p_plan ->> 'remaining_now')::bigint));
+  end if;
+  return p_plan;
+end;
+$$;
+revoke execute on function app.opening_amount_not_negative(jsonb) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 1. Kiểm và tính (dùng chung cho xem trước và ghi)
@@ -103,13 +124,14 @@ begin
   if p_amount is null or p_amount < 0 then
     perform app.raise_error('HMT_NAP_TIEN_AM', 'Tiền đầu kỳ phải là số đồng từ 0 trở lên.');
   end if;
-  -- S5: đã trừ giờ theo buổi mà dấu «Cần kiểm giờ» đã tắt.
+  -- S5: đã chi tiền hoàn theo số cũ thì không sửa.
+  if exists (select from app.refund_request r where r.enrollment_id = e.id and r.status_code = 'DA_CHI') then
+    perform app.raise_error('HMT_SO_DU_DAU_KY_KHOA', 'Ghi danh đã có phiếu hoàn Đã chi (tiền đã trả theo số cũ): không sửa tiền đầu kỳ.');
+  end if;
+  -- Dấu «Cần kiểm giờ» (mig 1097): dùng cho S7.
   select k.hours_unknown, true into v_unknown, v_has_check from app.legacy_enrollment_check k where k.enrollment_id = e.id;
   v_unknown := coalesce(v_unknown, false);
   v_has_check := coalesce(v_has_check, false);
-  if not v_unknown and exists (select from app.hour_ledger h where h.enrollment_id = e.id and h.entry_type = 'TRU_BUOI') then
-    perform app.raise_error('HMT_SO_DU_DAU_KY_KHOA', 'Ghi danh đã học buổi trừ giờ và giờ đã được kiểm: không sửa tiền đầu kỳ nữa.');
-  end if;
   v_left := app.enrollment_hours_balance(e.id);
   -- Số cho hộp xác nhận, cùng nguồn với app.compute_refund: giờ trừ buổi sau nạp, tiền gốc các lần hoàn trước.
   select coalesce(sum(-g.hours), 0) into v_used from app.hour_ledger g where g.enrollment_id = e.id and g.entry_type = 'TRU_BUOI';
@@ -131,10 +153,10 @@ begin
     end if;
     v_old := l.opening_amount;
     v_line_hours := l.quantity;
-    return app.opening_amount_numbers(p_amount, v_line_hours, v_used, v_prior)
+    return app.opening_amount_not_negative(app.opening_amount_numbers(p_amount, v_line_hours, v_used, v_prior)
       || jsonb_build_object('enrollment_id', e.id, 'order_id', o.id, 'line_id', l.id, 'old_amount', v_old, 'hours_left', v_left,
            'creates_order', false, 'create_hours', null, 'sets_hours_unknown', false,
-           'status', case when v_old = p_amount then 'GIU' else 'DOI' end);
+           'status', case when v_old = p_amount then 'GIU' else 'DOI' end));
   end if;
 
   -- S7: chưa có đơn đầu kỳ. Số mới 0 thì không có gì để ghi.
@@ -150,10 +172,10 @@ begin
   if v_create_hours = 0 and not v_has_check then
     perform app.raise_error('HMT_GIO_DAU_KY_CHUA_HOP_LE', 'Ghi danh chưa có giờ nên chưa ghi được tiền đầu kỳ: Điều chỉnh giờ (cộng giờ) trước.');
   end if;
-  return app.opening_amount_numbers(p_amount, v_create_hours, v_used, v_prior)
+  return app.opening_amount_not_negative(app.opening_amount_numbers(p_amount, v_create_hours, v_used, v_prior)
     || jsonb_build_object('enrollment_id', e.id, 'order_id', null, 'line_id', null, 'old_amount', null, 'hours_left', v_left,
          'creates_order', true, 'create_hours', v_create_hours, 'sets_hours_unknown', v_create_hours = 0 and not v_unknown,
-         'status', 'DOI');
+         'status', 'DOI'));
 end;
 $$;
 revoke execute on function app.opening_amount_plan(uuid, bigint) from public, anon, authenticated;
