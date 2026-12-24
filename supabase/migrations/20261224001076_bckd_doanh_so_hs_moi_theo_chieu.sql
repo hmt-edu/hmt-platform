@@ -184,7 +184,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  with lim as (select (date_trunc('month', p_to) - make_interval(months => app.get_setting_int('bc_source_trend_months') - 1))::date as m1,
+  with lim as (select (date_trunc('month', p_to) - make_interval(months => (app.get_setting_int('bc_source_trend_months') - 1)::int))::date as m1,
                       (date_trunc('month', p_to) + interval '1 month' - interval '1 day')::date as m2),
        mo as (select g.t::date as m0 from lim, generate_series(lim.m1::timestamp, lim.m2::timestamp, interval '1 month') as g(t)),
        v as (select date_trunc('month', e.event_on)::date as m0, e.source_code as k, sum(e.sign * e.total_amount)::bigint as amt
