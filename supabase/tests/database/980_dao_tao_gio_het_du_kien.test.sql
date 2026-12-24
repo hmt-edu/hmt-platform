@@ -102,7 +102,7 @@ select pg_temp.sudo($$update app.class_slot set is_active = false where class_id
 select pg_temp.sudo($$update app.class_session set status_code = 'HUY_KHONG_PHI' where class_id = pg_temp.c('z')$$);
 select pg_temp.sudo($$insert into app.hour_ledger (enrollment_id, branch_id, entry_type, hours, reason_code, note) values (pg_temp.e('1'), pg_temp.cs('CS1'), 'DIEU_CHINH', 0.5, 'SUA_SAI_DANH_SACH_DIEM_DANH', 'giả')$$);
 -- Ngưỡng upsale cao để cả ba em vào danh sách Sắp hết giờ.
-select pg_temp.sudo($$insert into app.setting_branch (setting_key, branch_id, value) values ('upsale_hours_left_threshold', pg_temp.cs('CS1'), '50')
+select pg_temp.sudo($$insert into app.setting_branch (setting_key, branch_id, value) select k, pg_temp.cs('CS1'), '50' from unnest(array['upsale_hours_left_threshold', 'renew_hours_private', 'renew_hours_group_low', 'renew_hours_group_high']) k -- 1086: ngưỡng theo loại lớp, khối
   on conflict (setting_key, branch_id) do update set value = '50'$$);
 
 create function pg_temp.rec(p_key text) returns date language sql as $$ select (app.enrollment_record(pg_temp.e(p_key)) -> 'enrollment' ->> 'expected_end_date')::date $$;
@@ -139,7 +139,7 @@ select ok((select (h ->> 'granted')::numeric + (h ->> 'gifted')::numeric - (h ->
 select ok(pg_temp.pos('{}', 1) < pg_temp.pos('{}', 2), '980: GD-07 mặc định Giờ còn tăng dần');
 select ok(pg_temp.pos('{"sort": "hours_desc"}', 2) < pg_temp.pos('{"sort": "hours_desc"}', 1), '980: GD-07 sắp Giờ còn giảm dần');
 -- LOP-03: cờ dưới ngưỡng theo cơ sở lớp.
-select pg_temp.sudo($$update app.setting_branch set value = '5' where setting_key = 'upsale_hours_left_threshold' and branch_id = pg_temp.cs('CS1')$$);
+select pg_temp.sudo($$update app.setting_branch set value = '5' where setting_key = any (array['upsale_hours_left_threshold', 'renew_hours_private', 'renew_hours_group_low', 'renew_hours_group_high']) and branch_id = pg_temp.cs('CS1')$$);
 select is((pg_temp.cls('a', 1) ->> 'below_threshold')::boolean, true, '980: LOP-03 giờ còn 3,5 ≤ ngưỡng 5 thì cảnh báo');
 select is((pg_temp.cls('a', 2) ->> 'below_threshold')::boolean, false, '980: LOP-03 giờ còn 20 > ngưỡng thì không');
 -- Chặn: không gọi thẳng hàm trong.

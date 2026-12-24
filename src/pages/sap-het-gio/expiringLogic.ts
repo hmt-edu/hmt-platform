@@ -54,18 +54,25 @@ export function noUpsaleText(status: ExpiringStatus): string {
   return status === 'HET_GIO' ? 'Chưa có phiếu · chờ đợt quét đêm' : '—';
 }
 
+/** Ngưỡng giờ nhắc tái tục theo loại lớp và khối (mig 1086, Q-183): lớp riêng, lớp chung, lớp chung khối cao. */
+export interface RenewHoursThresholds {
+  privateClass: number;
+  group: number;
+  groupHigh: number;
+}
+
 /**
- * Câu giải thích đầu danh sách (canvas GD07). Ngưỡng giờ, ngày lấy từ tham số upsale_hours_left_threshold,
- * upsale_days_left_threshold (không viết cứng); chưa đọc được tham số thì bỏ phần ngưỡng.
+ * Câu giải thích đầu danh sách (canvas GD07). Ngưỡng giờ lấy từ ba tham số renew_hours_private, renew_hours_group_low,
+ * renew_hours_group_high (mig 1086), ngưỡng ngày từ upsale_days_left_threshold (không viết cứng); chưa đọc được thì bỏ phần ngưỡng.
  */
 export function expiringIntro(
-  hoursThreshold: number | null,
+  hours: RenewHoursThresholds | null,
   daysThreshold: number | null,
   todayText: string,
 ): string {
   const base = 'Mỗi dòng là một học sinh trong một lớp; giờ còn là tổng các ghi danh còn hiệu lực.';
-  if (hoursThreshold === null || daysThreshold === null) return base;
-  return `${base} Gắn «Sắp hết giờ» khi giờ còn ≤ ${hoursThreshold} giờ hoặc ngày hết giờ dự kiến ≤ ${daysThreshold} ngày tính từ hôm nay (${todayText}).`;
+  if (hours === null || daysThreshold === null) return base;
+  return `${base} Gắn «Sắp hết giờ» khi giờ còn ≤ ngưỡng của lớp (lớp riêng ${hours.privateClass} giờ, lớp chung ${hours.group} giờ, lớp chung khối cao ${hours.groupHigh} giờ) hoặc ngày hết giờ dự kiến ≤ ${daysThreshold} ngày tính từ hôm nay (${todayText}).`;
 }
 
 /** Trường nhóm giao diện GD-07 (canvas GD07: Tình trạng; mig 1027: Cơ sở, Lớp) → tên trường của app.expiring_group_counts. */
