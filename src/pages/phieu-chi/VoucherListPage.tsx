@@ -110,15 +110,20 @@ export function VoucherListPage() {
       }}
       actions={[]}
       onRefresh={() => refreshData()}
-      pager={{
-        from: total === 0 ? 0 : page * (pageSize ?? 0) + 1,
-        to: page * (pageSize ?? 0) + rows.length,
-        total,
-        ...(page > 0 ? { onPrev: () => setPage(page - 1) } : {}),
-        ...(page * (pageSize ?? 0) + rows.length < total
-          ? { onNext: () => setPage(page + 1) }
-          : {}),
-      }}
+      // Chat 17:45 24/12: đang Group By thì không truyền pager (như Lead) để ô đếm ghi «N · k nhóm», không «1–0 / 79».
+      pager={
+        grouped
+          ? undefined
+          : {
+              from: total === 0 ? 0 : page * (pageSize ?? 0) + 1,
+              to: page * (pageSize ?? 0) + rows.length,
+              total,
+              ...(page > 0 ? { onPrev: () => setPage(page - 1) } : {}),
+              ...(page * (pageSize ?? 0) + rows.length < total
+                ? { onNext: () => setPage(page + 1) }
+                : {}),
+            }
+      }
       emptyMessage={{
         title: 'Chưa có phiếu chi nào',
         hint: 'Phiếu chi sinh khi Kế toán duyệt yêu cầu hoàn phí.',
