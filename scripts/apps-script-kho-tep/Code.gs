@@ -76,15 +76,42 @@ function childFolder_(parent, name) {
 /**
  * Tạo thư mục con có khoá (Chat 15:47 24/12): ảnh đầy và ảnh thu nhỏ lưu song song nên hai lời gọi cùng thấy «chưa có» rồi
  * cùng tạo, ra HAI thư mục trùng tên (anh gặp trên bản chính). Vào khoá chung của tập lệnh, TÌM LẠI rồi mới tạo:
- * lời gọi kia có thể vừa tạo xong trong lúc mình chờ khoá. Chờ quá LOCK_WAIT_MS thì báo bận, không tạo liều.
+ * lời gọi kia có thể vừa tạo xong trong lúc mình chờ khoá. Đọc id đã nhớ trước khi tìm theo tên (Drive tìm trễ).
+ * Chờ quá LOCK_WAIT_MS thì báo bận, không tạo liều.
  */
 function createFolderLocked_(parent, name) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(LOCK_WAIT_MS)) throw new Error('BAN');
   try {
-    return childFolder_(parent, name) || parent.createFolder(name);
+    var key = folderKey_(parent, name);
+    var props = PropertiesService.getScriptProperties();
+    var found = rememberedFolder_(props.getProperty(key)) || childFolder_(parent, name);
+    if (found) return found;
+    var made = parent.createFolder(name);
+    props.setProperty(key, made.getId());
+    return made;
   } finally {
     lock.releaseLock();
+  }
+}
+
+/**
+ * Nhớ id thư mục vừa tạo (Ra soát, Chat 16:03 24/12): Drive tìm theo tên có thể trễ vài giây sau khi tạo, lời gọi kế
+ * vào khoá vẫn thấy «chưa có» và tạo trùng. Id lưu trong thuộc tính của tập lệnh (không lộ ra ngoài), khoá theo id thư mục cha
+ * và tên; chỉ ghi khi tạo nên số thuộc tính tăng theo số thư mục mới.
+ */
+function folderKey_(parent, name) {
+  return 'DIR_' + parent.getId() + '_' + name;
+}
+
+/** Thư mục theo id đã nhớ; không còn (đã xoá, vào thùng rác) thì coi như chưa có. */
+function rememberedFolder_(id) {
+  if (!id) return null;
+  try {
+    var folder = DriveApp.getFolderById(id);
+    return folder.isTrashed() ? null : folder;
+  } catch (e) {
+    return null;
   }
 }
 
