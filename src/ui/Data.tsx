@@ -356,7 +356,9 @@ export function Table<Row>({
       ? {
           className: cn(
             'sticky',
-            head ? 'z-20 bg-surface-subtle' : 'z-[1] bg-inherit',
+            // Soi UX Đào tạo dòng 171: cột ghim trái nằm TRÊN cột ghim phải (z cao hơn). Bảng hẹp mà cột ghim phải (cột cuối)
+            // chạm cột ghim trái (Giờ, Học sinh) thì cột ghim phải chui dưới, không che tên.
+            head ? 'z-30 bg-surface-subtle' : 'z-[2] bg-inherit',
             slot === pinSlots - 1 && 'shadow-[inset_-1px_0_0_var(--color-border)]',
           ),
           style: { left: lefts[slot] ?? 0 },
