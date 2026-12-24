@@ -13,6 +13,7 @@ import {
   upcomingLabel,
   weekdayLabel,
   parseHours,
+  legacyStudiedNote,
   pastClassDateNote,
 } from './enrollLogic';
 import {
@@ -238,6 +239,15 @@ describe('Bảo lưu theo dữ liệu cũ, chưa có hạn (mig 990)', () => {
         legacyHoldFrom: '2026-11-02',
       })?.title,
     ).toBe('Đang bảo lưu 01/12/2026 đến 01/03/2027.');
+  });
+});
+
+describe('legacyStudiedNote (Soi UX Đào tạo 163, mig 1071)', () => {
+  it('ghi danh nạp có giờ đã học trong file cũ: ghi số giờ', () => {
+    expect(legacyStudiedNote(12.5)).toBe('Nạp từ hệ cũ: đã học trước đó 12,5 giờ');
+  });
+  it.each([[null], [undefined], [0]])('%j: không có chú thích', (v) => {
+    expect(legacyStudiedNote(v)).toBeNull();
   });
 });
 
