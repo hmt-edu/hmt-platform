@@ -379,3 +379,11 @@ Chỉ giao diện, không migration (dùng `app.import_export_check` mig 870, `a
 - `app.import_opp_refresh_substage` (chỉ hàm nạp gọi): cơ hội L5, L6 chưa có phiếu test nào mà đang có nhóm con thì giữ (`app.opp_keep_substage_without_test`, không cấp cho người dùng). Nạp phiếu thật sau thì tính như cũ.
 - Không đổi thao tác thật: tạo, nộp, chấm, huỷ phiếu, đổi giai đoạn, gộp trùng (`app.refresh_opportunity_l5_substage`) vẫn theo luật 08/12. Không hồi tố dữ liệu đã nạp.
 - Vá trên thân đang chạy (giữ vá ngày VN của mig 1006). Kiểm thử: `1044_nap_giu_nhom_con_goi.test.sql`, sửa hai bài của `815_nap_co_hoi_phieu_test_luat_moi.test.sql`.
+
+## Ghi danh đã nghỉ: hiện ngày vào lớp của file (migration 1087, 24/12/2026)
+
+- Ngày vào của file (`ngay_vao_lop`) luôn lưu ở `app.enrollment.start_date`; ghi danh Dừng, Hoàn thành thiếu ngày dừng không có dòng xếp lớp (mig 997).
+- `app.enrollment_list` cột `class_start_date`: dòng xếp lớp đang mở; không có thì dòng xếp lớp gần nhất; không có dòng nào mà ghi danh Dừng,
+  Hoàn thành thì ngày bắt đầu của ghi danh. Hồ sơ ghi danh: «Lớp đã học: … (dữ liệu cũ, vào lớp dd/mm/yyyy, không có ngày rời)».
+- Không tạo dòng xếp lớp, không đoán ngày rời; sĩ số, điểm danh, trừ giờ, báo cáo vẫn đọc dòng xếp lớp.
+- Kiểm thử: `1087_ngay_vao_ghi_danh_da_nghi.test.sql`, `enrollLogic.test.ts`.
