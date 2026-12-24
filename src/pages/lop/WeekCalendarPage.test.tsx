@@ -93,3 +93,22 @@ describe('Lịch tuần: hàng «Chưa có phòng» (dòng 146)', () => {
     }
   });
 });
+
+// Mig 1082 (Q-176): xếp phòng sai luật bị CHẶN khi lưu buổi; lịch tuần không được ghi «không chặn» nữa.
+describe('Lịch tuần: câu trùng phòng theo luật phòng mới (mig 1082)', () => {
+  it('khung vàng nói lưu buổi sai luật phòng học bị chặn, không còn «không chặn»', () => {
+    state.data = [
+      { ...mk(1, 'P101'), room_clash: true },
+      { ...mk(2, 'P101'), room_clash: true },
+    ];
+    try {
+      open();
+      expect(
+        screen.getByText(/sai luật phòng học hay trùng giờ\s+giáo viên thì bị chặn/),
+      ).toBeTruthy();
+      expect(screen.queryByText(/không chặn/)).toBeNull();
+    } finally {
+      state.data = null;
+    }
+  });
+});

@@ -1,4 +1,4 @@
-// BUOI-05 Dời một buổi (hộp thoại K08): đổi ngày, giờ, phòng; kiểm trùng phòng, giáo viên (chỉ cảnh báo, vẫn lưu được, R-LOP-08).
+// BUOI-05 Dời một buổi (hộp thoại K08): đổi ngày, giờ, phòng; kiểm luật phòng học (mig 1082) và trùng giờ giáo viên (R-LOP-08) trước khi lưu.
 // Chỉ đổi cho buổi này, giáo viên và thời khoá biểu của lớp không đổi. Luật (buổi chưa Done, giờ hợp lệ) do máy chủ quyết.
 import { useState } from 'react';
 import { errorOf } from '../../lib/db';
@@ -37,7 +37,8 @@ function Body({ session, onClose }: { session: SessionRecord['session']; onClose
   const roomId = room ?? options.data?.current_room_id ?? null;
   const args = moveArgsOf(date, start, end, roomId);
   const check = useMoveCheck(session.id, args);
-  // R-LOP-08 (08/12/2026): trùng giờ giáo viên, trợ giảng bị CHẶN (máy chủ chặn, ở đây khoá nút sớm); trùng phòng vẫn chỉ cảnh báo.
+  // R-LOP-08 (08/12/2026): trùng giờ giáo viên, trợ giảng bị CHẶN (máy chủ chặn, ở đây khoá nút sớm).
+  // Mig 1082 (Q-176): room_clash gồm câu chặn của luật phòng (máy chủ từ chối khi lưu) và câu nhắc sĩ số vượt số chỗ (không chặn).
   const roomClashes = check.data?.room_clash ?? [];
   const teacherClashes = check.data?.teacher_clash ?? [];
   // Mig 944: ngày đã qua bị chặn (khoá nút sớm); trước ngày khai giảng chỉ cảnh báo.
@@ -132,7 +133,7 @@ function Body({ session, onClose }: { session: SessionRecord['session']; onClose
           {beforeStartNotice && <Alert tone="warning">{beforeStartNotice}</Alert>}
           {roomClashes.map((c) => (
             <Alert key={c} tone="warning">
-              {c}. Chỉ cảnh báo, vẫn lưu được.
+              {c}
             </Alert>
           ))}
         </div>

@@ -1,4 +1,4 @@
-// LOP-08 Lịch tuần cơ sở (khuôn K05): mọi buổi trong tuần theo phòng hoặc theo giáo viên; trùng phòng, trùng giáo viên chỉ cảnh báo, không chặn
+// LOP-08 Lịch tuần cơ sở (khuôn K05): mọi buổi trong tuần theo phòng hoặc theo giáo viên; lịch chỉ đánh dấu trùng phòng, trùng giáo viên để xem lại; chặn nằm ở lúc lưu buổi (luật phòng mig 1082, R-LOP-08)
 // (R-LOP-08); hai lớp cùng nhóm cùng màu viền (R-LOP-14). Dữ liệu một lần gọi app.week_sessions cho cả tuần.
 import { useMemo, useState } from 'react';
 import { FromLink } from '../../layout/FromLink';
@@ -129,14 +129,15 @@ export function WeekCalendarPage() {
       >
         <li>Cùng nhóm: cùng màu viền</li>
         <li>Luân phiên: không báo trùng</li>
-        <li>Cảnh báo trùng phòng hoặc giáo viên (không chặn)</li>
+        <li>Cảnh báo trùng phòng hoặc giáo viên</li>
       </ul>
 
       {notice && <Alert tone="warning">{notice}</Alert>}
 
       {clashes > 0 && (
         <Alert tone="warning" title={`${clashes} buổi trùng phòng hoặc giáo viên`}>
-          Chỉ cảnh báo, không chặn. Lớp luân phiên cùng nhóm không báo trùng.
+          Lịch chỉ đánh dấu để xem lại. Lưu buổi mới hoặc đổi buổi mà sai luật phòng học hay trùng
+          giờ giáo viên thì bị chặn. Lớp luân phiên cùng nhóm không báo trùng.
         </Alert>
       )}
 

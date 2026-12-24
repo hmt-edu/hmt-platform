@@ -1,4 +1,4 @@
-// LOP-02 Lớp (bản ghi, khuôn K06): thanh duyệt, thông tin, thời khoá biểu, học sinh (dòng xếp lớp), buổi, lịch sử, cảnh báo trùng.
+// LOP-02 Lớp (bản ghi, khuôn K06): thanh duyệt, thông tin, thời khoá biểu, học sinh (dòng xếp lớp), buổi, lịch sử, cảnh báo phòng hoặc giáo viên (luật phòng mig 1082).
 // Thao tác trong menu Hành động theo tình trạng duyệt (LOP-05: Trình, Xác nhận, Duyệt, Từ chối, Đưa về Nháp, Huỷ; LOP-06: Đóng, Huỷ,
 // bị chặn thì hộp thoại hiện lý do máy chủ trả, có tên học sinh). Sửa dẫn tới LOP-03. Quyền thật do máy chủ kiểm.
 import { useState } from 'react';
@@ -224,9 +224,10 @@ function ClassView({ record }: { record: ClassRecord }) {
         )}
         {/* Q-158 (anh chốt 23/12): khung chương trình tạm không bắt buộc, bỏ cảnh báo «Lớp chung chưa có khung chương trình». */}
         {clash.length > 0 && (
-          <Alert tone="warning" title="Cảnh báo trùng phòng hoặc giáo viên">
-            Có buổi trùng phòng hoặc giáo viên với lớp khác. Trùng phòng chỉ cảnh báo; buổi mới hoặc
-            buổi đổi giờ mà trùng giờ giáo viên, trợ giảng thì không lưu được.
+          <Alert tone="warning" title="Cảnh báo phòng hoặc giáo viên">
+            Có buổi xếp phòng sai luật phòng học hoặc trùng giờ giáo viên với lớp khác. Buổi mới
+            hoặc buổi đổi ngày, giờ, phòng mà sai luật phòng học hay trùng giờ giáo viên, trợ giảng
+            thì không lưu được; buổi đã lưu từ trước chỉ được báo ở đây.
           </Alert>
         )}
         <div className="mb-6">

@@ -36,7 +36,7 @@ nguoi_viet: Code D
 1. Vào «Việc chờ tôi duyệt», lọc «Loại việc» là «Lớp», bấm vào dòng của lớp.
    *Bạn thấy:* bản ghi lớp với thanh bước «Nháp · Đã trình · Đã xác nhận · Đã duyệt · Đã đóng». Thanh này chỉ để xem; việc đổi bước làm ở menu «Hành động».
    [ẢNH: dt8-b1]
-2. Đọc kỹ: «Thông tin chung», «Thời gian và địa điểm», mục «Time Table» (từng thứ, giờ, giáo viên, trợ giảng, phòng, cách lặp, buổi đầu tiên). Nếu có khung vàng «Cảnh báo trùng phòng hoặc giáo viên», đọc từng dòng.
+2. Đọc kỹ: «Thông tin chung», «Thời gian và địa điểm», mục «Time Table» (từng thứ, giờ, giáo viên, trợ giảng, phòng, cách lặp, buổi đầu tiên). Nếu có khung vàng «Cảnh báo phòng hoặc giáo viên», đọc từng dòng.
    *Bạn thấy:* các thông tin chỉ đọc. Trùng chỉ là cảnh báo, không chặn; bạn quyết định chấp nhận hay trả lại.
    [ẢNH: dt8-b2]
 3. Lớp đang «Đã trình»: mở menu «Hành động», chọn «Xác nhận», bấm «Xác nhận» ở hộp «Xác nhận lớp».

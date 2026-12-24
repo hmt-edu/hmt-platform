@@ -103,7 +103,7 @@ Menu của bạn: **Trang chủ**, **Việc chờ tôi duyệt**, **Lớp**, **B
 3. Hộp duyệt cho xem trước số buổi sẽ sinh; xác nhận.
 
 - **Kết quả:** lớp «Đã duyệt»; buổi mở từ nút liên kết «Buổi học» trên bản ghi lớp (bấm vào mở danh sách buổi của lớp); thời khoá biểu hiện ở **Lịch tuần**.
-- **Lỗi thường gặp:** lớp thiếu thời khoá biểu bị chặn kèm lý do; trùng phòng hoặc giáo viên chỉ cảnh báo.
+- **Lỗi thường gặp:** lớp thiếu thời khoá biểu bị chặn kèm lý do; xếp phòng sai luật phòng học hoặc trùng giờ giáo viên thì không lưu được (sĩ số vượt số chỗ của phòng chỉ nhắc).
 - **Ảnh:** [ẢNH: lop-duyet], [ẢNH: lich-tuan]
 
 ## 7. Đóng hoặc huỷ lớp
@@ -118,7 +118,7 @@ Menu của bạn: **Trang chủ**, **Việc chờ tôi duyệt**, **Lớp**, **B
 Mở **Buổi học** → bản ghi buổi; các nút ở đầu bản ghi theo tình trạng:
 
 1. **«Huỷ»**: trung tâm huỷ (không tính phí, tự thêm buổi cuối) hoặc học sinh huỷ lớp riêng (bắt buộc lý do, chọn có hoặc không tính phí).
-2. **«Dời»**: đổi ngày, giờ, phòng; trùng phòng hoặc giáo viên chỉ cảnh báo.
+2. **«Dời»**: đổi ngày, giờ, phòng; sai luật phòng học hoặc trùng giờ giáo viên thì không lưu được.
 3. **«Đổi giáo viên»**: chọn giáo viên, trợ giảng cho buổi.
 4. **«Thêm học thử»**: thêm học sinh học thử vào buổi.
 5. **«Sửa điểm danh»**: sửa điểm danh sau khi buổi Hoàn thành, kèm lý do (có nhật ký).

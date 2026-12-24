@@ -30,7 +30,7 @@ nguoi_viet: Code D
 - Mã lớp tự cấp khi lưu, không gõ tay.
 - **Sáu ô khoá ngay sau lần lưu đầu tiên:** Cơ sở, Năm học, Môn học, Khối, Phân loại, Trình độ. Nhầm một trong sáu ô thì huỷ lớp và tạo lớp mới.
 - Thông tin lớp chỉ sửa được khi lớp ở Nháp hoặc Từ chối. Từ lúc đã trình, bạn chỉ còn sửa được Time Table; lớp đã duyệt còn sửa thêm «CSKH phụ trách» và «Sĩ số tối đa».
-- Trùng phòng hoặc trùng giáo viên chỉ **cảnh báo**, không chặn.
+- Xếp phòng sai luật phòng học hoặc trùng giờ giáo viên thì **không lưu được**; sĩ số vượt số chỗ của phòng chỉ nhắc.
 - Duyệt xong hệ thống tự sinh các buổi học; không có nút sinh buổi bằng tay.
 
 ## Các bước
@@ -47,7 +47,7 @@ nguoi_viet: Code D
    *Bạn thấy:* tab thứ có số khung bên cạnh; các dòng «Kết thúc dự kiến», «Lịch học», «Phòng học», «Giáo viên và trợ giảng» ở phần trên tự cập nhật. «Cách lặp» 1 là hàng tuần; 2 là cách tuần (dùng cho lớp Đại, Hình luân phiên: hai lớp cùng thứ, giờ, phòng, ngày «Buổi đầu» cách nhau một tuần).
    [ẢNH: dt7-b4]
 5. Bấm «Lưu nháp» (nút ghim ở đầu trang, cuộn xuống cuối vẫn thấy).
-   *Bạn thấy:* mở bản ghi lớp ở trạng thái Nháp, có mã lớp. Nếu trùng phòng hoặc giáo viên: khung vàng «Đã lưu, có cảnh báo (không chặn)» liệt kê chỗ trùng; bấm «Về hồ sơ lớp» hoặc sửa lại giờ.
+   *Bạn thấy:* mở bản ghi lớp ở trạng thái Nháp, có mã lớp. Nếu xếp phòng sai luật phòng học hoặc trùng giờ giáo viên: không lưu được, màn hiện lý do; sửa lại phòng hoặc giờ. Nếu chỉ có lời nhắc (ví dụ sĩ số vượt số chỗ): khung vàng «Đã lưu, có cảnh báo (không chặn)»; bấm «Về hồ sơ lớp».
    [ẢNH: dt7-b5]
 6. Ở bản ghi lớp, mở menu «Hành động», chọn «Trình», rồi bấm «Trình» ở hộp xác nhận.
    *Bạn thấy:* thông báo «Trình xong.»; thanh bước đầu bản ghi sang «Đã trình», dòng nhắc «Lớp đã trình, đang chờ quản lý cơ sở xác nhận…».

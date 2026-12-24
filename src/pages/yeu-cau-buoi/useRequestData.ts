@@ -101,7 +101,7 @@ export function useApproveRequest() {
   });
 }
 
-/** Kết quả kiểm trùng giờ trước khi duyệt (G21): trùng giáo viên thì chặn (08/12/2026), trùng phòng chỉ cảnh báo. */
+/** Kết quả kiểm trùng giờ trước khi duyệt (G21): trùng giáo viên thì chặn (08/12/2026); room_clash gồm câu chặn luật phòng (mig 1082) và câu nhắc sĩ số. */
 export type RequestClash = { teacher_clash: string[]; room_clash: string[] };
 
 export function useRequestClashCheck() {
