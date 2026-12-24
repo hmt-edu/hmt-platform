@@ -1,5 +1,6 @@
 // Khối «Tài khoản app học sinh» trên hồ sơ (canvas a8d7: KH05_tk_*, R-CRM-32): dùng lại thao tác của màn Tài khoản học sinh (QT-13).
-// Nút ở đầu hồ sơ khớp nút trong khối. Chỉ quản trị viên xem và thao tác; máy chủ kiểm quyền. Mật khẩu tạm hiện đúng một lần.
+// Nút chỉ nằm trong khối (Soi UX Khách hàng dòng 19, Chat 14:16 24/12: bỏ nút trùng ở đầu hồ sơ). Chỉ quản trị viên xem và thao tác;
+// máy chủ kiểm quyền. Mật khẩu tạm hiện đúng một lần.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { errorOf, rpc, useDb } from '../../lib/db';
@@ -70,7 +71,7 @@ export function useStudentAccount(record: StudentRecord) {
   const issued = row !== null && row.state !== 'CHUA_CAP';
   const buttons =
     canManage && row !== null && record.record_status !== 'DA_GOP' ? STATE_ACTIONS[row.state] : [];
-  // KH 12 (mig 1053, Chat 15:37 23/12): giữ nút Cấp ở hai chỗ, chỉ bật khi em có ghi danh đang hiệu lực
+  // KH 12 (mig 1053): nút Cấp chỉ bật khi em có ghi danh đang hiệu lực
   // (Chờ xếp lớp, Đã xếp lớp, Đang học: tình trạng hồ sơ «Đang học»). Máy chủ kiểm lại (HMT_CHUA_CO_GHI_DANH).
   const issueBlocked = record.status !== 'DANG_HOC';
   const actions = buttons.map(([key, label]) =>

@@ -41,6 +41,7 @@ export function Combobox({
   loading,
   onSearch,
   compact = false,
+  showSelectedHint = false,
 }: {
   label: string;
   options: ComboOption[];
@@ -56,6 +57,11 @@ export function Combobox({
   onSearch?: ((query: string) => void) | undefined;
   /** Không hiện nhãn phía trên (đặt trong hàng điều kiện lọc, nhãn đã có ở ô bên cạnh). */
   compact?: boolean | undefined;
+  /**
+   * Chọn một: ô đã chọn hiện cả dòng phụ (mã, cơ sở…) sau tên, như trong gợi ý (Soi UX CSKH dòng 47: hai phụ huynh cùng tên
+   * thì chọn xong vẫn kiểm lại được đúng người).
+   */
+  showSelectedHint?: boolean | undefined;
 }) {
   const [open, setOpen] = useState(false);
   const listId = useId();
@@ -99,6 +105,9 @@ export function Combobox({
                   ? selected[0]?.label
                   : `Đã chọn ${selected.length}`
                 : selected[0]?.label}
+            {showSelectedHint && !multiple && selected[0]?.hint && (
+              <span className="text-fg-muted"> · {selected[0].hint}</span>
+            )}
           </span>
           <Icon name="chevronDown" size={16} className="shrink-0" />
         </button>
