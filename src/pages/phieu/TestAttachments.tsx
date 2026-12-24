@@ -3,9 +3,9 @@
 // Quyền, giới hạn, chặn trùng do máy chủ kiểm; ở đây chỉ nén ảnh (thang xám), gọi và báo lỗi bằng câu của máy chủ.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { errorOf, rpc, useDb } from '../../lib/db';
-import { fetchFileBlob, uploadFiles, type FileToUpload } from '../../lib/files/fileApi';
-import { compressImage } from '../../lib/files/imageCompress';
+import { errorOf, HmtError, rpc, useDb } from '../../lib/db';
+import { fetchFileBlob, uploadFiles } from '../../lib/files/fileApi';
+import { prepareBatch, type UploadLimits } from '../../lib/files/prepareUpload';
 import { formatDateTime } from '../../lib/format';
 import { FileUpload } from '../../ui/Inputs';
 import { useToast } from '../../ui/toastContext';
@@ -21,14 +21,6 @@ export type TestFile = {
 };
 
 const PDF = 'application/pdf';
-
-/** Chuẩn bị tệp để gửi: ảnh nén thang xám + ảnh thu nhỏ; PDF giữ nguyên. Loại khác báo ngay. */
-async function prepare(file: File): Promise<FileToUpload> {
-  if (file.type === PDF) return { blob: file, thumb: null, mime: PDF };
-  if (!file.type.startsWith('image/')) throw new Error(`«${file.name}» không phải ảnh hay PDF.`);
-  const processed = await compressImage(file, { keepColor: false });
-  return { blob: processed.blob, thumb: processed.thumb, mime: processed.mime };
-}
 
 function Thumb({ file, index }: { file: TestFile; index: number }) {
   const supabase = useDb();
@@ -96,11 +88,22 @@ export function TestAttachments({ testId, canUpload }: { testId: string; canUplo
     queryFn: () => rpc<TestFile[]>(supabase, 'list_test_files', { p_test_id: testId }),
   });
 
+  // Giới hạn đọc từ tham số cài đặt để báo trước khi gửi (số tệp, MB mỗi tệp, tổng MB); máy chủ kiểm lại.
+  const limits = useQuery({
+    queryKey: ['file-upload-limits'],
+    queryFn: () => rpc<UploadLimits>(supabase, 'file_upload_limits'),
+    enabled: canUpload,
+    staleTime: 5 * 60 * 1000, // allow-number: giới hạn ít đổi, giữ 5 phút
+  });
+
   async function onFiles(picked: File[]) {
     if (picked.length === 0) return;
     setBusy(true);
     try {
-      const prepared = await Promise.all(picked.map(prepare));
+      const lim = limits.data ?? (await limits.refetch({ throwOnError: true })).data;
+      if (!lim) throw new HmtError('HMT_LOI', 'Chưa tải được giới hạn tệp. Thử lại sau.');
+      // Lỗi chuẩn bị (sai loại, HEIC chưa đọc được, quá cỡ) là HmtError có câu cụ thể (Phiếu Test 24/12).
+      const prepared = await prepareBatch(picked, lim, { keepColor: false });
       await uploadFiles(supabase, {
         kind: 'BAI_TEST',
         assignmentId: null,

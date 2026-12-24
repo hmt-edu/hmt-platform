@@ -61,6 +61,40 @@ export async function rpc<T>(
   return data as T;
 }
 
+/**
+ * Câu cho mã HTTP khi Edge Function trả lỗi mà KHÔNG có câu của chính hàm (Phiếu Test 24/12: trước đây mọi ca ra câu chung):
+ * cổng Supabase chặn trước khi tới hàm (hàm chưa triển khai, gói quá lớn, hết giờ hoặc hết bộ nhớ). Luôn kèm mã HTTP để báo quản trị.
+ */
+const HTTP_UNAUTHORIZED = 401; // allow-number: mã HTTP chuẩn
+const HTTP_NOT_FOUND = 404; // allow-number: mã HTTP chuẩn
+const HTTP_TOO_LARGE = 413; // allow-number: mã HTTP chuẩn
+const HTTP_GATEWAY_TIMEOUT = 504; // allow-number: mã HTTP chuẩn
+const HTTP_WORKER_LIMIT = 546; // allow-number: mã của Supabase khi hàm hết bộ nhớ hoặc quá giờ
+
+export function httpFailure(status: number): HmtError {
+  if (status === HTTP_UNAUTHORIZED)
+    return new HmtError(
+      'HMT_HET_PHIEN',
+      'Phiên đăng nhập đã hết (mã 401). Tải lại trang rồi thử lại.',
+    );
+  if (status === HTTP_NOT_FOUND)
+    return new HmtError(
+      'HMT_CHUC_NANG_CHUA_BAT',
+      'Máy chủ chưa bật chức năng này (mã 404). Báo quản trị viên.',
+    );
+  if (status === HTTP_TOO_LARGE)
+    return new HmtError(
+      'HMT_TEP_QUA_LON',
+      'Dữ liệu gửi lên quá lớn (mã 413). Gửi ít ảnh hơn mỗi lần rồi thử lại.',
+    );
+  if (status === HTTP_GATEWAY_TIMEOUT || status === HTTP_WORKER_LIMIT)
+    return new HmtError(
+      'HMT_MAY_CHU_QUA_TAI',
+      `Máy chủ xử lý quá lâu hoặc hết bộ nhớ (mã ${status}). Gửi ít ảnh hơn mỗi lần rồi thử lại.`,
+    );
+  return new HmtError('HMT_LOI', `${GENERIC} (mã ${status})`);
+}
+
 /** Gọi Edge Function bằng phiên của người đang đăng nhập. */
 export async function callFunction<T>(
   supabase: SupabaseClient,
@@ -88,7 +122,9 @@ export async function callFunction<T>(
     error?: { code?: string; message?: string };
   };
   if (!response.ok) {
-    throw new HmtError(payload.error?.code ?? 'HMT_LOI', payload.error?.message ?? GENERIC);
+    if (payload.error?.message)
+      throw new HmtError(payload.error.code ?? 'HMT_LOI', payload.error.message);
+    throw httpFailure(response.status);
   }
   return payload as T;
 }

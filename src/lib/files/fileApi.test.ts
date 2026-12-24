@@ -14,6 +14,7 @@ vi.mock('../db', () => {
   return {
     HmtError,
     callFunction: (...a: unknown[]): unknown => callFunction(...a),
+    httpFailure: (status: number) => new HmtError('HMT_HTTP', `mã ${status}`),
     rpc: (...a: unknown[]): unknown => rpc(...a),
   };
 });
@@ -111,6 +112,9 @@ describe('fileApi', () => {
       ),
     );
     await expect(fetchFileBlob(supabase, 'id2')).rejects.toMatchObject({ code: 'HMT_TEP_DA_DON' });
+    // Không có câu của hàm (cổng chặn): câu theo mã HTTP, kèm mã (Phiếu Test 24/12).
+    fetchMock.mockResolvedValue(new Response('', { status: 546 }));
+    await expect(fetchFileBlob(supabase, 'id3')).rejects.toMatchObject({ message: 'mã 546' });
     vi.unstubAllGlobals();
   });
 

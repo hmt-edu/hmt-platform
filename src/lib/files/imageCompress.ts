@@ -1,5 +1,6 @@
 // Nén ảnh bài nộp bằng canvas trong trình duyệt (F-23-46 b). Phần thuần ở imageProcess.ts.
 // Ảnh học sinh: thang xám + tăng tương phản + WebP. Ảnh giáo viên đính kèm: giữ màu (keepColor). PDF giữ nguyên. Không AVIF (iPhone cũ).
+import { HmtError } from '../db';
 import {
   decodeFailureMessage,
   FILE_COMPRESS_PROFILE,
@@ -34,7 +35,12 @@ function drawScaled(
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Trình duyệt chưa hỗ trợ xử lý ảnh.');
+  // Lỗi ở đây là HmtError để errorOf giữ nguyên câu (Phiếu Test 24/12: Error thường bị đổi thành câu chung «Có lỗi xảy ra»).
+  if (!ctx)
+    throw new HmtError(
+      'HMT_ANH_KHONG_XU_LY',
+      'Trình duyệt này chưa xử lý được ảnh. Hãy mở bằng Chrome hoặc Safari bản mới rồi thử lại.',
+    );
   ctx.drawImage(bitmap, 0, 0, width, height);
   if (grayscale) {
     const img = ctx.getImageData(0, 0, width, height);
@@ -47,7 +53,15 @@ function drawScaled(
 function toBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
-      (b) => (b ? resolve(b) : reject(new Error('Không nén được ảnh.'))),
+      (b) =>
+        b
+          ? resolve(b)
+          : reject(
+              new HmtError(
+                'HMT_ANH_KHONG_NEN',
+                'Không nén được ảnh. Hãy chọn ảnh khác hoặc chụp lại.',
+              ),
+            ),
       'image/webp',
       quality,
     );
@@ -64,7 +78,7 @@ export async function compressImage(
   try {
     bitmap = await createImageBitmap(file);
   } catch {
-    throw new Error(decodeFailureMessage(file.name, file.type));
+    throw new HmtError('HMT_ANH_KHONG_DOC', decodeFailureMessage(file.name, file.type));
   }
   try {
     const full = drawScaled(bitmap, FILE_COMPRESS_PROFILE.maxEdge, !opts.keepColor);
