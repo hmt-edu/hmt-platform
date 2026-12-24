@@ -52,3 +52,23 @@ describe('ticketTimeline (dòng thời gian CSN-03)', () => {
     expect(entry).toMatchObject({ kind: 'system', text: 'Sửa tiêu đề, phương án.' });
   });
 });
+
+describe('ticketTimeline: đổi mức độ hiện tên mức (Soi UX CSKH 19)', () => {
+  const prio = (c: string) => ({ THUONG: 'Thường', KHAN: 'Khẩn' })[c];
+  it('mã mức trong ghi chú đổi thành tên, giữ lý do', () => {
+    const [sys] = ticketTimeline(
+      [ev({ event_type: 'DOI_MUC_DO', note: 'THUONG → KHAN. Lý do: phụ huynh gọi lại' })],
+      name,
+      prio,
+    );
+    expect(sys).toMatchObject({ text: 'Đổi mức độ. Thường → Khẩn. Lý do: phụ huynh gọi lại' });
+  });
+  it('mã không có trong danh mục thì giữ nguyên', () => {
+    const [sys] = ticketTimeline(
+      [ev({ event_type: 'DOI_MUC_DO', note: 'THUONG → LA' })],
+      name,
+      prio,
+    );
+    expect(sys).toMatchObject({ text: 'Đổi mức độ. Thường → LA' });
+  });
+});
