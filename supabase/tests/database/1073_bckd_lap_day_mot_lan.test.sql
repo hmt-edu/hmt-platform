@@ -24,7 +24,6 @@ as $$
    where c.status_code = 'DA_DUYET' and not c.is_demo and c.class_type_code <> 'LR'
      and (p_branches is null or c.branch_id = any (p_branches));
 $$;
-grant execute on function app.report_class_table(uuid, integer, integer) to authenticated;
 
 create temp table b as select array(select id from app.branch order by code) as a;
 create temp table d as
