@@ -175,7 +175,17 @@ describe('roomApproveStep: bước phòng trước khi duyệt (mig 1093)', () =
       room_note: ['Lớp có 9 học sinh, phòng A có 8 chỗ.'],
     });
     expect(r.kind).toBe('block');
-    expect(r.kind === 'block' && r.text).toMatch(/^Phòng A đã có lớp nhóm X\. Không duyệt được/);
+    expect(r.kind === 'block' && r.text).toBe('Phòng A đã có lớp nhóm X. Không duyệt được.');
+  });
+  it('câu chặn đã có «Chọn phòng khác.»: không nối thêm câu hướng dẫn lặp ý (Tester #1952)', () => {
+    const r = roomApproveStep({
+      room_clash: ['Phòng N chỉ dùng cho lớp nhóm. Chọn phòng khác.'],
+      room_block: ['Phòng N chỉ dùng cho lớp nhóm. Chọn phòng khác.'],
+      room_note: [],
+    });
+    expect(r.kind === 'block' && r.text).toBe(
+      'Phòng N chỉ dùng cho lớp nhóm. Chọn phòng khác. Không duyệt được.',
+    );
   });
   it('chỉ nhắc sĩ số: hỏi lại, vẫn duyệt được', () => {
     expect(roomApproveStep({ room_clash: ['n'], room_block: [], room_note: ['n'] })).toEqual({
