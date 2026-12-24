@@ -2,6 +2,7 @@
 // Group By, Favorites, Cột, chip điều kiện, bảng (có nhóm hai cấp), phân trang. Mọi nội dung nghiệp vụ do
 // cấu hình truyền vào; khung không viết cứng bộ lọc của màn nào.
 import { useFilteredListCrumb } from '../layout/CrumbTail';
+import { useSelectedBranchOrNull } from '../nav/AccessContext';
 import { useState, type ReactNode } from 'react';
 import { Button, IconButton } from '../ui/Button';
 import { cn } from '../ui/cn';
@@ -200,6 +201,8 @@ export function ListScreen<Row>({
     | undefined;
 }) {
   const sheet = useMedia('(max-width: 639px)');
+  // Đổi cơ sở ở thanh trên: bảng hiện khung chờ, không giữ dòng của cơ sở cũ (Chat 00:10 24/12).
+  const branchScope = useSelectedBranchOrNull();
   usePersistedColumns(config.screenCode, state, onStateChange);
   useDefaultFavorite(
     config.screenCode,
@@ -905,6 +908,7 @@ export function ListScreen<Row>({
           rowKey={rowKey}
           rowLabel={rowLabel}
           loading={loading}
+          scopeKey={branchScope}
           groups={tree}
           groupsDefaultOpen={groupsOpenByDefault ?? groupTree === undefined}
           onGroupToggle={onGroupToggle}
