@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router';
 import { HBarsChart, StackColsChart } from '../charts/bars';
-import { fMoney, fN, fP, mix, sum, toTrieu } from '../charts/format';
+import { fMoney, fN, fP, fTrN, mix, sum, toTrieu } from '../charts/format';
 import { ChartCard } from '../charts/parts';
 import { rowHeight } from '../charts/rowHeight';
 import { ErrorCard, LoadingCard } from '../ReportState';
@@ -147,6 +147,7 @@ function DebtCards({ r }: { r: DebtReport }) {
           <StackColsChart
             noCs
             cw={54} // allow-number: bề rộng cột chép từ bản mẫu
+            fmt={fTrN}
             defs={defs}
             groups={r.by_staff.map((s) => ({
               name: staffName(s),
@@ -168,6 +169,7 @@ function DebtCards({ r }: { r: DebtReport }) {
             noCs
             legend={false}
             cw={34} // allow-number: bề rộng cột chép từ bản mẫu
+            fmt={fTrN}
             defs={[{ name: 'Thu nợ', color: () => 'var(--acc)', tc: '#fff' }]}
             groups={r.collected_months.map((m) => ({
               name: monthShort(m.month),

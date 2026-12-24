@@ -11,8 +11,13 @@ export const fN = (v: number): string => Math.round(v).toLocaleString('vi-VN');
 /** Tiền đang tính bằng triệu: «12,5 tr», từ 1.000 triệu trở lên «1,25 tỷ». */
 export function fTr(v: number): string {
   if (Math.abs(v) >= 1000) return `${fD(v / 1000, 2)} tỷ`; // allow-number: đơn vị (triệu, tỷ, phần trăm)
-  const r = Math.round(v * 10) / 10;
-  return `${Number.isInteger(r) ? fN(r) : fD(r, 1)} tr`;
+  return `${fTrN(v)} tr`;
+}
+
+/** Số triệu không kèm đơn vị, một chữ số lẻ khi cần («4,5», «6»): nhãn cột khi chân biểu đồ đã ghi «Đơn vị: triệu đồng». */
+export function fTrN(v: number): string {
+  const r = Math.round(v * 10) / 10; // allow-number: làm tròn một chữ số lẻ
+  return Number.isInteger(r) ? fN(r) : fD(r, 1);
 }
 
 /** Nhãn trục tiền (triệu): gọn hơn fTr. */
