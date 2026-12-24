@@ -39,6 +39,10 @@ describe('cấu hình màn Điểm danh', () => {
       }),
     ).toEqual(COLUMN_KEYS);
   });
+  it('cột Vận hành đứng cuối và ghim phải (Soi UX Đào tạo dòng 171)', () => {
+    expect(COLUMN_KEYS.at(-1)).toBe('ops');
+    expect(config.columns.at(-1)).toMatchObject({ key: 'ops', pinnedEnd: true });
+  });
   it('cột «Lý do (GV)» chỉ xem: lý do và ghi chú, rê chuột đọc đủ; trống thì hiện gạch (R-DD-05, R-DD-08)', () => {
     const column = config.columns.find((c) => c.key === 'teacher_note');
     const html = (note: string | null, reason: string | null = null) =>
