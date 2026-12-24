@@ -4,6 +4,7 @@
 import { useEffect, useRef } from 'react';
 import { cn } from './cn';
 import { Icon } from './icons';
+import { stageScrollLeft } from './stageScroll';
 
 export type StageStep = {
   code: string;
@@ -52,13 +53,26 @@ export function StageBar({
 }) {
   const index = steps.findIndex((s) => s.code === current);
   // Thanh dài (L1–L8) cuộn ngang: đưa bước hiện tại vào tầm nhìn khi mở và khi đổi giai đoạn.
+  // Không căn giữa (cắt chữ bước đầu bên trái, Chat chốt 22:38 24/12): cuộn để mép trái khung trùng mép một bước trọn.
   const currentRef = useRef<HTMLLIElement | null>(null);
+  const navRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    currentRef.current?.scrollIntoView({ inline: 'center', block: 'nearest' });
+    const nav = navRef.current;
+    const cur = currentRef.current;
+    if (!nav || !cur) return;
+    const prev = cur.previousElementSibling as HTMLElement | null;
+    nav.scrollLeft = stageScrollLeft({
+      prevLeft: prev ? prev.offsetLeft : null,
+      currentLeft: cur.offsetLeft,
+      currentWidth: cur.offsetWidth,
+      viewWidth: nav.clientWidth,
+      scrollWidth: nav.scrollWidth,
+    });
   }, [current]);
   // `relative`: chữ sr-only (định vị tuyệt đối) nằm trong vùng cuộn, không làm cả trang tràn ngang trên điện thoại.
   return (
     <nav
+      ref={navRef}
       aria-label={label}
       className={cn(
         'relative',

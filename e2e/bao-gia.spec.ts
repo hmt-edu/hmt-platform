@@ -463,8 +463,12 @@ test('BH-02 chỉ đọc: Từ chối nêu lý do, Quá hạn nêu nhãn, Đã g
   await expect(page.getByText(/Giá chưa đúng/).first()).toBeVisible();
   await page.goto('/crm/bao-gia');
   await openRecord(page, setup.sale, setup.mark, seeded.code.overdue);
-  await expect(page.getByText('Đã quá hạn 3 ngày')).toBeVisible();
-  await expect(page.getByText(/^Đã gửi cho phụ huynh ngày/)).toBeVisible();
+  // Nhãn cạnh ngày hạn (đúng nguyên chữ) và khung ghi chú ghi số ngày thật (Chat chốt 22:38 24/12: không còn chữ «N»).
+  await expect(page.getByText('Đã quá hạn 3 ngày', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(/^Đã gửi cho phụ huynh ngày .+\. Đã quá hạn 3 ngày; tình trạng vẫn là Đã gửi/),
+  ).toBeVisible();
+  await expect(page.getByText('Đã quá hạn N ngày')).toHaveCount(0);
 });
 
 test('BH-02: ghi chú gắn vào báo giá; báo giá không có thì báo không tìm thấy', async ({

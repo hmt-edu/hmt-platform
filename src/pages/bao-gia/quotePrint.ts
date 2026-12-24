@@ -15,6 +15,17 @@ export function overdueText(days: number | null): string | null {
 }
 
 /** "0912000345" → "0912 *** 345" như canvas BH03_in; số khác dạng giữ nguyên. */
+/**
+ * Câu ở khung ghi chú báo giá Đã gửi (Chat chốt 22:38 24/12): trước đây ghi nguyên luật «Đã quá hạn N ngày», chữ N lộ ra như chỗ trống.
+ * Nay quá hạn thì ghi số ngày thật của báo giá đó; trong hạn hoặc chưa có hạn thì chỉ còn câu đã gửi.
+ */
+export function sentNote(sentDate: string, overdueDays: number | null): string {
+  const overdue = overdueText(overdueDays);
+  return overdue
+    ? `Đã gửi cho phụ huynh ngày ${sentDate}. ${overdue}; tình trạng vẫn là Đã gửi và vẫn chuyển thành đơn được.`
+    : `Đã gửi cho phụ huynh ngày ${sentDate}.`;
+}
+
 export function maskPhone(phone: string): string {
   const match = /^(\d{4})\d{3}(\d{3})$/.exec(phone);
   return match ? `${match[1]} *** ${match[2]}` : phone;
