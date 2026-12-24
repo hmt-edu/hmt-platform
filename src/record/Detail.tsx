@@ -60,7 +60,11 @@ export function SmartButtons({
         return (
           <li
             key={item.key}
-            className="border-r border-b border-border last:border-r-0 xl:border-b-0"
+            className={cn(
+              'border-r border-b border-border last:border-r-0 xl:border-b-0',
+              // Tester 24/12: ô có dòng phụ (Buổi học: Nhận xét buổi, Phiếu từng em) chỉ rộng 1/6 nên chữ bị cắt; ở màn rộng chiếm hai cột.
+              item.note && 'xl:col-span-2',
+            )}
           >
             <button
               type="button"
