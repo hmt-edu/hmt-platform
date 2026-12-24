@@ -40,7 +40,10 @@ export function DoanhSoPage() {
         <div>
           <h1>{LABEL}</h1>
           <div className="meta">
-            {[branch?.name, monthLabel(month)].filter(Boolean).join(' · ')}
+            {/* Như ba màn kia: Tổng quan công ty ghi «Toàn công ty» (Chat 14:42). */}
+            {[tier === 't1' ? 'Toàn công ty' : branch?.name, monthLabel(month)]
+              .filter(Boolean)
+              .join(' · ')}
           </div>
         </div>
       </div>
