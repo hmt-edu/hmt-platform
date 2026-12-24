@@ -108,7 +108,7 @@ describe('Hướng dẫn cổng Giáo viên (A-23-38)', () => {
     const n = neighbours('giao-vien', 'gv');
     expect(sectionsFor('gv').map((x) => x.slug)).toContain(n.prev?.slug);
     expect(n.next).toMatchObject({ slug: 'giao-vien-gv1-hom-nay' });
-    expect(neighbours('giao-vien-gv13-cham-kiem-tra', 'gv').next).toMatchObject({
+    expect(neighbours('giao-vien-gv14-dien-thoai', 'gv').next).toMatchObject({
       slug: 'hoi-dap',
     });
     expect(neighbours('hoi-dap', 'gv').next).toBeUndefined();
