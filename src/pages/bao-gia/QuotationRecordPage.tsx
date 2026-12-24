@@ -49,6 +49,7 @@ import {
 import { useUpsaleRecord } from '../tai-tuc/useUpsaleData';
 import { FromLink } from '../../layout/FromLink';
 import { maCuHienThi } from '../../lib/maCu';
+import { sentNote } from './quotePrint';
 
 const STATUS_TONE: Record<string, TagTone> = {
   NHAP: 'neutral',
@@ -543,9 +544,7 @@ function QuotationView({ record }: { record: QuotationRecord }) {
         <div className="flex flex-col gap-6">
           {record.status_code === 'DA_GUI' && (
             <p className="rounded-control bg-surface-subtle px-3 py-2 text-fg-muted">
-              Đã gửi cho phụ huynh ngày {formatDate(record.sent_at)}. Quá hạn hiệu lực chỉ hiện nhãn
-              “Đã quá hạn N ngày” cạnh ngày hạn; tình trạng vẫn là Đã gửi và vẫn chuyển thành đơn
-              được.
+              {sentNote(formatDate(record.sent_at), record.overdue_days)}
             </p>
           )}
           {record.status_code === 'TU_CHOI' && (
