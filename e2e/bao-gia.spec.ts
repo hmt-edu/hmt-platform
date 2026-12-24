@@ -635,13 +635,13 @@ test('BH-02: Từ chối báo giá qua hộp BH-04, bắt chọn lý do; xong hi
   const dialog = page.getByRole('alertdialog');
   await expect(dialog.getByRole('heading', { name: 'Từ chối báo giá' })).toBeVisible();
   // Chưa chọn lý do thì chưa xác nhận được.
-  await expect(dialog.getByRole('button', { name: 'Xác nhận' })).toBeDisabled();
+  await expect(dialog.getByRole('button', { name: 'Xác nhận từ chối' })).toBeDisabled();
   await expectAccessible(page);
   await dialog.getByRole('combobox').click();
   // Lý do chỉ áp dụng cho phiếu thu (Sai số tiền) không hiện ở báo giá.
   await expect(page.getByRole('option', { name: 'Sai số tiền' })).toHaveCount(0);
   await page.getByRole('option', { name: 'Không đúng chính sách' }).click();
-  await dialog.getByRole('button', { name: 'Xác nhận' }).click();
+  await dialog.getByRole('button', { name: 'Xác nhận từ chối' }).click();
   await expect(page.getByText('Đã từ chối báo giá.').first()).toBeVisible();
   await expect(page.locator('b', { hasText: 'Lý do từ chối' })).toBeVisible();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);

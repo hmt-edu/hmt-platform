@@ -109,6 +109,7 @@ function DetailFields({
   sheet,
   disabled,
   visibleNote,
+  visibleNoteError,
   onSave,
 }: {
   st: OpsStudent;
@@ -116,6 +117,8 @@ function DetailFields({
   disabled: boolean;
   /** «Ghi chú gửi giáo viên» đang lưu; undefined là đang tải (ô khoá để không gõ đè chữ chưa về). */
   visibleNote: string | null | undefined;
+  /** Đọc ghi chú lỗi: ô vẫn khoá nhưng phải nói lý do (Tester 21:17 #1960). */
+  visibleNoteError: boolean;
   onSave: (entry: OpsEntry) => void;
 }) {
   const [reason, setReason] = useState(st.contact_reason_code ?? '');
@@ -174,6 +177,7 @@ function DetailFields({
         sessionId={sheet.session.id}
         st={st}
         saved={visibleNote}
+        loadError={visibleNoteError}
         disabled={disabled}
       />
     </div>
@@ -188,29 +192,46 @@ export function VisibleNoteField({
   sessionId,
   st,
   saved,
+  loadError = false,
   disabled,
 }: {
   sessionId: string;
   st: OpsStudent;
   saved: string | null | undefined;
+  loadError?: boolean | undefined;
   disabled: boolean;
 }) {
   const toast = useToast();
   const save = useSaveVisibleNote();
   const [text, setText] = useState(saved ?? '');
+  // Chữ vừa gửi đi: Enter rồi rời ô (ô khoá khi đang lưu cũng làm rời ô) không gửi lần hai (Tester 21:17 #1960).
+  const sent = useRef(saved ?? '');
   function commit() {
     const next = text.trim();
-    if (saved === undefined || next === (saved ?? '')) return;
+    if (saved === undefined || save.isPending || next === sent.current) return;
+    const previous = sent.current;
+    sent.current = next;
     save.mutate(
       { sessionId, studentId: st.student_id, note: next },
       {
         onSuccess: () => toast({ tone: 'success', title: 'Đã lưu ghi chú gửi giáo viên' }),
-        onError: (e) => toast({ tone: 'danger', title: errorOf(e).message }),
+        onError: (e) => {
+          sent.current = previous;
+          toast({ tone: 'danger', title: errorOf(e).message });
+        },
       },
     );
   }
   return (
-    <Field label="Ghi chú gửi giáo viên" className="min-w-0 flex-[1_1_16rem]">
+    <Field
+      label="Ghi chú gửi giáo viên"
+      className="min-w-0 flex-[1_1_16rem]"
+      error={
+        loadError && saved === undefined
+          ? 'Chưa tải được ghi chú cũ nên ô đang khoá. Tải lại trang để thử lại.'
+          : null
+      }
+    >
       {(f) => (
         <input
           {...f}
@@ -406,6 +427,7 @@ export function AttendanceBoard({
       sheet={sheet}
       disabled={!editable}
       visibleNote={notes.data ? (notes.data.get(`${sess.id}:${st.student_id}`) ?? null) : undefined}
+      visibleNoteError={notes.isError}
       onSave={(entry) => send([entry])}
     />
   );

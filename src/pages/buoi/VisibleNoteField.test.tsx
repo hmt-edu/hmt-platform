@@ -44,4 +44,20 @@ describe('Ô «Ghi chú gửi giáo viên» ở Điểm danh một buổi', () =
     rerender(<VisibleNoteField sessionId="b1" st={st} saved={undefined} disabled={false} />);
     expect(screen.getByRole<HTMLInputElement>('textbox').disabled).toBe(true);
   });
+  it('Enter rồi rời ô chỉ lưu một lần (Tester 21:17 #1960)', () => {
+    mutate.mockClear();
+    render(<VisibleNoteField sessionId="b1" st={st} saved={null} disabled={false} />);
+    const box = screen.getByRole('textbox');
+    fireEvent.change(box, { target: { value: 'Em cần ôn phân số' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    fireEvent.blur(box);
+    expect(mutate).toHaveBeenCalledTimes(1);
+  });
+  it('đọc ghi chú lỗi thì ô khoá và nói lý do (Tester 21:17 #1960)', () => {
+    render(
+      <VisibleNoteField sessionId="b1" st={st} saved={undefined} loadError disabled={false} />,
+    );
+    expect(screen.getByRole<HTMLInputElement>('textbox').disabled).toBe(true);
+    expect(screen.getByText(/Chưa tải được ghi chú cũ/)).toBeTruthy();
+  });
 });

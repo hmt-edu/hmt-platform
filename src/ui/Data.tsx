@@ -537,7 +537,13 @@ export function Table<Row>({
                             <dt className="text-caption font-semibold text-fg-muted">
                               {column.header}
                             </dt>
-                            <dd className={cn('min-w-0', column.numeric && 'tabular')}>
+                            {/* Soát 390 (Chat 21:00 24/12): mã dài một dòng (CS9-2627-TOAN-K08-CB-A-001) lố mép thẻ; trong thẻ cho xuống dòng. */}
+                            <dd
+                              className={cn(
+                                'min-w-0 [overflow-wrap:anywhere] [&_.whitespace-nowrap]:whitespace-normal',
+                                column.numeric && 'tabular',
+                              )}
+                            >
                               {column.cell(row)}
                             </dd>
                           </div>

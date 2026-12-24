@@ -118,7 +118,15 @@ export function StageBar({
               >
                 {locked && <Icon name="forbidden" size={16} />}
                 {showCode && <span className="tabular font-semibold">{step.code}</span>}
-                <span className={cn(fit && 'min-w-0 truncate', !showLabel && 'sr-only')}>
+                {/* Soát 390 (Chat 21:00 24/12): thanh co vừa khung có mã, trên điện thoại bước chưa chọn chỉ ghi mã («C1»), không cắt tên
+                    thành «C1 D.», «C2 (»; tên đủ ở chú giải khi rê và trong nhãn đọc. */}
+                <span
+                  className={cn(
+                    fit && 'min-w-0 truncate',
+                    fit && showCode && !isCurrent && 'max-sm:sr-only',
+                    !showLabel && 'sr-only',
+                  )}
+                >
                   {step.label}
                 </span>
                 {step.fullLabel && <span className="sr-only">{step.fullLabel}</span>}
