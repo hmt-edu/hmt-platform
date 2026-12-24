@@ -9,7 +9,7 @@ interface Reply {
   dataBase64?: string;
   [k: string]: unknown;
 }
-type Node = { id: string; parents: Node[]; name: string };
+type Node = { id: string; parents: Node[]; name: string; trashed?: boolean };
 function setup(
   secret = 'S3CRET-OK',
   quota = { used: 5, limit: 10 * 1024 ** 3 },
@@ -30,6 +30,10 @@ function setup(
   const removed: string[] = [];
   const created: string[] = [];
   const lock = { taken: 0, released: 0 };
+  /** Thuộc tính tập lệnh ghi được (id thư mục đã nhớ). */
+  const props = new Map<string, string>();
+  /** Thư mục Drive chưa trả khi tìm theo tên (giả Drive tìm trễ sau khi tạo). */
+  const unsearchable = new Set<string>();
   /** Tạo thư mục con như một lời gọi khác (không qua doPost): dùng trong whileWaiting. */
   const makeFolder = (parentId: string, name: string) => {
     created.push(name);
@@ -45,8 +49,11 @@ function setup(
     getBlob: () => ({ getContentType: () => 'image/webp', getBytes: () => [1, 2] }),
     getSize: () => 2,
     getName: () => n.name,
+    isTrashed: () => n.trashed === true,
     getFoldersByName: (name: string) => {
-      const hits = [...all.values()].filter((c) => c.name === name && c.parents.includes(n));
+      const hits = [...all.values()].filter(
+        (c) => c.name === name && c.parents.includes(n) && !unsearchable.has(c.id),
+      );
       let i = 0;
       return { hasNext: () => i < hits.length, next: () => wrap(hits[i++] as Node) };
     },
@@ -65,11 +72,19 @@ function setup(
   const ctx = {
     PropertiesService: {
       getScriptProperties: () => ({
-        getProperty: (k: string) => ({ SECRET: secret, ROOT_FOLDER_ID: 'ROOT' })[k],
+        getProperty: (k: string) =>
+          ({ SECRET: secret, ROOT_FOLDER_ID: 'ROOT' })[k] ?? props.get(k) ?? null,
+        setProperty: (k: string, v: string) => {
+          props.set(k, v);
+        },
       }),
     },
     DriveApp: {
-      getFolderById: (id: string) => wrap(all.get(id)!),
+      getFolderById: (id: string) => {
+        const n = all.get(id);
+        if (!n) throw new Error('khong co');
+        return wrap(n);
+      },
       getFileById: (id: string) => {
         const n = all.get(id);
         if (!n) throw new Error('khong co');
@@ -120,7 +135,7 @@ function setup(
     const doPost = (ctx as unknown as { doPost: (e: unknown) => { t: string } }).doPost;
     return JSON.parse(doPost({ postData: { contents: JSON.stringify(body) } }).t) as Reply;
   };
-  return { call, removed, created, lock, makeFolder };
+  return { call, removed, created, lock, makeFolder, props, unsearchable, all };
 }
 
 describe('Apps Script kho tệp', () => {
@@ -244,6 +259,29 @@ describe('Apps Script kho tệp', () => {
       const env = setup('S3CRET-OK', undefined, { lockBusy: true });
       expect(env.call({ ...save, path: ['PT-01'] }).code).toBe('BAN');
       expect(env.created).toEqual([]);
+    });
+    it('Drive tìm theo tên còn trễ sau khi tạo: lời gọi kế đọc id đã nhớ trong khoá, không tạo trùng', () => {
+      const env = setup();
+      expect(env.call({ ...save, path: ['PT-01'] }).ok).toBe(true);
+      const id = env.props.get('DIR_ROOT_PT-01');
+      expect(id).toBeTruthy();
+      env.unsearchable.add(id!);
+      expect(env.call({ ...save, path: ['PT-01'] }).ok).toBe(true);
+      expect(env.created).toEqual(['PT-01']);
+      expect(env.lock).toEqual({ taken: 2, released: 2 });
+    });
+    it('thư mục đã nhớ bị đưa vào thùng rác hoặc không còn: tạo mới và nhớ id mới', () => {
+      const env = setup();
+      expect(env.call({ ...save, path: ['PT-01'] }).ok).toBe(true);
+      const first = env.props.get('DIR_ROOT_PT-01')!;
+      env.all.get(first)!.trashed = true;
+      env.unsearchable.add(first);
+      expect(env.call({ ...save, path: ['PT-01'] }).ok).toBe(true);
+      expect(env.created).toEqual(['PT-01', 'PT-01']);
+      expect(env.props.get('DIR_ROOT_PT-01')).not.toBe(first);
+      env.props.set('DIR_ROOT_PT-02', 'KHONG-CO');
+      expect(env.call({ ...save, path: ['PT-02'] }).ok).toBe(true);
+      expect(env.props.get('DIR_ROOT_PT-02')).not.toBe('KHONG-CO');
     });
   });
 });
