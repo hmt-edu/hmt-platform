@@ -38,6 +38,8 @@ export function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
                   className={cn(
                     'shrink-0',
                     !last && index === crumbs.length - 2 && 'hidden min-[1400px]:block',
+                    // Điện thoại: mục cha đã thành nút quay lại «‹», không cần thêm mũi tên trước mục cuối.
+                    last && crumbs.length > 1 && crumbs[crumbs.length - 2]?.to && 'max-sm:hidden',
                   )}
                 />
               )}
@@ -45,9 +47,21 @@ export function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
                 <Link
                   to={crumb.to}
                   state={RESTORE_LIST_STATE}
-                  className="focus-ring truncate text-link hover:underline max-lg:py-3"
+                  title={crumb.label}
+                  className={cn(
+                    'focus-ring truncate text-link hover:underline max-lg:py-3',
+                    // Soát 390 (Chat 21:00 24/12): mục cha chỉ còn 48px nên ra «L…», «T…» vô nghĩa; điện thoại hiện nút «‹» 44px,
+                    // tên mục vẫn là tên đọc của liên kết (trình đọc màn hình, e2e tìm theo tên).
+                    index === crumbs.length - 2 &&
+                      'max-sm:inline-flex max-sm:size-11 max-sm:items-center max-sm:justify-center max-sm:py-0',
+                  )}
                 >
-                  {crumb.label}
+                  {index === crumbs.length - 2 && (
+                    <Icon name="chevronLeft" size={20} className="sm:hidden" />
+                  )}
+                  <span className={cn(index === crumbs.length - 2 && 'max-sm:sr-only')}>
+                    {crumb.label}
+                  </span>
                 </Link>
               ) : (
                 <span

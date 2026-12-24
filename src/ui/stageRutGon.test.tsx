@@ -43,4 +43,12 @@ describe('StageBar rút gọn (abbreviate)', () => {
       .map((b) => b.getAttribute('title'));
     expect(visible).toEqual(['L1 Chờ tái tục']);
   });
+
+  it('co vừa khung có mã: điện thoại bước chưa chọn chỉ ghi mã, tên vào nhãn đọc (soát 390, Chat 21:00)', () => {
+    render(<StageBar steps={steps} current="L3" fit showCode />);
+    const step = (code: string) => screen.getByRole('button', { name: new RegExp(`^${code}`) });
+    expect(step('L1').querySelector('span:last-child')?.className).toContain('max-sm:sr-only');
+    expect(step('L3').querySelector('span:last-child')?.className).not.toContain('max-sm:sr-only');
+    expect(step('L1').getAttribute('title')).toBe('Chờ tái tục');
+  });
 });

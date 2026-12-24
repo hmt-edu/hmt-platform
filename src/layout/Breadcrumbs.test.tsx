@@ -29,12 +29,28 @@ describe('Breadcrumbs', () => {
     expect(items[2]?.querySelector('svg')?.getAttribute('class')).toContain(
       'hidden min-[1400px]:block',
     );
-    expect(items[3]?.querySelector('svg')?.getAttribute('class')).not.toContain('hidden');
+    // Soát 390 (Chat 21:00): điện thoại mục cha là nút «‹» (tên đọc vẫn đủ), mục cuối không có mũi tên trước.
+    expect(items[3]?.querySelector('svg')?.getAttribute('class')).toContain('max-sm:hidden');
+    const parent = screen.getByRole('link', { name: 'CS9-2627-TOAN-K09-CB-A-002' });
+    expect(parent.className).toContain('max-sm:size-11');
+    expect(parent.querySelector('span')?.className).toContain('max-sm:sr-only');
     expect(items[3]?.className).toContain('min-w-0 shrink');
     // Dòng 164: mục cha có bề rộng tối thiểu, không co về 0 thành mục trống.
     expect(items[2]?.className).toContain('min-w-12');
     expect(items[2]?.className).not.toContain('shrink-0');
     expect(items[3]?.className).toContain('shrink-[0.2]');
     expect(screen.getByText('Học sinh').getAttribute('aria-current')).toBe('page');
+  });
+
+  it('mục cha không phải liên kết (trang danh sách) thì điện thoại vẫn giữ dấu «›» trước trang hiện tại', () => {
+    render(
+      <MemoryRouter>
+        <Breadcrumbs crumbs={[{ label: 'Đào tạo' }, { label: 'Buổi học' }]} />
+      </MemoryRouter>,
+    );
+    const items = screen.getAllByRole('listitem');
+    expect(items[1]?.querySelector('svg')?.getAttribute('class') ?? '').not.toContain(
+      'max-sm:hidden',
+    );
   });
 });
