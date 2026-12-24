@@ -29,4 +29,6 @@ select pg_temp.patch_fn('app.file_authorize_view(uuid)'::regprocedure,
   if f.status = 'DA_XOA' then
     perform app.raise_error('HMT_TEP_DA_DON', 'Ảnh đã được dọn theo quy định lưu trữ.');$n$);
 
+drop function pg_temp.patch_fn(regprocedure, text, text);
+
 select set_config('hmt.migration', '', false);
