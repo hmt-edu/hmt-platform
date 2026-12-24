@@ -14,7 +14,7 @@ import {
 } from './helpers';
 import { donBuoiCuCuaBai, emailNguoiDayBai } from './nguoi-day-bai';
 
-// G21 (R-LOP-08 08/12/2026): trùng giờ giáo viên thì không duyệt được; chỉ trùng phòng thì hộp «Trùng phòng, vẫn duyệt?» hiện trước khi duyệt: bấm «Vẫn duyệt» để đi tiếp.
+// G21 (R-LOP-08 08/12/2026): trùng giờ giáo viên thì không duyệt được; có câu về phòng thì hộp «Kiểm phòng trước khi duyệt» hiện trước khi duyệt (mig 1082): bấm «Vẫn duyệt» để đi tiếp.
 async function acceptClashIfAny(page: Page): Promise<void> {
   // Soi UX YC-01: Duyệt mở hộp xác nhận (xem trước buổi sẽ tạo) trước.
   const confirm = page.getByRole('alertdialog').getByRole('button', { name: 'Duyệt', exact: true });

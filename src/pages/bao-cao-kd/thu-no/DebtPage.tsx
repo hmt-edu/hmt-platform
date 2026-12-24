@@ -5,7 +5,8 @@ import { Link } from 'react-router';
 import { HBarsChart, StackColsChart } from '../charts/bars';
 import { fMoney, fN, fP, mix, sum, toTrieu } from '../charts/format';
 import { ChartCard } from '../charts/parts';
-import { EmptyNote, ErrorCard, LoadingCard } from '../ReportState';
+import { rowHeight } from '../charts/rowHeight';
+import { ErrorCard, LoadingCard } from '../ReportState';
 import { branchLabel, useReport } from '../reportContext';
 import {
   agingTitle,
@@ -75,6 +76,11 @@ function DebtCards({ r }: { r: DebtReport }) {
     tc: BAND_TEXT[b],
   }));
   const owedAll = sum(r.aging.map((a) => a.owed));
+  // Thẻ trống: tiêu đề đã nói «Chưa có …», không thêm câu trống thứ hai; cả hàng trống thì thấp lại (Chat 15:48).
+  const h1 = rowHeight(owedAll <= 0 && r.by_staff.length === 0);
+  // Ra soát 16:13: mọi tháng thu 0 thì không vẽ cột (trục 0..1 trông như có thang 1 triệu).
+  const collectedAny = r.collected_months.some((m) => m.amount > 0);
+  const h2 = rowHeight(!collectedAny && r.top_overdue.length === 0, 'h360');
   return (
     <>
       <div className="card s12 kk" style={{ padding: 0, height: 'auto' }}>
@@ -104,7 +110,7 @@ function DebtCards({ r }: { r: DebtReport }) {
         </div>
       </div>
 
-      <ChartCard span="s5" eb="Nợ theo số ngày quá hạn" title={agingTitle(r)}>
+      <ChartCard span="s5" h={h1} eb="Nợ theo số ngày quá hạn" title={agingTitle(r)}>
         {owedAll > 0 ? (
           <HBarsChart
             noCs
@@ -127,16 +133,15 @@ function DebtCards({ r }: { r: DebtReport }) {
               };
             })}
           />
-        ) : (
-          <EmptyNote />
-        )}
+        ) : null}
       </ChartCard>
 
       <ChartCard
         span="s7"
+        h={h1}
         eb="Nợ theo nhân viên phụ trách"
         title={staffTitle(r, staffName)}
-        foot="Đơn vị: triệu đồng"
+        foot={r.by_staff.length > 0 ? 'Đơn vị: triệu đồng' : undefined}
       >
         {r.by_staff.length > 0 ? (
           <StackColsChart
@@ -148,33 +153,33 @@ function DebtCards({ r }: { r: DebtReport }) {
               parts: staffParts(s).map(toTrieu),
             }))}
           />
-        ) : (
-          <EmptyNote />
-        )}
+        ) : null}
       </ChartCard>
 
       <ChartCard
         span="s5"
-        h="h360"
+        h={h2}
         eb={`Nợ thu được, ${r.collected_months.length} tháng`}
         title={collectedTitle(r.collected_months)}
         foot="Nợ thu được = tiền về cho các khoản đã quá hạn"
       >
-        <StackColsChart
-          noCs
-          legend={false}
-          cw={34} // allow-number: bề rộng cột chép từ bản mẫu
-          defs={[{ name: 'Thu nợ', color: () => 'var(--acc)', tc: '#fff' }]}
-          groups={r.collected_months.map((m) => ({
-            name: monthShort(m.month),
-            parts: [toTrieu(m.amount)],
-          }))}
-        />
+        {collectedAny ? (
+          <StackColsChart
+            noCs
+            legend={false}
+            cw={34} // allow-number: bề rộng cột chép từ bản mẫu
+            defs={[{ name: 'Thu nợ', color: () => 'var(--acc)', tc: '#fff' }]}
+            groups={r.collected_months.map((m) => ({
+              name: monthShort(m.month),
+              parts: [toTrieu(m.amount)],
+            }))}
+          />
+        ) : null}
       </ChartCard>
 
       <ChartCard
         span="s7"
-        h="h360"
+        h={h2}
         eb="Khoản cần gọi trước"
         title={
           r.top_overdue.length > 0
@@ -211,9 +216,7 @@ function DebtCards({ r }: { r: DebtReport }) {
               </tbody>
             </table>
           </div>
-        ) : (
-          <EmptyNote />
-        )}
+        ) : null}
       </ChartCard>
     </>
   );

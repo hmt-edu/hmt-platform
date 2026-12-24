@@ -21,7 +21,7 @@ nguoi_viet: Code D
 - [ ] Bạn biết mình đang xem cơ sở nào (CSKH và Trưởng cơ sở chỉ thấy cơ sở của mình).
 
 ## Luật cần nhớ (lời thường)
-- Trùng phòng, trùng giáo viên (cùng ngày, cùng giờ) **chỉ cảnh báo, không chặn**.
+- Lịch tuần chỉ **đánh dấu** trùng phòng, trùng giáo viên (cùng ngày, cùng giờ) để xem lại. Khi lưu buổi mới hoặc đổi buổi, xếp phòng sai luật phòng học hay trùng giờ giáo viên thì **bị chặn**.
 - Hai lớp cùng nhóm (Đại và Hình luân phiên) có **cùng màu viền** và **không bị báo trùng**.
 
 ## Các bước (lịch tuần)
@@ -32,8 +32,8 @@ nguoi_viet: Code D
    *Bạn thấy:* khoảng ngày ở đầu bảng đổi theo, bảng hiện buổi của tuần đó.
 3. Đổi cách xem bằng **«Theo phòng»** hoặc **«Theo giáo viên»**.
    *Bạn thấy:* các hàng đổi thành phòng hoặc thành giáo viên. Buổi chưa có phòng nằm ở hàng «Chưa có phòng».
-4. Đọc dòng chú thích: «Cùng nhóm: cùng màu viền», «Luân phiên: không báo trùng», «Cảnh báo trùng phòng hoặc giáo viên (không chặn)».
-5. Nếu có khung vàng «… buổi trùng phòng hoặc giáo viên»: đọc, rồi nhờ Trưởng cơ sở hoặc người xếp lịch đổi phòng, giờ hoặc giáo viên. Bạn vẫn dùng bình thường vì đây chỉ là cảnh báo.
+4. Đọc dòng chú thích: «Cùng nhóm: cùng màu viền», «Luân phiên: không báo trùng giáo viên», «Cảnh báo trùng phòng hoặc giáo viên».
+5. Nếu có khung vàng «… buổi trùng phòng hoặc giáo viên»: đọc, rồi nhờ Trưởng cơ sở hoặc người xếp lịch đổi phòng, giờ hoặc giáo viên. Lịch vẫn dùng bình thường; buổi đã lưu từ trước không bị khoá.
 6. Bấm vào một buổi trên bảng.
    *Bạn thấy:* mở bản ghi của lớp có buổi đó.
 

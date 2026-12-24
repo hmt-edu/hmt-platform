@@ -4,7 +4,14 @@ export type ResponseDue =
   | { kind: 'done'; at: string }
   | { kind: 'overdue'; at: string }
   | { kind: 'due'; at: string }
+  /** Ticket đã huỷ, đã đóng: chỉ ghi hạn, không đếm «còn, quá» (moi-codea-1704). */
+  | { kind: 'stopped'; at: string }
   | { kind: 'none' };
+
+/** Ticket đã huỷ hoặc đã đóng thì thôi đếm hạn (moi-codea-1704, Chat 17:07 24/12). */
+export function dueStopped(statusCode: string): boolean {
+  return statusCode === 'DA_HUY' || statusCode === 'DA_DONG';
+}
 
 export function responseDue(
   t: { first_response_at: string | null; response_due_at: string | null; status_code: string },
@@ -12,9 +19,9 @@ export function responseDue(
 ): ResponseDue {
   if (t.first_response_at) return { kind: 'done', at: t.first_response_at };
   if (!t.response_due_at) return { kind: 'none' };
-  // Ticket đã huỷ, đã đóng không còn chờ phản hồi: chỉ ghi hạn, không báo quá hạn.
-  const open = t.status_code !== 'DA_HUY' && t.status_code !== 'DA_DONG';
-  if (open && now.getTime() > new Date(t.response_due_at).getTime())
+  // Ticket đã huỷ, đã đóng không còn chờ phản hồi: chỉ ghi hạn, không báo quá hạn, không đếm giờ.
+  if (dueStopped(t.status_code)) return { kind: 'stopped', at: t.response_due_at };
+  if (now.getTime() > new Date(t.response_due_at).getTime())
     return { kind: 'overdue', at: t.response_due_at };
   return { kind: 'due', at: t.response_due_at };
 }

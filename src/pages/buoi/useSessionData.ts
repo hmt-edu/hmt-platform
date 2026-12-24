@@ -255,7 +255,7 @@ export function useMoveOptions(sessionId: string, enabled: boolean) {
 
 export type MoveArgs = { date: string; start: string; end: string; roomId: string | null };
 
-/** Kiểm trùng phòng, giáo viên trước khi lưu (chỉ cảnh báo, R-LOP-08). */
+/** Kiểm luật phòng học (mig 1082) và trùng giờ giáo viên (R-LOP-08) trước khi lưu. */
 export function useMoveCheck(sessionId: string, a: MoveArgs | null) {
   const supabase = useDb();
   return useQuery({
@@ -273,7 +273,7 @@ export function useMoveCheck(sessionId: string, a: MoveArgs | null) {
   });
 }
 
-/** Dời một buổi (app.move_session, R-LOP-08: trùng chỉ cảnh báo). */
+/** Dời một buổi (app.move_session; sai luật phòng học, trùng giờ giáo viên bị chặn). */
 export function useMoveSession(sessionId: string) {
   const supabase = useDb();
   const client = useQueryClient();

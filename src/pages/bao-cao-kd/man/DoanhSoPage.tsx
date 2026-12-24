@@ -4,7 +4,8 @@ import { HBarsChart } from '../charts/bars';
 import { fN, fP, fTr, fTrAx, toTrieu } from '../charts/format';
 import { LinesChart } from '../charts/lines';
 import { ChartCard, Seg } from '../charts/parts';
-import { EmptyNote, ErrorCard, LoadingCard } from '../ReportState';
+import { rowHeight } from '../charts/rowHeight';
+import { ErrorCard, LoadingCard } from '../ReportState';
 import { useReport } from '../reportContext';
 import { KD_SCREENS, monthLabel } from '../reportNav';
 import { monthShort } from '../t2/t2Logic';
@@ -40,7 +41,10 @@ export function DoanhSoPage() {
         <div>
           <h1>{LABEL}</h1>
           <div className="meta">
-            {[branch?.name, monthLabel(month)].filter(Boolean).join(' · ')}
+            {/* Như ba màn kia: Tổng quan công ty ghi «Toàn công ty» (Chat 14:42). */}
+            {[tier === 't1' ? 'Toàn công ty' : branch?.name, monthLabel(month)]
+              .filter(Boolean)
+              .join(' · ')}
           </div>
         </div>
       </div>
@@ -68,18 +72,20 @@ function SalesCards({ d }: { d: SalesBreakdown }) {
   const series = sourceSeries(d, MAX_LINES);
   const table = sourceTable(d);
   const revAll = rev.reduce((s, r) => s + r.a + r.b, 0);
+  // Thẻ trống: tiêu đề đã nói «Chưa có …», không thêm câu trống thứ hai; cả hàng trống thì thấp lại (Chat 15:48).
+  const h1 = rowHeight(rev.length === 0 && hs.length === 0);
+  const h2 = rowHeight(series.length === 0 && table.length === 0, 'h360');
   return (
     <>
       <ChartCard
         span="s6"
+        h={h1}
         eb={`Doanh số theo ${dimLabel}`}
         title={revTitle(d, dim)}
         ctl={<Seg label="Doanh số theo" options={REV_DIMS} value={dim} onChange={setDim} />}
         foot={dim === 'nguon' ? 'Theo nguồn chỉ tính đơn tuyển mới' : undefined}
       >
-        {rev.length === 0 ? (
-          <EmptyNote />
-        ) : (
+        {rev.length === 0 ? null : (
           <HBarsChart
             noCs
             lw={118} // allow-number: bề rộng cột tên (px), bản mẫu
@@ -109,14 +115,13 @@ function SalesCards({ d }: { d: SalesBreakdown }) {
       </ChartCard>
       <ChartCard
         span="s6"
+        h={h1}
         eb={`Học sinh mới theo ${hdLabel}`}
         title={hsTitle(d, hd)}
         ctl={<Seg label="Học sinh mới theo" options={HS_DIMS} value={hd} onChange={setHd} />}
         foot={`Tổng ${fN(d.totals.hs)} học sinh mới trong kỳ`}
       >
-        {hs.length === 0 ? (
-          <EmptyNote />
-        ) : (
+        {hs.length === 0 ? null : (
           <HBarsChart
             noCs
             lw={118} // allow-number: bề rộng cột tên (px), bản mẫu
@@ -138,13 +143,11 @@ function SalesCards({ d }: { d: SalesBreakdown }) {
       </ChartCard>
       <ChartCard
         span="s7"
-        h="h360"
+        h={h2}
         eb={`Doanh số tuyển mới theo nguồn, ${fN(labels.length)} tháng`}
         title={trendTitle(series, labels)}
       >
-        {series.length === 0 ? (
-          <EmptyNote />
-        ) : (
+        {series.length === 0 ? null : (
           <LinesChart
             labels={labels}
             series={series.map((s, i) => ({
@@ -160,10 +163,8 @@ function SalesCards({ d }: { d: SalesBreakdown }) {
           />
         )}
       </ChartCard>
-      <ChartCard span="s5" h="h360" eb="Nguồn nào ra tiền" title={sourceTitle(table)}>
-        {table.length === 0 ? (
-          <EmptyNote />
-        ) : (
+      <ChartCard span="s5" h={h2} eb="Nguồn nào ra tiền" title={sourceTitle(table)}>
+        {table.length === 0 ? null : (
           <div className="sc-wrap">
             <table className="sctbl">
               <thead>

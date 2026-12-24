@@ -1,6 +1,6 @@
 // Soi UX CSKH dòng 7: Hạn phản hồi quá hạn báo đỏ; đã phản hồi, đã huỷ, đã đóng thì không báo.
 import { describe, expect, it } from 'vitest';
-import { dueDistance, dueSpan, responseDue } from './ticketDue';
+import { dueDistance, dueSpan, dueStopped, responseDue } from './ticketDue';
 
 const now = new Date('2026-12-23T15:00:00Z');
 const base = {
@@ -21,9 +21,28 @@ describe('responseDue', () => {
       'done',
     );
   });
-  it('ticket đã huỷ hoặc đã đóng: không báo quá hạn', () => {
-    expect(responseDue({ ...base, status_code: 'DA_HUY' }, now).kind).toBe('due');
-    expect(responseDue({ ...base, status_code: 'DA_DONG' }, now).kind).toBe('due');
+  it('ticket đã huỷ hoặc đã đóng: không báo quá hạn, thôi đếm giờ (moi-codea-1704)', () => {
+    const hits = ['DA_HUY', 'DA_DONG'].map((status_code) =>
+      responseDue({ ...base, status_code }, now),
+    );
+    expect(hits).toEqual([
+      { kind: 'stopped', at: base.response_due_at },
+      { kind: 'stopped', at: base.response_due_at },
+    ]);
+    // Còn hạn mà đã huỷ cũng không đếm «còn».
+    expect(
+      responseDue({ ...base, status_code: 'DA_HUY', response_due_at: '2026-12-24T15:00:00Z' }, now)
+        .kind,
+    ).toBe('stopped');
+  });
+});
+
+describe('dueStopped: trạng thái thôi đếm hạn (moi-codea-1704)', () => {
+  it('đã huỷ, đã đóng thì thôi; còn lại vẫn đếm', () => {
+    expect(['DA_HUY', 'DA_DONG'].map(dueStopped)).toEqual([true, true]);
+    expect(['MOI', 'DA_GIAO', 'DANG_XU_LY', 'CHO_THONG_TIN', 'DA_XU_LY'].some(dueStopped)).toBe(
+      false,
+    );
   });
 });
 

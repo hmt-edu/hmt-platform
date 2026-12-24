@@ -146,7 +146,7 @@ export function ScheduleTaskDialog({
           />
           <p className="text-caption text-fg-muted">
             {draft.action === 'DOI_BUOI'
-              ? 'Dời một buổi chưa diễn ra của lớp; trùng phòng chỉ cảnh báo, trùng giờ giáo viên hoặc trợ giảng thì không lưu được.'
+              ? 'Dời một buổi chưa diễn ra của lớp; xếp phòng sai luật phòng học hoặc trùng giờ giáo viên, trợ giảng thì không lưu được.'
               : 'Học bù không trừ giờ. Duyệt xong thì hệ thống sinh một buổi loại Học bù mới cho học sinh (không chọn buổi có sẵn).'}
           </p>
         </>

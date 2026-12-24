@@ -1,5 +1,5 @@
 // Logic thuần của LOP-08 Lịch tuần cơ sở: khoảng ngày của tuần (thứ Hai đến Chủ nhật), nhóm buổi theo ngày và theo phòng hoặc giáo viên,
-// màu viền theo nhóm lớp (hai lớp cùng nhóm cùng màu, R-LOP-14). Luật R-LOP-08: trùng phòng, trùng giáo viên chỉ cảnh báo, không chặn.
+// màu viền theo nhóm lớp (hai lớp cùng nhóm cùng màu, R-LOP-14). Lịch chỉ đánh dấu trùng; chặn nằm ở lúc lưu buổi (luật phòng mig 1082, R-LOP-08).
 import type { WeekSession } from './classTypes';
 
 const DAY_MS = 86_400_000; // allow-number: số mili giây một ngày

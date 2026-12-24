@@ -49,7 +49,8 @@ export function AttendanceStatusButtons({
   onSelect: (code: string) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-nowrap gap-1">
+    // Chat 17:45 24/12 (Soi UX Đào tạo 61): điện thoại (bảng thành thẻ, dưới 640px) xếp 2×2, nút cao 44px như màn Điểm danh một buổi; rộng hơn thì một hàng.
+    <div role="group" aria-label={label} className="grid grid-cols-2 gap-1 sm:flex sm:flex-nowrap">
       {statuses.map((s) => {
         const on = value === s.value;
         return (
@@ -62,7 +63,7 @@ export function AttendanceStatusButtons({
             disabled={disabled}
             onClick={() => onSelect(s.value)}
             className={cn(
-              'focus-ring inline-flex min-h-9 items-center rounded-control border px-2 text-body',
+              'focus-ring inline-flex min-h-11 items-center justify-center rounded-control border px-2 text-body sm:min-h-9 sm:justify-start',
               on
                 ? 'border-border-strong bg-selected font-semibold text-on-selected'
                 : 'border-border bg-surface hover:bg-hover',

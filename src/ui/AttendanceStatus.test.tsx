@@ -45,4 +45,18 @@ describe('nút điểm danh dùng chung (khung GV2-01 mục d)', () => {
       'Phép= Vắng có phép',
     );
   });
+  it('điện thoại xếp 2×2, nút cao 44px; từ 640px một hàng (Chat 17:45, Soi UX Đào tạo 61)', () => {
+    render(
+      <AttendanceStatusButtons
+        label="Điểm danh em A"
+        statuses={statuses}
+        value={null}
+        onSelect={() => undefined}
+      />,
+    );
+    const group = screen.getByRole('group', { name: 'Điểm danh em A' });
+    expect(group.className).toContain('grid-cols-2');
+    expect(group.className).toContain('sm:flex');
+    expect(screen.getByRole('button', { name: 'Vắng có phép' }).className).toContain('min-h-11');
+  });
 });
