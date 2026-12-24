@@ -226,7 +226,6 @@ function StudentView({ record }: { record: StudentRecord }) {
         dirty={dirty}
         saving={saving}
         readOnly={!canEdit}
-        headerActions={account.actions}
         onEdit={startEdit}
         onSave={() => void save()}
         onCancel={() => {

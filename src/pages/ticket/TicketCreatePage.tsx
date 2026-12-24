@@ -230,6 +230,8 @@ export function TicketCreatePage() {
                   label="Phụ huynh"
                   // Kiểm staging 23/12: nhãn trái của dòng đã ghi; nhãn nhỏ trên ô lặp lại («Học sinh» hai lần).
                   compact
+                  // Soi UX CSKH dòng 47: chọn xong vẫn thấy mã, cơ sở, con (phụ huynh trùng tên).
+                  showSelectedHint
                   options={parentOptions}
                   value={draft.parentId ? [draft.parentId] : []}
                   onChange={(v) =>
