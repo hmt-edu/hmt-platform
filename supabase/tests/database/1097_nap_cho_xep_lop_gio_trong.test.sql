@@ -57,6 +57,8 @@ create function pg_temp.unknown(p_ref text) returns boolean language sql securit
   $$ select k.hours_unknown from app.legacy_enrollment_check k join app.enrollment e on e.id = k.enrollment_id where e.legacy_ref = p_ref $$;
 grant execute on all functions in schema pg_temp to public;
 
+-- Hàm phụ tạo dưới vai chủ (postgres) để security definer ghi được sổ giờ.
+reset role;
 create function pg_temp.ln(p_ref text) returns app.sales_order_line language sql security definer as
   $$ select l.* from app.sales_order_line l join app.enrollment e on e.order_line_id = l.id where e.legacy_ref = p_ref $$;
 create function pg_temp.orders(p_ref text) returns integer language sql security definer as
@@ -67,6 +69,8 @@ create function pg_temp.adjust(p_ref text, p_hours numeric) returns void languag
          (select code from app.catalog_item where catalog_code = 'HOURS_ADJUST_REASON' and is_active order by sort_order limit 1), 'Thử 1097'
     from app.enrollment e where e.legacy_ref = p_ref $$;
 grant execute on all functions in schema pg_temp to public;
+set local role authenticated;
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 
 -- Lớp nền đang chạy (Chờ xếp lớp nạp vào mã lớp này nhưng chưa có dòng xếp lớp).
 select is((select app.import_training_records('LOP', jsonb_build_array(jsonb_build_object('row', 2, 'ma_lop_cu', '9Z97-CHAY', 'loai_lop', 'Lớp riêng',
@@ -122,11 +126,14 @@ select is((pg_temp.ln('GD1097-RO')).quantity, 15::numeric, 'Có giờ: đơn đ�
 select is(pg_temp.unknown('GD1097-RO'), false, 'Có giờ: không bật cờ');
 
 -- ================= L6 (Q-192): giờ âm =================
+reset role;
 create function pg_temp.fl(p_ref text) returns numeric language sql security definer as
   $$ select k.file_hours_left from app.legacy_enrollment_check k join app.enrollment e on e.id = k.enrollment_id where e.legacy_ref = p_ref $$;
 create function pg_temp.bal(p_ref text) returns numeric language sql security definer as
   $$ select app.enrollment_hours_balance(e.id) from app.enrollment e where e.legacy_ref = p_ref $$;
 grant execute on all functions in schema pg_temp to public;
+set local role authenticated;
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 select is(pg_temp.line((select j from gr), 9, 'status'), 'HOP_LE', 'Q-192: Đang học giờ còn lại âm nạp được (trước đây LỖI HMT_NAP_GIO_AM)');
 select is(pg_temp.bal('GD1097-AM'), 0::numeric, 'Q-192: giờ âm thì sổ giờ ghi 0');
 select is(pg_temp.unknown('GD1097-AM'), true, 'Q-192: giờ âm bật cờ «Cần kiểm giờ»');

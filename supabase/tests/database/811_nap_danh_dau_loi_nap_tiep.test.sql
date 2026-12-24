@@ -89,8 +89,8 @@ select is(pg_temp.line(app.import_training_records('GHI_DANH', jsonb_build_array
 select pg_temp.sudo($$insert into app.student (code, parent_id, full_name, birth_year, branch_id, legacy_ref)
   values ('HS811X', (select id from app.parent where code = 'PHNAP811'), 'Học sinh giả 811 X', 2016, (select id from app.branch where code = 'CS1'), 'M811-HS9')$$);
 select is(pg_temp.line(app.import_training_records('GHI_DANH', jsonb_build_array(
-  pg_temp.gd(2, 'M811-HS9', '{"gio_du_kien":"4","gio_da_hoc":"10","gio_con_lai":"-6"}')), false, 'gd.csv'), 2, 'status'),
-          'LOI', 'Giờ còn lại âm: Lỗi của chính dòng, không phải Hoãn');
+  pg_temp.gd(2, 'M811-HS9', '{"gio_du_kien":"4","gio_da_hoc":"10","gio_con_lai":"-5"}')), false, 'gd.csv'), 2, 'status'),
+          'LOI', 'Giờ lệch (dự kiến trừ đã học): Lỗi của chính dòng, không phải Hoãn (mig 1097: giờ âm đúng phép trừ nay nạp được)');
 
 -- Xem trước không ghi bảng kết quả dòng.
 select is((select count(*)::int from app.import_row_result where kind = 'GHI_DANH'), 3, 'Chỉ lần nạp thật ghi bảng kết quả dòng (3 Hoãn), xem trước không ghi');
