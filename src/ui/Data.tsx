@@ -206,8 +206,10 @@ export type Column<Row> = {
    * Ghim phải khi bảng cuộn ngang (Soi UX Đào tạo dòng 165, 166): cột nút thao tác luôn thấy ở mép phải màn 1280,
    * không phải cuộn mới bấm được. Chỉ có tác dụng khi cột là CỘT CUỐI đang hiện (Soi UX Đào tạo dòng 171): cột giữa bảng
    * mà dính phải thì trượt đè các cột sau nó và cột tên khi cuộn ngang, nên bảng bỏ qua cờ này.
+   * 'always' (Điểm danh, Chat 11:54 24/12): cột luôn thấy dù đứng giữa bảng: dính phải khi chưa cuộn tới, cuộn qua thì dính
+   * ngay sau các cột ghim trái (không đè cột ghim trái), các cột thường trượt dưới nó.
    */
-  pinnedEnd?: boolean | undefined;
+  pinnedEnd?: boolean | 'always' | undefined;
 };
 
 /** Thanh thao tác hàng loạt: hiện khi chọn ít nhất một dòng, đọc số đã chọn cho trình đọc màn hình. */
@@ -335,6 +337,8 @@ export function Table<Row>({
   const pinSlots = pinCount > 0 ? pinCount + (selectable ? 1 : 0) : 0;
   const headCells = useRef<(HTMLTableCellElement | null)[]>([]);
   const [lefts, setLefts] = useState<number[]>([]);
+  // Tổng bề rộng các ô ghim trái: chỗ dính trái của cột 'always'.
+  const [pinWidth, setPinWidth] = useState(0);
   const columnSig = columns.map((c) => c.key).join(',');
   const isEmpty = !loading && (groups ? groups.length === 0 : rows.length === 0);
   // Bảng (thẻ <table>) đang có trên trang: bảng trống không giữ đầu cột thì chỉ hiện khung trống, không có ô tiêu đề để đo.
@@ -343,10 +347,10 @@ export function Table<Row>({
   useLayoutEffect(() => {
     if (pinSlots === 0 || narrow || !tableShown) return;
     const measure = () => {
-      const next = pinnedLefts(
-        headCells.current.slice(0, pinSlots).map((cell) => cell?.offsetWidth ?? 0),
-      );
+      const widths = headCells.current.slice(0, pinSlots).map((cell) => cell?.offsetWidth ?? 0);
+      const next = pinnedLefts(widths);
       setLefts((prev) => (prev.join(',') === next.join(',') ? prev : next));
+      setPinWidth(widths.reduce((a, b) => a + b, 0));
     };
     measure();
     const table = headCells.current[0]?.closest('table');
@@ -372,15 +376,26 @@ export function Table<Row>({
   // Ghim phải (dòng 165, 166): dính mép phải, nền đặc, vạch trái; bỏ trên điện thoại (bảng thành thẻ).
   // Chỉ cột cuối đang hiện mới ghim (dòng 171): cột giữa dính phải sẽ đè lên các cột đứng sau nó.
   const lastIndex = columns.length - 1;
+  // 'always' đứng giữa: dính cả hai phía (trái = sau các cột ghim trái, phải = mép phải), vạch cả hai bên.
+  const floats = (column: Column<Row>, index: number) =>
+    column.pinnedEnd === 'always' && index !== lastIndex && !narrow;
   const pinEnd = (column: Column<Row>, index: number, head: boolean): string | false =>
-    column.pinnedEnd === true &&
-    index === lastIndex &&
+    ((column.pinnedEnd !== undefined && column.pinnedEnd !== false && index === lastIndex) ||
+      floats(column, index)) &&
     !narrow &&
     cn(
-      'sticky right-0 shadow-[inset_1px_0_0_var(--color-border)]',
+      'sticky right-0',
+      floats(column, index)
+        ? 'shadow-[inset_1px_0_0_var(--color-border),inset_-1px_0_0_var(--color-border)]'
+        : 'shadow-[inset_1px_0_0_var(--color-border)]',
       head ? 'z-20 bg-surface-subtle' : 'z-[1] bg-inherit',
     );
-  const hasPinEnd = columns[lastIndex]?.pinnedEnd === true;
+  const endStyle = (column: Column<Row>, index: number, base: CSSProperties | undefined) =>
+    floats(column, index) ? { ...base, left: pinWidth } : base;
+  const hasPinEnd = columns.some(
+    (c, i) =>
+      (i === lastIndex && c.pinnedEnd !== undefined && c.pinnedEnd !== false) || floats(c, i),
+  );
   const keys = rows.map(rowKey);
   const allSelected = selectable && keys.length > 0 && keys.every((k) => selected.has(k));
   const someSelected = selectable && keys.some((k) => selected.has(k));
@@ -590,7 +605,7 @@ export function Table<Row>({
                   ref={(node) => {
                     headCells.current[slotOf(index)] = node;
                   }}
-                  style={pinned.style}
+                  style={endStyle(column, index, pinned.style)}
                   scope="col"
                   aria-sort={
                     active === 'asc' ? 'ascending' : active === 'desc' ? 'descending' : undefined
@@ -748,7 +763,7 @@ export function Table<Row>({
                     {columns.map((column, index) => (
                       <td
                         key={column.key}
-                        style={pin(slotOf(index), false).style}
+                        style={endStyle(column, index, pin(slotOf(index), false).style)}
                         className={cn(
                           CELL,
                           'py-1.5',

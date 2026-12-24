@@ -55,8 +55,8 @@ describe('cấu hình màn Điểm danh', () => {
       'teacher',
       'cskh',
     ]);
-    // Người dùng tự kéo Vận hành ra cuối thì bảng chung ghim phải (dòng 171).
-    expect(config.columns.find((c) => c.key === 'ops')).toMatchObject({ pinnedEnd: true });
+    // Tester 11:52: Vận hành luôn ghim, dù đứng giữa bảng (Vắng không bị khuất ở 1280).
+    expect(config.columns.find((c) => c.key === 'ops')).toMatchObject({ pinnedEnd: 'always' });
   });
   it('Group By: Phụ trách, Giờ bắt đầu, Lớp; ba tầng', () => {
     expect(config.groupFields.map((f) => f.key)).toEqual([
