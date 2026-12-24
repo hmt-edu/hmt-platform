@@ -280,7 +280,7 @@ const NhanVienPage = lazyScreen(
   () => import('../pages/bao-cao-kd/man/NhanVienPage'),
   'NhanVienPage',
 );
-const ThuNoPage = lazyScreen(() => import('../pages/bao-cao-kd/man/ThuNoPage'), 'ThuNoPage');
+const ThuNoPage = lazyScreen(() => import('../pages/bao-cao-kd/thu-no/DebtPage'), 'DebtPage');
 const PermissionMatrixPage = lazyScreen(
   () => import('../pages/ma-tran/PermissionMatrixPage'),
   'PermissionMatrixPage',
@@ -531,35 +531,69 @@ export const routes: RouteObject[] = [
               </GatedCrmEntry>
             ),
           },
-          // Màn bổ sung của Khối Kinh doanh (bản mẫu 24/12): khung chung, mỗi màn một tệp ở pages/bao-cao-kd/man/.
+
+          // Màn bổ sung của Khối Kinh doanh (bản mẫu 24/12): dưới từng loại báo cáo, cùng quyền và bộ lọc; mỗi màn một tệp
+          // (man/ của Code B, D; thu-no/DebtPage của Code E).
           {
-            path: 'doanh-so',
+            path: 'tong-quan/doanh-so',
             element: (
-              <GatedCrmEntry slug="bao-cao-kd/doanh-so">
+              <GatedCrmEntry slug="bao-cao-kd/tong-quan">
                 <DoanhSoPage />
               </GatedCrmEntry>
             ),
           },
           {
-            path: 'tai-tuc',
+            path: 'tong-quan/tai-tuc',
             element: (
-              <GatedCrmEntry slug="bao-cao-kd/tai-tuc">
+              <GatedCrmEntry slug="bao-cao-kd/tong-quan">
                 <TaiTucPage />
               </GatedCrmEntry>
             ),
           },
           {
-            path: 'nhan-vien',
+            path: 'tong-quan/nhan-vien',
             element: (
-              <GatedCrmEntry slug="bao-cao-kd/nhan-vien">
+              <GatedCrmEntry slug="bao-cao-kd/tong-quan">
                 <NhanVienPage />
               </GatedCrmEntry>
             ),
           },
           {
-            path: 'thu-no',
+            path: 'tong-quan/thu-no',
             element: (
-              <GatedCrmEntry slug="bao-cao-kd/thu-no">
+              <GatedCrmEntry slug="bao-cao-kd/tong-quan">
+                <ThuNoPage />
+              </GatedCrmEntry>
+            ),
+          },
+          {
+            path: 'co-so/doanh-so',
+            element: (
+              <GatedCrmEntry slug="bao-cao-kd/co-so">
+                <DoanhSoPage />
+              </GatedCrmEntry>
+            ),
+          },
+          {
+            path: 'co-so/tai-tuc',
+            element: (
+              <GatedCrmEntry slug="bao-cao-kd/co-so">
+                <TaiTucPage />
+              </GatedCrmEntry>
+            ),
+          },
+          {
+            path: 'co-so/nhan-vien',
+            element: (
+              <GatedCrmEntry slug="bao-cao-kd/co-so">
+                <NhanVienPage />
+              </GatedCrmEntry>
+            ),
+          },
+          {
+            path: 'co-so/thu-no',
+            element: (
+              <GatedCrmEntry slug="bao-cao-kd/co-so">
                 <ThuNoPage />
               </GatedCrmEntry>
             ),

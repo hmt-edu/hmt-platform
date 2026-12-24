@@ -2,11 +2,10 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BranchDetailPage, CompanyOverviewPage } from './ReportPages';
+import { BranchDetailPage, CompanyOverviewPage, ScreenPending } from './ReportPages';
 import { DoanhSoPage } from './man/DoanhSoPage';
 import { NhanVienPage } from './man/NhanVienPage';
 import { TaiTucPage } from './man/TaiTucPage';
-import { ThuNoPage } from './man/ThuNoPage';
 import { ReportShell } from './ReportShell';
 
 // Chuông thông báo (Q-136) có bài riêng ở src/layout/NotificationBell.test.tsx; ở đây chỉ thử khung Báo cáo.
@@ -79,10 +78,13 @@ function open(path: string) {
         children: [
           { path: 'tong-quan', element: <CompanyOverviewPage /> },
           { path: 'co-so', element: <BranchDetailPage /> },
-          { path: 'doanh-so', element: <DoanhSoPage /> },
-          { path: 'tai-tuc', element: <TaiTucPage /> },
-          { path: 'nhan-vien', element: <NhanVienPage /> },
-          { path: 'thu-no', element: <ThuNoPage /> },
+          ...(['tong-quan', 'co-so'] as const).flatMap((t) => [
+            { path: `${t}/doanh-so`, element: <DoanhSoPage /> },
+            { path: `${t}/tai-tuc`, element: <TaiTucPage /> },
+            { path: `${t}/nhan-vien`, element: <NhanVienPage /> },
+            // Màn Thu nợ (Code E) gọi DB: bài khung dùng tệp chờ chung.
+            { path: `${t}/thu-no`, element: <ScreenPending title="Thu nợ" /> },
+          ]),
         ],
       },
       { path: '/crm', element: <p>Trang CRM</p> },
@@ -103,7 +105,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('Menu chung Khối Kinh doanh (bản mẫu 24/12)', () => {
-  it('sidebar có đủ sáu mục theo thứ tự; bốn màn mới mở được, đánh dấu mục đang xem', () => {
+  it('sidebar có đủ sáu mục theo thứ tự; ở Tổng quan công ty, màn mới mở dưới Tổng quan (toàn công ty)', () => {
     who.modules = new Set(['BC_KD_TONG_QUAN', 'BC_KD_CO_SO']);
     who.all = true;
     const router = open('/crm/bao-cao-kd/tong-quan');
@@ -123,41 +125,42 @@ describe('Menu chung Khối Kinh doanh (bản mẫu 24/12)', () => {
         .filter((t) => labels.includes(t ?? '')),
     ).toEqual(labels);
     fireEvent.click(sb.getByRole('link', { name: 'Thu nợ' }));
-    expect(router.state.location.pathname).toBe('/crm/bao-cao-kd/thu-no');
+    expect(router.state.location.pathname).toBe('/crm/bao-cao-kd/tong-quan/thu-no');
     expect(screen.getByRole('heading', { name: 'Thu nợ' })).toBeTruthy();
+    expect(screen.getByText('Toàn công ty · Tháng 12/2026')).toBeTruthy();
     expect(sb.getByRole('link', { name: 'Thu nợ' }).getAttribute('aria-current')).toBe('page');
     expect(
       sb.getByRole('link', { name: 'Tổng quan công ty' }).getAttribute('aria-current'),
     ).toBeNull();
+    // Tầng 1 không có ô chọn cơ sở.
+    expect(screen.queryByRole('button', { name: /^Cơ sở/ })).toBeNull();
   });
 
-  it('màn mới xem một cơ sở: có ô Cơ sở; đổi cơ sở, kỳ ở lại đúng màn và giữ trên URL', () => {
+  it('ở Chi tiết cơ sở: màn mới xem một cơ sở; đổi cơ sở ở lại đúng màn; sang màn khác giữ bộ lọc', () => {
     who.modules = new Set(['BC_KD_TONG_QUAN', 'BC_KD_CO_SO']);
     who.all = true;
-    const router = open('/crm/bao-cao-kd/tai-tuc?cs=CS1&ky=2026-11');
+    const router = open('/crm/bao-cao-kd/co-so/tai-tuc?cs=CS1&ky=2026-11');
     expect(screen.getByRole('heading', { name: 'Tái tục, xem trước T+2' })).toBeTruthy();
     expect(screen.getByText('CS1 · Tháng 11/2026')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Cơ sở CS1/ }));
     fireEvent.click(screen.getByRole('option', { name: 'CS5' }));
-    expect(router.state.location.pathname).toBe('/crm/bao-cao-kd/tai-tuc');
+    expect(router.state.location.pathname).toBe('/crm/bao-cao-kd/co-so/tai-tuc');
     expect(router.state.location.search).toBe('?cs=CS5&ky=2026-11');
-    // Sang màn khác giữ bộ lọc.
     fireEvent.click(within(sidebar()).getByRole('link', { name: 'So sánh nhân viên' }));
-    expect(router.state.location.pathname).toBe('/crm/bao-cao-kd/nhan-vien');
+    expect(router.state.location.pathname).toBe('/crm/bao-cao-kd/co-so/nhan-vien');
     expect(router.state.location.search).toBe('?cs=CS5&ky=2026-11');
+    expect(
+      within(sidebar()).getByRole('link', { name: 'Chi tiết cơ sở' }).getAttribute('aria-current'),
+    ).toBeNull();
   });
 
-  it('chặn: không có quyền Chi tiết cơ sở thì không thấy bốn màn mới', () => {
-    who.modules = new Set(['BC_KD_TONG_QUAN']);
-    who.all = true;
-    open('/crm/bao-cao-kd/tong-quan');
-    const sb = within(sidebar());
-    for (const name of [
-      'Doanh số, HS mới',
-      'Tái tục, xem trước T+2',
-      'So sánh nhân viên',
-      'Thu nợ',
-    ])
-      expect(sb.queryByRole('link', { name })).toBeNull();
+  it('chặn: chỉ có Chi tiết cơ sở thì màn mới mở dưới Chi tiết cơ sở của mình, không có đường Tổng quan', () => {
+    who.modules = new Set(['BC_KD_CO_SO']);
+    who.all = false;
+    who.own = 'b2';
+    const router = open('/crm/bao-cao-kd/co-so');
+    fireEvent.click(within(sidebar()).getByRole('link', { name: 'Doanh số, HS mới' }));
+    expect(router.state.location.pathname).toBe('/crm/bao-cao-kd/co-so/doanh-so');
+    expect(screen.getByText('CS2 · Tháng 12/2026')).toBeTruthy();
   });
 });
