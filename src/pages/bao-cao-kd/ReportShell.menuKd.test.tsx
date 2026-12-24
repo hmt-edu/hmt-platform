@@ -150,6 +150,11 @@ describe('Menu chung Khối Kinh doanh (bản mẫu 24/12)', () => {
     expect(screen.getByRole('heading', { name: 'Thu nợ' })).toBeTruthy();
     expect(screen.getByText('Toàn công ty · Tháng 12/2026')).toBeTruthy();
     expect(sb.getByRole('link', { name: 'Thu nợ' }).getAttribute('aria-current')).toBe('page');
+    // Chat 14:42: màn Doanh số ở Tổng quan công ty cũng ghi «Toàn công ty» như ba màn kia.
+    fireEvent.click(sb.getByRole('link', { name: 'Doanh số, HS mới' }));
+    expect(router.state.location.pathname).toBe('/crm/bao-cao-kd/tong-quan/doanh-so');
+    expect(screen.getByText('Toàn công ty · Tháng 12/2026')).toBeTruthy();
+    fireEvent.click(sb.getByRole('link', { name: 'Thu nợ' }));
     expect(
       sb.getByRole('link', { name: 'Tổng quan công ty' }).getAttribute('aria-current'),
     ).toBeNull();

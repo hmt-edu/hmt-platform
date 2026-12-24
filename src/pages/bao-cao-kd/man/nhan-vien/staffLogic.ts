@@ -70,13 +70,17 @@ export function progressRows(d: StaffCompare, k: KpiKey): { r: StaffCompareRow; 
     .sort((a, b) => b.v - a.v);
 }
 
+/** Nhãn chỉ số đặt giữa câu: chữ viết tắt (HS mới, DS tái tục) giữ hoa, còn lại hạ chữ đầu (tỉ lệ tái tục). */
+export const inSentence = (label: string): string =>
+  /^\p{Lu}{2}/u.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1);
+
 /** Câu kết luận thẻ tiến độ: người dẫn đầu và người cần kèm. */
 export function progressTitle(rows: { r: StaffCompareRow; v: number }[], label: string): string {
   const first = rows[0];
   const last = rows.at(-1);
-  if (first == null) return `Chưa có mục tiêu ${label.toLowerCase()} theo nhân viên`;
+  if (first == null) return `Chưa có mục tiêu ${inSentence(label)} theo nhân viên`;
   if (last == null || rows.length < 2) return `${staffName(first.r)} đạt ${fP(first.v)} mục tiêu`; // allow-number: so được từ hai người
-  return `${staffName(first.r)} dẫn đầu, ${staffName(last.r)} cần kèm về ${label.toLowerCase()}`;
+  return `${staffName(first.r)} dẫn đầu, ${staffName(last.r)} cần kèm về ${inSentence(label)}`;
 }
 
 /** Tỉ lệ chốt sau test của một dòng (HS mới sau test ÷ HS đã test); chưa ai test thì null. */

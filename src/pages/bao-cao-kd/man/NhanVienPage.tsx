@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { HBarsChart, ProgressChart } from '../charts/bars';
 import { fN, fP, fTr, toTrieu } from '../charts/format';
 import { ChartCard, Seg } from '../charts/parts';
+import { rowHeight } from '../charts/rowHeight';
 import { EmptyNote, ErrorCard, LoadingCard } from '../ReportState';
 import { useReport } from '../reportContext';
 import { KD_SCREENS, monthLabel } from '../reportNav';
@@ -63,10 +64,13 @@ function StaffCards({ d }: { d: StaffCompare }) {
   const prog = progressRows(d, kpi);
   const closeRows = d.staff.filter((r) => closeRate(r) != null);
   const avgClose = closeRate(d.total);
+  // Thẻ trống: tiêu đề đã nói «Chưa có …», không thêm câu trống thứ hai; cả hàng trống thì thấp lại (Chat 15:48).
+  const h1 = rowHeight(prog.length === 0 && closeRows.length === 0);
   return (
     <>
       <ChartCard
         span="s7"
+        h={h1}
         eb="Đạt so mục tiêu tháng"
         title={progressTitle(prog, kpiLabel)}
         ctl={<Seg label="Chỉ số" options={KPIS} value={kpi} onChange={setKpi} />}
@@ -76,9 +80,7 @@ function StaffCards({ d }: { d: StaffCompare }) {
             : 'Vạch đứt: phần mục tiêu lẽ ra đạt đến hôm nay'
         }
       >
-        {prog.length === 0 ? (
-          <EmptyNote />
-        ) : (
+        {prog.length === 0 ? null : (
           <ProgressChart
             lw={138} // allow-number: bề rộng cột tên (px), bản mẫu
             rw={122} // allow-number: bề rộng chữ cuối thanh (px), bản mẫu
@@ -106,13 +108,12 @@ function StaffCards({ d }: { d: StaffCompare }) {
       </ChartCard>
       <ChartCard
         span="s5"
+        h={h1}
         eb="Tỉ lệ chốt sau test"
         title={closeTitle(d)}
         foot="Tách lỗi tư vấn khỏi lỗi thiếu khách"
       >
-        {closeRows.length === 0 ? (
-          <EmptyNote />
-        ) : (
+        {closeRows.length === 0 ? null : (
           <HBarsChart
             noCs
             lw={122} // allow-number: bề rộng cột tên (px), bản mẫu
