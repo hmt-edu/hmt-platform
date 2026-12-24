@@ -22,6 +22,11 @@ create function pg_temp.ph_of(p_n integer) returns text language sql security de
   $$ select p.code from app.opportunity o join app.parent p on p.id = o.parent_id where o.legacy_ref = 'CO1081-' || p_n $$;
 create function pg_temp.ph(p_key text) returns text language sql security definer as
   $$ select code from app.parent where full_name = 'PH giả 1081 ' || p_key $$;
+create function pg_temp.warn(p_res jsonb, p_row integer) returns text language sql as
+  $$ select coalesce(string_agg(w, ' | '), '') from jsonb_array_elements(p_res -> 'rows') r, jsonb_array_elements_text(r -> 'warnings') w
+      where (r ->> 'row')::integer = p_row $$;
+create function pg_temp.ph2(p_key text) returns text language sql security definer as
+  $$ select phone_2 from app.parent where full_name = 'PH giả 1081 ' || p_key $$;
 grant execute on all functions in schema pg_temp to public;
 
 create temp table u (key text primary key, id uuid not null default gen_random_uuid());
@@ -58,7 +63,8 @@ insert into co select app.import_records('CO_HOI', jsonb_build_array(
   pg_temp.opp(1, '0901081001'),
   pg_temp.opp(2, '0901081003'),
   pg_temp.opp(3, '0901081077', '{"sdt_2":"0901081003"}'),
-  pg_temp.opp(4, '0901081099')), true, 'co1081.csv');
+  pg_temp.opp(4, '0901081099'),
+  pg_temp.opp(5, '0901081066', '{"sdt_2":"0901081002"}')), true, 'co1081.csv');
 select is((select (j ->> 'errors') from co), '0', 'Cơ hội: không dòng nào lỗi');
 
 -- Ca đúng (lỗi vòng 8): hồ sơ cũ hơn chỉ có số thứ hai trùng, hồ sơ mới hơn có số chính đúng SĐT PH → gắn vào hồ sơ số chính.
@@ -67,7 +73,14 @@ select is(pg_temp.ph_of(2), pg_temp.ph('W'), 'SĐT PH là số chính của W, s
 -- Luật R-V2-04 giữ nguyên: vẫn khớp theo số thứ hai và theo SĐT 2 của dòng khi không có số chính khớp SĐT PH.
 select is(pg_temp.ph_of(3), pg_temp.ph('W'), 'Chỉ SĐT 2 của dòng khớp: ưu tiên hồ sơ có số chính = SĐT 2 (W) hơn hồ sơ chỉ có số thứ hai (Z)');
 select is(pg_temp.ph_of(4), pg_temp.ph('X'), 'SĐT PH là số chính của X: gắn vào X như cũ');
+-- Q-180: gắn qua SĐT 2 của dòng mà SĐT PH chưa có ở hồ sơ thì giữ số đó.
+select ok((select pg_temp.warn(j, 3) like '%Thêm SĐT phụ huynh của dòng vào số thứ hai%' from co), 'Hồ sơ trống số thứ hai: báo đã thêm SĐT PH');
+select is(pg_temp.ph_of(5), pg_temp.ph('Z'), 'Chỉ SĐT 2 của dòng khớp số chính Z: vẫn gắn vào Z (Q-180 giữ luật gộp)');
+select ok((select pg_temp.warn(j, 5) like '%[SDT_PH_CHUA_LUU]%' from co), 'Hồ sơ đã đủ hai số: cảnh báo SDT_PH_CHUA_LUU, không ghi đè');
+select ok((select pg_temp.warn(j, 1) not like '%SĐT phụ huynh của dòng%' from co), 'SĐT PH đã có ở hồ sơ: không thêm, không cảnh báo');
 reset role;
+select is(pg_temp.ph2('W'), '0901081077', 'SĐT PH của dòng điền vào số thứ hai còn trống của hồ sơ được gắn');
+select is(pg_temp.ph2('Z'), '0901081003', 'Hồ sơ đã có số thứ hai: giữ nguyên, không ghi đè');
 select is((select count(*)::int from app.parent where full_name like 'PH giả 1081 %'), 4, 'Khớp được hồ sơ có sẵn thì không tạo phụ huynh mới');
 select is((select count(*)::int from app.parent where opportunity_import and phone like '0901081%'), 0, 'Không phụ huynh mới nào từ lượt nạp này');
 
