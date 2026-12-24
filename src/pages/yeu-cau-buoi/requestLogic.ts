@@ -189,7 +189,8 @@ export function lastAbsenceMap(
 }
 
 /**
- * Bước phòng trước khi duyệt yêu cầu buổi (G21, mig 1093). Có câu chặn luật phòng (room_block) thì không duyệt được (máy chủ cũng chặn);
+ * Bước phòng trước khi duyệt yêu cầu buổi (G21, mig 1093). Câu chặn của máy chủ đã nói cách sửa («Chọn phòng khác.»), nên chỉ nối «Không duyệt được.» (Tester 17:2x).
+ * Có câu chặn luật phòng (room_block) thì không duyệt được (máy chủ cũng chặn);
  * chỉ có câu nhắc sĩ số (room_note) thì hỏi lại rồi vẫn duyệt được. Máy chủ chưa có mig 1093 (thiếu room_block) thì giữ cách cũ: hỏi lại.
  */
 export type RoomApproveStep =
@@ -208,7 +209,7 @@ export function roomApproveStep(clash: {
   if (clash.room_block.length > 0) {
     return {
       kind: 'block',
-      text: `${clash.room_block.join(' ')} Không duyệt được: đổi phòng hoặc giờ của yêu cầu.`,
+      text: `${clash.room_block.join(' ')} Không duyệt được.`,
     };
   }
   const notes = clash.room_note ?? [];
