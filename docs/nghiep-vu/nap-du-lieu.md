@@ -352,6 +352,13 @@ Chỉ giao diện, không migration (dùng `app.import_export_check` mig 870, `a
 - Quyền: hàm phụ không cấp cho người dùng, chỉ gọi trong hai hàm đọc đã kiểm phạm vi.
 - Kiểm thử: `1029_ghi_danh_lop_da_hoc.test.sql`.
 
+## Hồ sơ ghi danh nạp: «đã học trước đó N giờ» (migration 1071, 24/12/2026)
+- Lỗi (Soi UX Đào tạo 163): ghi danh nạp từ file cũ chỉ nạp giờ còn lại (luật 08/12), nên hồ sơ hiện «Giờ cấp 26, Đã học 0» dù em đã học trước khi nạp.
+- Sửa: `app.enrollment_record` trả thêm `legacy_studied_hours` = giờ «Đã học» ghi trong file cũ (`app.legacy_enrollment_check.studied_hours`); không phải ghi danh nạp hoặc file ghi 0 giờ thì null. Hồ sơ ghi danh (GD-02) hiện chú thích «Nạp từ hệ cũ: đã học trước đó N giờ» dưới Quỹ giờ.
+- Không đổi: quỹ giờ, Đã học, Còn lại; không thêm cột, không vá hàm nạp.
+- Quyền: chỉ lộ một con số của ghi danh mà người xem đã được `app.enrollment_record` kiểm phạm vi.
+- Kiểm thử: `1071_ghi_danh_da_hoc_truoc_khi_nap.test.sql`.
+
 ## Nạp Lớp: CSKH phụ trách (migration 1036, 23/12/2026)
 - Tab Lớp nhận cột `ma_cskh`: mã nhân viên cũ (`legacy_staff_code`) hoặc tên đăng nhập (không phân biệt hoa thường) của CSKH phụ trách; gắn `app.class.cskh_id`.
 - Luật: đúng một tài khoản nhân viên khớp thì gắn. Không ai khớp: để trống, cảnh báo «Chưa ghép được CSKH phụ trách». Từ hai tài khoản trở lên (kể cả mã cũ người này trùng tên đăng nhập người khác): không gắn, cảnh báo «Có nhiều tài khoản cùng mã CSKH». Cột trống: không gắn, không cảnh báo. Không đoán.
