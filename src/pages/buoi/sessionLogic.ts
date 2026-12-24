@@ -197,15 +197,16 @@ export function moveArgsOf(
 
 /**
  * BUOI-05: nút Xác nhận của hộp Dời buổi bấm được khi nào. Khoá khi giờ chưa hợp lệ, trùng giờ người dạy (R-LOP-08),
- * ngày đã qua (mig 944, máy chủ chặn) hoặc không đổi gì so với buổi hiện tại (Soi UX 22/12). Trước khai giảng chỉ cảnh báo, không khoá.
+ * xếp phòng sai luật phòng học (mig 1093: room_block, máy chủ chặn), ngày đã qua (mig 944, máy chủ chặn) hoặc không đổi gì so với buổi hiện tại (Soi UX 22/12). Trước khai giảng chỉ cảnh báo, không khoá.
  */
 export function canSubmitMove(m: {
   validArgs: boolean;
   teacherClashes: number;
+  roomBlocks: number;
   pastDate: boolean;
   unchanged: boolean;
 }): boolean {
-  return m.validArgs && m.teacherClashes === 0 && !m.pastDate && !m.unchanged;
+  return m.validArgs && m.teacherClashes === 0 && m.roomBlocks === 0 && !m.pastDate && !m.unchanged;
 }
 
 /** BUOI-12: tìm theo mã lớp; lọc nhanh Quá hạn / Còn hạn (chọn cả hai = không lọc); cơ sở. */

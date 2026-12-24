@@ -187,3 +187,30 @@ export function lastAbsenceMap(
 ): Map<string, string> {
   return new Map((rows ?? []).map((r) => [r.student_id, r.session_date]));
 }
+
+/**
+ * Bước phòng trước khi duyệt yêu cầu buổi (G21, mig 1093). Có câu chặn luật phòng (room_block) thì không duyệt được (máy chủ cũng chặn);
+ * chỉ có câu nhắc sĩ số (room_note) thì hỏi lại rồi vẫn duyệt được. Máy chủ chưa có mig 1093 (thiếu room_block) thì giữ cách cũ: hỏi lại.
+ */
+export type RoomApproveStep =
+  { kind: 'ok' } | { kind: 'block'; text: string } | { kind: 'confirm'; lines: string[] };
+
+export function roomApproveStep(clash: {
+  room_clash: string[];
+  room_block?: string[];
+  room_note?: string[];
+}): RoomApproveStep {
+  if (clash.room_block === undefined) {
+    return clash.room_clash.length > 0
+      ? { kind: 'confirm', lines: clash.room_clash }
+      : { kind: 'ok' };
+  }
+  if (clash.room_block.length > 0) {
+    return {
+      kind: 'block',
+      text: `${clash.room_block.join(' ')} Không duyệt được: đổi phòng hoặc giờ của yêu cầu.`,
+    };
+  }
+  const notes = clash.room_note ?? [];
+  return notes.length > 0 ? { kind: 'confirm', lines: notes } : { kind: 'ok' };
+}

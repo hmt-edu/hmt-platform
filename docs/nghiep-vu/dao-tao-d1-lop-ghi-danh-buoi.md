@@ -158,7 +158,7 @@ Luật: R-LOP-01, R-LOP-05, R-LOP-08, R-LOP-14, R-LOP-15. Chỉ đọc; ghi vẫ
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `list_classes(bộ lọc, sắp xếp, limit, offset)`       | LOP-01: lọc tình trạng duyệt, vận hành, cơ sở, môn, khối, phân loại; tìm theo mã lớp hoặc mã cũ; sĩ số, chỗ còn lại, lịch học, giáo viên |
 | `get_class_record(lớp)`                              | LOP-02: thông tin, khung giờ, học sinh đang xếp (không số điện thoại), đếm buổi, 100 buổi, cảnh báo trùng, 20 sự kiện gần nhất; sự kiện kèm tên người làm (mig 689) |
-| `week_sessions(cơ sở, từ ngày, đến ngày)`            | LOP-08: buổi trong tối đa 14 ngày, cờ trùng phòng, trùng giáo viên ở cấp buổi thật (chỉ cảnh báo)                                      |
+| `week_sessions(cơ sở, từ ngày, đến ngày)`            | LOP-08: buổi trong tối đa 14 ngày, cờ trùng phòng (mig 1093: buổi chưa Done vi phạm luật phòng học, như lúc lưu bị chặn), trùng giáo viên ở cấp buổi thật                                      |
 | `list_class_form_options(cơ sở)`                     | LOP-03: giáo viên, trợ giảng, CSKH, phòng, nhóm lớp của cơ sở                                                                         |
 
 Giao diện: danh sách và Kanban theo bước duyệt (LOP-01), hồ sơ với Trình, Xác nhận, Duyệt, Từ chối, Đưa về Nháp, Đóng, Huỷ (LOP-02, LOP-05, LOP-06), biểu mẫu tạo/sửa có Time Table (LOP-03), lịch tuần (LOP-08). Chưa làm: Hình thức học và Tổ chức lớp (cần cột mới, sau 17/11), Xuất CSV, nút Yêu cầu bổ trợ, bản điện thoại dạng thẻ.
@@ -227,7 +227,7 @@ Thêm cột `cancel_reason_code`, `cancel_note` cho buổi (lưu lý do huỷ; b
 |---|---|---|
 | `session_cancel_preview(buổi)` | Buổi học · Sửa (vận hành) | BUOI-04 xem trước: số buổi và ngày buổi sẽ thêm vào cuối lịch khi trung tâm huỷ (R-BUOI-06). Chỉ đọc |
 | `session_move_options(buổi)` | như trên | BUOI-05: phòng đang dùng của cơ sở để chọn |
-| `session_move_check(buổi, ngày, giờ, giờ, phòng)` | như trên | BUOI-05 kiểm TRƯỚC khi lưu: luật phòng học (mig 1082, câu chặn và câu nhắc sĩ số) và trùng giờ giáo viên (R-LOP-08). Chỉ đọc |
+| `session_move_check(buổi, ngày, giờ, giờ, phòng)` | như trên | BUOI-05 kiểm TRƯỚC khi lưu: luật phòng học (mig 1082; mig 1093 trả riêng room_block câu chặn, room_note câu nhắc sĩ số, room_clash gộp cả hai) và trùng giờ giáo viên (R-LOP-08). Chỉ đọc |
 | `session_pending_list(bộ lọc, số dòng, bỏ qua)` | Buổi học · Xem (toàn hệ thống hoặc cơ sở) | BUOI-12: buổi Chốt lịch đã kết thúc mà giáo viên chưa hoàn tất; hạn = giờ kết thúc + `teacher_session_complete_hours` (R-GV-05); lý do chưa Hoàn thành (R-GIO-06) |
 | `remind_teacher_session(buổi)` | Buổi học · Sửa (vận hành) | BUOI-12 "Nhắc GV": ghi một thông báo (loại `NHAC_HOAN_TAT_BUOI`) cho giáo viên của buổi Chốt lịch. Cổng giáo viên chưa có chỗ đọc thông báo (làm sau) |
 
@@ -439,3 +439,9 @@ Giao diện: ba biểu mẫu Học bù, Củng cố, Bổ trợ có cột phải
   - `HMT_PHONG_DU_LOP_RIENG`: số lớp riêng CÙNG LÚC (đỉnh chồng giờ) vượt `app.room_private_max(phòng)` (mig 1078).
 - `app.room_capacity_note(phòng, lớp)` (nội bộ): câu nhắc khi sĩ số đông hơn số chỗ (`app.room.capacity`), không chặn.
 - `app.session_move_check`, `app.session_request_clash_check`: `room_clash` nay là câu chặn của luật mới và câu nhắc sĩ số. `app.class_clash_warnings` chỉ đếm buổi sai luật mới. Hai lớp riêng chung phòng trong mức không còn bị báo nhầm.
+
+### Mig 1093: tách chặn và nhắc về phòng; lịch tuần theo luật phòng (Chat 16:41 24/12)
+- `app.session_move_check`, `app.session_request_clash_check`: thêm `room_block` (câu chặn của luật phòng: lưu hoặc duyệt sẽ bị từ chối) và `room_note` (câu nhắc sĩ số vượt số chỗ, không chặn). `room_clash` giữ là gộp cả hai.
+- Giao diện: hộp Dời buổi khoá nút Xác nhận khi `room_block` có câu (câu hiện đỏ, câu nhắc hiện vàng). Duyệt yêu cầu buổi: có câu chặn thì báo lỗi, không duyệt; chỉ có câu nhắc thì hỏi lại «Vẫn duyệt».
+- `app.week_sessions`: cờ `room_clash` = buổi chưa Done vi phạm `app.room_rule_violation`. Hai lớp riêng chung phòng trong mức không còn bị tô. Luật phòng không miễn lớp luân phiên cùng nhóm (trigger cũng không miễn). Cờ trùng giáo viên giữ nguyên.
+- pgTAP: `1093_phong_tach_chan_nhac.test.sql`.

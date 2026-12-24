@@ -2,6 +2,7 @@ import type { DraftError } from './requestLogic';
 import { describe, expect, it } from 'vitest';
 import {
   lastAbsenceMap,
+  roomApproveStep,
   kindName,
   shiftedSessions,
   statusName,
@@ -163,5 +164,31 @@ describe('Soi UX Đào tạo dòng 169: điền ô thì bỏ lỗi cũ của ô 
   it('không có lỗi nào bị bỏ thì trả lại chính đối tượng cũ', () => {
     const errs: DraftError = { start: 'Nhập giờ bắt đầu.' };
     expect(clearFieldErrors(errs, ['date'])).toBe(errs);
+  });
+});
+
+describe('roomApproveStep: bước phòng trước khi duyệt (mig 1093)', () => {
+  it('có câu chặn luật phòng: không duyệt, báo kèm câu của máy chủ', () => {
+    const r = roomApproveStep({
+      room_clash: ['Phòng A đã có lớp nhóm X.', 'Lớp có 9 học sinh, phòng A có 8 chỗ.'],
+      room_block: ['Phòng A đã có lớp nhóm X.'],
+      room_note: ['Lớp có 9 học sinh, phòng A có 8 chỗ.'],
+    });
+    expect(r.kind).toBe('block');
+    expect(r.kind === 'block' && r.text).toMatch(/^Phòng A đã có lớp nhóm X\. Không duyệt được/);
+  });
+  it('chỉ nhắc sĩ số: hỏi lại, vẫn duyệt được', () => {
+    expect(roomApproveStep({ room_clash: ['n'], room_block: [], room_note: ['n'] })).toEqual({
+      kind: 'confirm',
+      lines: ['n'],
+    });
+  });
+  it('không có câu nào: duyệt luôn', () => {
+    expect(roomApproveStep({ room_clash: [], room_block: [], room_note: [] })).toEqual({
+      kind: 'ok',
+    });
+  });
+  it('máy chủ cũ (thiếu room_block): giữ cách cũ, hỏi lại', () => {
+    expect(roomApproveStep({ room_clash: ['c'] })).toEqual({ kind: 'confirm', lines: ['c'] });
   });
 });
