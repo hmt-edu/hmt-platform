@@ -18,7 +18,12 @@ export type PackageRow = {
   legacy_ref: string | null;
 };
 
-export type PackageFilters = { q: string; status: '' | 'active' | 'inactive'; type: string };
+export type PackageFilters = {
+  q: string;
+  status: '' | 'active' | 'inactive';
+  type: string;
+  subject: string;
+};
 
 const COLUMNS =
   'id, code, name, package_type_code, subject_code, grade_from_code, grade_to_code, is_active, legacy_ref';
@@ -40,6 +45,7 @@ export function usePackagePage(filters: PackageFilters, offset: number, limit: n
       if (q !== '') query = query.or(`code.ilike.%${q}%,name.ilike.%${q}%,legacy_ref.ilike.%${q}%`);
       if (filters.status !== '') query = query.eq('is_active', filters.status === 'active');
       if (filters.type !== '') query = query.eq('package_type_code', filters.type);
+      if (filters.subject !== '') query = query.eq('subject_code', filters.subject);
       return fetchRows<PackageRow>(query.range(offset, offset + (limit ?? 1) - 1));
     },
   });

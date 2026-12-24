@@ -12,6 +12,7 @@ import {
   setCell,
   type Draft,
   type PermissionRow,
+  scopeTone,
 } from './matrixLogic';
 
 const rows: PermissionRow[] = [
@@ -74,5 +75,17 @@ describe('QT-05 ma trận quyền', () => {
   it('báo số ô còn lại khi lịch sử chưa tải hết', () => {
     expect(hiddenChanges({ changed_count: 57 }, 50)).toBe(7);
     expect(hiddenChanges({ changed_count: 2 }, 2)).toBe(0);
+  });
+});
+
+describe('scopeTone (soi UX QT-02: chip màu theo phạm vi)', () => {
+  it('mỗi phạm vi một màu, «Chính mình» có màu riêng', () => {
+    const tones = ['TOAN_HE_THONG', 'CO_SO', 'DUOC_PHAN_CONG', 'CUA_TOI', 'CHINH_MINH'].map(
+      scopeTone,
+    );
+    expect(new Set(tones).size).toBe(5);
+  });
+  it('mã lạ dùng màu trung tính', () => {
+    expect(scopeTone('PHAM_VI_MOI')).toBe('neutral');
   });
 });

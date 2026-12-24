@@ -125,6 +125,8 @@ export function buildSessionConfig(
         label: 'Giờ',
         locked: true,
         primary: true,
+        // Soi UX Đào tạo dòng 45 (Chat 23:01): ghim Giờ, Ngày, (Môn khi bật), Lớp khi cuộn ngang; cột ghim phải liền nhau từ đầu.
+        pinned: true,
         sortable: true,
         render: (r) => (
           // Soi UX BUOI-01 dòng 45: giờ, mã lớp không xuống dòng (bảng đã cuộn ngang trong khung), mỗi dòng thấp lại.
@@ -140,6 +142,7 @@ export function buildSessionConfig(
       {
         key: 'date',
         label: 'Ngày',
+        pinned: true,
         render: (r) => (
           <span className="whitespace-nowrap">{formatDateWeekday(r.session_date)}</span>
         ),
@@ -147,6 +150,7 @@ export function buildSessionConfig(
       {
         key: 'subject',
         label: 'Môn',
+        pinned: true,
         defaultVisible: false,
         render: (r) => r.subject_name ?? MUTED,
       },
@@ -154,6 +158,7 @@ export function buildSessionConfig(
       {
         key: 'class',
         label: 'Lớp',
+        pinned: true,
         render: (r) => (
           <FromLink
             to={`/crm/lop/${r.class_id}`}
@@ -178,7 +183,12 @@ export function buildSessionConfig(
       },
       { key: 'type', label: 'Loại', defaultVisible: false, render: (r) => r.type_name },
       // Soi UX Đào tạo vòng 2 dòng 137: trống để trắng (anh chốt 26/11); giáo viên trống thì nói rõ.
-      { key: 'teacher', label: 'Giáo viên', render: (r) => r.teacher_name ?? NO_TEACHER },
+      {
+        key: 'teacher',
+        label: 'Giáo viên',
+        // Dòng 45: tên giáo viên một dòng (bảng đã cuộn ngang), dòng không cao gấp đôi.
+        render: (r) => <span className="whitespace-nowrap">{r.teacher_name ?? NO_TEACHER}</span>,
+      },
       { key: 'room', label: 'Phòng', render: (r) => r.room_name ?? '' },
       { key: 'present', label: 'Có mặt', numeric: true, render: (r) => presentCell(r) },
       { key: 'review', label: 'Nhận xét', numeric: true, render: (r) => reviewCell(r) },

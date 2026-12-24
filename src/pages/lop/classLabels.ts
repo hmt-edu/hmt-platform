@@ -125,6 +125,10 @@ export const NO_TIME_TABLE_TEXT = 'Lớp chưa có Time Table.';
 /** Ô Nhóm lớp ở màn xem: chỉ tên nhóm hoặc câu này; hướng dẫn gắn nhóm chỉ ở màn tạo, sửa (A-30-24). */
 export const NO_GROUP_TEXT = 'Chưa thuộc nhóm nào';
 
+/** Câu ngắn đầu màn sửa lớp Đã duyệt (Soi UX Đào tạo dòng 118); chi tiết trong (i) là APPROVED_EDIT_TEXT. */
+export const APPROVED_EDIT_SHORT =
+  'Lớp đã duyệt: sửa được Time Table và vài thông tin vận hành; thông tin tạo nên mã lớp vẫn khoá.';
+
 /** Dòng báo đầu màn sửa lớp Đã duyệt: trường mở và lý do các trường còn lại khoá (R-LOP-02). */
 export const APPROVED_EDIT_TEXT =
   'Lớp đã duyệt: sửa được Time Table (đổi lịch thì chọn ngày áp dụng; buổi đã diễn ra và buổi chỉnh lẻ tay giữ nguyên), CSKH phụ trách, sĩ số tối đa, mã lớp cũ, khung chương trình, bài bắt đầu, hình thức học và nhóm lớp. Vẫn khoá: cơ sở, năm học, môn, khối, phân loại, trình độ vì tạo nên mã lớp (nhầm thì huỷ lớp và tạo lớp mới); tổng số buổi và ngày khai giảng vì lịch buổi đã sinh theo hai giá trị này.';
@@ -163,5 +167,34 @@ export function recordSlotSummary(
     rooms: join(uniq(sorted.map((x) => x.room_name)), ''),
     teachers: join(uniq(sorted.map((x) => x.teacher_name)), 'Chưa phân công'),
     assistants: join(uniq(sorted.map((x) => x.assistant_name)), 'Không có'),
+  };
+}
+
+/**
+ * Soi UX Đào tạo dòng 113: bước của thanh tình trạng lớp. Lớp đã Huỷ thêm bước «Huỷ» ở cuối để thanh có bước sáng
+ * (trước đây không bước nào sáng). Từ chối hiện ở bước Nháp như cũ.
+ */
+export function classStageCodes(status: string): string[] {
+  const base = ['NHAP', 'DA_TRINH', 'DA_XAC_NHAN', 'DA_DUYET', 'DA_DONG'];
+  return status === 'HUY' ? [...base, 'HUY'] : base;
+}
+
+/**
+ * Dòng 113: ô đếm «Buổi học» của hồ sơ lớp. Số lớn là mọi buổi (để nút vẫn mở danh sách); có buổi huỷ thì ghi tách
+ * «10 + 1 huỷ» cho khớp với ô Tổng số buổi (chỉ buổi còn hiệu lực).
+ */
+export function sessionCountText(counts: Record<string, number>): {
+  total: number;
+  text: string | undefined;
+} {
+  let active = 0;
+  let cancelled = 0;
+  for (const [code, n] of Object.entries(counts)) {
+    if (code.startsWith('HUY')) cancelled += n;
+    else active += n;
+  }
+  return {
+    total: active + cancelled,
+    text: cancelled > 0 ? `${active} + ${cancelled} huỷ` : undefined,
   };
 }

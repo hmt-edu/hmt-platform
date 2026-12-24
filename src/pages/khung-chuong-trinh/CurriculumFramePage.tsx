@@ -178,7 +178,9 @@ export function CurriculumFramePage() {
       {
         key: 'actions',
         label: 'Thao tác',
+        // Soi UX Đào tạo dòng 168: khoá cột Thao tác ở cuối (pinEnd, như Gói bán #1871), không đứng ngay sau Mã khung.
         locked: true,
+        pinEnd: true,
         render: (f) =>
           canStop && f.status_code === 'DANG_DUNG' ? (
             <Button variant="text" onClick={() => setStopping(f)}>

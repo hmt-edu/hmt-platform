@@ -181,6 +181,7 @@ export function buildAttendanceConfig(options: {
       {
         key: 'ops',
         label: 'Vận hành',
+        // Không ghim phải (Soi UX Đào tạo dòng 171): cột nằm giữa bảng, ghim phải làm nó trượt đè Giờ, Học sinh khi cuộn ngang.
         render: (r) => <OpsCell row={r} statuses={statuses} canEdit={canEdit} />,
       },
       {

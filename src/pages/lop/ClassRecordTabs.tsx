@@ -3,6 +3,7 @@
 // Buổi học: buổi gần nhất lên đầu, «Có mặt» = số em có mặt / sĩ số của buổi đã Done (app.session_list, số đếm app.session_progress).
 // Mỗi tab một lần gọi, tối đa list_page_size_max dòng của máy chủ; lớp đông hơn thì có liên kết sang danh sách đầy đủ.
 import { FromLink } from '../../layout/FromLink';
+import { placementLabel } from './placementLabel';
 import { formatDate, formatDateWeekday, formatNumber } from '../../lib/format';
 import { Tag } from '../../ui/Data';
 import { Spinner } from '../../ui/Feedback';
@@ -96,7 +97,7 @@ export function ClassStudentsTab({ classId }: { classId: string }) {
               r.below_threshold ? (
                 <Tag tone="warning">Sắp hết giờ</Tag>
               ) : (
-                <Tag tone="success">Đang học</Tag>
+                <Tag tone="success">{placementLabel(r)}</Tag>
               ),
           },
         ]}

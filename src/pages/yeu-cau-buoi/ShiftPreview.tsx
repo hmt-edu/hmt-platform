@@ -1,5 +1,5 @@
 // BUOI-08 «Xem trước dời nhãn bài» (khung BUOI08_tao): nhãn bài đi theo số buổi nên bảng hiện số buổi trước và sau khi chèn.
-import { formatDate } from '../../lib/format';
+import { formatDateWeekday } from '../../lib/format';
 import { useClassRecord } from '../lop/useClassData';
 import { shiftedSessions } from './requestLogic';
 
@@ -31,7 +31,8 @@ export function ShiftPreview({
         <tbody>
           {rows.slice(0, SHOWN).map((s) => (
             <tr key={s.id} className="border-t border-border">
-              <td className="py-1">{formatDate(s.session_date)}</td>
+              {/* Soi UX Đào tạo dòng 155: ngày kèm thứ (HMT-11) như các màn khác. */}
+              <td className="py-1">{formatDateWeekday(s.session_date)}</td>
               <td className="py-1">Buổi {s.session_no}</td>
               <td className="py-1">Buổi {s.session_no + 1}</td>
             </tr>

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { WeekSession } from './classTypes';
-import { addDays, buildRows, clashCount, groupColor, weekDays, weekStart } from './weekLogic';
+import {
+  addDays,
+  buildRows,
+  clashCount,
+  groupColor,
+  unassignedNotice,
+  weekDays,
+  weekStart,
+} from './weekLogic';
 
 const s = (over: Partial<WeekSession>): WeekSession => ({
   session_id: 'x',
@@ -41,13 +49,22 @@ describe('Lịch tuần cơ sở (LOP-08)', () => {
       days,
       'ROOM',
     );
-    expect(rows.map((r) => r.label)).toEqual(['Chưa có phòng', 'P201']);
-    expect(rows[1]?.cells[1]?.map((x) => x.session_id)).toEqual(['b', 'a']);
+    // Soi UX dòng 146: hàng «Chưa có phòng» luôn nằm dưới cùng.
+    expect(rows.map((r) => r.label)).toEqual(['P201', 'Chưa có phòng']);
+    expect(rows.map((r) => r.unassigned)).toEqual([false, true]);
+    expect(rows[0]?.cells[1]?.map((x) => x.session_id)).toEqual(['b', 'a']);
   });
 
   it('nhóm theo giáo viên', () => {
     const rows = buildRows([s({}), s({ teacher_name: null })], weekDays('2026-11-16'), 'TEACHER');
-    expect(rows.map((r) => r.label)).toEqual(['Chưa có giáo viên', 'Cô Mai']);
+    expect(rows.map((r) => r.label)).toEqual(['Cô Mai', 'Chưa có giáo viên']);
+  });
+
+  it('câu báo «N/M buổi chưa có phòng (giáo viên)»; không thiếu thì không có câu báo (Soi UX dòng 146)', () => {
+    const list = [s({}), s({ room_name: null }), s({ room_name: null, teacher_name: null })];
+    expect(unassignedNotice(list, 'ROOM')).toBe('2/3 buổi chưa có phòng');
+    expect(unassignedNotice(list, 'TEACHER')).toBe('1/3 buổi chưa có giáo viên');
+    expect(unassignedNotice([s({})], 'ROOM')).toBeNull();
   });
 
   it('hai lớp cùng nhóm cùng màu viền', () => {

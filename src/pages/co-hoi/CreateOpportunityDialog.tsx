@@ -160,7 +160,8 @@ function CreateForm({ onOpenChange, lead, catalogs, onCreated, onOpenExisting }:
         <dl className="grid grid-cols-[120px_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-control bg-surface-subtle px-3 py-2.5">
           <dt className="text-fg-muted">Phụ huynh</dt>
           <dd>
-            {lead.parent_name} · {formatPhone(lead.parent_phone)}
+            {lead.parent_name} ·{' '}
+            <span className="tabular whitespace-nowrap">{formatPhone(lead.parent_phone)}</span>
           </dd>
           <dt className="text-fg-muted">Nhu cầu</dt>
           <dd className="break-words">{lead.need ?? '—'}</dd>

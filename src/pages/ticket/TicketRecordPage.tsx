@@ -24,6 +24,7 @@ import { useDebounced } from '../../lib/useDebounced';
 import { toPersonOption, usePeople } from './ticketPeople';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import type { StageStep } from '../../ui/Stage';
+import { responseDue } from './ticketDue';
 import { useToast } from '../../ui/toastContext';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import {
@@ -182,8 +183,9 @@ export function TicketRecordPage() {
     customerCancel,
     closedAt: ticket.closed_at,
     reopenDays: reopenDays ?? null,
-    openTasks: (record.data?.tasks ?? []).filter((k) => OPEN_TASK_STATUSES.includes(k.status_code))
-      .length,
+    openTasks: (record.data?.tasks ?? [])
+      .filter((k) => OPEN_TASK_STATUSES.includes(k.status_code))
+      .map((k) => k.code),
     featureOff: taskFeatureOff,
   });
   const needNote = dialogSpec.noteRequired;
@@ -583,6 +585,7 @@ export function TicketRecordPage() {
           onSelect: () => undefined,
         }}
         stageShowCode={false}
+        stageNoteLabel="Cách chuyển bước"
         stageNote="Chuyển bước bằng nút trên thanh nút. Nhánh khác: Huỷ (menu ⋯, kèm lý do). Ticket không tự đóng."
         aside={
           <Chatter
@@ -821,13 +824,14 @@ export function TicketRecordPage() {
               <DetailField
                 label="Hạn phản hồi"
                 mode="view"
-                value={
-                  ticket.first_response_at
-                    ? `Đã phản hồi ${formatDateTime(ticket.first_response_at)}`
-                    : ticket.response_due_at
-                      ? `Hạn phản hồi ${formatDateTime(ticket.response_due_at)}`
-                      : ''
-                }
+                value={(() => {
+                  // Soi UX CSKH dòng 7: không lặp chữ của nhãn; quá hạn thì báo đỏ như ô Hạn xử lý.
+                  const due = responseDue(ticket, new Date());
+                  if (due.kind === 'done') return `Đã phản hồi ${formatDateTime(due.at)}`;
+                  if (due.kind === 'overdue')
+                    return <Tag tone="danger">Quá hạn {formatDateTime(due.at)}</Tag>;
+                  return due.kind === 'due' ? formatDateTime(due.at) : '';
+                })()}
               />
               <DetailField
                 label="Hạn xử lý"
@@ -841,7 +845,7 @@ export function TicketRecordPage() {
                   ticket.resolved_at ? (
                     `Xử lý xong ${formatDateTime(ticket.resolved_at)}`
                   ) : ticket.resolve_due_at ? (
-                    // Canvas CSN-03: «Hạn …», «Sắp quá hạn · …», «Quá hạn …».
+                    // Canvas CSN-03: «Sắp quá hạn · …», «Quá hạn …»; còn hạn thì chỉ ghi ngày (nhãn đã là «Hạn xử lý», Soi UX CSKH dòng 7).
                     ticket.sla_state === 'QUA_HAN' ? (
                       <Tag tone="danger">Quá hạn {formatDateTime(ticket.resolve_due_at)}</Tag>
                     ) : ticket.sla_state === 'SAP_QUA_HAN' ? (
@@ -849,7 +853,7 @@ export function TicketRecordPage() {
                         Sắp quá hạn · {formatDateTime(ticket.resolve_due_at)}
                       </Tag>
                     ) : (
-                      `Hạn ${formatDateTime(ticket.resolve_due_at)}`
+                      formatDateTime(ticket.resolve_due_at)
                     )
                   ) : (
                     ''

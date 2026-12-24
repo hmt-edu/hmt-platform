@@ -14,7 +14,13 @@ import { formatDate } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
 import { useAccess } from '../../nav/AccessContext';
 import { useToast } from '../../ui/toastContext';
-import { DetailField, DetailSection, RecordDetail, type DetailMode } from '../../record/Detail';
+import {
+  DetailField,
+  DetailSection,
+  InfoTip,
+  RecordDetail,
+  type DetailMode,
+} from '../../record/Detail';
 import { ClassChatter } from './ClassChatter';
 import { ClassTimeTable, type TimeTableCells } from './ClassTimeTable';
 import { TimetableChangePreview } from './TimetableChangePreview';
@@ -50,7 +56,7 @@ import {
   type ClassFormState,
   type SlotDraft,
 } from './classForm';
-import { APPROVED_EDIT_TEXT, WEEKDAY_LABEL } from './classLabels';
+import { APPROVED_EDIT_SHORT, APPROVED_EDIT_TEXT, WEEKDAY_LABEL } from './classLabels';
 import { editKind } from './classTransitions';
 import type { ClassRecord } from './classTypes';
 import {
@@ -464,9 +470,17 @@ function FormView({ record }: { record: ClassRecord | null }) {
             </Button>
           </Alert>
         )}
+        {/* Soi UX Đào tạo dòng 118 (Chat 22:20): lớp Đã duyệt chỉ một câu ngắn, danh sách trường mở/khoá thu vào (i). */}
         {!full && kind !== null && (
           <Alert tone="info">
-            {approvedEdit ? APPROVED_EDIT_TEXT : 'Lớp đang chờ duyệt: chỉ sửa được Time Table.'}
+            {approvedEdit ? (
+              <span className="inline-flex flex-wrap items-center gap-x-2">
+                {APPROVED_EDIT_SHORT}
+                <InfoTip label="Trường nào sửa được" text={APPROVED_EDIT_TEXT} />
+              </span>
+            ) : (
+              'Lớp đang chờ duyệt: chỉ sửa được Time Table.'
+            )}
           </Alert>
         )}
 

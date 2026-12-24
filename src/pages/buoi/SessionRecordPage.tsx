@@ -44,7 +44,13 @@ import {
   studentSlipsText,
 } from './classReportSection';
 import { useReviewSheet } from '../gv/useReview';
-import { EXCLUDED_LABEL, classLabel, doneModeLabel, sessionNoLabel } from './sessionLogic';
+import {
+  EXCLUDED_LABEL,
+  classLabel,
+  doneModeLabel,
+  sessionCardTitle,
+  sessionNoLabel,
+} from './sessionLogic';
 import {
   useCloseSession,
   useDoneInfo,
@@ -159,7 +165,8 @@ export function SessionRecordPage() {
   const pendingEdits = pendingCount(editRequests.data ?? []);
   const editTabLabel = pendingEdits > 0 ? `Yêu cầu sửa (${pendingEdits})` : 'Yêu cầu sửa';
   const cancelled = s.status_code === 'HUY_CO_PHI' || s.status_code === 'HUY_KHONG_PHI';
-  const title = `${classLabel(s.subject_name, s.class_code)} · ${sessionNoLabel(s.session_no, s.type_name)} · ${formatDate(s.session_date)}`;
+  // Soi UX Đào tạo dòng 160: đầu trang đã có mã lớp; thẻ dưới không lặp mã, ghi môn · buổi · ngày có thứ.
+  const title = sessionCardTitle(s);
 
   // Khung BUOI02_chi_tiet_menu: thao tác phụ vào menu ⋯ (thứ tự Dời, Đổi giáo viên, Huỷ; Nhập thay, Thêm học thử của hệ thống đứng trước).
   const menu: MenuItem[] = [
@@ -209,7 +216,8 @@ export function SessionRecordPage() {
   return (
     <>
       <RecordDetail
-        kind="Buổi học"
+        // Soi UX Đào tạo dòng 56: đầu trang ghi mã lớp và số buổi (như hồ sơ lớp ghi mã lớp), không chỉ chữ «Buổi học».
+        kind={`${s.class_code} · ${sessionNoLabel(s.session_no, s.type_name)}`}
         title={title}
         mode={view}
         readOnly
@@ -225,6 +233,8 @@ export function SessionRecordPage() {
           onSelect: () => undefined,
         }}
         stageNote="Tình trạng chỉ đọc, đổi bằng nút bên dưới."
+        // Dòng 153: (i) có chữ như GD-02, không đứng lẻ.
+        stageNoteLabel="Giải thích tình trạng"
         aside={
           <RecordChatter
             entityType="CLASS_SESSION"
@@ -383,7 +393,7 @@ export function SessionRecordPage() {
                   <DetailField
                     label="Người xuất gần nhất"
                     mode={view}
-                    value={progress?.class_report_exported_by_name ?? '—'}
+                    value={progress?.class_report_exported_by_name ?? ''}
                   />
                   <p className="text-caption text-fg-muted">
                     CSKH xuất thay được, hệ thống ghi tên người xuất. CSKH không sửa nhận xét: cần

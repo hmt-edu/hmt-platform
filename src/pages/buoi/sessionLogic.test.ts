@@ -18,6 +18,7 @@ import {
   adjustPendingMode,
   isPendingMode,
   withPendingFilter,
+  sessionCardTitle,
 } from './sessionLogic';
 import type { ListState } from '../../list/types';
 
@@ -209,5 +210,19 @@ describe('Dời buổi: cảnh báo trước khai giảng (Soi UX dòng 149)', (
   it('ngày hợp lệ trước khai giảng: vẫn cảnh báo', () => {
     expect(moveBeforeStartNotice(false, 'Trước ngày khai giảng.')).toBe('Trước ngày khai giảng.');
     expect(moveBeforeStartNotice(false, null)).toBeNull();
+  });
+});
+
+describe('Soi UX Đào tạo dòng 160: tiêu đề thẻ buổi không lặp mã lớp', () => {
+  it('ghi môn · buổi · ngày có thứ', () => {
+    const t = sessionCardTitle({
+      subject_name: 'Toán',
+      session_no: 3,
+      type_name: 'Buổi chính',
+      session_date: '2026-12-23',
+    });
+    expect(t).toContain('Toán');
+    expect(t).toContain('T4 23/12/2026');
+    expect(t).not.toMatch(/CS\d/);
   });
 });

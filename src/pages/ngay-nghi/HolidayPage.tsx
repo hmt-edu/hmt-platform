@@ -14,9 +14,9 @@ import {
 } from '../../list/listMemory';
 import { ListScreen } from '../../list/ListScreen';
 import { useAccess } from '../../nav/AccessContext';
-import { Button } from '../../ui/Button';
+import { Button, IconButton } from '../../ui/Button';
 import { Spinner, StateView } from '../../ui/Feedback';
-import { Dialog } from '../../ui/Overlays';
+import { Dialog, DropdownMenu } from '../../ui/Overlays';
 import { FormDialog } from '../../ui/Dialogs';
 import { Checkbox, Field, TextField } from '../../ui/Field';
 import { DateInput } from '../../ui/Inputs';
@@ -96,24 +96,26 @@ export function HolidayPage() {
     }
   };
 
+  // Soi UX Đào tạo dòng 92 (UX-E07): ba thao tác gom vào nút biểu tượng «…» mở menu, như Gói bán; không còn ba liên kết chữ cùng màu.
   const actions = (g: HolidayGroup) => (
-    <div className="flex flex-col items-start gap-1 whitespace-nowrap xl:flex-row">
-      <Button variant="text" onClick={() => setViewing(g)}>
-        Xem buổi bị ảnh hưởng
-      </Button>
-      {canEdit && (
-        <>
-          {g.single && (
-            <Button variant="text" onClick={() => setEditing(g.single)}>
-              Sửa
-            </Button>
-          )}
-          <Button variant="text" loading={busyId === g.key} onClick={() => void toggle(g)}>
-            {g.isActive ? 'Ngừng' : 'Dùng lại'}
-          </Button>
-        </>
-      )}
-    </div>
+    <DropdownMenu
+      trigger={<IconButton icon="more" label={`Thao tác: ${g.name}`} loading={busyId === g.key} />}
+      items={[
+        { kind: 'action', label: 'Xem buổi bị ảnh hưởng', onSelect: () => setViewing(g) },
+        ...(canEdit && g.single
+          ? [{ kind: 'action' as const, label: 'Sửa', onSelect: () => setEditing(g.single) }]
+          : []),
+        ...(canEdit
+          ? [
+              {
+                kind: 'action' as const,
+                label: g.isActive ? 'Ngừng' : 'Dùng lại',
+                onSelect: () => void toggle(g),
+              },
+            ]
+          : []),
+      ]}
+    />
   );
   const config = buildHolidayConfig(access, branchCode, actions);
 

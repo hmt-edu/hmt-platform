@@ -24,15 +24,21 @@ describe('LOP-09 học sinh của lớp', () => {
     expect(classStudentSortParam('hours', 'asc')).toBe('hours_asc');
     expect(classStudentSortParam('start', 'asc')).toBe('name_asc');
   });
-  it('tình trạng: đã rời thì Đã rời, còn thì tình trạng ghi danh', () => {
+  it('tình trạng: đã rời thì Đã rời lớp (nhãn chung dòng 152), còn thì theo ngày vào lớp hoặc tình trạng ghi danh', () => {
     const name = (c: string) => (c === 'DANG_HOC' ? 'Đang học' : undefined);
-    expect(studentStateLabel({ end_date: '2026-10-01', enrollment_status: 'DANG_HOC' }, name)).toBe(
-      'Đã rời',
-    );
-    expect(studentStateLabel({ end_date: null, enrollment_status: 'DANG_HOC' }, name)).toBe(
-      'Đang học',
-    );
-    expect(studentStateLabel({ end_date: null, enrollment_status: 'X' }, name)).toBe('X');
+    const start = '2026-01-05';
+    expect(
+      studentStateLabel(
+        { start_date: start, end_date: '2026-10-01', enrollment_status: 'DANG_HOC' },
+        name,
+      ),
+    ).toBe('Đã rời lớp');
+    expect(
+      studentStateLabel({ start_date: start, end_date: null, enrollment_status: 'DANG_HOC' }, name),
+    ).toBe('Đang học');
+    expect(
+      studentStateLabel({ start_date: start, end_date: null, enrollment_status: 'X' }, name),
+    ).toBe('X');
   });
 });
 
@@ -70,17 +76,28 @@ describe('Tình trạng Bảo lưu theo dữ liệu cũ (mig 990)', () => {
   const name = () => 'Bảo lưu';
   it('có ngày dữ liệu cũ: «Bảo lưu (dữ liệu cũ) từ … · chưa có ngày học lại»', () => {
     expect(
-      studentStateLabel({ end_date: null, enrollment_status: 'BAO_LUU' }, name, '2026-11-02'),
+      studentStateLabel(
+        { start_date: '2026-01-05', end_date: null, enrollment_status: 'BAO_LUU' },
+        name,
+        '2026-11-02',
+      ),
     ).toBe('Bảo lưu (dữ liệu cũ) từ 02/11/2026 · chưa có ngày học lại');
   });
   it('dữ liệu cũ không có ngày (Chat 00:23)', () => {
-    expect(studentStateLabel({ end_date: null, enrollment_status: 'BAO_LUU' }, name, null)).toBe(
-      'Bảo lưu (dữ liệu cũ) · chưa có ngày bắt đầu và ngày học lại',
-    );
+    expect(
+      studentStateLabel(
+        { start_date: '2026-01-05', end_date: null, enrollment_status: 'BAO_LUU' },
+        name,
+        null,
+      ),
+    ).toBe('Bảo lưu (dữ liệu cũ) · chưa có ngày bắt đầu và ngày học lại');
   });
   it('không phải dữ liệu cũ: tên tình trạng như cũ', () => {
-    expect(studentStateLabel({ end_date: null, enrollment_status: 'BAO_LUU' }, name)).toBe(
-      'Bảo lưu',
-    );
+    expect(
+      studentStateLabel(
+        { start_date: '2026-01-05', end_date: null, enrollment_status: 'BAO_LUU' },
+        name,
+      ),
+    ).toBe('Bảo lưu');
   });
 });

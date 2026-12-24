@@ -11,7 +11,7 @@ import { UnsavedGuard } from '../../ui/Dialogs';
 import { Tag } from '../../ui/Data';
 import { cn } from '../../ui/cn';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
-import { INPUT_CLASS, TextField } from '../../ui/Field';
+import { TextField } from '../../ui/Field';
 import { useToast } from '../../ui/toastContext';
 import {
   baseMap,
@@ -23,6 +23,7 @@ import {
   NO_SCOPE,
   SCOPE_HINT,
   scopeAt,
+  scopeTone,
   setCell,
   type Draft,
 } from './matrixLogic';
@@ -41,6 +42,16 @@ import {
 } from './useMatrixData';
 import { useRoleSummaries } from '../vai-tro/useRoleData';
 import { PageFrame, PageHeader } from '../../ui/PageHeader';
+import { StickyActionBar } from '../../ui/StickyActionBar';
+
+/** Lớp màu của ô chọn khi đang sửa: cùng bảng màu với Tag (nền nhạt, chữ đậm). */
+const SCOPE_CHIP: Record<ReturnType<typeof scopeTone>, string> = {
+  info: 'bg-info-subtle text-on-info-subtle',
+  success: 'bg-success-subtle text-on-success-subtle',
+  warning: 'bg-warning-subtle text-on-warning-subtle',
+  neutral: 'bg-surface-subtle text-fg-label',
+  brand: 'bg-brand-100 text-brand-800',
+};
 
 export function PermissionMatrixPage() {
   const access = useAccess();
@@ -145,16 +156,39 @@ export function PermissionMatrixPage() {
               (nhóm Đăng nhập, bảo mật) khi cần đổi quyền. Màn này đang chỉ xem.
             </Alert>
           )}
-          <p className="text-body text-fg-muted">
-            Phạm vi dữ liệu: <b>Không có</b>: không thấy, không làm được
+          {/* Soi UX QT-02: chú thích màu một dòng thay đoạn chữ dài; nghĩa từng phạm vi hiện khi rê chuột vào chip. */}
+          <div
+            role="list"
+            aria-label="Chú thích phạm vi dữ liệu"
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 text-caption text-fg-muted"
+          >
+            <span className="font-medium text-fg-label">Phạm vi:</span>
             {scopes.data.map((s) => (
-              <span key={s.code}>
-                {' · '}
-                <b>{s.name}</b>
-                {SCOPE_HINT[s.code] ? `: ${SCOPE_HINT[s.code]}` : ''}
+              <span key={s.code} role="listitem" className="flex items-center gap-1.5">
+                <Tag tone={scopeTone(s.code)} pill>
+                  {s.name}
+                </Tag>
+                {SCOPE_HINT[s.code] ?? ''}
               </span>
             ))}
-            . Ô đã sửa có viền cam; ô mờ không sửa được (phân hệ Quản trị chỉ cấp cho Admin).
+            <span role="listitem" className="flex items-center gap-1.5">
+              <span aria-hidden className="text-fg-muted">
+                –
+              </span>
+              Không có quyền
+            </span>
+            {editing && (
+              <span role="listitem" className="flex items-center gap-1.5">
+                <span
+                  aria-hidden
+                  className="inline-block h-5 w-8 rounded-full ring-2 ring-brand-500"
+                />
+                Ô đã đổi so với bản đang lưu
+              </span>
+            )}
+          </div>
+          <p className="text-caption text-fg-muted">
+            Ô mờ không sửa được: phân hệ Quản trị chỉ cấp cho Admin.
           </p>
           <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
             <nav
@@ -213,7 +247,8 @@ export function PermissionMatrixPage() {
                   <caption className="sr-only">Quyền của vai trò {role.name}</caption>
                   <thead>
                     <tr className="border-b border-border text-left">
-                      <th scope="col" className="px-3 py-2">
+                      {/* Soi UX Cấu hình dòng 20: cột Phân hệ có bề rộng tối thiểu, vai trò nhiều quyền không bóp tên phân hệ thành 3–4 dòng. */}
+                      <th scope="col" className="sticky left-0 z-[1] min-w-44 bg-surface px-3 py-2">
                         Phân hệ
                       </th>
                       {actions.data.map((a) => (
@@ -226,7 +261,10 @@ export function PermissionMatrixPage() {
                   <tbody>
                     {modules.data.map((m) => (
                       <tr key={m.code} className="border-b border-border last:border-b-0">
-                        <th scope="row" className="px-3 py-2 text-left font-medium">
+                        <th
+                          scope="row"
+                          className="sticky left-0 z-[1] bg-surface px-3 py-2 text-left font-medium"
+                        >
                           {m.name}
                         </th>
                         {actions.data.map((a) => {
@@ -237,6 +275,7 @@ export function PermissionMatrixPage() {
                           return (
                             <td key={a.code} className="px-2 py-1">
                               {editing && !locked ? (
+                                // Bấm chip mở ô chọn như trước; chip giữ màu phạm vi, ô đã đổi có viền cam.
                                 <select
                                   aria-label={`${role.name}, ${m.name}, ${a.name}`}
                                   value={value}
@@ -244,9 +283,11 @@ export function PermissionMatrixPage() {
                                     setDraft((d) => setCell(base, d, key, e.target.value))
                                   }
                                   className={cn(
-                                    INPUT_CLASS,
-                                    'h-8 min-w-28 text-caption',
-                                    changed && 'border-2 border-brand-500',
+                                    'focus-ring h-7 min-w-24 cursor-pointer rounded-full border-0 px-2.5 text-caption font-medium',
+                                    value === NO_SCOPE
+                                      ? 'bg-surface text-fg-muted ring-1 ring-border'
+                                      : SCOPE_CHIP[scopeTone(value)],
+                                    changed && 'ring-2 ring-brand-500',
                                   )}
                                 >
                                   <option value={NO_SCOPE}>Không có</option>
@@ -256,15 +297,18 @@ export function PermissionMatrixPage() {
                                     </option>
                                   ))}
                                 </select>
+                              ) : value === NO_SCOPE ? (
+                                // Không có quyền: gạch nhạt (soi UX QT-02); máy đọc màn hình vẫn đọc «Không có».
+                                // Ô khoá (phân hệ Quản trị, vai trò khác Admin) giữ mờ như bản cũ.
+                                <span className={locked ? 'text-fg-disabled' : 'text-fg-muted'}>
+                                  <span aria-hidden>–</span>
+                                  <span className="sr-only">Không có</span>
+                                </span>
                               ) : (
-                                <span
-                                  className={cn(
-                                    'text-caption',
-                                    locked && 'text-fg-disabled',
-                                    value === NO_SCOPE && 'text-fg-muted',
-                                  )}
-                                >
-                                  {nameOf(scopes.data, value)}
+                                <span className={cn(locked && 'opacity-60')}>
+                                  <Tag tone={scopeTone(value)} pill>
+                                    {nameOf(scopes.data, value)}
+                                  </Tag>
                                 </span>
                               )}
                             </td>
@@ -290,19 +334,6 @@ export function PermissionMatrixPage() {
                     onChange={(e) => setNote(e.target.value)}
                   />
                   {error && <Alert tone="danger">{error}</Alert>}
-                  <div className="flex gap-2">
-                    <Button onClick={cancel} disabled={busy}>
-                      Huỷ
-                    </Button>
-                    <Button
-                      variant="primary"
-                      loading={busy}
-                      disabled={total === 0}
-                      onClick={() => void save()}
-                    >
-                      Lưu thay đổi
-                    </Button>
-                  </div>
                 </div>
               )}
             </section>
@@ -362,6 +393,25 @@ export function PermissionMatrixPage() {
               })}
             </ul>
           </section>
+          {/* Soi UX QT-02 (khung SOI2_QT02_ma_tran_quyen_sua): Huỷ, Lưu ở thanh dính đáy, ghi số ô đã đổi. */}
+          {editing && (
+            <StickyActionBar>
+              <span className="mr-auto text-body">
+                Đã đổi <b>{total}</b> ô so với bản đang lưu
+              </span>
+              <Button onClick={cancel} disabled={busy}>
+                Huỷ
+              </Button>
+              <Button
+                variant="primary"
+                loading={busy}
+                disabled={total === 0}
+                onClick={() => void save()}
+              >
+                Lưu thay đổi
+              </Button>
+            </StickyActionBar>
+          )}
         </>
       )}
     </PageFrame>

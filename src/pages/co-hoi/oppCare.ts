@@ -73,3 +73,14 @@ export function renewToast(r: RenewResult): { title: string; tone: 'success' | '
     title: `${done} đã tái khai thác, ${r.skipped.length} bỏ qua: ${skippedText('cơ hội', r.skipped)}.`,
   };
 }
+
+/** Hai lối ra khi cơ hội đang Dừng chăm sóc (Soi UX Tuyển sinh dòng 38): chữ dùng cho dải vàng và title của hai nút. */
+export const CARE_CHOICE = {
+  resume: '«Chăm sóc lại»: mở lại chính cơ hội này ở giai đoạn đang dừng.',
+  renew: '«Tái khai thác»: tạo cơ hội mới từ L1, cơ hội này giữ nguyên Dừng chăm sóc.',
+} as const;
+
+/** Dòng giải thích dưới dải «Đã dừng chăm sóc»: không có quyền tạo cơ hội thì chỉ nói lối Chăm sóc lại. */
+export function careChoiceLine(canRenew: boolean): string {
+  return canRenew ? `${CARE_CHOICE.resume} ${CARE_CHOICE.renew}` : CARE_CHOICE.resume;
+}

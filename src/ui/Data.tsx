@@ -202,6 +202,11 @@ export type Column<Row> = {
    * kèm ô chọn nếu bảng chọn được. Tiêu đề nhóm (Group By) cũng dính trái để không thành dòng trống khi cuộn.
    */
   pinned?: boolean | undefined;
+  /**
+   * Ghim phải khi bảng cuộn ngang (Soi UX Đào tạo dòng 165, 166): cột nút thao tác luôn thấy ở mép phải màn 1280,
+   * không phải cuộn mới bấm được. Cột ghim phải không cần đứng cuối; tới vị trí thật của nó thì nó cuộn như thường.
+   */
+  pinnedEnd?: boolean | undefined;
 };
 
 /** Thanh thao tác hàng loạt: hiện khi chọn ít nhất một dòng, đọc số đã chọn cho trình đọc màn hình. */
@@ -345,6 +350,15 @@ export function Table<Row>({
         }
       : {};
   const slotOf = (index: number) => index + (selectable ? 1 : 0);
+  // Ghim phải (dòng 165, 166): dính mép phải, nền đặc, vạch trái; bỏ trên điện thoại (bảng thành thẻ).
+  const pinEnd = (column: Column<Row>, head: boolean): string | false =>
+    column.pinnedEnd === true &&
+    !narrow &&
+    cn(
+      'sticky right-0 shadow-[inset_1px_0_0_var(--color-border)]',
+      head ? 'z-20 bg-surface-subtle' : 'z-[1] bg-inherit',
+    );
+  const hasPinEnd = columns.some((c) => c.pinnedEnd === true);
   const keys = rows.map(rowKey);
   const allSelected = selectable && keys.length > 0 && keys.every((k) => selected.has(k));
   const someSelected = selectable && keys.some((k) => selected.has(k));
@@ -552,6 +566,7 @@ export function Table<Row>({
                     'font-medium whitespace-nowrap',
                     column.numeric ? 'text-right' : 'text-left',
                     pinned.className,
+                    pinEnd(column, true),
                   )}
                 >
                   {column.sortable && onSortChange ? (
@@ -679,7 +694,7 @@ export function Table<Row>({
                     className={cn(
                       'h-row border-b border-surface-subtle last:border-b-0 hover:bg-hover',
                       // Ô ghim lấy nền của dòng (bg-inherit): dòng cần nền đặc để chữ cuộn bên dưới không lộ ra.
-                      pinSlots > 0 && !isSelected && 'bg-surface',
+                      (pinSlots > 0 || hasPinEnd) && !isSelected && 'bg-surface',
                       onRowClick && 'cursor-pointer',
                       isSelected && 'bg-selected shadow-[inset_3px_0_0_var(--border-selected)]',
                       rowMuted?.(row) && 'opacity-55',
@@ -706,6 +721,7 @@ export function Table<Row>({
                           column.numeric && 'tabular text-right whitespace-nowrap',
                           column.className,
                           pin(slotOf(index), false).className,
+                          pinEnd(column, false),
                         )}
                       >
                         {column.cell(row)}

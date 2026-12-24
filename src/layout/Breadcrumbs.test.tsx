@@ -1,0 +1,29 @@
+// Đường dẫn trên thanh trên (Soi UX Đào tạo dòng 28): thiếu chỗ thì mục cha ngay trước (mã lớp dài) co trước, mục cuối luôn thấy chữ.
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { describe, expect, it } from 'vitest';
+import { Breadcrumbs } from './Breadcrumbs';
+
+describe('Breadcrumbs', () => {
+  it('mục cha ngay trước co được, mục cuối co rất ít, các mục đầu giữ nguyên', () => {
+    render(
+      <MemoryRouter>
+        <Breadcrumbs
+          crumbs={[
+            { label: 'Đào tạo', to: '/crm/dao-tao' },
+            { label: 'Lớp học', to: '/crm/lop' },
+            { label: 'CS9-2627-TOAN-K09-CB-A-002', to: '/crm/lop/x' },
+            { label: 'Học sinh' },
+          ]}
+        />
+      </MemoryRouter>,
+    );
+    const items = screen.getAllByRole('listitem');
+    expect(items[0]?.className).toContain('shrink-0');
+    // Dòng 164: mục cha có bề rộng tối thiểu, không co về 0 thành mục trống.
+    expect(items[2]?.className).toContain('min-w-16');
+    expect(items[2]?.className).not.toContain('shrink-0');
+    expect(items[3]?.className).toContain('shrink-[0.5]');
+    expect(screen.getByText('Học sinh').getAttribute('aria-current')).toBe('page');
+  });
+});

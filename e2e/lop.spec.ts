@@ -137,7 +137,8 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
   await expect(page).toHaveURL(/\/crm\/lop\/[0-9a-f-]{36}\/hoc-sinh$/);
   // Đường dẫn trên thanh trên có tên trang (không «…»), và «Xếp thêm» mở danh sách Ghi danh lọc Chờ xếp lớp của lớp này.
   const crumbs = page.getByRole('navigation', { name: 'Đường dẫn' }).first();
-  await expect(crumbs).toContainText('· Học sinh');
+  // Soi UX Đào tạo dòng 28: mục cuối là «Học sinh», không lặp mã lớp.
+  await expect(crumbs.locator('[aria-current="page"]')).toHaveText('Học sinh');
   const studentsUrl = page.url();
   await page.getByRole('button', { name: 'Xếp thêm' }).click();
   // Soi UX LOP-03: «Xếp thêm» mang lớp đích và cơ sở của lớp; danh sách có chip «Lớp … › Xếp thêm».
@@ -242,7 +243,10 @@ test('LOP-03 sửa lớp đã duyệt: Time Table mở đúng thứ có khung, k
   await expectAccessible(page);
 
   // A-30-24: trường mở thêm ở lớp Đã duyệt sửa được; trường tạo mã, tổng số buổi, ngày khai giảng không có ô nhập và có câu giải thích.
-  await expect(page.getByText('nhầm thì huỷ lớp và tạo lớp mới', { exact: false })).toBeVisible();
+  // Soi UX Đào tạo dòng 118: câu giải thích dài nằm trong (i) «Trường nào sửa được»; bấm mới đọc.
+  await page.getByRole('button', { name: 'Trường nào sửa được' }).click();
+  await expect(page.getByRole('dialog')).toContainText('nhầm thì huỷ lớp và tạo lớp mới');
+  await page.keyboard.press('Escape');
   for (const label of ['Mã lớp cũ (Sheet)', 'Hình thức học', 'Khung chương trình', 'Bài bắt đầu'])
     await expect(page.getByLabel(label, { exact: true })).toBeVisible();
   for (const label of [

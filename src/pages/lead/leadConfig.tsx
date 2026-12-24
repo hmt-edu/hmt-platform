@@ -70,6 +70,8 @@ export function buildLeadConfig(
         key: 'code',
         label: 'Mã',
         locked: true,
+        // Soi UX TS-01 dòng 2: bật nhiều cột thì bảng cuộn ngang, cột Mã ghim trái (cách ghim cột của #1853).
+        pinned: true,
         sortable: true,
         render: (r) => <Code>{r.code}</Code>,
       },

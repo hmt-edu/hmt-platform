@@ -289,8 +289,9 @@ export function LessonListPage() {
           }
         />
       </section>
+      {/* Soi UX Đào tạo dòng 168: chỉ xem (khung Ngừng, không có quyền) thì không có nút Lên, Xuống nên bỏ câu hướng dẫn đổi thứ tự. */}
       <p className="text-caption text-fg-muted">
-        Đổi thứ tự bằng nút Lên, Xuống. Tên bài dùng làm nhãn bài cho từng buổi.
+        {editable && 'Đổi thứ tự bằng nút Lên, Xuống. '}Tên bài dùng làm nhãn bài cho từng buổi.
       </p>
       {adding && id && (
         <AddDialog

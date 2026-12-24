@@ -89,3 +89,17 @@ export const SCOPE_HINT: Record<string, string> = {
 /** Số ô của một phiên bản chưa được tải về để hiện (danh sách thay đổi chỉ lấy một số dòng gần nhất). */
 export const hiddenChanges = (version: Pick<VersionRow, 'changed_count'>, shown: number): number =>
   Math.max(0, version.changed_count - shown);
+
+/**
+ * Màu chip của từng phạm vi (soi UX QT-02, khung SOI2_QT02_ma_tran_quyen): mỗi phạm vi một màu để quét bảng bằng mắt; chữ vẫn ghi tên
+ * phạm vi (không chỉ dùng màu). «Chính mình» có màu riêng. Mã lạ (danh mục thêm sau) dùng màu trung tính.
+ */
+export type ScopeTone = 'info' | 'success' | 'warning' | 'neutral' | 'brand';
+const SCOPE_TONE: Record<string, ScopeTone> = {
+  TOAN_HE_THONG: 'info',
+  CO_SO: 'success',
+  DUOC_PHAN_CONG: 'warning',
+  CUA_TOI: 'neutral',
+  CHINH_MINH: 'brand',
+};
+export const scopeTone = (code: string): ScopeTone => SCOPE_TONE[code] ?? 'neutral';

@@ -199,7 +199,8 @@ function ClassTable() {
         </span>
       </div>
       <div className="ch-t">Lớp yếu nhất lên đầu: vắng, chuyên cần thấp, tái tục thấp</div>
-      <div>
+      {/* Soi UX chat-soi (24/12): bảng rộng tối thiểu 980px phải nằm trong khung cuộn .tw, không đẩy cả trang cuộn ngang ở 1280. */}
+      <div className="tw">
         <table className="tb">
           <thead>
             <tr>

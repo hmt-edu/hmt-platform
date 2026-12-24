@@ -43,7 +43,10 @@ test('Danh sách gói: có gói mẫu, lọc theo trạng thái và loại gói'
     'Khối 3 đến Khối 7',
   );
   await expectAccessible(page);
-  await pickOption(page, page.getByRole('combobox', { name: 'Loại gói' }), 'Tài liệu');
+  // Soi UX Cấu hình dòng 2: lọc Loại gói ở Filters của khuôn danh sách chung.
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  await page.getByLabel('Tài liệu', { exact: true }).check();
+  await page.keyboard.press('Escape');
   await expect(table.getByRole('row', { name: /TL-MATOAN/ })).toBeVisible();
   await expect(table.getByRole('row', { name: /LC-TOAN-K09/ })).toHaveCount(0);
 });
@@ -62,13 +65,13 @@ test('Tạo gói: mã tự ghép Loại-Môn-Khối, tạo xong có trong danh s
   await dialog.getByLabel('Mã cũ (Sheet)').fill('TA56');
   await dialog.getByRole('button', { name: 'Tạo gói' }).click();
   await expect(dialog).toHaveCount(0);
-  await page.getByLabel('Tìm gói').fill('TA56');
+  await page.getByRole('searchbox').fill('TA56');
   await expect(page.getByRole('row', { name: new RegExp(CODE) })).toContainText('Đang bán');
 });
 
 test('Sửa gói: chỉ tên và mã cũ, mã khoá; Ngừng bán rồi Dùng lại', async ({ page }) => {
   await openList(page);
-  await page.getByLabel('Tìm gói').fill(CODE);
+  await page.getByRole('searchbox').fill(CODE);
   const row = page.getByRole('row', { name: new RegExp(CODE) });
   // QT-L4: Sửa, Ngừng, Dùng lại nằm trong menu «⋯» của dòng.
   await row.getByRole('button', { name: /^Thao tác/ }).click();

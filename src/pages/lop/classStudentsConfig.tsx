@@ -1,5 +1,6 @@
 // Cấu hình màn Học sinh của lớp (LOP-09, khuôn K03 danh sách): cột theo canvas 9933 khung LOP09. Tìm, lọc, sắp xếp, phân trang ở máy chủ.
 import { FromLink } from '../../layout/FromLink';
+import { PLACEMENT_LEFT, placementLabel } from './placementLabel';
 import { formatDate, formatNumber } from '../../lib/format';
 import type { ListConfig } from '../../list/types';
 import { Tag } from '../../ui/Data';
@@ -10,18 +11,23 @@ export const CLASS_STUDENTS_SCREEN_CODE = 'LOP-09';
 
 type Option = { value: string; label: string };
 
-/** «Tình trạng» của dòng xếp lớp: đã rời thì ghi Đã rời; còn trong lớp thì tình trạng ghi danh (Đang học, Bảo lưu…). */
+/** «Tình trạng» của dòng xếp lớp: nhãn chung (placementLabel, dòng 152): Đã xếp lớp / Đang học / Đã rời lớp; ghi danh Bảo lưu… giữ tên tình trạng. */
 export function studentStateLabel(
-  r: Pick<ClassStudentRow, 'end_date' | 'enrollment_status'>,
+  r: Pick<ClassStudentRow, 'end_date' | 'enrollment_status' | 'start_date'>,
   statusName: (code: string) => string | undefined,
   legacyHoldFrom?: string | null,
 ): string {
-  if (r.end_date) return 'Đã rời';
+  if (r.end_date) return PLACEMENT_LEFT;
   // Mig 990: Bảo lưu nạp từ dữ liệu cũ, chưa có bảo lưu thật (thường không có ngày).
   if (r.enrollment_status === 'BAO_LUU' && legacyHoldFrom !== undefined)
     return legacyHoldLabel(legacyHoldFrom, formatDate);
+  if (r.enrollment_status === 'DA_XEP_LOP' || r.enrollment_status === 'DANG_HOC')
+    return placementLabel(r);
   return statusName(r.enrollment_status) ?? r.enrollment_status;
 }
+
+/** Số cột hiện sẵn của màn Học sinh của lớp: đủ mọi cột, kể cả Giờ còn và Hết giờ dự kiến. */
+const CLASS_STUDENTS_DEFAULT_COLUMNS = 10; // allow-number: giới hạn hiển thị của màn, không phải số nghiệp vụ
 
 export function buildClassStudentsConfig(opts: {
   /** Tên lớp nối sau tiêu đề (canvas LOP09: «Học sinh của lớp · Đại số 9 · cơ bản A»); chưa tải xong thì chỉ có tiêu đề. */
@@ -36,6 +42,9 @@ export function buildClassStudentsConfig(opts: {
     screenCode: CLASS_STUDENTS_SCREEN_CODE,
     title: opts.classLabel ? `Học sinh của lớp · ${opts.classLabel}` : 'Học sinh của lớp',
     searchPlaceholder: 'Tìm tên, mã học sinh, mã ghi danh…',
+    // Soi UX Đào tạo dòng 25 (Chat 21:16): Giờ còn và Hết giờ dự kiến hiện sẵn (việc chính của màn là xem em nào sắp hết giờ);
+    // mặc định 8 cột chung làm hai cột cuối bị ẩn.
+    defaultMaxColumns: CLASS_STUDENTS_DEFAULT_COLUMNS,
     columns: [
       {
         key: 'code',
@@ -74,7 +83,7 @@ export function buildClassStudentsConfig(opts: {
           </FromLink>
         ),
       },
-      { key: 'branch', label: 'Cơ sở phụ trách', render: (r) => r.branch_code ?? '—' },
+      { key: 'branch', label: 'Cơ sở phụ trách', render: (r) => r.branch_code ?? '' },
       {
         key: 'mode',
         label: 'Hình thức học',
@@ -89,7 +98,8 @@ export function buildClassStudentsConfig(opts: {
       {
         key: 'end',
         label: 'Ngày rời',
-        render: (r) => <span className="tabular">{r.end_date ? formatDate(r.end_date) : '—'}</span>,
+        // Soi UX Đào tạo dòng 151: ô trống để trắng (luật chung), không «—».
+        render: (r) => <span className="tabular">{r.end_date ? formatDate(r.end_date) : ''}</span>,
       },
       {
         key: 'state',
@@ -118,14 +128,10 @@ export function buildClassStudentsConfig(opts: {
         label: 'Hết giờ dự kiến',
         render: (r) =>
           r.end_date ? (
-            '—'
+            ''
           ) : (
             <span className="tabular">
-              {r.expected_end
-                ? formatDate(r.expected_end)
-                : r.hours_left > 0
-                  ? 'Chưa có lịch'
-                  : '—'}
+              {r.expected_end ? formatDate(r.expected_end) : r.hours_left > 0 ? 'Chưa có lịch' : ''}
             </span>
           ),
       },
@@ -135,8 +141,8 @@ export function buildClassStudentsConfig(opts: {
         key: 'state',
         label: 'Tình trạng',
         options: [
-          { value: 'DANG_HOC', label: 'Còn trong lớp' },
-          { value: 'DA_ROI', label: 'Đã rời' },
+          { value: 'DANG_HOC', label: 'Chưa rời lớp' },
+          { value: 'DA_ROI', label: PLACEMENT_LEFT },
         ],
       },
       { key: 'delivery', label: 'Hình thức học', options: opts.modes },
