@@ -360,7 +360,7 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 - `app.enrollment_list`: `gifted_hours`, `class_start_date`, `expected_end` (chỉ dòng của trang).
 - `app.list_expiring_enrollments`: sắp theo Giờ còn (`p_filters.sort` = `hours_asc` mặc định | `hours_desc`); ngày hiện ra tính như trên chỉ cho dòng của trang. Cờ tình trạng (Sắp hết giờ…) vẫn theo ước tính Time Table của `app.expiring_enrollment_rows` (tính cho mọi dòng). Không sắp theo Hết giờ dự kiến (phải tính cho mọi dòng).
 - Mig 1068 (Soi UX Đào tạo dòng 72, 73): `app.list_expiring_enrollments` sắp thêm `end_asc` | `end_desc` (Hết giờ dự kiến, theo đúng ngày đang hiện; chỉ khi chọn sắp này mới tính ngày cho mọi dòng trong phạm vi; dòng chưa có ngày xếp cuối) và `validity_asc` | `validity_desc` (Hạn gói). Mỗi dòng trả thêm `enrollments` [{id, code}] để cột Ghi danh là liên kết; `enrollment_codes` giữ nguyên.
-- `app.list_class_students`: `expected_end`, `below_threshold` (giờ còn ≤ `upsale_hours_left_threshold` của cơ sở lớp).
+- `app.list_class_students`: `expected_end`, `below_threshold` (giờ còn ≤ ngưỡng theo loại lớp và khối, `app.renew_hours_threshold`, mig 1086; trước đó `upsale_hours_left_threshold`, của cơ sở lớp).
 
 ## Đào tạo Lô 3 phần máy chủ (migration 973, Code D 22/12/2026)
 

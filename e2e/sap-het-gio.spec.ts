@@ -111,6 +111,14 @@ test('GD-07: em còn 2 giờ hiện ở danh sách với tình trạng Sắp h�
   await page.getByPlaceholder('Tìm tên học sinh hoặc mã lớp').fill(STUDENT);
   const row = page.getByRole('row').filter({ hasText: STUDENT });
   await expect(row).toBeVisible();
+  // Mig 1086: ngưỡng lớp chung khối 9 là 20 giờ nên CS5 có thêm em Sắp hết giờ; chờ kết quả tìm về (bảng hết mờ, chỉ còn dòng của em)
+  // rồi mới soi, kẻo dò tương phản chạy lúc bảng còn mờ vì đang tải lại.
+  await expect(
+    page
+      .getByRole('row')
+      .filter({ hasNotText: STUDENT })
+      .filter({ has: page.getByRole('cell') }),
+  ).toHaveCount(0);
   await expect(row).toContainText('Sắp hết giờ');
   await expect(row).toContainText(classCode);
   await expect(row).toContainText('2');
