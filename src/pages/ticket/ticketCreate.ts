@@ -87,7 +87,8 @@ export function buildCreatePayload(draft: TicketDraft) {
   };
 }
 
-/** Chữ mờ ô Mức độ khi chưa chọn: «Thường (theo nhóm con)»; chưa chọn nhóm con thì «Theo nhóm con» (Soi UX CS-03 dòng 15). */
+/** Chữ mờ ô Mức độ khi chưa chọn: «Thường (theo nhóm con)»; chưa chọn nhóm con thì «Chọn nhóm con trước» (Soi UX CS-03 dòng 15). */
 export function priorityPlaceholder(defaultName: string | null | undefined): string {
-  return defaultName ? `${defaultName} (theo nhóm con)` : 'Theo nhóm con';
+  // Soi UX CSKH 15 (tester 24/12): chưa chọn nhóm con thì chưa có mức để nói; chỉ người dùng chọn nhóm con trước.
+  return defaultName ? `${defaultName} (theo nhóm con)` : 'Chọn nhóm con trước';
 }
