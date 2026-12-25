@@ -37,6 +37,7 @@ Lỗi Tester 17:58: `list_students` trả mã cũ đầy đủ («SĐT|họ tên
   - ghi danh: `enrollment_record` (Quản trị nay thấy đủ);
   - hàm trả cả dòng: `get_lead`, `get_opportunity`, `get_order`, `get_quotation`, `get_student_test`.
 - **Phiếu kiểm tra:** thu quyền đọc thẳng `legacy_ref`, `search_text` của `app.student_test`, vì giáo viên và trợ giảng (Được phân công) đọc thẳng được bảng này. Thêm cột mới vào bảng thì phải cấp quyền đọc theo cột, như student, class, enrollment.
+- **Hồ sơ ghi danh trả thêm `is_imported`** (ghi danh nạp từ dữ liệu cũ). Nút «Sửa tiền đầu kỳ» của Kế toán dựa vào cờ này, không dựa vào mã cũ khác rỗng, vì mã đã che có thể trống (Code D 18:36).
 - **Lưu lớp** (`save_class_info`): người không có ADMIN · Xem gửi lại đúng mã đã che thì giữ mã cũ thật, vì đây là khoá nạp lại. Gửi một mã khác thì vẫn ghi như cũ.
 - **Không đổi:**
   - Tìm theo mã cũ: giáo viên đã bị chặn (mig 1002, 1011). Các hàm tìm khác chỉ nhận phạm vi Toàn hệ thống hoặc Cơ sở.

@@ -20,14 +20,14 @@ create function pg_temp.t(p_sql text) returns text language plpgsql security def
 grant execute on all functions in schema pg_temp to public;
 
 create temp table u (key text primary key, id uuid not null default gen_random_uuid());
-insert into u (key) values ('admin');
+insert into u (key) values ('admin'), ('kt');
 grant select on u to authenticated;
 create function pg_temp.uid(p_key text) returns uuid language sql stable as $$ select id from u where key = p_key $$;
 grant execute on all functions in schema pg_temp to public;
 insert into auth.users (id, aud, role, email) select id, 'authenticated', 'authenticated', key || '@nap1030.hoamatoan.invalid' from u;
 insert into app.user_account (id, display_name, login_name, branch_id, must_change_password)
 select u.id, 'Giả ' || u.key, u.key || '@nap1030.hoamatoan.invalid', (select id from app.branch where code = 'CS5'), false from u;
-insert into app.user_role (user_id, role_code) select id, 'ADMIN' from u;
+insert into app.user_role (user_id, role_code) select id, case key when 'kt' then 'ACCOUNTANT' else 'ADMIN' end from u; /* Mig 1115: kt là vai không phải Quản trị */
 update app.user_role set is_active = false where role_code = 'ADMIN' and is_active and user_id not in (select id from u);
 select pg_temp.sudo($$insert into app.feature_flag (module_code, branch_id, enabled) select 'VAN_HANH_LOP', id, true from app.branch where code = 'CS5'
   on conflict (module_code, branch_id) do update set enabled = true$$);
@@ -85,7 +85,11 @@ create function pg_temp.raw_ref(p_student_ref text) returns text language sql se
   select e.legacy_ref from app.enrollment e join app.student s on s.id = e.student_id where s.legacy_ref = p_student_ref limit 1 $$;
 grant execute on all functions in schema pg_temp to public;
 
--- Chặn: mã cũ có SĐT, họ tên, ngày sinh không ra hồ sơ ghi danh.
+-- Mig 1115 (C1): Quản trị thấy đủ mã cũ ở hồ sơ ghi danh; vai khác (Kế toán) bị che như mig 1030.
+select is(pg_temp.rec_ref('0901030009|Em Giả Năm|2011-01-01'), pg_temp.raw_ref('0901030009|Em Giả Năm|2011-01-01'),
+          'Mig 1115: Quản trị thấy đủ mã cũ ở hồ sơ ghi danh');
+select pg_temp.claims(pg_temp.uid('kt'), 'aal2');
+-- Chặn: mã cũ có SĐT, họ tên, ngày sinh không ra hồ sơ ghi danh (người không phải Quản trị).
 select ok(pg_temp.raw_ref('0901030009|Em Giả Năm|2011-01-01') like '%0901030009%', 'Trong DB mã cũ ghi danh vẫn giữ nguyên (khoá nạp lại)');
 select ok(coalesce(pg_temp.rec_ref('0901030009|Em Giả Năm|2011-01-01'), '') not like '%0901030009%',
           'Hồ sơ ghi danh không trả SĐT trong mã cũ');

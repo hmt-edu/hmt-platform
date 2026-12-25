@@ -106,6 +106,10 @@ select ok(pg_get_functiondef('app.get_quotation(uuid)'::regprocedure) like '%leg
 select ok(pg_get_functiondef('app.get_student_test(uuid)'::regprocedure) like '%legacy_ref_for_viewer(v.legacy_ref)%', 'get_student_test che mã cũ');
 select ok(pg_get_functiondef('app.enrollment_record(uuid)'::regprocedure) like '%legacy_ref_for_viewer(e.legacy_ref)%', 'enrollment_record: Quản trị thấy đủ, vai khác che');
 
+-- ================= C5: hồ sơ ghi danh có cờ nạp từ dữ liệu cũ =================
+select ok(pg_get_functiondef('app.enrollment_record(uuid)'::regprocedure) like '%''is_imported'', e.legacy_ref is not null%',
+          'Hồ sơ ghi danh trả cờ is_imported (nút Sửa tiền đầu kỳ không phụ thuộc mã cũ đã che)');
+
 -- ================= C3: phiếu kiểm tra không đọc thẳng được mã cũ =================
 select ok(not has_column_privilege('authenticated', 'app.student_test', 'legacy_ref', 'select'), 'Chặn: người dùng không đọc thẳng student_test.legacy_ref');
 select ok(not has_column_privilege('authenticated', 'app.student_test', 'search_text', 'select'), 'Chặn: người dùng không đọc thẳng student_test.search_text');

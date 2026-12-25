@@ -73,6 +73,8 @@ export type EnrollmentRecord = {
     id: string;
     code: string;
     legacy_ref: string | null;
+    /** Mig 1115: ghi danh nạp từ dữ liệu cũ (mã cũ có thể đã bị che nên không dùng mã làm điều kiện). */
+    is_imported?: boolean;
     status_code: string;
     status_name: string;
     student_id: string;

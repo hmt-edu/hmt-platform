@@ -114,7 +114,7 @@ export function EnrollmentRecordPage() {
   // Mig 1099 (Q-192): Sửa tiền đầu kỳ chỉ Kế toán · Duyệt, chỉ ghi danh nạp còn hiệu lực; các luật khác máy chủ báo trong hộp.
   const canEditOpening =
     access.can('ACCOUNTING', 'DUYET') &&
-    !!e.legacy_ref &&
+    (e.is_imported ?? !!e.legacy_ref) &&
     ['CHO_XEP_LOP', 'DA_XEP_LOP', 'DANG_HOC', 'BAO_LUU'].includes(e.status_code);
   const notice = enrollmentNotice(e.status_code, hours, {
     holdStart: e.hold_start,

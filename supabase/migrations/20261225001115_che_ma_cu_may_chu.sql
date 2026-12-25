@@ -9,6 +9,8 @@
 --   C3 Phiếu kiểm tra: giáo viên, trợ giảng (STUDENT_TEST · Xem Được phân công) đọc thẳng được bảng app.student_test. Thu quyền đọc hai cột
 --      legacy_ref, search_text (search_text gồm mã cũ và SĐT phụ huynh), như mig 1012 đã làm cho student, class, enrollment.
 --      Thêm cột mới vào app.student_test thì phải cấp quyền đọc theo cột.
+--   C5 Hồ sơ ghi danh trả thêm is_imported (ghi danh nạp từ dữ liệu cũ): giao diện dựa vào cờ này thay vì mã cũ khác rỗng (nút Sửa tiền
+--      đầu kỳ của Kế toán, mig 1099; Code D 18:36). Mã đã che có thể trống nên không dùng làm điều kiện được.
 --   C4 Lưu lớp (save_class_info): người không có ADMIN · Xem gửi lại đúng mã đã che (ô Mã cũ đọc từ hàm đọc) thì GIỮ mã cũ thật:
 --      legacy_ref là khoá nạp lại, không để mã đã che ghi đè.
 -- Đã soát, không đổi:
@@ -61,7 +63,8 @@ select pg_temp.patch_fn('app.list_classes(jsonb,text,integer,integer)'::regproce
 -- Ghi danh: đã che với mọi vai (mig 1030); nay Quản trị thấy đủ.
 select pg_temp.patch_fn('app.enrollment_record(uuid)'::regprocedure,
   $o$'legacy_ref', app.legacy_ref_safe(e.legacy_ref) /* Mig 1030: chỉ phần mã của mã cũ */,$o$,
-  $n$'legacy_ref', app.legacy_ref_for_viewer(e.legacy_ref) /* 1115 C1 (thay 1030) */,$n$);
+  $n$'legacy_ref', app.legacy_ref_for_viewer(e.legacy_ref) /* 1115 C1 (thay 1030) */,
+        'is_imported', e.legacy_ref is not null /* 1115 C5: ghi danh nạp từ dữ liệu cũ, không lộ mã */,$n$);
 
 -- C2. Hàm trả cả dòng: ghi đè khoá legacy_ref bằng giá trị đã che.
 select pg_temp.patch_fn('app.get_lead(uuid)'::regprocedure,
