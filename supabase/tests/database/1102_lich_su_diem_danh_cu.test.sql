@@ -200,6 +200,12 @@ select is((select count(id)::int from app.legacy_attendance_history), 0, 'Bị c
 select pg_temp.claims(pg_temp.uid('ph'), 'aal1');
 select is(pg_temp.err($$select app.student_legacy_attendance(pg_temp.sid('HS1102-1'))$$), 'HMT_KHONG_CO_QUYEN', 'Bị chặn: phụ huynh không đọc lịch sử điểm danh cũ');
 select is((select count(id)::int from app.legacy_attendance_history), 0, 'Bị chặn: phụ huynh đọc thẳng bảng không thấy dòng nào');
+-- Nhân sự không có quyền xem học sinh (phạm vi rỗng) cũng bị chặn (bài tái hiện lỗi NULL lọt qua câu if, pgTAP 56 sha 652a4a5f).
+select pg_temp.sudo($$update app.permission set is_active = false where role_code = 'CSKH' and module_code = 'STUDENT' and action_code = 'XEM'$$);
+select pg_temp.claims(pg_temp.uid('cskh'), 'aal1');
+select is(pg_temp.err($$select app.student_legacy_attendance(pg_temp.sid('HS1102-1'))$$), 'HMT_KHONG_CO_QUYEN',
+          'Bị chặn: nhân sự không có quyền xem học sinh không đọc lịch sử điểm danh cũ');
+select is((select count(id)::int from app.legacy_attendance_history), 0, 'Bị chặn: nhân sự không có quyền xem học sinh đọc thẳng bảng không thấy dòng nào');
 
 reset role;
 select is(has_function_privilege('anon', 'app.student_legacy_attendance(uuid, integer, integer)', 'execute'), false, 'Bị chặn: khách chưa đăng nhập không gọi hàm đọc');

@@ -353,8 +353,9 @@ begin
   end if;
   -- Luật quyền (Q-196): như xem hồ sơ học sinh, theo cơ sở hiện tại của học sinh; phạm vi Được phân công (giáo viên) không xem.
   --   Chỉ nhân sự (app.is_staff): tài khoản cổng phụ huynh, học tập bị chặn dù ma trận có quyền xem học sinh của con mình.
-  if not app.is_staff()
-     or not (v_scope = 'TOAN_HE_THONG' or (v_scope = 'CO_SO' and v_branch = any (app.my_branch_ids()::uuid[]))) then
+  --   Không có quyền (phạm vi rỗng) là chặn: coalesce để NULL không lọt qua câu if.
+  if not coalesce(app.is_staff(), false)
+     or not coalesce(v_scope = 'TOAN_HE_THONG' or (v_scope = 'CO_SO' and v_branch = any (app.my_branch_ids()::uuid[])), false) then
     perform app.raise_error('HMT_KHONG_CO_QUYEN', 'Bạn không có quyền xem lịch sử điểm danh cũ của học sinh này.');
   end if;
   -- Luật phân trang: mặc định và tối đa theo tham số danh sách.
