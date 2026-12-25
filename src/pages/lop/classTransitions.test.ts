@@ -27,6 +27,15 @@ describe('Chuyển tình trạng lớp (LOP-05, LOP-06, R-LOP-01)', () => {
     expect(transitionsFrom('DA_DUYET').find((t) => t.to === 'HUY')?.noteRequired).toBe(true);
   });
 
+  it('người trình bị chặn tự duyệt: menu bỏ Xác nhận, Duyệt, giữ Từ chối, Đưa về Nháp, Huỷ (mig 1116, Soi UX Đào tạo dòng 119)', () => {
+    const to = (s: string, b: boolean) => transitionsFrom(s, b).map((t) => t.to);
+    expect(to('DA_TRINH', true)).toEqual(['TU_CHOI', 'NHAP', 'HUY']);
+    expect(to('DA_XAC_NHAN', true)).toEqual(['TU_CHOI', 'NHAP', 'HUY']);
+    expect(to('DA_TRINH', false)).toContain('DA_XAC_NHAN');
+    expect(to('DA_XAC_NHAN', false)).toContain('DA_DUYET');
+    expect(to('NHAP', true)).toEqual(['DA_TRINH', 'HUY']);
+  });
+
   it('kiểu sửa theo tình trạng', () => {
     expect(editKind('NHAP')).toBe('FULL');
     expect(editKind('TU_CHOI')).toBe('FULL');

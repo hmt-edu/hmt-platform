@@ -8,7 +8,7 @@ Chỉ việc ĐẾN LƯỢT vai của người gọi, theo đúng điều kiện
 | ------------------- | ------------------------------------------------------------------------------------------------------------- | ------------ |
 | DON_HANG            | đơn Đã trình, `can_approve_as_manager` (quản lý, Trưởng cơ sở route TRUONG_CS, Admin duyệt thay)              | 1/1          |
 | PHIEU_THU           | Đã gửi: `can_approve_as_manager` (Admin duyệt thay được, R-HT-01); Chờ kế toán: ACCOUNTING · Duyệt          | 1/2, 2/2     |
-| LOP                 | Đã trình (Xác nhận), Đã xác nhận (Duyệt): CLASS · Duyệt                                                       | 1/2, 2/2     |
+| LOP                 | Đã trình (Xác nhận), Đã xác nhận (Duyệt): CLASS · Duyệt; không đưa người trình (mig 1116, trừ Admin, tham số)  | 1/2, 2/2     |
 | YEU_CAU_BUOI        | Chờ duyệt: SESSION · Duyệt                                                                                    | 1/1          |
 | HOAN_PHI, DUNG_HOC  | Chờ QL: ENROLLMENT · Duyệt; Chờ kế toán: ACCOUNTING · Duyệt                                                   | 1/2, 2/2     |
 | BAO_LUU             | Chờ duyệt: ENROLLMENT · Duyệt                                                                                 | 1/1          |

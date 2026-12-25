@@ -122,7 +122,7 @@ function ClassView({ record }: { record: ClassRecord }) {
           },
         ]
       : []),
-    ...transitionsFrom(record.status_code)
+    ...transitionsFrom(record.status_code, record.self_approval_blocked === true)
       .filter((t) => allowed(t.action))
       .map((t) => ({
         kind: 'action' as const,

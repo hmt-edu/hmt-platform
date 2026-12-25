@@ -84,6 +84,8 @@ export type ClassRecord = Omit<ClassRow, 'enrolled' | 'branch_code' | 'subject_n
   year_code: string;
   /** Lớp nạp đã kết thúc mà file cũ không ghi số buổi đã học (mig 1069); bản máy chủ cũ không trả thì thiếu. */
   legacy_sessions_unknown?: boolean;
+  /** Mig 1116: người xem là người trình lớp, bị chặn tự Xác nhận, Duyệt (trừ Admin, trừ khi cơ sở bật tham số). */
+  self_approval_blocked?: boolean;
   /** Hình thức học của lớp: OFF, ONL, OMO (danh mục CLASS_DELIVERY). */
   delivery_mode_code?: string;
   delivery_mode_name?: string | null;
