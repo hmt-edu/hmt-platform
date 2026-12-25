@@ -54,7 +54,8 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
   await page
     .getByLabel('Năm học', { exact: true })
     .selectOption(`${String(year).slice(2)}${String(year + 1).slice(2)}`);
-  await page.getByLabel('Mã lớp cũ (Sheet)').fill(mark);
+  // Chat 19:25 25/12 (mig 1115): Trưởng cơ sở không sửa được Mã lớp cũ (chỉ Quản trị); ô chỉ đọc, không có ô nhập.
+  await expect(page.getByRole('textbox', { name: 'Mã lớp cũ (Sheet)' })).toHaveCount(0);
   await page.getByLabel('Môn học', { exact: true }).selectOption({ label: 'Toán' });
   await page.getByLabel('Khối', { exact: true }).selectOption({ index: 5 });
   await page.getByLabel('Phân loại', { exact: true }).selectOption({ label: 'Cơ bản' });
@@ -109,6 +110,19 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
   await page.getByRole('button', { name: 'Lưu nháp', exact: true }).click();
   await expect(page).toHaveURL(/\/crm\/lop\/[0-9a-f-]{36}$/);
   const recordUrl = page.url();
+  // Mã cũ chỉ có khi nạp (Quản trị): ghi thẳng mã thử vào lớp vừa tạo để kiểm tìm theo mã cũ ở LOP-01.
+  {
+    const db = new pg.Client({ connectionString: DB_URL });
+    await db.connect();
+    try {
+      await db.query('update app.class set legacy_ref = $1 where id = $2', [
+        mark,
+        recordUrl.split('/').pop(),
+      ]);
+    } finally {
+      await db.end();
+    }
+  }
   await expect(page.getByText(/CS5-\d{4}-/).first()).toBeVisible();
   await expect(page.getByText('Nháp').first()).toBeVisible();
   await expect(page.getByText('OMO').first()).toBeVisible();
@@ -247,8 +261,10 @@ test('LOP-03 sửa lớp đã duyệt: Time Table mở đúng thứ có khung, k
   await page.getByRole('button', { name: 'Trường nào sửa được' }).click();
   await expect(page.getByRole('dialog')).toContainText('nhầm thì huỷ lớp và tạo lớp mới');
   await page.keyboard.press('Escape');
-  for (const label of ['Mã lớp cũ (Sheet)', 'Hình thức học', 'Khung chương trình', 'Bài bắt đầu'])
+  for (const label of ['Hình thức học', 'Khung chương trình', 'Bài bắt đầu'])
     await expect(page.getByLabel(label, { exact: true })).toBeVisible();
+  // Chat 19:25 25/12: Mã lớp cũ chỉ Quản trị sửa; Trưởng cơ sở thấy ô chỉ đọc.
+  await expect(page.getByRole('textbox', { name: 'Mã lớp cũ (Sheet)' })).toHaveCount(0);
   for (const label of [
     'Năm học',
     'Môn học',
@@ -259,15 +275,12 @@ test('LOP-03 sửa lớp đã duyệt: Time Table mở đúng thứ có khung, k
     'Ngày bắt đầu',
   ])
     await expect(page.getByLabel(label, { exact: true })).toHaveCount(0);
-  const mark = `E2ESUA-${Date.now().toString(36).toUpperCase()}`;
-  await page.getByLabel('Mã lớp cũ (Sheet)').fill(mark);
   await page.getByLabel('Hình thức học').selectOption({ label: 'OMO' });
   // Chỉ sửa thông tin, không đổi khung giờ: lưu được mà không cần chọn ngày áp dụng Time Table.
   await expect(page.getByLabel('Áp dụng thay đổi Time Table từ ngày')).toHaveValue('');
   await page.getByRole('button', { name: 'Lưu thay đổi', exact: true }).first().click();
   await expect(page.getByText('Đã lưu lớp.').first()).toBeVisible();
   await page.goto(`/crm/lop/${classId}`);
-  await expect(page.getByText(mark).first()).toBeVisible();
   await expect(page.getByText('OMO').first()).toBeVisible();
   await expect(page.getByText('Đã duyệt').first()).toBeVisible();
 });
