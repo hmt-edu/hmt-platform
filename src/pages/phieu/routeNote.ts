@@ -22,9 +22,16 @@ export function stepText(step: RouteStep): string {
   return step.approver ? `${step.approver} (${stepRoleLabel(step)})` : stepRoleLabel(step);
 }
 
-/** Câu đầy đủ; rỗng khi không có cấp nào (giao diện không hiện gì). */
-export function routeSentence(route: TaskRoute | null | undefined): string {
+/**
+ * Câu đầy đủ; rỗng khi không có cấp nào (giao diện không hiện gì).
+ * Thư Chat 19:45 25/12 (C-23-14): người tạo có quyền «Thực hiện phiếu» thì «bạn bấm Thực hiện»; không có (ví dụ Tư vấn) thì nói
+ * người có quyền ở cơ sở bấm, vì app.execute_ticket_task chỉ kiểm quyền, không kiểm người tạo.
+ */
+export function routeSentence(route: TaskRoute | null | undefined, canExecute = true): string {
   if (!route || route.steps.length === 0) return '';
   const parts = route.steps.map((s, i) => `${CIRCLED[i] ?? `${i + 1}.`} ${stepText(s)}`);
-  return `Sau khi gửi: ${parts.join(' → ')} → bạn bấm Thực hiện.`;
+  const last = canExecute
+    ? 'bạn bấm Thực hiện'
+    : 'người có quyền Thực hiện phiếu ở cơ sở bấm Thực hiện';
+  return `Sau khi gửi: ${parts.join(' → ')} → ${last}.`;
 }

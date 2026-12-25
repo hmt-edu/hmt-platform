@@ -50,4 +50,17 @@ describe('Câu đường duyệt trong hộp thoại tạo phiếu', () => {
     expect(routeSentence(undefined)).toBe('');
     expect(routeSentence(route([]))).toBe('');
   });
+
+  it('người tạo không có quyền Thực hiện phiếu (Chat 19:45 25/12): câu nói người có quyền ở cơ sở bấm', () => {
+    const route: TaskRoute = {
+      task_type: 'BAO_LUU',
+      steps: [{ level: 1, role: 'QUAN_LY_CO_SO', branch_name: 'Cơ sở A', approver: null }],
+    };
+    expect(routeSentence(route, true)).toBe(
+      'Sau khi gửi: ① Trưởng cơ sở Cơ sở A → bạn bấm Thực hiện.',
+    );
+    expect(routeSentence(route, false)).toBe(
+      'Sau khi gửi: ① Trưởng cơ sở Cơ sở A → người có quyền Thực hiện phiếu ở cơ sở bấm Thực hiện.',
+    );
+  });
 });
