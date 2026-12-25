@@ -249,117 +249,121 @@ function ClassView({ record }: { record: ClassRecord }) {
         {tab === 'sessions' && <ClassSessionsTab classId={record.id} />}
         {tab === 'overview' && (
           <>
-            <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
-              <DetailSection title="Thông tin chung">
-                <DetailField
-                  mode="view"
-                  label="Mã cũ (Sheet)"
-                  value={maCuHienThi(record.legacy_ref) ?? ''}
-                />
-                <DetailField
-                  mode="view"
-                  label="Tình trạng duyệt"
-                  value={<Tag>{record.status_name ?? record.status_code}</Tag>}
-                />
-                <DetailField
-                  mode="view"
-                  label="Vận hành"
-                  value={record.operating_status ? OPERATING_LABEL[record.operating_status] : ''}
-                />
-                <DetailField
-                  mode="view"
-                  label="Cơ sở"
-                  value={access.branchName(record.branch_code) ?? record.branch_code}
-                />
-                <DetailField
-                  mode="view"
-                  label="Môn"
-                  value={record.subject_name ?? record.subject_code}
-                />
-                <DetailField
-                  mode="view"
-                  label="Khối"
-                  value={record.grade_code.replace(/^K0?/, '')}
-                />
-                {/* Anh Trường 01/12: Phân loại chỉ Cơ bản / Nâng cao; lớp riêng ghi ở «Hình thức tổ chức». */}
-                <DetailField
-                  mode="view"
-                  label="Phân loại"
-                  value={
-                    record.class_type_code === PRIVATE_TYPE
-                      ? (record.private_type_name ?? '')
-                      : (record.class_type_name ?? '')
-                  }
-                />
-                <DetailField mode="view" label="Trình độ" value={record.level_name ?? ''} />
-                <DetailField
-                  mode="view"
-                  label="Hình thức học"
-                  value={record.delivery_mode_name ?? record.delivery_mode_code ?? ''}
-                />
-                <DetailField
-                  mode="view"
-                  label="Hình thức tổ chức"
-                  value={organizationText(record.class_type_code)}
-                />
-                <DetailField
-                  mode="view"
-                  label="Nhóm lớp"
-                  value={
-                    record.group_id === null
-                      ? NO_GROUP_TEXT
-                      : (record.group_name ?? 'Nhóm chưa đặt tên chung')
-                  }
-                />
-              </DetailSection>
-              <DetailSection title="Thời gian và địa điểm">
-                <DetailField
-                  mode="view"
-                  label="Khai giảng"
-                  value={formatDateWeekday(record.start_date)}
-                />
-                <DetailField
-                  mode="view"
-                  label="Kết thúc dự kiến"
-                  value={
-                    record.expected_end_date
-                      ? formatDateWeekday(record.expected_end_date)
-                      : record.slots.length === 0
-                        ? 'chưa tính (chưa có thời khoá biểu)'
-                        : 'chưa tính'
-                  }
-                />
-                <DetailField mode="view" label="Lịch học" value={summary.schedule} />
-                <DetailField mode="view" label="Phòng học" value={summary.rooms} />
-                <DetailField
-                  mode="view"
-                  label="Giáo viên"
-                  value={
-                    // Mig 1080: máy chủ chỉ trả tên phụ trách khi lớp không có khung giờ đang dùng.
-                    record.planned_teacher_name
-                      ? classTeacherText(null, record.planned_teacher_name, summary.teachers)
-                      : summary.teachers
-                  }
-                />
-                <DetailField mode="view" label="Trợ giảng" value={summary.assistants} />
-                <DetailField mode="view" label="Tổng số buổi" value={totalSessionsText(record)} />
-                <DetailField
-                  mode="view"
-                  label="Sĩ số tối đa"
-                  value={record.max_students > 0 ? record.max_students : 'Không giới hạn'}
-                />
-                <DetailField
-                  mode="view"
-                  label="Còn chỗ"
-                  value={record.seats_left === null ? 'Không giới hạn' : record.seats_left}
-                />
-                <DetailField
-                  mode="view"
-                  label="Khung chương trình"
-                  value={record.curriculum_ref ?? ''}
-                />
-                <DetailField mode="view" label="Bài bắt đầu" value={record.start_lesson ?? ''} />
-              </DetailSection>
+            {/* Soát khổ 1280 (Chat 13:19 25/12): chia hai cột theo bề rộng khung (từ 40rem), không theo khổ màn; ở 1280 cột trái
+                hẹp thì một cột, nhãn và giá trị không gãy dòng («Thứ 7 18:00–⏎19:30»). Như khối Thông tin Báo giá, Đơn hàng (#1980). */}
+            <div className="@container">
+              <div className="grid gap-x-8 gap-y-4 @[40rem]:grid-cols-2">
+                <DetailSection title="Thông tin chung">
+                  <DetailField
+                    mode="view"
+                    label="Mã cũ (Sheet)"
+                    value={maCuHienThi(record.legacy_ref) ?? ''}
+                  />
+                  <DetailField
+                    mode="view"
+                    label="Tình trạng duyệt"
+                    value={<Tag>{record.status_name ?? record.status_code}</Tag>}
+                  />
+                  <DetailField
+                    mode="view"
+                    label="Vận hành"
+                    value={record.operating_status ? OPERATING_LABEL[record.operating_status] : ''}
+                  />
+                  <DetailField
+                    mode="view"
+                    label="Cơ sở"
+                    value={access.branchName(record.branch_code) ?? record.branch_code}
+                  />
+                  <DetailField
+                    mode="view"
+                    label="Môn"
+                    value={record.subject_name ?? record.subject_code}
+                  />
+                  <DetailField
+                    mode="view"
+                    label="Khối"
+                    value={record.grade_code.replace(/^K0?/, '')}
+                  />
+                  {/* Anh Trường 01/12: Phân loại chỉ Cơ bản / Nâng cao; lớp riêng ghi ở «Hình thức tổ chức». */}
+                  <DetailField
+                    mode="view"
+                    label="Phân loại"
+                    value={
+                      record.class_type_code === PRIVATE_TYPE
+                        ? (record.private_type_name ?? '')
+                        : (record.class_type_name ?? '')
+                    }
+                  />
+                  <DetailField mode="view" label="Trình độ" value={record.level_name ?? ''} />
+                  <DetailField
+                    mode="view"
+                    label="Hình thức học"
+                    value={record.delivery_mode_name ?? record.delivery_mode_code ?? ''}
+                  />
+                  <DetailField
+                    mode="view"
+                    label="Hình thức tổ chức"
+                    value={organizationText(record.class_type_code)}
+                  />
+                  <DetailField
+                    mode="view"
+                    label="Nhóm lớp"
+                    value={
+                      record.group_id === null
+                        ? NO_GROUP_TEXT
+                        : (record.group_name ?? 'Nhóm chưa đặt tên chung')
+                    }
+                  />
+                </DetailSection>
+                <DetailSection title="Thời gian và địa điểm">
+                  <DetailField
+                    mode="view"
+                    label="Khai giảng"
+                    value={formatDateWeekday(record.start_date)}
+                  />
+                  <DetailField
+                    mode="view"
+                    label="Kết thúc dự kiến"
+                    value={
+                      record.expected_end_date
+                        ? formatDateWeekday(record.expected_end_date)
+                        : record.slots.length === 0
+                          ? 'chưa tính (chưa có thời khoá biểu)'
+                          : 'chưa tính'
+                    }
+                  />
+                  <DetailField mode="view" label="Lịch học" value={summary.schedule} />
+                  <DetailField mode="view" label="Phòng học" value={summary.rooms} />
+                  <DetailField
+                    mode="view"
+                    label="Giáo viên"
+                    value={
+                      // Mig 1080: máy chủ chỉ trả tên phụ trách khi lớp không có khung giờ đang dùng.
+                      record.planned_teacher_name
+                        ? classTeacherText(null, record.planned_teacher_name, summary.teachers)
+                        : summary.teachers
+                    }
+                  />
+                  <DetailField mode="view" label="Trợ giảng" value={summary.assistants} />
+                  <DetailField mode="view" label="Tổng số buổi" value={totalSessionsText(record)} />
+                  <DetailField
+                    mode="view"
+                    label="Sĩ số tối đa"
+                    value={record.max_students > 0 ? record.max_students : 'Không giới hạn'}
+                  />
+                  <DetailField
+                    mode="view"
+                    label="Còn chỗ"
+                    value={record.seats_left === null ? 'Không giới hạn' : record.seats_left}
+                  />
+                  <DetailField
+                    mode="view"
+                    label="Khung chương trình"
+                    value={record.curriculum_ref ?? ''}
+                  />
+                  <DetailField mode="view" label="Bài bắt đầu" value={record.start_lesson ?? ''} />
+                </DetailSection>
+              </div>
             </div>
 
             {record.group_id !== null && (

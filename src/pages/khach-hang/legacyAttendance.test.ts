@@ -4,6 +4,7 @@ import {
   legacyMonthOptions,
   legacySinceLabel,
   legacyStateLabel,
+  legacyStateTone,
   legacyTime,
 } from './legacyAttendance';
 
@@ -26,10 +27,17 @@ describe('tab Điểm danh cũ của hồ sơ học sinh (mig 1104)', () => {
     expect(legacySinceLabel(null)).toBe('Tổng');
   });
 
-  it('nhãn bộ lọc đang chọn ghép tháng và môn; không lọc thì rỗng', () => {
-    expect(legacyFilterLabel('2026-10-01', 'Toán')).toBe('Tháng 10/2026 · Toán');
+  it('màu cột Điểm danh: Có mặt xanh, nghỉ không phép (mig 1108) đỏ, nghỉ khác vàng, ký hiệu khác xám', () => {
+    expect(legacyStateTone({ state: 'CO_MAT', unexcused: false })).toBe('success');
+    expect(legacyStateTone({ state: 'NGHI', unexcused: true })).toBe('danger');
+    expect(legacyStateTone({ state: 'NGHI', unexcused: false })).toBe('warning');
+    expect(legacyStateTone({ state: null, unexcused: false })).toBe('neutral');
+  });
+
+  it('nhãn dòng tổng theo lọc chỉ ghi tháng (tên môn đứng cạnh nhóm Lớp riêng); chỉ lọc môn thì «Đang lọc»; không lọc thì rỗng', () => {
+    expect(legacyFilterLabel('2026-10-01', 'Toán')).toBe('Tháng 10/2026');
     expect(legacyFilterLabel('2026-10-01', null)).toBe('Tháng 10/2026');
-    expect(legacyFilterLabel('', 'Toán')).toBe('Toán');
+    expect(legacyFilterLabel('', 'Toán')).toBe('Đang lọc');
     expect(legacyFilterLabel('', null)).toBe('');
   });
 

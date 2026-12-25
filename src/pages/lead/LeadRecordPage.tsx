@@ -819,161 +819,164 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
             <Tag>Đã gộp</Tag> Lead này đã gộp vào <b>{record.merged_into_code}</b>, chỉ đọc.
           </p>
         )}
-        <div className="grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-2">
-          <DetailSection title="Thông tin phụ huynh">
-            {text('parent_name', 'Họ tên', { required: true })}
-            {text('parent_phone', 'Số điện thoại', {
-              required: true,
-              show: formatPhone,
-              placeholder: 'Nhập số điện thoại',
-              onBlur: () => {
-                const invalid = phoneBlurError(draft.parent_phone);
-                if (invalid) setErrors((e) => ({ ...e, parent_phone: invalid }));
-                void checkPhoneDuplicate();
-              },
-            })}
-            {creating &&
-              inlineDup !== null &&
-              inlineDup.rows.length > 0 &&
-              inlineDup.phone === draft.parent_phone.replace(/[\s.-]/g, '') && (
-                <Alert tone="warning" title="Số điện thoại này đã có trong hệ thống">
-                  <div className="flex flex-col gap-2">
-                    {duplicateGroups(inlineDup.rows).map((g) => (
-                      <div key={g.title}>
-                        <div className="font-medium">{g.title}</div>
-                        <ul className="list-inside list-disc">
-                          {g.lines.map((l, i) => (
-                            <li key={i}>{l}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    ))}
-                    {(() => {
-                      const first = inlineDup.rows.find((d) => d.visible);
-                      return first ? (
-                        <FromLink
-                          to={
-                            first.kind === 'LEAD'
-                              ? `/crm/lead/${first.id}`
-                              : `/crm/phu-huynh/${first.id}`
-                          }
-                          className="font-medium text-link hover:underline"
-                        >
-                          Mở bản ghi trùng
-                        </FromLink>
-                      ) : null;
-                    })()}
-                  </div>
-                </Alert>
-              )}
-            <DetailField
-              label="Tỉnh/Thành phố"
+        {/* Soát khổ 1280 (Chat 13:19 25/12): hai cột theo bề rộng khung (từ 40rem), không theo khổ màn; như Báo giá, Đơn hàng (#1980). */}
+        <div className="@container">
+          <div className="grid grid-cols-1 gap-x-10 gap-y-6 @[40rem]:grid-cols-2">
+            <DetailSection title="Thông tin phụ huynh">
+              {text('parent_name', 'Họ tên', { required: true })}
+              {text('parent_phone', 'Số điện thoại', {
+                required: true,
+                show: formatPhone,
+                placeholder: 'Nhập số điện thoại',
+                onBlur: () => {
+                  const invalid = phoneBlurError(draft.parent_phone);
+                  if (invalid) setErrors((e) => ({ ...e, parent_phone: invalid }));
+                  void checkPhoneDuplicate();
+                },
+              })}
+              {creating &&
+                inlineDup !== null &&
+                inlineDup.rows.length > 0 &&
+                inlineDup.phone === draft.parent_phone.replace(/[\s.-]/g, '') && (
+                  <Alert tone="warning" title="Số điện thoại này đã có trong hệ thống">
+                    <div className="flex flex-col gap-2">
+                      {duplicateGroups(inlineDup.rows).map((g) => (
+                        <div key={g.title}>
+                          <div className="font-medium">{g.title}</div>
+                          <ul className="list-inside list-disc">
+                            {g.lines.map((l, i) => (
+                              <li key={i}>{l}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                      {(() => {
+                        const first = inlineDup.rows.find((d) => d.visible);
+                        return first ? (
+                          <FromLink
+                            to={
+                              first.kind === 'LEAD'
+                                ? `/crm/lead/${first.id}`
+                                : `/crm/phu-huynh/${first.id}`
+                            }
+                            className="font-medium text-link hover:underline"
+                          >
+                            Mở bản ghi trùng
+                          </FromLink>
+                        ) : null;
+                      })()}
+                    </div>
+                  </Alert>
+                )}
+              <DetailField
+                label="Tỉnh/Thành phố"
+                mode={mode}
+                value={catalogs.name('PROVINCE', view.province_code) ?? ''}
+                editor={
+                  <OptionalSelect
+                    label="Tỉnh/Thành phố"
+                    value={draft.province_code}
+                    onChange={(v) => setDraft((d) => ({ ...d, province_code: v, ward_code: '' }))}
+                    options={catalogs.options('PROVINCE')}
+                    placeholder="Chọn tỉnh/thành phố"
+                  />
+                }
+              />
+              <DetailField
+                label="Phường/Xã"
+                mode={mode}
+                value={catalogs.name('WARD', view.ward_code) ?? ''}
+                editor={
+                  <OptionalSelect
+                    label="Phường/Xã"
+                    value={draft.ward_code}
+                    onChange={(v) => set('ward_code', v)}
+                    options={wardOptions}
+                    placeholder="Chọn phường/xã"
+                    disabled={draft.province_code === ''}
+                  />
+                }
+              />
+              {text('address', 'Địa chỉ', { placeholder: 'Số nhà, ngõ, đường' })}
+              <DetailField
+                label="Nhu cầu"
+                mode={mode}
+                value={view.need}
+                editor={
+                  // Soi UX TS dòng 25: nhãn trái đã có, ô không lặp nhãn nhỏ «Nhu cầu» lần nữa.
+                  <textarea
+                    aria-label="Nhu cầu"
+                    value={draft.need}
+                    placeholder="Nhu cầu của phụ huynh"
+                    onChange={(e) => set('need', e.target.value)}
+                    className={TEXTAREA_CLASS}
+                  />
+                }
+              />
+            </DetailSection>
+            <ProspectStudents
+              entity="LEAD"
+              recordId={record?.id}
+              students={record?.students ?? []}
+              requireYear={false}
+              canEdit={canEdit}
               mode={mode}
-              value={catalogs.name('PROVINCE', view.province_code) ?? ''}
-              editor={
-                <OptionalSelect
-                  label="Tỉnh/Thành phố"
-                  value={draft.province_code}
-                  onChange={(v) => setDraft((d) => ({ ...d, province_code: v, ward_code: '' }))}
-                  options={catalogs.options('PROVINCE')}
-                  placeholder="Chọn tỉnh/thành phố"
-                />
+              ems={ems}
+              onChanged={() => void refreshRecord()}
+              firstFields={
+                <>
+                  {text('student_name', 'Tên học sinh', {
+                    hint: 'cần trước khi hẹn test',
+                    placeholder: 'Tên học sinh',
+                  })}
+                  <DetailField
+                    label="Ngày sinh"
+                    mode={mode}
+                    value={
+                      view.student_birth_date
+                        ? formatDate(`${view.student_birth_date}T00:00:00+07:00`)
+                        : ''
+                    }
+                    editor={
+                      <DateInput
+                        label="Ngày sinh"
+                        compact
+                        value={isoToDate(draft.student_birth_date)}
+                        onChange={(d) => set('student_birth_date', dateToIso(d))}
+                      />
+                    }
+                  />
+                  <DetailField
+                    label="Năm sinh"
+                    hint="cần trước khi hẹn test"
+                    mode={mode}
+                    value={view.student_birth_year}
+                    error={errors.student_birth_year ?? null}
+                    editor={
+                      <input
+                        aria-label="Năm sinh"
+                        inputMode="numeric"
+                        value={draft.student_birth_year}
+                        placeholder="Nhập 4 chữ số"
+                        onChange={(e) => set('student_birth_year', e.target.value)}
+                        aria-invalid={errors.student_birth_year ? true : undefined}
+                        className={INPUT_CLASS}
+                      />
+                    }
+                  />
+                  {text('school', 'Trường học', {
+                    placeholder: 'Tên trường',
+                  })}
+                  {text('self_rating', 'Học lực tự đánh giá', {
+                    placeholder: 'Ví dụ: Khá, yếu phần Hình',
+                  })}
+                  {text('goal', 'Mục tiêu', {
+                    placeholder: 'Mục tiêu của học sinh',
+                  })}
+                </>
               }
             />
-            <DetailField
-              label="Phường/Xã"
-              mode={mode}
-              value={catalogs.name('WARD', view.ward_code) ?? ''}
-              editor={
-                <OptionalSelect
-                  label="Phường/Xã"
-                  value={draft.ward_code}
-                  onChange={(v) => set('ward_code', v)}
-                  options={wardOptions}
-                  placeholder="Chọn phường/xã"
-                  disabled={draft.province_code === ''}
-                />
-              }
-            />
-            {text('address', 'Địa chỉ', { placeholder: 'Số nhà, ngõ, đường' })}
-            <DetailField
-              label="Nhu cầu"
-              mode={mode}
-              value={view.need}
-              editor={
-                // Soi UX TS dòng 25: nhãn trái đã có, ô không lặp nhãn nhỏ «Nhu cầu» lần nữa.
-                <textarea
-                  aria-label="Nhu cầu"
-                  value={draft.need}
-                  placeholder="Nhu cầu của phụ huynh"
-                  onChange={(e) => set('need', e.target.value)}
-                  className={TEXTAREA_CLASS}
-                />
-              }
-            />
-          </DetailSection>
-          <ProspectStudents
-            entity="LEAD"
-            recordId={record?.id}
-            students={record?.students ?? []}
-            requireYear={false}
-            canEdit={canEdit}
-            mode={mode}
-            ems={ems}
-            onChanged={() => void refreshRecord()}
-            firstFields={
-              <>
-                {text('student_name', 'Tên học sinh', {
-                  hint: 'cần trước khi hẹn test',
-                  placeholder: 'Tên học sinh',
-                })}
-                <DetailField
-                  label="Ngày sinh"
-                  mode={mode}
-                  value={
-                    view.student_birth_date
-                      ? formatDate(`${view.student_birth_date}T00:00:00+07:00`)
-                      : ''
-                  }
-                  editor={
-                    <DateInput
-                      label="Ngày sinh"
-                      compact
-                      value={isoToDate(draft.student_birth_date)}
-                      onChange={(d) => set('student_birth_date', dateToIso(d))}
-                    />
-                  }
-                />
-                <DetailField
-                  label="Năm sinh"
-                  hint="cần trước khi hẹn test"
-                  mode={mode}
-                  value={view.student_birth_year}
-                  error={errors.student_birth_year ?? null}
-                  editor={
-                    <input
-                      aria-label="Năm sinh"
-                      inputMode="numeric"
-                      value={draft.student_birth_year}
-                      placeholder="Nhập 4 chữ số"
-                      onChange={(e) => set('student_birth_year', e.target.value)}
-                      aria-invalid={errors.student_birth_year ? true : undefined}
-                      className={INPUT_CLASS}
-                    />
-                  }
-                />
-                {text('school', 'Trường học', {
-                  placeholder: 'Tên trường',
-                })}
-                {text('self_rating', 'Học lực tự đánh giá', {
-                  placeholder: 'Ví dụ: Khá, yếu phần Hình',
-                })}
-                {text('goal', 'Mục tiêu', {
-                  placeholder: 'Mục tiêu của học sinh',
-                })}
-              </>
-            }
-          />
+          </div>
         </div>
         <div className="mt-6">
           <Tabs
@@ -985,200 +988,205 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                 value: 'source',
                 label: 'Nguồn và phụ trách',
                 content: (
-                  <div className="grid grid-cols-1 gap-x-10 lg:grid-cols-2">
-                    <dl className="flex flex-col">
-                      <DetailField
-                        label="Cơ sở"
-                        mode={mode}
-                        value={
-                          record
-                            ? `${record.branch_code} ${record.branch_name}`
-                            : myBranch
-                              ? `${myBranch.code} ${myBranch.name}`
-                              : ''
-                        }
-                        error={errors.branch_id ?? null}
-                        editor={
-                          creating && access.seesAllBranches ? (
+                  <div className="@container">
+                    <div className="grid grid-cols-1 gap-x-10 @[40rem]:grid-cols-2">
+                      <dl className="flex flex-col">
+                        <DetailField
+                          label="Cơ sở"
+                          mode={mode}
+                          value={
+                            record
+                              ? `${record.branch_code} ${record.branch_name}`
+                              : myBranch
+                                ? `${myBranch.code} ${myBranch.name}`
+                                : ''
+                          }
+                          error={errors.branch_id ?? null}
+                          editor={
+                            creating && access.seesAllBranches ? (
+                              <OptionalSelect
+                                label="Cơ sở"
+                                value={draft.branch_id}
+                                onChange={(v) =>
+                                  setDraft((d) => ({
+                                    ...d,
+                                    branch_id: v,
+                                    owner_id: '',
+                                    supporter_id: '',
+                                  }))
+                                }
+                                options={access.teachingBranches.map((b) => ({
+                                  value: b.id,
+                                  label: `${b.code} ${b.name}`,
+                                }))}
+                                placeholder="Chọn cơ sở"
+                                invalid={Boolean(errors.branch_id)}
+                              />
+                            ) : (
+                              <input
+                                readOnly
+                                aria-label="Cơ sở"
+                                title="Cơ sở của lead không đổi được"
+                                value={
+                                  record
+                                    ? `${record.branch_code} ${record.branch_name}`
+                                    : myBranch
+                                      ? `${myBranch.code} ${myBranch.name}`
+                                      : ''
+                                }
+                                className={INPUT_CLASS}
+                              />
+                            )
+                          }
+                        />
+                        <DetailField
+                          label="Nhân sự phụ trách"
+                          required={creating}
+                          mode={mode}
+                          value={record?.owner_name ?? ''}
+                          error={errors.owner_id ?? null}
+                          editor={
+                            creating ? (
+                              <OptionalSelect
+                                label="Nhân sự phụ trách"
+                                value={draft.owner_id}
+                                onChange={(v) => set('owner_id', v)}
+                                options={
+                                  staffOptions.length > 0
+                                    ? staffOptions
+                                    : claims
+                                      ? [{ value: claims.userId, label: 'Bạn' }]
+                                      : []
+                                }
+                                placeholder="Chọn nhân sự"
+                                invalid={Boolean(errors.owner_id)}
+                                requiredEmpty={emptyRequired('owner_id')}
+                              />
+                            ) : (
+                              <input
+                                readOnly
+                                aria-label="Nhân sự phụ trách"
+                                title="Đổi người phụ trách bằng nút Assign"
+                                value={record?.owner_name ?? ''}
+                                className={INPUT_CLASS}
+                              />
+                            )
+                          }
+                        />
+                        <DetailField
+                          label="Nhân sự hỗ trợ"
+                          mode={mode}
+                          value={record?.supporter_name ?? ''}
+                          editor={
                             <OptionalSelect
-                              label="Cơ sở"
-                              value={draft.branch_id}
-                              onChange={(v) =>
-                                setDraft((d) => ({
-                                  ...d,
-                                  branch_id: v,
-                                  owner_id: '',
-                                  supporter_id: '',
-                                }))
-                              }
-                              options={access.teachingBranches.map((b) => ({
-                                value: b.id,
-                                label: `${b.code} ${b.name}`,
-                              }))}
-                              placeholder="Chọn cơ sở"
-                              invalid={Boolean(errors.branch_id)}
-                            />
-                          ) : (
-                            <input
-                              readOnly
-                              aria-label="Cơ sở"
-                              title="Cơ sở của lead không đổi được"
-                              value={
-                                record
-                                  ? `${record.branch_code} ${record.branch_name}`
-                                  : myBranch
-                                    ? `${myBranch.code} ${myBranch.name}`
-                                    : ''
-                              }
-                              className={INPUT_CLASS}
-                            />
-                          )
-                        }
-                      />
-                      <DetailField
-                        label="Nhân sự phụ trách"
-                        required={creating}
-                        mode={mode}
-                        value={record?.owner_name ?? ''}
-                        error={errors.owner_id ?? null}
-                        editor={
-                          creating ? (
-                            <OptionalSelect
-                              label="Nhân sự phụ trách"
-                              value={draft.owner_id}
-                              onChange={(v) => set('owner_id', v)}
-                              options={
-                                staffOptions.length > 0
-                                  ? staffOptions
-                                  : claims
-                                    ? [{ value: claims.userId, label: 'Bạn' }]
-                                    : []
-                              }
+                              label="Nhân sự hỗ trợ"
+                              value={draft.supporter_id}
+                              onChange={(v) => set('supporter_id', v)}
+                              options={staffOptions}
                               placeholder="Chọn nhân sự"
-                              invalid={Boolean(errors.owner_id)}
-                              requiredEmpty={emptyRequired('owner_id')}
                             />
-                          ) : (
-                            <input
-                              readOnly
-                              aria-label="Nhân sự phụ trách"
-                              title="Đổi người phụ trách bằng nút Assign"
-                              value={record?.owner_name ?? ''}
-                              className={INPUT_CLASS}
+                          }
+                        />
+                      </dl>
+                      <dl className="flex flex-col">
+                        <DetailField
+                          label="Source"
+                          required
+                          mode={mode}
+                          value={catalogs.name('SOURCE_TYPE', view.source_type_code) ?? ''}
+                          error={errors.source_type_code ?? null}
+                          editor={
+                            <OptionalSelect
+                              label="Source"
+                              value={draft.source_type_code}
+                              onChange={(v) => {
+                                set('source_type_code', v);
+                                setDraft((d) => ({ ...d, source_code: '', channel_code: '' }));
+                              }}
+                              options={sourceTypeOptions}
+                              placeholder="Chọn Source"
+                              invalid={Boolean(errors.source_type_code)}
+                              requiredEmpty={emptyRequired('source_type_code')}
                             />
-                          )
-                        }
-                      />
-                      <DetailField
-                        label="Nhân sự hỗ trợ"
-                        mode={mode}
-                        value={record?.supporter_name ?? ''}
-                        editor={
-                          <OptionalSelect
-                            label="Nhân sự hỗ trợ"
-                            value={draft.supporter_id}
-                            onChange={(v) => set('supporter_id', v)}
-                            options={staffOptions}
-                            placeholder="Chọn nhân sự"
-                          />
-                        }
-                      />
-                    </dl>
-                    <dl className="flex flex-col">
-                      <DetailField
-                        label="Source"
-                        required
-                        mode={mode}
-                        value={catalogs.name('SOURCE_TYPE', view.source_type_code) ?? ''}
-                        error={errors.source_type_code ?? null}
-                        editor={
-                          <OptionalSelect
-                            label="Source"
-                            value={draft.source_type_code}
-                            onChange={(v) => {
-                              set('source_type_code', v);
-                              setDraft((d) => ({ ...d, source_code: '', channel_code: '' }));
-                            }}
-                            options={sourceTypeOptions}
-                            placeholder="Chọn Source"
-                            invalid={Boolean(errors.source_type_code)}
-                            requiredEmpty={emptyRequired('source_type_code')}
-                          />
-                        }
-                      />
-                      <DetailField
-                        label="Channel"
-                        required
-                        mode={mode}
-                        value={catalogs.name('SOURCE', view.source_code) ?? ''}
-                        error={errors.source_code ?? null}
-                        editor={
-                          <OptionalSelect
-                            label="Channel"
-                            value={draft.source_code}
-                            onChange={(v) =>
-                              setDraft((d) => ({ ...d, source_code: v, channel_code: '' }))
-                            }
-                            options={sourceOptions}
-                            placeholder={
-                              draft.source_type_code === '' ? 'Chọn Source trước' : 'Chọn Channel'
-                            }
-                            disabled={draft.source_type_code === ''}
-                            invalid={Boolean(errors.source_code)}
-                            requiredEmpty={emptyRequired('source_code')}
-                          />
-                        }
-                      />
-                      <DetailField
-                        label="Medium"
-                        required={channelOptions.length > 0}
-                        mode={mode}
-                        value={catalogs.name('SOURCE_CHANNEL', view.channel_code) ?? ''}
-                        error={errors.channel_code ?? null}
-                        editor={
-                          <OptionalSelect
-                            label="Medium"
-                            value={draft.channel_code}
-                            onChange={(v) => set('channel_code', v)}
-                            options={channelOptions}
-                            placeholder={
-                              draft.source_code === '' ? 'Chọn Channel trước' : 'Chọn Medium'
-                            }
-                            disabled={channelOptions.length === 0}
-                            invalid={Boolean(errors.channel_code)}
-                            requiredEmpty={emptyRequired('channel_code', channelOptions.length > 0)}
-                          />
-                        }
-                      />
-                      <DetailField
-                        label="Hình thức học"
-                        mode={mode}
-                        value={catalogs.name('STUDY_MODE', view.study_mode_code) ?? ''}
-                        editor={
-                          <OptionalSelect
-                            label="Hình thức học"
-                            value={draft.study_mode_code}
-                            onChange={(v) => set('study_mode_code', v)}
-                            options={catalogs.options('STUDY_MODE')}
-                            placeholder="Chọn hình thức học"
-                          />
-                        }
-                      />
-                      <DetailField
-                        label="Campaign"
-                        mode={mode}
-                        value={catalogs.campaignName(view.campaign_id) ?? ''}
-                        editor={
-                          <OptionalSelect
-                            label="Campaign"
-                            value={draft.campaign_id}
-                            onChange={(v) => set('campaign_id', v)}
-                            options={catalogs.campaigns}
-                            placeholder="Chọn Campaign"
-                          />
-                        }
-                      />
-                    </dl>
+                          }
+                        />
+                        <DetailField
+                          label="Channel"
+                          required
+                          mode={mode}
+                          value={catalogs.name('SOURCE', view.source_code) ?? ''}
+                          error={errors.source_code ?? null}
+                          editor={
+                            <OptionalSelect
+                              label="Channel"
+                              value={draft.source_code}
+                              onChange={(v) =>
+                                setDraft((d) => ({ ...d, source_code: v, channel_code: '' }))
+                              }
+                              options={sourceOptions}
+                              placeholder={
+                                draft.source_type_code === '' ? 'Chọn Source trước' : 'Chọn Channel'
+                              }
+                              disabled={draft.source_type_code === ''}
+                              invalid={Boolean(errors.source_code)}
+                              requiredEmpty={emptyRequired('source_code')}
+                            />
+                          }
+                        />
+                        <DetailField
+                          label="Medium"
+                          required={channelOptions.length > 0}
+                          mode={mode}
+                          value={catalogs.name('SOURCE_CHANNEL', view.channel_code) ?? ''}
+                          error={errors.channel_code ?? null}
+                          editor={
+                            <OptionalSelect
+                              label="Medium"
+                              value={draft.channel_code}
+                              onChange={(v) => set('channel_code', v)}
+                              options={channelOptions}
+                              placeholder={
+                                draft.source_code === '' ? 'Chọn Channel trước' : 'Chọn Medium'
+                              }
+                              disabled={channelOptions.length === 0}
+                              invalid={Boolean(errors.channel_code)}
+                              requiredEmpty={emptyRequired(
+                                'channel_code',
+                                channelOptions.length > 0,
+                              )}
+                            />
+                          }
+                        />
+                        <DetailField
+                          label="Hình thức học"
+                          mode={mode}
+                          value={catalogs.name('STUDY_MODE', view.study_mode_code) ?? ''}
+                          editor={
+                            <OptionalSelect
+                              label="Hình thức học"
+                              value={draft.study_mode_code}
+                              onChange={(v) => set('study_mode_code', v)}
+                              options={catalogs.options('STUDY_MODE')}
+                              placeholder="Chọn hình thức học"
+                            />
+                          }
+                        />
+                        <DetailField
+                          label="Campaign"
+                          mode={mode}
+                          value={catalogs.campaignName(view.campaign_id) ?? ''}
+                          editor={
+                            <OptionalSelect
+                              label="Campaign"
+                              value={draft.campaign_id}
+                              onChange={(v) => set('campaign_id', v)}
+                              options={catalogs.campaigns}
+                              placeholder="Chọn Campaign"
+                            />
+                          }
+                        />
+                      </dl>
+                    </div>
                   </div>
                 ),
               },
@@ -1186,35 +1194,37 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                 value: 'time',
                 label: 'Mốc thời gian',
                 content: record ? (
-                  <dl className="grid grid-cols-1 gap-x-10 lg:grid-cols-2">
-                    <DetailField
-                      label="Ngày tạo"
-                      mode="view"
-                      value={`${formatDateTime(record.created_at)}${record.created_by_name ? ` · ${record.created_by_name}` : ''}`}
-                    />
-                    <DetailField
-                      label="Cập nhật lần cuối"
-                      mode="view"
-                      value={`${formatDateTime(record.updated_at)}${record.updated_by_name ? ` · ${record.updated_by_name}` : ''}`}
-                    />
-                    <DetailField
-                      label="Ngày giao"
-                      mode="view"
-                      value={formatDateTime(record.assigned_at)}
-                    />
-                    <DetailField
-                      label="Lịch hẹn kế tiếp"
-                      mode="view"
-                      value={<NextAppointment at={record.next_appointment_at} />}
-                    />
-                    {maCuHienThi(record.legacy_ref) && (
+                  <div className="@container">
+                    <dl className="grid grid-cols-1 gap-x-10 @[40rem]:grid-cols-2">
                       <DetailField
-                        label="Mã cũ (Sheet)"
+                        label="Ngày tạo"
                         mode="view"
-                        value={maCuHienThi(record.legacy_ref)}
+                        value={`${formatDateTime(record.created_at)}${record.created_by_name ? ` · ${record.created_by_name}` : ''}`}
                       />
-                    )}
-                  </dl>
+                      <DetailField
+                        label="Cập nhật lần cuối"
+                        mode="view"
+                        value={`${formatDateTime(record.updated_at)}${record.updated_by_name ? ` · ${record.updated_by_name}` : ''}`}
+                      />
+                      <DetailField
+                        label="Ngày giao"
+                        mode="view"
+                        value={formatDateTime(record.assigned_at)}
+                      />
+                      <DetailField
+                        label="Lịch hẹn kế tiếp"
+                        mode="view"
+                        value={<NextAppointment at={record.next_appointment_at} />}
+                      />
+                      {maCuHienThi(record.legacy_ref) && (
+                        <DetailField
+                          label="Mã cũ (Sheet)"
+                          mode="view"
+                          value={maCuHienThi(record.legacy_ref)}
+                        />
+                      )}
+                    </dl>
+                  </div>
                 ) : (
                   <p className="text-fg-muted">Mốc thời gian có sau khi lưu.</p>
                 ),

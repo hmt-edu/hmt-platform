@@ -196,6 +196,16 @@ Chat giao 12:16 25/12, khung SOI2_KH05_diem_danh_cu kèm 4 chỗ sửa. Kiểm t
 | `app.student_legacy_attendance_tab(học sinh, tháng, môn, số dòng và bỏ qua của Lớp riêng, của Lớp chung)` | Trả `{first_month, kinds{private, shared}, months[], subjects[], totals_all, totals_filtered, private{total, rows}, shared{total, rows}}`. Không trả mã cũ, tên tệp | Như `app.student_legacy_attendance` |
 | `app.legacy_attendance_state(ký hiệu)` | `CO_MAT`, `NGHI` hoặc rỗng theo hai tham số (không phân biệt hoa thường) | Nội bộ |
 
+### Tab «Điểm danh cũ»: nghỉ không phép tô đỏ (Code E, 25/12/2026, migration 1108)
+Chat cấp 13:40 25/12 (Code E đối khung 13:10, điểm 8). Kiểm thử: `1108_diem_danh_cu_nghi_khong_phep.test.sql`.
+- Tham số `legacy_attendance_unexcused_symbols` (mặc định `KP`): trong các ký hiệu tính Nghỉ, ký hiệu nào là nghỉ không phép. Cột Điểm danh tô đỏ nghỉ không phép, vàng nghỉ khác, như khung. Không đổi tổng.
+- `app.student_legacy_attendance_tab` trả thêm khoá `unexcused` trên từng dòng Lớp riêng (vá thân hàm 1104, không đổi khoá cũ, quyền, phân trang).
+- Cùng PR, giao diện theo khung: số kèm «buổi»; nhãn dòng tổng theo lọc chỉ ghi tháng, tên môn đứng cạnh nhóm Lớp riêng; Lớp cũ kiểu mã; ghi chú trống «–»; đang tải, lỗi tải, bố cục ô lọc và dải tiêu đề bảng như khung.
+
+| Hàm | Việc | Quyền |
+|---|---|---|
+| `app.legacy_attendance_unexcused(ký hiệu)` | `true` khi ký hiệu tính Nghỉ và nằm trong tham số nghỉ không phép | Nội bộ |
+
 ## Hàm
 | Hàm | Việc | Quyền |
 |---|---|---|
