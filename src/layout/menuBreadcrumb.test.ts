@@ -16,4 +16,12 @@ describe('menuBreadcrumb', () => {
     expect(crumbs).toEqual(['Đào tạo', 'Yêu cầu buổi', 'Tạo yêu cầu buổi củng cố']);
     expect(crumbs.every((l) => l.trim() !== '')).toBe(true);
   });
+  // Tester 18:25 25/12: đường dẫn trên cùng của /crm/thong-bao thiếu «Thông báo».
+  it('danh sách Thông báo (ngoài menu): đường dẫn là «Thông báo», không phải «CRM»', () => {
+    expect(labels('/crm/thong-bao')).toEqual(['Thông báo']);
+  });
+  it('Cấu hình › Thông báo vẫn theo menu', () => {
+    expect(labels('/crm/cau-hinh/thong-bao').at(-1)).toBe('Thông báo');
+    expect(labels('/crm/cau-hinh/thong-bao').length).toBeGreaterThan(1);
+  });
 });

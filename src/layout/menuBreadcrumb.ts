@@ -38,6 +38,8 @@ export function menuBreadcrumb(menu: MenuGroup[], tail: string | null, pathname:
     }
   }
   if (pathname === '/crm/tai-khoan') return [{ label: 'Hồ sơ cá nhân' }];
+  // Tester 18:25 25/12: danh sách Thông báo (mở từ chuông, không nằm trong menu) hiện «Thông báo», không rơi về «CRM».
+  if (pathname === '/crm/thong-bao') return [{ label: 'Thông báo' }];
   if (pathname.startsWith('/crm/huong-dan')) return [{ label: 'Hướng dẫn sử dụng' }];
   return [{ label: 'CRM' }];
 }
