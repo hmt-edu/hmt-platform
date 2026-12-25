@@ -161,6 +161,20 @@ Anh chốt 08/12 (16:40 câu 6; 16:43 câu 5, 7). Kiểm thử: `815_nap_co_hoi_
 Chat giao 09/12 01:44 (bản đối chiếu file giả của Code A). Kiểm thử: `820_nap_noi_em_co_hoi_sau_hoc_sinh.test.sql`.
 - «Nạp cả bộ» (mig 816) nạp Học sinh trước Cơ hội, nên lượt nạp Học sinh (mig 813) chưa có em nào để nối. Nay `app.import_one_opportunity` tạo xong các em thì gọi `app.import_link_prospect_student` cho mọi học sinh của phụ huynh đó: cùng luật (cùng phụ huynh, tên chuẩn hoá trùng, năm sinh khớp hoặc trống). Nối hai chiều: lượt nạp nào đến sau thì nối. Thứ tự tab của 816 giữ nguyên (Học sinh cần phụ huynh có trước).
 
+## Lịch sử điểm danh cũ gắn học sinh (Code A, 25/12/2026, migration 1102, Q-196)
+Chat giao 10:59 25/12. Kiểm thử: `1102_lich_su_diem_danh_cu.test.sql`. Giao diện chưa có (chờ khung Design).
+- Bảng `app.legacy_attendance_history`, chỉ để xem ở hồ sơ học sinh. **Không trừ giờ, không vào tiền, báo cáo (Q-196)**: không hàm giờ, tiền, báo cáo nào đọc bảng này; bài kiểm chứng minh sổ giờ, ghi danh, điểm danh mới, buổi, đơn, phiếu thu không đổi sau khi nạp.
+- Hai loại dòng: `BUOI` (lớp riêng, mỗi buổi một dòng: ngày, giờ bắt đầu, môn, loại buổi, giáo viên dạng chữ, tên lớp cũ dạng chữ, ký hiệu gốc, ghi chú) và `THANG` (lớp chung, mỗi em mỗi tháng: tên lớp cũ, năm-tháng, số buổi đi, số buổi nghỉ). Không cần lớp đã nạp.
+- Khoá chạy lại: (tên tệp nguồn, dòng nguồn). Hai buổi cùng ngày là hai dòng khác nhau (bảng cũ mig 105 chống trùng theo lớp + ngày nên mất buổi thứ hai). Nạp lại tệp đã sửa thì cập nhật đúng dòng.
+- Bảng cũ `legacy_session_record`, `legacy_attendance_record` (mig 105) để nguyên.
+- Công cụ dọn một cơ sở ở staging xoá bảng này theo cơ sở của học sinh lúc nạp.
+
+| Hàm | Việc | Quyền |
+|---|---|---|
+| `app.import_legacy_attendance(loại BUOI/THANG, tên tệp, dòng, chạy thử? mặc định có)` | Nạp cả tệp, mỗi dòng một giao dịch con. Cột chung `co_so`, `hoc_sinh_ma_cu`, `nguon_dong` (không có thì `row`), `ten_lop_cu`; BUOI: `ngay`, `ky_hieu` (bắt buộc), `gio_bat_dau` (HH:MM), `mon`, `loai_buoi`, `giao_vien`, `ghi_chu`; THANG: `thang` (yyyy-mm), `so_buoi_di`, `so_buoi_nghi`. Trả `{dry, kind, total, tao, doi, giu, loi, rows[{row, status, error_code, message}]}` | Admin (ADMIN · Tạo); quản trị phạm vi cơ sở chỉ nạp cơ sở mình |
+| `app.import_legacy_attendance_one` | Một dòng (nội bộ) | Không gọi trực tiếp |
+| `app.student_legacy_attendance(học sinh, số dòng, bỏ qua)` | Lịch sử của một em, mới nhất trước, phân trang ở máy chủ (mặc định, tối đa theo tham số danh sách); kèm đếm theo ký hiệu và tổng đi, nghỉ trên mọi dòng. Không trả mã cũ, tên tệp | STUDENT · Xem phạm vi Toàn hệ thống, hoặc Cơ sở theo cơ sở hiện tại của học sinh. Giáo viên (Được phân công), phụ huynh, học sinh: chặn |
+
 ## Hàm
 | Hàm | Việc | Quyền |
 |---|---|---|
