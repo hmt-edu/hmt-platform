@@ -33,6 +33,8 @@ describe('CHUNG-12 thông báo', () => {
     expect(notificationPath(n('CHO_DUYET', 'LOP', 'CLASS'))).toBe('/crm/lop/x');
     // Phiếu theo ghi danh: chưa có màn mở theo id phiếu, không mở sai chỗ.
     expect(notificationPath(n('KET_QUA_DUYET', 'HOAN_PHI'))).toBeNull();
+    // Mig 1114: phiếu theo ghi danh mở hồ sơ ghi danh.
+    expect(notificationPath(n('KET_QUA_DUYET', 'HOAN_PHI', 'ENROLLMENT'))).toBe('/crm/ghi-danh/x');
   });
   it('thông báo phiếu đã duyệt (không có entity_type) mở thẳng phiếu', () => {
     expect(notificationPath({ kind: 'PHIEU_DA_DUYET', entity_type: null, entity_id: 'p' })).toBe(

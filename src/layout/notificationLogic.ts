@@ -24,10 +24,12 @@ const PATHS: Record<string, (id: string) => string> = {
   USER_ACCOUNT: (id) => `/crm/quan-tri/nguoi-dung/${id}`,
   // Mig 1106: Chờ bạn duyệt lớp gửi entity_type CLASS.
   CLASS: (id) => `/crm/lop/${id}`,
+  // Mig 1114 (Chat 17:29): phiếu Hoàn phí, Dừng học, Bảo lưu, Chuyển lớp mở hồ sơ ghi danh (entity_type ENROLLMENT).
+  ENROLLMENT: (id) => `/crm/ghi-danh/${id}`,
 };
 
 // Mig 1106: thông báo không có entity_type (bản ghi không nằm trong danh sách loại ghi chú) ghi ref_kind để mở đúng màn.
-// HOAN_PHI, DUNG_HOC, BAO_LUU, CHUYEN_LOP: entity_id là id phiếu, chưa có màn mở theo id phiếu, nên chưa mở (chờ Code B).
+// HOAN_PHI, DUNG_HOC, BAO_LUU, CHUYEN_LOP: không mở theo ref_kind (entity_id cũ là id phiếu); mig 1114 ghi entity_type ENROLLMENT.
 const REF_PATHS: Record<string, (id: string) => string> = {
   TICKET: (id) => `/crm/ticket/${id}`,
   PHIEU_NGHIEP_VU: (id) => `/crm/phieu-nghiep-vu/${id}`,
