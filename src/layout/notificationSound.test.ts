@@ -1,80 +1,87 @@
 import { describe, expect, it } from 'vitest';
 import {
   CHIME_MARK_KEY,
+  CHIME_TONES,
+  batchTitle,
   claimChime,
-  clampVolume,
-  decideChime,
   muteUntil,
+  pickBatch,
   titleWithCount,
   type ChimeStore,
+  type PollItem,
 } from './notificationSound';
 
-const row = (id: string, created_at: string, kind = 'CO_HOI_MOI') => ({ id, kind, created_at });
-const all = () => true;
+const item = (id: string, created_at: string, over: Partial<PollItem> = {}): PollItem => ({
+  id,
+  kind: 'CO_HOI_MOI',
+  title: `Cơ hội mới ${id}`,
+  entity_type: 'OPPORTUNITY',
+  entity_id: id,
+  ref_kind: null,
+  created_at,
+  play_sound: true,
+  sound_code: 'CHUONG',
+  ...over,
+});
 
 function memoryStore(): ChimeStore {
   const m = new Map<string, string>();
   return { get: (k) => m.get(k) ?? null, set: (k, v) => void m.set(k, v) };
 }
 
-describe('tiếng chuông thông báo (Q-197)', () => {
-  it('lần đầu mở trang không kêu cho thông báo cũ, chỉ đặt mốc', () => {
-    const d = decideChime([row('a', '2026-12-25T06:00:00Z')], null, {
-      now: 0,
-      mutedUntil: null,
-      canChime: all,
-    });
-    expect(d).toEqual({ chime: false, fresh: [], mark: '2026-12-25T06:00:00Z' });
-  });
-
+describe('tiếng chuông và ô nổi thông báo (Q-197)', () => {
   it('năm thông báo về cùng lúc thì kêu một lần, ô nổi biết đủ 5 cái', () => {
-    const rows = ['1', '2', '3', '4', '5'].map((i) => row(i, `2026-12-25T06:0${i}:00Z`));
-    const d = decideChime(rows, '2026-12-25T06:00:00Z', {
-      now: 0,
-      mutedUntil: null,
-      canChime: all,
-    });
-    expect(d.chime).toBe(true);
-    expect(d.fresh).toHaveLength(5);
-    expect(d.mark).toBe('2026-12-25T06:05:00Z');
+    const rows = ['1', '2', '3', '4', '5'].map((i) => item(i, `2026-12-25T06:0${i}:00Z`));
+    const b = pickBatch(rows, new Set());
+    expect(b.chime).toBe(true);
+    expect(b.fresh).toHaveLength(5);
+    expect(b.key).toBe('2026-12-25T06:05:00Z|5');
   });
 
-  it('dòng cũ đã qua mốc không kêu lại', () => {
-    const d = decideChime([row('a', '2026-12-25T06:00:00Z')], '2026-12-25T06:00:00Z', {
-      now: 0,
-      mutedUntil: null,
-      canChime: all,
-    });
-    expect(d.chime).toBe(false);
+  it('dòng đã thấy ở lần hỏi trước (máy chủ lùi mốc) không kêu lại', () => {
+    const b = pickBatch([item('a', '2026-12-25T06:00:00Z')], new Set(['a']));
+    expect(b).toEqual({ fresh: [], chime: false, sound: null, key: null });
   });
 
-  it('đang tắt tiếng thì không kêu nhưng vẫn dời mốc, hết tắt không kêu bù', () => {
-    const d = decideChime([row('a', '2026-12-25T06:01:00Z')], '2026-12-25T06:00:00Z', {
-      now: 100,
-      mutedUntil: 200,
-      canChime: all,
-    });
-    expect(d.chime).toBe(false);
-    expect(d.mark).toBe('2026-12-25T06:01:00Z');
+  it('máy chủ báo không kêu (loại tắt Kêu, đã đọc, đang tắt tiếng) thì chỉ hiện ô nổi, không kêu', () => {
+    const b = pickBatch([item('a', '2026-12-25T06:01:00Z', { play_sound: false })], new Set());
+    expect(b.chime).toBe(false);
+    expect(b.fresh).toHaveLength(1);
   });
 
-  it('loại không bật «Kêu» ở cấu hình thì không kêu', () => {
-    const d = decideChime([row('a', '2026-12-25T06:01:00Z', 'KHAC')], '2026-12-25T06:00:00Z', {
-      now: 0,
-      mutedUntil: null,
-      canChime: (k) => k === 'CO_HOI_MOI',
-    });
-    expect(d.chime).toBe(false);
-    expect(d.fresh).toHaveLength(1);
+  it('tiếng theo dòng kêu mới nhất trong lô', () => {
+    const b = pickBatch(
+      [
+        item('a', '2026-12-25T06:01:00Z', { sound_code: 'DING' }),
+        item('b', '2026-12-25T06:02:00Z', { sound_code: 'GAP' }),
+        item('c', '2026-12-25T06:03:00Z', { sound_code: 'NHE', play_sound: false }),
+      ],
+      new Set(),
+    );
+    expect(b.sound).toBe('GAP');
   });
 
-  it('nhiều tab: chỉ tab giành được mốc đầu tiên kêu', () => {
+  it('có đủ bộ nốt cho 4 mã tiếng của danh mục NOTIFICATION_SOUND', () => {
+    expect(Object.keys(CHIME_TONES).sort()).toEqual(['CHUONG', 'DING', 'GAP', 'NHE']);
+  });
+
+  it('nhiều tab: chỉ tab giành được lô đầu tiên kêu và hiện ô nổi', () => {
     const store = memoryStore();
-    expect(claimChime(store, '2026-12-25T06:05:00Z')).toBe(true);
-    expect(claimChime(store, '2026-12-25T06:05:00Z')).toBe(false);
-    expect(claimChime(store, '2026-12-25T06:04:00Z')).toBe(false);
-    expect(store.get(CHIME_MARK_KEY)).toBe('2026-12-25T06:05:00Z');
-    expect(claimChime(store, '2026-12-25T06:06:00Z')).toBe(true);
+    expect(claimChime(store, '2026-12-25T06:05:00Z|5')).toBe(true);
+    expect(claimChime(store, '2026-12-25T06:05:00Z|5')).toBe(false);
+    expect(claimChime(store, '2026-12-25T06:04:00Z|4')).toBe(false);
+    expect(store.get(CHIME_MARK_KEY)).toBe('2026-12-25T06:05:00Z|5');
+    expect(claimChime(store, '2026-12-25T06:06:00Z|6')).toBe(true);
+  });
+
+  it('ô nổi: một cái ghi tiêu đề; cùng loại «5 cơ hội mới»; khác loại «2 thông báo mới»', () => {
+    const name = (k: string) => (k === 'CO_HOI_MOI' ? 'Cơ hội mới' : null);
+    expect(batchTitle([item('a', 'x')], name)).toBe('Cơ hội mới a');
+    const five = ['1', '2', '3', '4', '5'].map((i) => item(i, 'x'));
+    expect(batchTitle(five, name)).toBe('5 cơ hội mới');
+    expect(batchTitle([item('a', 'x'), item('b', 'x', { kind: 'TICKET_MOI' })], name)).toBe(
+      '2 thông báo mới',
+    );
   });
 
   it('tiêu đề tab có số chưa đọc, không chồng số cũ', () => {
@@ -85,17 +92,9 @@ describe('tiếng chuông thông báo (Q-197)', () => {
 
   it('tắt tiếng 30 phút, 1 giờ, tới hết ngày', () => {
     const now = new Date(2026, 11, 25, 13, 0, 0);
-    expect(muteUntil('30m', now) - now.getTime()).toBe(30 * 60_000);
-    expect(muteUntil('1h', now) - now.getTime()).toBe(60 * 60_000);
-    expect(new Date(muteUntil('today', now)).getDate()).toBe(26);
-    expect(new Date(muteUntil('today', now)).getHours()).toBe(0);
-  });
-
-  it('âm lượng lưu sai thì về mặc định, ngoài 0..1 thì kẹp lại', () => {
-    expect(clampVolume('0.4', 0.8)).toBe(0.4);
-    expect(clampVolume('abc', 0.8)).toBe(0.8);
-    expect(clampVolume(3, 0.8)).toBe(1);
-    expect(clampVolume(-1, 0.8)).toBe(0);
-    expect(clampVolume(null, 0.8)).toBe(0.8);
+    expect(muteUntil('30m', now).getTime() - now.getTime()).toBe(30 * 60_000);
+    expect(muteUntil('1h', now).getTime() - now.getTime()).toBe(60 * 60_000);
+    expect(muteUntil('today', now).getDate()).toBe(26);
+    expect(muteUntil('today', now).getHours()).toBe(0);
   });
 });

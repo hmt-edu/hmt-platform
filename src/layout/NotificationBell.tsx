@@ -8,8 +8,11 @@ import { Icon } from '../ui/icons';
 import { cn } from '../ui/cn';
 import { Popover } from '../ui/Overlays';
 import { useUnreadNotifications } from './useUnreadNotifications';
+import { useNotificationCenter } from './notificationCenterContext';
+import { MutedStrip, SoundSettingsButton } from './NotificationSoundSettings';
 import { useToast } from '../ui/toastContext';
 import {
+  crmNoticeIcon,
   noticeLook,
   noticeTime,
   notificationPath,
@@ -36,6 +39,9 @@ export function NotificationBell({
   const [unreadOnly, setUnreadOnly] = useState(false);
 
   const unread = useUnreadNotifications();
+  // Cổng CRM có trung tâm chuông (Q-197): bánh răng chỉnh tiếng, dải tắt tiếng, biểu tượng theo loại. Cổng Giáo viên giữ như cũ.
+  const centerCtx = useNotificationCenter();
+  const center = within ? null : centerCtx;
 
   const list = useQuery({
     queryKey: ['notification-list', unreadOnly, limit],
@@ -80,6 +86,7 @@ export function NotificationBell({
 
   const count = unread.data ?? 0;
   const now = new Date();
+  const muted = center?.muteUntil != null && center.muteUntil > now;
   return (
     <Popover
       open={open}
@@ -94,7 +101,8 @@ export function NotificationBell({
           title={count > 0 ? `Thông báo, ${count} chưa đọc` : 'Thông báo'}
           className="focus-ring relative inline-flex size-control shrink-0 items-center justify-center rounded-control text-fg-label hover:bg-hover max-md:size-target"
         >
-          <Icon name="bell" />
+          {/* Khung tieng_dang_tat: đang tắt tiếng thì chuông gạch chéo, số vẫn tăng. */}
+          <Icon name={muted ? 'bellOff' : 'bell'} />
           {count > 0 && (
             <span
               aria-hidden="true"
@@ -108,17 +116,21 @@ export function NotificationBell({
     >
       <div className="flex items-center justify-between gap-2 border-b border-border p-3">
         <p className="text-h3 font-semibold">Thông báo</p>
-        <button
-          type="button"
-          className="focus-ring text-body text-link hover:underline disabled:opacity-50"
-          disabled={count === 0}
-          onClick={() => void readAll()}
-        >
-          Đánh dấu tất cả đã đọc
-        </button>
+        {center && <SoundSettingsButton center={center} />}
+        {!center && (
+          <button
+            type="button"
+            className="focus-ring text-body text-link hover:underline disabled:opacity-50"
+            disabled={count === 0}
+            onClick={() => void readAll()}
+          >
+            Đánh dấu tất cả đã đọc
+          </button>
+        )}
       </div>
+      {center && <MutedStrip center={center} now={now} />}
       <div
-        className="flex gap-1 border-b border-border p-2"
+        className="flex items-center gap-1 border-b border-border p-2"
         role="group"
         aria-label="Lọc thông báo"
       >
@@ -139,6 +151,17 @@ export function NotificationBell({
             {o.label}
           </button>
         ))}
+        {/* Khung bang_tha: «Đánh dấu tất cả đã đọc» cùng hàng với nút lọc. */}
+        {center && (
+          <button
+            type="button"
+            className="focus-ring ml-auto px-1 text-body text-link hover:underline disabled:opacity-50"
+            disabled={count === 0}
+            onClick={() => void readAll()}
+          >
+            Đánh dấu tất cả đã đọc
+          </button>
+        )}
       </div>
       <div className="max-h-[60vh] overflow-y-auto">
         {list.isError ? (
@@ -159,6 +182,7 @@ export function NotificationBell({
                   className={cn(
                     'focus-ring flex w-full gap-2 border-b border-border p-3 text-left hover:bg-surface-subtle',
                     within && !n.read_at && 'bg-brand-50',
+                    center && !n.read_at && 'bg-surface-subtle',
                   )}
                 >
                   {/* Cổng Giáo viên (artifact GV19): biểu tượng tròn, giờ cụ thể, chấm cam ở bên phải dòng chưa đọc. */}
@@ -173,7 +197,14 @@ export function NotificationBell({
                       <Icon name={noticeLook(n.kind).icon} size={16} />
                     </span>
                   )}
-                  {!within && (
+                  {center && (
+                    <Icon
+                      name={crmNoticeIcon(n.kind)}
+                      size={16}
+                      className="mt-0.5 shrink-0 text-fg-muted"
+                    />
+                  )}
+                  {!within && !center && (
                     <span
                       aria-hidden="true"
                       className={cn(
@@ -191,7 +222,7 @@ export function NotificationBell({
                       {within ? noticeTime(n.created_at, now) : timeAgo(n.created_at, now)}
                     </span>
                   </span>
-                  {within && !n.read_at && (
+                  {(within || center) && !n.read_at && (
                     <span
                       aria-hidden="true"
                       className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-500"
