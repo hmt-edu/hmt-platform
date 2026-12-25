@@ -25,3 +25,21 @@ Tiếp theo migration 1011 (xem `ra-soat-r-gv-13.md` mục 4). Mã cũ (`legacy_
 - Giao diện chỉ đọc thẳng `enrollment` ở 3 chỗ. Bản đầu chỉ dò cột trong `select` nên sót `useLegacyHoldFrom.ts` lọc `.not('legacy_ref', 'is', null)`. Dò lại 06:2x cả lọc (`.eq`, `.not`, `.or`, `.ilike`, `.order`), nhúng, `.from()` bằng biến, Edge Function: không còn chỗ nào.
 
 Bài kiểm: `supabase/tests/database/1012_doc_thang_bang_khong_ra_ma_cu.test.sql`.
+
+## Mig 1115: máy chủ che mã cũ với người không phải Quản trị (Chat 18:33 25/12/2026)
+
+Lỗi Tester 17:58: `list_students` trả mã cũ đầy đủ («SĐT|họ tên|ngày sinh») cho Sale; trước đó chỉ giao diện che. Luật 5.6 đòi máy chủ phải che.
+
+- **Hàm che dùng chung:** `app.legacy_ref_for_viewer(mã cũ)`. Người có ADMIN · Xem thấy đủ mã. Người khác chỉ thấy phần mã an toàn theo `app.legacy_ref_safe`, cùng quy tắc `maCuHienThi` ở `src/lib/maCu.ts`. Mã có SĐT, tên, ngày thì trống; lớp riêng chỉ còn «LR»; mã lớp chung như «8H2» giữ nguyên.
+- **Áp cho:**
+  - học sinh: `list_students`, `get_student_record`;
+  - lớp: `list_classes`, `get_class_record`;
+  - ghi danh: `enrollment_record` (Quản trị nay thấy đủ);
+  - hàm trả cả dòng: `get_lead`, `get_opportunity`, `get_order`, `get_quotation`, `get_student_test`.
+- **Phiếu kiểm tra:** thu quyền đọc thẳng `legacy_ref`, `search_text` của `app.student_test`, vì giáo viên và trợ giảng (Được phân công) đọc thẳng được bảng này. Thêm cột mới vào bảng thì phải cấp quyền đọc theo cột, như student, class, enrollment.
+- **Lưu lớp** (`save_class_info`): người không có ADMIN · Xem gửi lại đúng mã đã che thì giữ mã cũ thật, vì đây là khoá nạp lại. Gửi một mã khác thì vẫn ghi như cũ.
+- **Không đổi:**
+  - Tìm theo mã cũ: giáo viên đã bị chặn (mig 1002, 1011). Các hàm tìm khác chỉ nhận phạm vi Toàn hệ thống hoặc Cơ sở.
+  - Hàm nạp, hàm đối của Quản trị, khoá chống trùng.
+- **Còn đọc thẳng được** (vai đó vốn đã xem được SĐT trên chính bản ghi, chưa thu): `parent`, `lead`, `opportunity`, `sales_order`, `receipt`, `quotation` `.legacy_ref`; `legacy_enrollment_check`, `legacy_attendance_record`, `legacy_session_record` (vai có Điểm danh · Duyệt).
+- **Kiểm thử:** `supabase/tests/database/1115_che_ma_cu_may_chu.test.sql`.
