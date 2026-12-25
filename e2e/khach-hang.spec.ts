@@ -111,8 +111,14 @@ test('KH-04 → KH-05: tìm học sinh, hồ sơ 360° là Tiềm năng, chưa c
   await expect(page.getByRole('columnheader', { name: 'Ngày hết phí' })).toBeVisible();
   await page.getByRole('tab', { name: 'Điểm kiểm tra' }).click();
   await expect(page.getByText('Chưa có phiếu Test.')).toBeVisible();
-  await page.getByRole('tab', { name: 'Điểm danh' }).click();
+  await page.getByRole('tab', { name: 'Điểm danh', exact: true }).click();
   await expect(page.getByText('Chưa có điểm danh.')).toBeVisible();
+  // Khung SOI2_KH05_diem_danh_cu (mig 1104): tab ngắn «Điểm danh cũ», tên đủ ở đầu nội dung; học sinh giả không có dữ liệu cũ thì vẫn hiện tab.
+  await page.getByRole('tab', { name: 'Điểm danh cũ' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Điểm danh trước khi chuyển hệ thống' }),
+  ).toBeVisible();
+  await expect(page.getByText('Không có dữ liệu điểm danh từ file cũ')).toBeVisible();
   await page.getByRole('tab', { name: 'Chăm sóc' }).click();
   await expect(page.getByRole('columnheader', { name: 'Hài lòng' })).toBeVisible();
   await expect(page.getByText('Chưa có dữ liệu chăm sóc.')).toBeVisible();

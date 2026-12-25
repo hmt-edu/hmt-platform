@@ -1,51 +1,41 @@
 import { describe, expect, it } from 'vitest';
-import { hasMonthTotals, legacySymbolCounts, legacyWhen } from './legacyAttendance';
+import {
+  legacyFilterLabel,
+  legacyMonthOptions,
+  legacySinceLabel,
+  legacyStateLabel,
+  legacyTime,
+} from './legacyAttendance';
 
-describe('lịch sử điểm danh trước khi chuyển hệ thống (mig 1102)', () => {
-  it('dòng buổi hiện ngày và giờ bắt đầu, bỏ giây', () => {
-    expect(
-      legacyWhen({
-        record_kind: 'BUOI',
-        session_date: '2026-03-04',
-        start_time: '18:30:00',
-        year_month: null,
-      }),
-    ).toBe('04/03/2026 18:30');
+describe('tab Điểm danh cũ của hồ sơ học sinh (mig 1104)', () => {
+  it('cột Điểm danh: Có mặt, Nghỉ kèm ký hiệu, ký hiệu khác giữ nguyên chữ của tệp', () => {
+    expect(legacyStateLabel({ state: 'CO_MAT', symbol: 'x' })).toBe('Có mặt');
+    expect(legacyStateLabel({ state: 'NGHI', symbol: 'P' })).toBe('Nghỉ (P)');
+    expect(legacyStateLabel({ state: 'NGHI', symbol: 'KP' })).toBe('Nghỉ (KP)');
+    expect(legacyStateLabel({ state: null, symbol: 'M' })).toBe('M');
   });
 
-  it('dòng buổi không có giờ thì chỉ hiện ngày', () => {
-    expect(
-      legacyWhen({
-        record_kind: 'BUOI',
-        session_date: '2026-03-04',
-        start_time: null,
-        year_month: null,
-      }),
-    ).toBe('04/03/2026');
+  it('giờ bắt đầu bỏ giây; không có giờ thì để trống', () => {
+    expect(legacyTime('18:30:00')).toBe('18:30');
+    expect(legacyTime(null)).toBe('');
   });
 
-  it('dòng tháng của lớp chung hiện tháng/năm', () => {
-    expect(
-      legacyWhen({
-        record_kind: 'THANG',
-        session_date: null,
-        start_time: null,
-        year_month: '2026-05-01',
-      }),
-    ).toBe('05/2026');
+  it('dòng tổng: «Tổng từ tháng 6/2026», không có số 0 đầu tháng như khung', () => {
+    expect(legacySinceLabel('2026-06-01')).toBe('Tổng từ tháng 6/2026');
+    expect(legacySinceLabel('2026-11-01')).toBe('Tổng từ tháng 11/2026');
+    expect(legacySinceLabel(null)).toBe('Tổng');
   });
 
-  it('đếm ký hiệu: nhiều nhất trước, bằng nhau theo ký hiệu, giữ nguyên chữ cũ', () => {
-    expect(legacySymbolCounts({ P: 2, X: 5, K: 2 })).toEqual([
-      { symbol: 'X', count: 5 },
-      { symbol: 'K', count: 2 },
-      { symbol: 'P', count: 2 },
+  it('nhãn bộ lọc đang chọn ghép tháng và môn; không lọc thì rỗng', () => {
+    expect(legacyFilterLabel('2026-10-01', 'Toán')).toBe('Tháng 10/2026 · Toán');
+    expect(legacyFilterLabel('2026-10-01', null)).toBe('Tháng 10/2026');
+    expect(legacyFilterLabel('', 'Toán')).toBe('Toán');
+    expect(legacyFilterLabel('', null)).toBe('');
+  });
+
+  it('ô lọc tháng giữ giá trị ngày 1 của tháng, nhãn «Tháng mm/yyyy»', () => {
+    expect(legacyMonthOptions(['2026-10-01'])).toEqual([
+      { value: '2026-10-01', label: 'Tháng 10/2026' },
     ]);
-    expect(legacySymbolCounts({})).toEqual([]);
-  });
-
-  it('chỉ hiện tổng theo tháng khi có số đi hoặc nghỉ', () => {
-    expect(hasMonthTotals({ month_totals: { present: 0, absent: 0 } })).toBe(false);
-    expect(hasMonthTotals({ month_totals: { present: 0, absent: 1 } })).toBe(true);
   });
 });
