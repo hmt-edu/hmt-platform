@@ -51,6 +51,8 @@ export type StudentRow = {
   classes: string[];
   /** Mig 975: có ghi danh Chờ xếp lớp (chưa có lớp). */
   waiting_class?: boolean;
+  /** Mig 1103: chưa có năm sinh (nạp theo cờ thieu_nam_sinh); khối là khối ở tệp nạp. */
+  birth_year_missing?: boolean;
 };
 export type StudentPage = { total: number; rows: StudentRow[] };
 
@@ -111,6 +113,8 @@ export type StudentRecord = {
   birth_date: string | null;
   birth_year: number | null;
   grade: number | null;
+  /** Mig 1103: chưa có năm sinh; khối là khối ở tệp nạp. */
+  birth_year_missing?: boolean;
   school: string | null;
   goal: string | null;
   gender: string | null;

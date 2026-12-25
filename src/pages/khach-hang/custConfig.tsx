@@ -39,6 +39,18 @@ export const studentPath = (id: string) => `/crm/hoc-sinh/${id}`;
 
 type Option = { value: string; label: string };
 
+/** Mig 1103: lựa chọn của điều kiện «Năm sinh» (danh sách Học sinh). */
+export const BIRTH_YEAR_OPTIONS: Option[] = [{ value: 'THIEU', label: 'Thiếu năm sinh' }];
+
+/** Mig 1103: lựa chọn của điều kiện «Tên» (danh sách Phụ huynh). */
+export const PARENT_NAME_OPTIONS: Option[] = [{ value: 'THIEU', label: 'Thiếu tên phụ huynh' }];
+
+/** Chữ cột Khối: em chưa có năm sinh thì khối lấy từ file nạp, ghi «theo file». */
+export function gradeText(grade: number | null, birthYearMissing?: boolean): string {
+  if (!grade) return birthYearMissing ? 'Thiếu năm sinh' : '—';
+  return birthYearMissing ? `Lớp ${grade} (theo file)` : `Lớp ${grade}`;
+}
+
 const STATUS_TONE: Record<StudentStatus, 'success' | 'warning' | 'neutral' | 'info'> = {
   DANG_HOC: 'success',
   BAO_LUU: 'warning',
@@ -122,6 +134,14 @@ export function buildParentConfig(branches: Option[], canMoney = false): ListCon
     filterFields: [
       { key: 'branch', label: 'Cơ sở tiếp nhận', type: 'select', ops: ['eq'], options: branches },
       { key: 'studying', label: 'Đang học tại', type: 'select', ops: ['eq'], options: branches },
+      // Mig 1103: phụ huynh nạp chưa có tên, để bổ sung ở màn Sửa.
+      {
+        key: 'name_missing',
+        label: 'Tên',
+        type: 'select',
+        ops: ['eq'],
+        options: PARENT_NAME_OPTIONS,
+      },
       // Soi UX Khách hàng 22/12 dòng 3 (mig 996): việc CSKH hằng ngày.
       ...(canMoney
         ? [
@@ -188,7 +208,7 @@ export function buildStudentConfig(branches: Option[], grades: Option[]): ListCo
         key: 'grade',
         label: 'Khối',
         render: (r) => (
-          <span className="whitespace-nowrap">{r.grade ? `Lớp ${r.grade}` : '—'}</span>
+          <span className="whitespace-nowrap">{gradeText(r.grade, r.birth_year_missing)}</span>
         ),
       },
       {
@@ -238,6 +258,14 @@ export function buildStudentConfig(branches: Option[], grades: Option[]): ListCo
     filterFields: [
       { key: 'branch', label: 'Cơ sở tiếp nhận', type: 'select', ops: ['eq'], options: branches },
       { key: 'grade', label: 'Khối', type: 'select', ops: ['eq'], options: grades },
+      // Mig 1103: lọc em nạp chưa có năm sinh để bổ sung.
+      {
+        key: 'birth_year',
+        label: 'Năm sinh',
+        type: 'select',
+        ops: ['eq'],
+        options: BIRTH_YEAR_OPTIONS,
+      },
     ],
     // Canvas KH04: nhóm Tình trạng, Khối, Cơ sở tiếp nhận (máy chủ đếm, migration 614).
     groupFields: [

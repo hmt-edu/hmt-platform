@@ -19,6 +19,8 @@ export function buildParentFilters(state: ListState): CustFilters {
     if (v.length > 0 && c.op === 'eq' && c.field === 'studying') f.studying_branch_id = v[0];
     // Mig 996 (soi UX Khách hàng dòng 3): Còn nợ / Thu thừa; lần liên hệ cuối «đến ngày X» = chưa liên hệ từ ngày X+1.
     if (v.length > 0 && c.op === 'eq' && c.field === 'balance') f.balance_sign = v[0];
+    // Mig 1103: phụ huynh nạp chưa có tên.
+    if (c.op === 'eq' && c.field === 'name_missing' && v[0] === 'THIEU') f.missing_name = true;
     if (v.length > 0 && c.op === 'to' && c.field === 'last_contact') {
       const next = nextDay(v[0] ?? '');
       if (next) f.last_contact_before = next;
@@ -47,6 +49,7 @@ export function buildStudentFilters(state: ListState): CustFilters {
     if (v.length === 0 || c.op !== 'eq') continue;
     if (c.field === 'branch') f.branch_id = v[0];
     else if (c.field === 'grade') f.grade = v[0];
+    else if (c.field === 'birth_year' && v[0] === 'THIEU') f.missing_birth_year = true;
   }
   return f;
 }

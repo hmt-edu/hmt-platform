@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ListState } from '../../list/types';
-import { buildParentConfig } from './custConfig';
+import { buildParentConfig, gradeText } from './custConfig';
 import {
   buildParentFilters,
   nextDay,
@@ -48,6 +48,37 @@ describe('Bộ lọc Khách hàng (KH-01, KH-04)', () => {
         ],
       }),
     ).toEqual({ status: ['DANG_HOC', 'BAO_LUU'], grade: '9' });
+  });
+
+  it('phụ huynh (mig 1103): điều kiện Tên «Thiếu tên phụ huynh» gửi missing_name', () => {
+    expect(
+      buildParentFilters({
+        ...empty,
+        conditions: [{ id: '1', field: 'name_missing', op: 'eq', value: 'THIEU' }],
+      }),
+    ).toEqual({ missing_name: true });
+  });
+
+  it('học sinh (mig 1103): điều kiện Năm sinh «Thiếu năm sinh» gửi missing_birth_year', () => {
+    expect(
+      buildStudentFilters({
+        ...empty,
+        conditions: [{ id: '1', field: 'birth_year', op: 'eq', value: 'THIEU' }],
+      }),
+    ).toEqual({ missing_birth_year: true });
+    expect(
+      buildStudentFilters({
+        ...empty,
+        conditions: [{ id: '1', field: 'birth_year', op: 'eq', value: 'KHAC' }],
+      }),
+    ).toEqual({});
+  });
+
+  it('chữ cột Khối (mig 1103): em thiếu năm sinh ghi khối theo file', () => {
+    expect(gradeText(7)).toBe('Lớp 7');
+    expect(gradeText(null)).toBe('—');
+    expect(gradeText(7, true)).toBe('Lớp 7 (theo file)');
+    expect(gradeText(null, true)).toBe('Thiếu năm sinh');
   });
 
   it('sắp xếp', () => {
