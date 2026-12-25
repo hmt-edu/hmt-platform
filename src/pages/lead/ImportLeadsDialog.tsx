@@ -36,7 +36,7 @@ import {
   sourceHints,
   type Mapping,
 } from './importMapping';
-import { formatPhone } from './leadFormat';
+import { ImportPhoneCell } from './ImportPhoneCell';
 import { usableSources, useLeadCatalogs } from './useCatalogs';
 
 type ImportLine = {
@@ -605,9 +605,7 @@ function ImportForm({
                                 <span className="text-fg-muted">(trống)</span>
                               )}
                             </td>
-                            <td className="px-3 py-1.5 tabular">
-                              {source?.parent_phone ? formatPhone(String(source.parent_phone)) : ''}
-                            </td>
+                            <ImportPhoneCell phone={source?.parent_phone} />
                             <td className="px-3 py-1.5">
                               <Tag
                                 tone={
