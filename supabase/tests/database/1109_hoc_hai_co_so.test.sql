@@ -114,9 +114,9 @@ grant all on dd to public;
 insert into dd select app.import_legacy_attendance('BUOI', 'dd1109.xlsx', jsonb_build_array(
   pg_temp.b(2),
   pg_temp.b(3, '{"co_so":"CS4","ngay":"2026-09-11"}'),
-  pg_temp.b(4, '{"hoc_sinh_ma_cu":"HS1109-C"}')), true);
-select is(pg_temp.line((select j from dd), 2, 'status'), 'HOP_LE', 'N1: em hồ sơ CS4 có ghi danh CS5, dòng CS5 ghép được');
-select is(pg_temp.line((select j from dd), 3, 'status'), 'HOP_LE', 'N1: dòng cơ sở tiếp nhận vẫn ghép như cũ');
+  pg_temp.b(4, '{"hoc_sinh_ma_cu":"HS1109-C"}')), false);
+select is(pg_temp.line((select j from dd), 2, 'status'), 'TAO', 'N1: em hồ sơ CS4 có ghi danh CS5, dòng CS5 ghép được');
+select is(pg_temp.line((select j from dd), 3, 'status'), 'TAO', 'N1: dòng cơ sở tiếp nhận vẫn ghép như cũ');
 select is(pg_temp.line((select j from dd), 4, 'error_code'), 'HMT_NAP_KHAC_CO_SO', 'N1 bị chặn: em không có ghi danh ở cơ sở của dòng');
 
 -- ================= H1, H2, H3: nhân viên phạm vi Cơ sở =================

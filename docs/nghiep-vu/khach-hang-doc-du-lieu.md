@@ -33,8 +33,9 @@ Tình trạng học sinh (**quy tắc hiển thị tạm, chưa vào luật**): 
 - Giáo viên, trợ giảng (phạm vi Được phân công) không tìm theo SĐT phụ huynh (R-GV-13).
 - Kiểm thử: `supabase/tests/database/1007_hoc_sinh_tim_sdt_phu_huynh.test.sql`.
 
-## Em học hai cơ sở (migration 1109, Q-198, Chat 15:01 25/12; chờ anh OK)
-- Hàm kiểm chung `app.student_studying_in(học sinh, mảng cơ sở, chỉ còn hiệu lực)`: em có ghi danh ở một trong các cơ sở đó không. Còn hiệu lực = Chờ xếp lớp, Đã xếp lớp, Đang học, Bảo lưu.
+## Em học hai cơ sở (migration 1109, Q-198, anh OK 15:14 25/12)
+- Hai hàm kiểm (chỉ trả kết quả cho nhân sự, `app.is_staff`): `app.studying_student_ids(mảng cơ sở, chỉ còn hiệu lực)` trả tập id em có ghi danh ở các cơ sở đó (danh sách, đếm nhóm, ô tìm, RLS dùng dạng `s.id in (select …)`, tính một lần mỗi câu); `app.student_studying_in(học sinh, mảng cơ sở, chỉ còn hiệu lực)` cho một em (mở hồ sơ). Còn hiệu lực = Chờ xếp lớp, Đã xếp lớp, Đang học, Bảo lưu.
+- EXPLAIN trên 1.550 em giả, vai Trưởng cơ sở: `1109_explain_hoc_hai_co_so.test.sql` in vào log CI.
 - Phạm vi Cơ sở (STUDENT · XEM = CO_SO): `app.list_students`, `app.student_group_counts`, `app.search_match_student_ids` thêm em có ghi danh **còn hiệu lực** ở cơ sở mình; bộ lọc «cơ sở X» (cả Admin) tính cả em đang học ở X.
 - Mở hồ sơ (`app.get_student_record`, `app.student_summary_base`, `app.can_see_note_target` loại STUDENT, `app.student_legacy_attendance`, `app.student_legacy_attendance_tab`, RLS `student_read`, `legacy_attendance_history_read`): thêm em có ghi danh **bất kỳ tình trạng** ở cơ sở mình (em Dừng, Hoàn thành mở được, không vào danh sách mặc định).
 - Người xem không thuộc cơ sở tiếp nhận: giờ còn lại chỉ ghi danh tại cơ sở mình (ghi danh cơ sở khác để trống); điểm danh cũ chỉ dòng cơ sở mình. Tiền, phiếu thu vẫn lọc theo cơ sở của đơn, phiếu.
