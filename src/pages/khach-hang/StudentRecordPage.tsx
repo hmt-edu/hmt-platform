@@ -25,6 +25,7 @@ import { Spinner, StateView } from '../../ui/Feedback';
 import { CustTabs } from './CustTabs';
 import { CustTickets } from './CustTickets';
 import { AppointmentTab, UpsaleTab } from './FollowUpTabs';
+import { LegacyAttendanceTab } from './LegacyAttendanceTab';
 import { useOpportunityAppointments } from '../../features/appointments/useRecordAppointments';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { STUDENT_STATUS_LABEL, type StudentRecord } from './custTypes';
@@ -409,6 +410,8 @@ function StudentView({ record }: { record: StudentRecord }) {
             { key: 'overview', label: 'Tổng quan' },
             { key: 'study', label: 'Học tập' },
             { key: 'attendance', label: 'Điểm danh' },
+            // Chat 12:16 25/12 mục 2: tên tab ngắn; tên đủ ở đầu nội dung tab (khung SOI2_KH05_diem_danh_cu).
+            { key: 'legacy-attendance', label: 'Điểm danh cũ' },
             { key: 'exam', label: 'Điểm kiểm tra' },
             { key: 'care', label: 'Chăm sóc' },
             { key: 'tickets', label: 'Đề nghị & khiếu nại' },
@@ -572,6 +575,7 @@ function StudentView({ record }: { record: StudentRecord }) {
         )}
         {tab === 'study' && <StudentStudyTab record={record} />}
         {tab === 'attendance' && <StudentAttendanceTab record={record} />}
+        {tab === 'legacy-attendance' && <LegacyAttendanceTab studentId={record.id} />}
         {tab === 'exam' && <StudentExamTab record={record} />}
         {tab === 'care' && <StudentCareTab />}
         {tab === 'upsale' && <UpsaleTab owner={{ key: 'student_id', id: record.id }} />}
