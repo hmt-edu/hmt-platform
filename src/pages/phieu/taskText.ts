@@ -22,3 +22,16 @@ export function waitingApprovalText(
   const who = nextApprover ? `${role} (${nextApprover})` : role;
   return `Phiếu đang chờ ${who} duyệt ở cấp ${level}. Bạn không có lượt duyệt ở cấp này.`;
 }
+
+/**
+ * Câu dưới hộp Duyệt (canvas CSN06): bạn duyệt ở cấp nào; cấp cuối thì phiếu sang Đã duyệt, chưa cuối thì chuyển cấp kế.
+ * Tester 18:39 25/12: Thực hiện không riêng người tạo. Hàm app.execute_ticket_task chỉ kiểm quyền «Thực hiện phiếu» ở cơ sở của phiếu
+ * (C-23-14, mig 626), nên câu nói người có quyền ở cơ sở, không nói «người tạo».
+ */
+export function approveHint(level: number, levels: string[]): string {
+  const role = (l: string | undefined) => (l ? (LEVEL_ROLE_LABEL[l] ?? l) : '');
+  const head = `Bạn duyệt ở cấp ${level}: ${role(levels[level - 1])}. `;
+  return level >= levels.length
+    ? `${head}Sau khi duyệt, phiếu sang Đã duyệt; người có quyền Thực hiện phiếu ở cơ sở bấm Thực hiện.`
+    : `${head}Sau khi duyệt, phiếu chuyển lên cấp ${level + 1}: ${role(levels[level])}.`;
+}

@@ -47,7 +47,7 @@ import {
   type TaskAction,
 } from './usePhieuData';
 import { holdSummaryFields } from './holdSummary';
-import { TASK_ACTION_DONE, waitingApprovalText } from './taskText';
+import { TASK_ACTION_DONE, approveHint, waitingApprovalText } from './taskText';
 import { FromLink } from '../../layout/FromLink';
 
 const STEPS: StageStep[] = ['NHAP', 'CHO_DUYET', 'DA_DUYET', 'DA_THUC_HIEN'].map((code) => ({
@@ -58,15 +58,6 @@ const STEPS: StageStep[] = ['NHAP', 'CHO_DUYET', 'DA_DUYET', 'DA_THUC_HIEN'].map
 /** Giá trị cũ để hiện: chuỗi hoặc số, rỗng thì «—». */
 const beforeText = (v: unknown) =>
   typeof v === 'string' || typeof v === 'number' ? String(v) : '—';
-
-/** Câu dưới hộp Duyệt (canvas CSN06): bạn duyệt ở cấp nào; cấp cuối thì phiếu sang Đã duyệt và người tạo bấm Thực hiện, chưa cuối thì chuyển cấp kế. */
-function approveHint(level: number, levels: string[]): string {
-  const role = (l: string | undefined) => (l ? (LEVEL_ROLE_LABEL[l] ?? l) : '');
-  const head = `Bạn duyệt ở cấp ${level}: ${role(levels[level - 1])}. `;
-  return level >= levels.length
-    ? `${head}Sau khi duyệt, phiếu sang Đã duyệt và người tạo bấm Thực hiện.`
-    : `${head}Sau khi duyệt, phiếu chuyển lên cấp ${level + 1}: ${role(levels[level])}.`;
-}
 
 type Asking = { action: 'approve' | 'reject' | 'cancel' | 'execute' } | null;
 
