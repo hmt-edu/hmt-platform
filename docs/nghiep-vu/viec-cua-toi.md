@@ -11,7 +11,7 @@
 |---|---|---|---|---|
 | `APPOINTMENT` | Chưa làm, tới hạn trong `work_soon_days` ngày. Bỏ lịch nhắc tự sinh của phiếu còn Nháp | Lịch hẹn · Xem | người phụ trách | theo giờ hẹn |
 | `TEST` | Phiếu Nháp quá giờ hoặc sắp tới | Phiếu kiểm tra · Xem | người phụ trách | theo giờ test |
-| `APPROVAL` | `app.my_approval_items()` | theo hàm đó | luôn là của người gọi; ẩn khi lọc theo người | Hôm nay |
+| `APPROVAL` | `app.my_approval_items()` | theo hàm đó | luôn là của người gọi; ẩn khi lọc theo người | Hôm nay; đã chờ quá `work_approval_now_hours` giờ (mặc định 24, theo cơ sở của chứng từ; mig 1118, TS 48b) thì Làm ngay |
 | `SESSION_PENDING` | Buổi Chốt lịch đã hết giờ; hạn = giờ hết + `teacher_session_complete_hours` | Buổi học · Xem | giáo viên, trợ giảng, CSKH lớp | theo hạn |
 | `SESSION_NO_ATTENDANCE` | Buổi đang diễn ra, chưa điểm danh; công tắc `DIEM_DANH_TRONG_NGAY` | Buổi học · Xem | như trên | Làm ngay |
 | `ABSENT_TODAY` | Vắng hôm nay, chưa ghi lý do liên hệ | Điểm danh · Sửa | CSKH lớp | Làm ngay |
@@ -21,7 +21,7 @@
 | `TASK_EXECUTE` (804) | Phiếu nghiệp vụ Đã duyệt, chưa Thực hiện (`app.work_tasks_to_execute`); mở thẳng phiếu | Ticket · Thực hiện phiếu | người tạo phiếu; người tạo không có quyền thì mọi người có quyền ở cơ sở | Hôm nay |
 | `HOLD_DUE` (972) | Bảo lưu Đang bảo lưu còn ≤ `hold_return_notice_days` ngày (mặc định 3, ghi đè theo cơ sở) tới ngày học lại: «Sắp hết bảo lưu»; bản nạp dữ liệu cũ (`is_legacy_import`) đã qua ngày hết hạn: «Bảo lưu tới hạn, cần xác nhận» (lịch đêm không tự kết thúc bản này). `app.work_holds_due`; mở trang ghi danh | Ghi danh · Xem | CSKH của lớp đang học | Gấp khi còn ≤ 1 ngày hoặc bản nạp cũ; còn lại Sắp tới |
 
-Tham số mới (ghi đè được theo cơ sở): `work_now_window_hours` (mặc định 2), `work_soon_days` (mặc định 3). Hai tham số này đọc theo **cơ sở của người xem**.
+Tham số mới (ghi đè được theo cơ sở): `work_now_window_hours` (mặc định 2), `work_soon_days` (mặc định 3). Hai tham số này đọc theo **cơ sở của người xem**. Riêng `work_approval_now_hours` (mig 1118) đọc theo **cơ sở của chứng từ chờ duyệt**.
 
 ## «Để sau» (migration 691)
 
