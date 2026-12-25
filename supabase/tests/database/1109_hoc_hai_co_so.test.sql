@@ -132,6 +132,12 @@ select ok(not pg_temp.list_has((select j from r where k = 'list5'), 'HS1109-C'),
 select is((app.student_group_counts('{"search":"hcs1109"}'::jsonb, array['status']) ->> 'total'), '2', 'H1: đếm nhóm cùng phạm vi danh sách');
 select ok(pg_temp.sid('HS1109-A') in (select app.search_match_student_ids('hcs1109')), 'H1: ô tìm chung ra em học ở CS5');
 select ok(pg_temp.sid('HS1109-C') not in (select app.search_match_student_ids('hcs1109')), 'H1 chặn: ô tìm chung không ra em ngoài cơ sở');
+select is((select count(*)::int from app.studying_student_ids(array[pg_temp.bid('CS4')], false)), 0,
+  'Chặn dò: nhân sự CS5 hỏi tập em học ở CS4 nhận rỗng (Ra soát 15:31)');
+select ok(not app.student_studying_in(pg_temp.sid('HS1109-A'), array[pg_temp.bid('CS4')], false),
+  'Chặn dò: nhân sự CS5 hỏi em có học ở CS4 không nhận false');
+select ok(pg_temp.sid('HS1109-A') in (select app.studying_student_ids(array[pg_temp.bid('CS5')], true)),
+  'Đúng: nhân sự CS5 hỏi tập em học ở CS5 có em A');
 
 select is(pg_temp.err(format('select app.get_student_record(%L)', pg_temp.sid('HS1109-A'))), 'KHONG_LOI', 'H2: CS5 mở được hồ sơ em học ở CS5');
 select is(pg_temp.err(format('select app.get_student_record(%L)', pg_temp.sid('HS1109-B'))), 'KHONG_LOI', 'H2: CS5 mở được hồ sơ em Dừng ở CS5');

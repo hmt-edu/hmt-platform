@@ -24,7 +24,8 @@
 --   SQL động có chủ đích: execute thân hàm đã thay, không có dữ liệu người dùng.
 -- Hiệu năng (Chat 15:22): danh sách, đếm nhóm, ô tìm, RLS lọc bằng TẬP id em học ở cơ sở (app.studying_student_ids, tính một lần
 --   mỗi câu, đi enrollment_branch_status_idx); hàm theo từng em (app.student_studying_in) chỉ dùng khi mở một hồ sơ.
---   Hai hàm chỉ trả kết quả cho nhân sự (app.is_staff): phụ huynh, học sinh không dò được em khác học ở đâu.
+--   Hai hàm chỉ trả kết quả cho nhân sự (app.is_staff), và chỉ cho cơ sở người gọi được xem (STUDENT · XEM Toàn hệ thống, hoặc
+--   cơ sở của mình): phụ huynh, học sinh, nhân sự cơ sở khác không dò được em học ở đâu.
 -- Chỉ mục: không thêm. Có sẵn enrollment_branch_status_idx (branch_id, status_code, ...), enrollment_student_idx (student_id, status_code).
 --   EXPLAIN trên 1.550 em giả: supabase/tests/database/1109_explain_hoc_hai_co_so.test.sql (in vào log CI).
 select set_config('hmt.migration', 'on', false);
@@ -44,6 +45,8 @@ as $$
      where (select app.is_staff())
        and e.student_id = p_student_id
        and e.branch_id = any (p_branch_ids)
+       -- Chỉ cơ sở người gọi được xem (Ra soát 15:31): Toàn hệ thống, hoặc cơ sở của mình.
+       and ((select app.permission_scope('STUDENT', 'XEM')) = 'TOAN_HE_THONG' or e.branch_id = any ((select app.my_branch_ids())::uuid[]))
        -- Luật H1: ghi danh còn hiệu lực = Chờ xếp lớp, Đã xếp lớp, Đang học, Bảo lưu.
        and (not p_active_only or e.status_code in ('CHO_XEP_LOP', 'DA_XEP_LOP', 'DANG_HOC', 'BAO_LUU')));
 $$;
@@ -65,6 +68,8 @@ as $$
     from app.enrollment e
    where (select app.is_staff())
      and e.branch_id = any (p_branch_ids)
+     -- Chỉ cơ sở người gọi được xem (Ra soát 15:31): Toàn hệ thống, hoặc cơ sở của mình.
+     and ((select app.permission_scope('STUDENT', 'XEM')) = 'TOAN_HE_THONG' or e.branch_id = any ((select app.my_branch_ids())::uuid[]))
      -- Luật H1: ghi danh còn hiệu lực = Chờ xếp lớp, Đã xếp lớp, Đang học, Bảo lưu.
      and (not p_active_only or e.status_code in ('CHO_XEP_LOP', 'DA_XEP_LOP', 'DANG_HOC', 'BAO_LUU'));
 $$;
