@@ -537,6 +537,7 @@ Sắp xếp hai chiều ở danh sách Lead (migration 956, Soi UX 22/12 lô TS-
 Mig 1002 (Soi UX Tuyển sinh 23/12, TS 34, 42, 48, 56):
 - `app.list_my_work` (chép mig 972): việc chờ duyệt không gắn phụ huynh gom MỘT thẻ (`group_key = 'APPROVAL'`) thay vì mỗi việc một thẻ cùng tên. Số đếm theo việc không đổi. Luật «chờ duyệt quá N giờ lên Làm ngay» chưa làm (chờ chốt).
 - `app.import_leads` (chép mig 986): dòng Trùng SĐT trả thêm `dup_id`, `dup_kind` (LEAD/PARENT) khi người nhập xem được hồ sơ trùng; ngoài phạm vi thì null (E67). Màn Nhập lead: mã trùng là liên kết mở tab mới.
+- Mig 1117 (Soi UX TS 56, vá thân `app.import_leads` đúng một chỗ): dòng Lỗi mà SĐT cũng trùng trả thêm `dup_id`, `dup_kind`, `dup_code`, cùng luật 1002: ngoài phạm vi thì null (E67); trùng lead của dòng trước trong file thì không có id, mã vẫn có. Màn Nhập lead: mã trong câu «Cũng trùng SĐT với …» là liên kết mở tab mới. File không có cột Channel mà ghi Medium thì `sourceHints` kiểm Medium theo Channel mặc định; chưa chọn Channel mặc định thì báo «Medium … cần Channel».
 - `app.list_student_tests` (chép mig 773): trả thêm `parent_phone`; danh sách Phiếu Test hiện SĐT dưới tên phụ huynh.
 - `app.test_grade_suggestion(năm sinh, cơ sở)` (mới, người đã đăng nhập gọi được): mã Khối gợi ý theo luật khối mig 950 (`app.student_grade`), chỉ trả mã có trong danh mục GRADE đang dùng. Hộp Tạo phiếu Test điền sẵn Khối, người dùng đổi được.
 - Kiểm thử: `supabase/tests/database/1002_viec_cho_duyet_mot_the_ma_trung_mo_duoc.test.sql`, Vitest `importMapping.test.ts` (`dupHref`).

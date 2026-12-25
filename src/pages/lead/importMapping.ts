@@ -205,29 +205,40 @@ export function sourceHints(
   mapping: Mapping,
   lookup: CatalogLookup,
   names: CatalogNames,
+  defaultSource?: { code: string; label: string },
 ): Map<number, string> {
   const out = new Map<number, string>();
   const sourceCol = mapping.indexOf('source');
   const channelCol = mapping.indexOf('channel');
+  const mediumHint = (channel: string, code: string, label: string): string | undefined => {
+    if (lookup.findChannel(code, channel) !== undefined) return undefined;
+    const valid = names.channelsOf(code);
+    return valid.length > 0
+      ? `Medium «${channel}» không thuộc Channel «${label}». Medium hợp lệ: ${listed(valid)}.`
+      : `Channel «${label}» không có Medium; để trống ô Medium.`;
+  };
   table.rows.forEach((cells, i) => {
     const line = table.lineNumbers[i] ?? i + 2;
     const source = sourceCol >= 0 ? (cells[sourceCol] ?? '').trim() : '';
-    if (source === '') return;
+    const channel = channelCol >= 0 ? (cells[channelCol] ?? '').trim() : '';
+    if (source === '') {
+      // Soi UX TS dòng 56 (Code E kiểm 25/12): file không có cột Channel (hoặc ô Channel trống) mà ghi Medium thì Medium
+      // thuộc Channel mặc định chọn trên màn; chưa chọn thì nói cần Channel, không để Medium sai lọt im lặng.
+      if (channel === '') return;
+      const hint = defaultSource
+        ? mediumHint(channel, defaultSource.code, defaultSource.label)
+        : `Medium «${channel}» cần Channel: thêm cột Channel trong file hoặc chọn Channel mặc định.`;
+      if (hint) out.set(line, hint);
+      return;
+    }
     const hit = lookup.findSource(source);
     if (!hit) {
       out.set(line, `Channel «${source}» không có. Channel hợp lệ: ${listed(names.sources)}.`);
       return;
     }
-    const channel = channelCol >= 0 ? (cells[channelCol] ?? '').trim() : '';
-    if (channel !== '' && lookup.findChannel(hit.code, channel) === undefined) {
-      const valid = names.channelsOf(hit.code);
-      out.set(
-        line,
-        valid.length > 0
-          ? `Medium «${channel}» không thuộc Channel «${source}». Medium hợp lệ: ${listed(valid)}.`
-          : `Channel «${source}» không có Medium; để trống ô Medium.`,
-      );
-    }
+    if (channel === '') return;
+    const hint = mediumHint(channel, hit.code, source);
+    if (hint) out.set(line, hint);
   });
   return out;
 }
@@ -241,6 +252,20 @@ export function dupHref(
   if (kind === 'LEAD') return `/crm/lead/${id}`;
   if (kind === 'PARENT') return `/crm/phu-huynh/${id}`;
   return null;
+}
+
+/**
+ * Mig 1117 (Soi UX TS dòng 56): dòng vừa lỗi vừa trùng SĐT có câu «… Cũng trùng SĐT với LD000617.»; tách câu quanh mã hồ sơ
+ * trùng (lần cuối mã xuất hiện) để mã thành liên kết. Câu không chứa mã thì null (giao diện hiện câu như cũ).
+ */
+export function splitAtDupCode(
+  message: string | null | undefined,
+  code: string | null | undefined,
+): [string, string] | null {
+  if (!message || !code) return null;
+  const at = message.lastIndexOf(code);
+  if (at < 0) return null;
+  return [message.slice(0, at), message.slice(at + code.length)];
 }
 
 /**
