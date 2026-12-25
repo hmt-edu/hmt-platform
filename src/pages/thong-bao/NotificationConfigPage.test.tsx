@@ -119,17 +119,28 @@ describe('Cấu hình › Thông báo', () => {
     );
   });
 
-  it('loại gửi đích danh: không có ô chọn vai, chỉ chữ cố định; Bắt buộc chỉ xem kèm (i)', () => {
+  it('loại gửi đích danh: không có ô chọn vai, chỉ chữ cố định; Bắt buộc có (i)', () => {
     show();
     fireEvent.click(screen.getByRole('button', { name: 'Sửa Được giao cơ hội' }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).queryByRole('checkbox')).toBeNull();
     expect(within(dialog).getByText('Người được giao')).toBeTruthy();
-    const mandatory = within(dialog).getByRole<HTMLButtonElement>('switch', { name: 'Bắt buộc' });
-    expect(mandatory.disabled).toBe(true);
     expect(
       within(dialog).getByRole('button', { name: /Vẫn kêu khi nhân viên đang tắt tiếng/ }),
     ).toBeTruthy();
+  });
+
+  it('bật Bắt buộc: Đang bật khoá ở trạng thái bật; Lưu gửi is_mandatory (Chat 14:42)', async () => {
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa Được giao cơ hội' }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('switch', { name: 'Bắt buộc' }));
+    const enabled = within(dialog).getByRole<HTMLButtonElement>('switch', { name: 'Đang bật' });
+    expect(enabled.disabled).toBe(true);
+    expect(enabled.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(within(dialog).getByRole<HTMLButtonElement>('button', { name: 'Lưu' }));
+    await waitFor(() => expect(seen.saved).toHaveLength(1));
+    expect(seen.saved[0]?.draft).toMatchObject({ is_mandatory: true, is_enabled: true });
   });
 
   it('chưa đổi gì thì Lưu mờ; tắt Kêu rồi Lưu gửi đúng loại và giá trị', async () => {
@@ -144,7 +155,13 @@ describe('Cấu hình › Thông báo', () => {
     await waitFor(() => expect(seen.saved).toHaveLength(1));
     expect(seen.saved[0]).toEqual({
       kind: 'GIAO_CO_HOI',
-      draft: { is_enabled: true, recipient_roles: [], play_sound: false, sound_code: 'CHUONG' },
+      draft: {
+        is_enabled: true,
+        recipient_roles: [],
+        play_sound: false,
+        sound_code: 'CHUONG',
+        is_mandatory: false,
+      },
     });
   });
 });

@@ -33,6 +33,8 @@ export type KindDraft = {
   recipient_roles: string[];
   play_sound: boolean;
   sound_code: string;
+  /** Vẫn kêu khi nhân viên đang tắt tiếng (Chat 14:42: Quản trị sửa được). Bật thì loại phải đang bật. */
+  is_mandatory: boolean;
 };
 
 export const CONFIG_KEY = ['notification-kind-configs'] as const;
@@ -83,6 +85,7 @@ export function saveKindConfig(supabase: SupabaseClient, kind: string, draft: Ki
     p_recipient_roles: draft.recipient_roles,
     p_play_sound: draft.play_sound,
     p_sound_code: draft.sound_code,
+    p_is_mandatory: draft.is_mandatory,
   });
 }
 
@@ -92,6 +95,7 @@ export function draftOf(c: NotificationKindConfig): KindDraft {
     recipient_roles: [...c.recipient_roles],
     play_sound: c.play_sound,
     sound_code: c.sound_code,
+    is_mandatory: c.is_mandatory,
   };
 }
 
@@ -104,13 +108,14 @@ export function draftChanged(c: NotificationKindConfig, d: KindDraft): boolean {
     c.is_enabled !== d.is_enabled ||
     c.play_sound !== d.play_sound ||
     c.sound_code !== d.sound_code ||
+    c.is_mandatory !== d.is_mandatory ||
     (c.roles_editable && !sameSet(c.recipient_roles, d.recipient_roles))
   );
 }
 
 /** Lỗi chặn Lưu, câu hiện thẳng; null khi lưu được. */
 export function draftError(c: NotificationKindConfig, d: KindDraft): string | null {
-  if (c.is_mandatory && !d.is_enabled) return 'Loại bắt buộc không tắt được.';
+  if (d.is_mandatory && !d.is_enabled) return 'Loại bắt buộc không tắt được.';
   if (c.roles_editable && d.is_enabled && d.recipient_roles.length === 0)
     return 'Chọn ít nhất một vai nhận.';
   return null;

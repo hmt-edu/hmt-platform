@@ -61,6 +61,9 @@ describe('hộp Sửa loại thông báo', () => {
       'Loại bắt buộc không tắt được.',
     );
   });
+  it('đổi Bắt buộc là có thay đổi (Chat 14:42: Quản trị sửa được)', () => {
+    expect(draftChanged(base, { ...draftOf(base), is_mandatory: true })).toBe(true);
+  });
 });
 
 describe('cột Vai nhận', () => {

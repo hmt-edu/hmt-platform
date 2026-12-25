@@ -1,7 +1,7 @@
 // CH-11 Cấu hình › Thông báo (Q-197, khung CH_thong_bao và CH_thong_bao_sua, Chat duyệt 13:41 25/12). Chỉ Quản trị thấy menu.
 // Bảng mỗi loại thông báo một dòng: Loại, Đang bật, Vai nhận, Kêu, Tiếng, Bắt buộc, Sửa lần cuối; nút Sửa ghim phải (bảng rộng thì cuộn
 // ngang, cột ghim có bóng mép khi còn cột khuất, như #1980). Hộp Sửa: Đang bật, Vai nhận (chỉ loại gửi theo vai), Kêu, Tiếng + Nghe thử,
-// Bắt buộc chỉ xem (Chat chốt «Bắt buộc» = vẫn kêu khi nhân viên tắt tiếng; máy chủ quyết, hộp không đổi).
+// Bắt buộc (Chat 14:42 sửa được; «Bắt buộc» = vẫn kêu khi nhân viên tắt tiếng): bật Bắt buộc thì Đang bật tự bật và khoá.
 import { useId, useRef, useState } from 'react';
 import { errorOf, useDb } from '../../lib/db';
 import { formatDateTime } from '../../lib/format';
@@ -178,8 +178,8 @@ function EditKindDialog({
         <Switch
           label="Đang bật"
           checked={draft.is_enabled}
-          disabled={config.is_mandatory}
-          description={config.is_mandatory ? 'Loại bắt buộc không tắt được.' : undefined}
+          disabled={draft.is_mandatory}
+          description={draft.is_mandatory ? 'Loại bắt buộc không tắt được.' : undefined}
           onChange={(v) => set({ is_enabled: v })}
         />
         <RolesField
@@ -198,8 +198,10 @@ function EditKindDialog({
         )}
         <Switch
           label="Bắt buộc"
-          checked={config.is_mandatory}
-          disabled
+          checked={draft.is_mandatory}
+          onChange={(v) =>
+            set(v ? { is_mandatory: true, is_enabled: true } : { is_mandatory: false })
+          }
           hint={<InfoTip text={MANDATORY_HINT} />}
         />
       </div>
