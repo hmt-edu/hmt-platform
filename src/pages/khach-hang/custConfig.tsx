@@ -130,6 +130,8 @@ export function buildParentConfig(branches: Option[], canMoney = false): ListCon
           { value: 'CHUA_DANG_HOC', label: 'Chưa có con đang học' },
         ],
       },
+      // Thư Chat 16:18 25/12: lọc «Thiếu tên phụ huynh» ở Lọc nhanh (vẫn giữ ở Lọc nâng cao).
+      { key: 'missing', label: 'Cần bổ sung', options: PARENT_NAME_OPTIONS },
     ],
     filterFields: [
       { key: 'branch', label: 'Cơ sở tiếp nhận', type: 'select', ops: ['eq'], options: branches },
@@ -260,6 +262,8 @@ export function buildStudentConfig(
           label: STUDENT_STATUS_LABEL[value],
         })),
       },
+      // Thư Chat 16:18 25/12: lọc «Thiếu năm sinh» ở Lọc nhanh (vẫn giữ ở Lọc nâng cao).
+      { key: 'missing', label: 'Cần bổ sung', options: BIRTH_YEAR_OPTIONS },
     ],
     filterFields: [
       { key: 'branch', label: 'Cơ sở tiếp nhận', type: 'select', ops: ['eq'], options: branches },

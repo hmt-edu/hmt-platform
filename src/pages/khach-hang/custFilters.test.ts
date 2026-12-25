@@ -59,6 +59,16 @@ describe('Bộ lọc Khách hàng (KH-01, KH-04)', () => {
     ).toEqual({ missing_name: true });
   });
 
+  it('lọc nhanh «Cần bổ sung»: Thiếu tên phụ huynh gửi missing_name, Thiếu năm sinh gửi missing_birth_year', () => {
+    expect(buildParentFilters({ ...empty, quick: { missing: ['THIEU'] } })).toEqual({
+      missing_name: true,
+    });
+    expect(buildStudentFilters({ ...empty, quick: { missing: ['THIEU'] } })).toEqual({
+      missing_birth_year: true,
+    });
+    expect(buildStudentFilters({ ...empty, quick: { missing: [] } })).toEqual({});
+  });
+
   it('học sinh (mig 1103): điều kiện Năm sinh «Thiếu năm sinh» gửi missing_birth_year', () => {
     expect(
       buildStudentFilters({
