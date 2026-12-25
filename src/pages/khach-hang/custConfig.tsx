@@ -191,8 +191,12 @@ export function buildStudentConfig(
         render: (r) => (
           <span className="flex flex-col">
             <span className="tabular">{r.code}</span>
+            {/* Thư Chat 17:56 25/12: mã cũ dài cắt bằng dấu ba chấm, rê chuột thấy đủ (cột Mã không đẩy bảng ở khổ 1280). */}
             {maCuTheoVai(r.legacy_ref, laQuanTri) && (
-              <span className="text-caption text-fg-muted">
+              <span
+                className="block max-w-32 truncate text-caption text-fg-muted"
+                title={maCuTheoVai(r.legacy_ref, laQuanTri) ?? undefined}
+              >
                 {maCuTheoVai(r.legacy_ref, laQuanTri)}
               </span>
             )}

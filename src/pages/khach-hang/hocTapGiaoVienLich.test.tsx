@@ -4,6 +4,8 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import type { EnrollmentRow } from '../ghi-danh/enrollTypes';
+import type { StudentRow } from './custTypes';
+import { buildStudentConfig } from './custConfig';
 import { STUDY_COLUMNS } from './studyColumns';
 
 const row = (over: Partial<EnrollmentRow>): EnrollmentRow =>
@@ -51,5 +53,35 @@ describe('tab Học tập: Giáo viên, Lịch học, Ngày bắt đầu của l
     expect(cell('teacher', r).container.textContent).toBe('');
     expect(cell('schedule', r).container.textContent).toBe('');
     expect(cell('start', r).container.textContent).toBe('');
+  });
+});
+
+describe('khổ 1280 (thư Chat 17:56 25/12): cột Lớp không gãy mã, mã cũ dài cắt ba chấm', () => {
+  it('cột Lớp có độ rộng tối thiểu và mã lớp nằm trong ô không xuống dòng', () => {
+    const col = STUDY_COLUMNS.find((c) => c.key === 'class');
+    expect(col?.className).toContain('min-w-');
+    const r = row({
+      class_info: {
+        subject_code: 'TOAN',
+        subject_name: 'Toán',
+        grade_code: 'K09',
+        class_type_name: null,
+        private_type_name: null,
+        level_name: 'Cơ bản',
+      },
+    });
+    cell('class', r);
+    const code = screen.getByText('CS9-2627-TOAN-K09-CB-A-001');
+    expect(code.closest('.whitespace-nowrap')).not.toBeNull();
+  });
+
+  it('cột Mã danh sách học sinh (Quản trị): mã cũ cắt ba chấm, rê chuột thấy đủ', () => {
+    const ref = '0900000000|nguyen van a|2015-01-01';
+    const col = buildStudentConfig([], [], true).columns.find((c) => c.key === 'code');
+    const r = { code: 'HS000001', legacy_ref: ref } as StudentRow;
+    render(<MemoryRouter>{col?.render(r)}</MemoryRouter>);
+    const el = screen.getByText(ref);
+    expect(el.className).toContain('truncate');
+    expect(el.getAttribute('title')).toBe(ref);
   });
 });

@@ -15,6 +15,8 @@ export const STUDY_COLUMNS: Column<EnrollmentRow>[] = [
     key: 'class',
     header: 'Lớp',
     primary: true,
+    // Thư Chat 17:56 25/12: cột Lớp có độ rộng tối thiểu, mã lớp không gãy; bảng nhiều cột thì cuộn ngang (không gộp cột, luật 3.6).
+    className: 'min-w-52',
     cell: (e) => (
       <span className="flex flex-col">
         {e.class_id && e.class_code ? (
@@ -26,7 +28,11 @@ export const STUDY_COLUMNS: Column<EnrollmentRow>[] = [
             >
               {e.class_info ? classDisplayName(e.class_info) : e.class_code}
             </FromLink>
-            {e.class_info && <Code>{e.class_code}</Code>}
+            {e.class_info && (
+              <span className="whitespace-nowrap">
+                <Code>{e.class_code}</Code>
+              </span>
+            )}
           </>
         ) : e.past_class ? (
           // Mig 1029: Hoàn thành, Dừng không còn ở lớp nào thì hiện lớp đã học (chỉ để tra).
