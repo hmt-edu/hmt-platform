@@ -106,6 +106,12 @@ Chat giao 00:10 23/12, chọn a và x lúc 00:36. Kiểm thử: `997_xep_lop_da_
   - Phụ huynh cờ `thieu_ten_ph`, `ho_ten` trống: tên = `app.missing_parent_name()` («Chưa có tên phụ huynh»), cảnh báo `[THIEU_TEN_PH]`.
   - Lọc: danh sách Học sinh điều kiện «Năm sinh: Thiếu năm sinh» (`missing_birth_year`); danh sách Phụ huynh điều kiện «Tên: Thiếu tên phụ huynh» (`missing_name`).
   - Kiểm thử: `supabase/tests/database/1103_nap_hs_thieu_nam_sinh_ph_thieu_ten.test.sql`.
+- **Mig 1105 (25/12, Chat 13:02):** em thiếu năm sinh không vỡ ở đơn, khớp hồ sơ, lọc khối, sửa hồ sơ.
+  - Trình đơn (`app.assert_order_students_complete`, R-TIEN-35): vẫn chặn. Dòng gắn hồ sơ học sinh (đơn tái tục, em đã nối hồ sơ) báo «Dòng N: học sinh … thiếu năm sinh, bổ sung ở hồ sơ học sinh <mã>». Dòng chưa có hồ sơ vẫn bảo sửa ở danh sách em của cơ hội. Màn Đơn hàng có liên kết tới hồ sơ.
+  - Khớp hồ sơ R-CRM-27 (`app.find_student_match`, `app.find_or_create_student`, `app.import_one_student`): cùng phụ huynh, tên chuẩn hoá, hồ sơ `birth_year_missing` thì khớp và ghi năm sinh vào (trigger tắt cờ). Hồ sơ đúng năm sinh được ưu tiên. Từ hai hồ sơ như vậy trở lên thì `HMT_HOC_SINH_NHIEU_HO_SO`, không đoán (`app.count_missing_year_students`). Khi nạp, hồ sơ mang mã cũ khác vẫn lỗi `HMT_NAP_HS_TRUNG_MA_CU_KHAC` (mig 946).
+  - Lọc Khối, đếm nhóm Khối (`list_students`, `student_group_counts`): em trống năm sinh theo khối tệp, cùng khối đang hiện.
+  - Sửa hồ sơ (`app.update_student`): em đang có cờ lưu được các trường khác khi năm sinh vẫn trống (cờ đọc từ hồ sơ cũ, giữ nguyên); em đã có năm sinh vẫn bắt buộc.
+  - Kiểm thử: `supabase/tests/database/1105_hs_thieu_nam_sinh_don_khop_loc_sua.test.sql`.
 - **Mig 1107 (25/12, Chat 13:19):** khoá chạy song song. Lượt nạp ghi (`p_commit = true`) qua `app.import_records` hoặc `app.import_training_records` (cả đường nạp theo lô) gọi `app.import_lock(loại, dòng, p_commit)`: giữ `pg_advisory_xact_lock` theo loại + mỗi mã `co_so` của các dòng (chữ hoa, thứ tự tăng dần) tới hết giao dịch. Lượt thứ hai cùng loại, cùng cơ sở chờ lượt đầu xong rồi mới kiểm mã cũ, nên ra TRUNG thay vì tạo trùng. Xem trước không khoá. Chờ khoá tính vào giới hạn thời gian câu lệnh: có thể báo hết giờ, gọi lại là TRUNG. Kiểm thử: `supabase/tests/database/1107_khoa_nap_song_song.test.sql`.
 
 ## Lớp Toán hai buổi thành lớp Đại số + Hình học trong nhóm lớp (Code A, 22/12/2026, migration 959)

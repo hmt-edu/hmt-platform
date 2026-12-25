@@ -28,6 +28,8 @@ import type { StageStep } from '../../ui/Stage';
 import { useToast } from '../../ui/toastContext';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { quantityText } from '../bao-gia/quoteRecord';
+import { studentPath } from '../khach-hang/custConfig';
+import { incompleteStudents } from './incompleteStudents';
 import { percentText } from '../bao-gia/quotePreview';
 import { percentChipText } from '../bao-gia/quoteRecord';
 import { formatPhone } from '../lead/leadFormat';
@@ -1033,7 +1035,7 @@ function OrderView({ record }: { record: OrderRecord }) {
           )}
           {record.status_code === 'NHAP' && record.has_incomplete_students && (
             <Notice tone="warning" title="Có học sinh chưa đủ thông tin">
-              Mỗi học sinh cần họ tên và năm sinh trước khi trình. Bổ sung ở cơ hội rồi quay lại.
+              <IncompleteStudentsText lines={record.lines} />
             </Notice>
           )}
           {/* D4 (anh duyệt 02/12): bốn khối có tiêu đề, hai cột thẳng hàng (như hồ sơ học sinh), hẹp thì một cột. Không thêm trường. */}
@@ -1415,3 +1417,25 @@ function Notice({
 }
 
 /** Lý do của một sự kiện: tên lý do trong danh mục kèm ghi chú. */
+
+/** Câu trong khung «Có học sinh chưa đủ thông tin»: chỉ đúng chỗ bổ sung của từng dòng (mig 1105). */
+function IncompleteStudentsText({ lines }: { lines: OrderLine[] }) {
+  const { profile, opportunity } = incompleteStudents(lines);
+  return (
+    <span className="flex flex-col gap-1">
+      <span>Mỗi học sinh cần họ tên và năm sinh trước khi trình.</span>
+      {profile.map((p) => (
+        <span key={p.line_no}>
+          Dòng {p.line_no}:{' '}
+          <Link to={studentPath(p.student_id)} className="font-medium text-link hover:underline">
+            {p.label}
+          </Link>{' '}
+          thiếu {p.missing}, bổ sung ở hồ sơ học sinh rồi quay lại.
+        </span>
+      ))}
+      {opportunity.length > 0 && (
+        <span>Dòng {opportunity.join(', ')}: bổ sung ở danh sách em của cơ hội rồi quay lại.</span>
+      )}
+    </span>
+  );
+}
