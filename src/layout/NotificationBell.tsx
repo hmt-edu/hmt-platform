@@ -129,28 +129,26 @@ export function NotificationBell({
         )}
       </div>
       {center && <MutedStrip center={center} now={now} />}
-      <div
-        className="flex items-center gap-1 border-b border-border p-2"
-        role="group"
-        aria-label="Lọc thông báo"
-      >
-        {[
-          { v: false, label: 'Tất cả' },
-          { v: true, label: `Chưa đọc (${count})` },
-        ].map((o) => (
-          <button
-            key={String(o.v)}
-            type="button"
-            aria-pressed={unreadOnly === o.v}
-            onClick={() => setUnreadOnly(o.v)}
-            className={cn(
-              'focus-ring rounded-control px-2.5 py-1 text-body',
-              unreadOnly === o.v ? 'bg-surface-subtle font-semibold' : 'text-fg-muted',
-            )}
-          >
-            {o.label}
-          </button>
-        ))}
+      <div className="flex items-center gap-1 border-b border-border p-2">
+        <div className="flex gap-1" role="group" aria-label="Lọc thông báo">
+          {[
+            { v: false, label: 'Tất cả' },
+            { v: true, label: `Chưa đọc (${count})` },
+          ].map((o) => (
+            <button
+              key={String(o.v)}
+              type="button"
+              aria-pressed={unreadOnly === o.v}
+              onClick={() => setUnreadOnly(o.v)}
+              className={cn(
+                'focus-ring rounded-control px-2.5 py-1 text-body',
+                unreadOnly === o.v ? 'bg-surface-subtle font-semibold' : 'text-fg-muted',
+              )}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
         {/* Khung bang_tha: «Đánh dấu tất cả đã đọc» cùng hàng với nút lọc. */}
         {center && (
           <button
