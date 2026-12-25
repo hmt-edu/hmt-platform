@@ -72,24 +72,27 @@ select is((select pg_temp.hs(j, 5, 'status') from kq where k = 'HS'), 'HOP_LE', 
 select ok((select birth_year = 2013 and not birth_year_missing and grade is null from app.student where legacy_ref = 'HS1103-4'),
           'Có năm sinh: không đánh dấu, không lưu khối tệp');
 -- T4
-select is((select pg_temp.hs(j, 6, 'status') from kq where k = 'HS'), 'TRUNG', 'Trùng R-CRM-27: cùng phụ huynh, tên, cả hai trống năm sinh là một em');
+-- Hồ sơ khớp đã mang mã cũ khác nên luật mig 946 trả lỗi «mã cũ khác»: chứng tỏ hai em trống năm sinh được coi là một.
+select is((select pg_temp.hs(j, 6, 'status') from kq where k = 'HS'), 'LOI', 'Trùng R-CRM-27: cùng phụ huynh, tên, cả hai trống năm sinh là một em');
+select ok((select pg_temp.hs(j, 6, 'message') like '%mã cũ khác%' from kq where k = 'HS'), 'Trùng R-CRM-27 khi trống năm sinh: báo trùng hồ sơ mang mã cũ khác');
 
 -- T2: đường khác vẫn bị chặn ở tầng bảng
 select throws_ok($$ insert into app.student (code, parent_id, full_name, branch_id)
                     values ('HS1103X', (select id from app.parent where legacy_ref = 'PH1103-1'), 'Em Giả Tạo Tay', (select id from app.branch where code = 'CS5')) $$,
                  '23514', null, 'Chặn: tạo học sinh không năm sinh, không đánh dấu (tạo tay, Phiếu Test) bị ràng buộc bảng chặn');
 
--- T3, T6: hồ sơ, danh sách, lọc
+-- T3, T6: hồ sơ, danh sách, lọc (mig 1012: vai authenticated không đọc cột legacy_ref, nên lấy id trước khi đổi vai)
+insert into kq select 'ID_HS1', to_jsonb(id) from app.student where legacy_ref = 'HS1103-1';
 set local role authenticated;
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
-select is((select (app.get_student_record((select id from app.student where legacy_ref = 'HS1103-1')) ->> 'grade')::int), 7,
+select is((select (app.get_student_record((select (j #>> '{}')::uuid from kq where k = 'ID_HS1')) ->> 'grade')::int), 7,
           'Hồ sơ học sinh thiếu năm sinh hiện khối tệp');
 select ok((select bool_and((r ->> 'birth_year_missing')::boolean)
              from jsonb_array_elements(app.list_students('{"missing_birth_year": true}'::jsonb, 'code_asc', 100, 0) -> 'rows') r),
           'Lọc «Thiếu năm sinh»: chỉ ra em thiếu năm sinh');
 select ok((select count(*) >= 1 from jsonb_array_elements(app.list_students('{"missing_birth_year": true, "search": "thieu nam"}'::jsonb, 'code_asc', 100, 0) -> 'rows')),
           'Lọc «Thiếu năm sinh»: có em vừa nạp');
-select ok((select count(*) = 1 and bool_and(r ->> 'code' = (select code from app.parent where legacy_ref = 'PH1103-2'))
+select ok((select count(*) = 1 and bool_and(r ->> 'full_name' = 'Chưa có tên phụ huynh')
              from jsonb_array_elements(app.list_parents('{"missing_name": true, "search": "0900110302"}'::jsonb, 'code_asc', 100, 0) -> 'rows') r),
           'Lọc «Thiếu tên phụ huynh»: ra phụ huynh nạp thiếu tên');
 select is((select count(*)::int from jsonb_array_elements(app.list_parents('{"missing_name": true, "search": "0900110301"}'::jsonb, 'code_asc', 100, 0) -> 'rows')),
