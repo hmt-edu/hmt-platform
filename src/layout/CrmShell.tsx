@@ -25,6 +25,8 @@ import { CrmMenuGroup } from './CrmMenuGroup';
 import { CrumbTailContext, FilteredListContext } from './CrumbTail';
 import { GlobalSearch } from './GlobalSearch';
 import { NotificationBell } from './NotificationBell';
+import { BlockedSoundBanner, NotificationCenter } from './NotificationCenter';
+import { useNotificationKindName } from './useNotificationKindName';
 import { OpenMenuContext } from './openMenuContext';
 import { Sidebar } from './Sidebar';
 import { CrumbsContext, fromOf, mergeTrail, type Crumb } from './crumbTrail';
@@ -107,97 +109,102 @@ export function CrmShell() {
     </ul>
   );
 
+  const kindName = useNotificationKindName();
+
   return (
-    <CrumbTailContext.Provider value={setTail}>
-      <FilteredListContext.Provider value={setFilteredList}>
-        <CrumbsContext.Provider value={crumbsValue}>
-          <SkipLink />
-          <div className="flex min-h-dvh bg-canvas">
-            <Sidebar
-              title="CRM"
-              menuLabel="Menu CRM"
-              collapsed={collapsed}
-              onToggle={toggleCollapsed}
-            >
-              {collapsed ? (
-                <ul className="flex flex-col items-center gap-0.5">
-                  {sideMenu.map((group) => (
-                    <li key={group.id}>
-                      <button
-                        type="button"
-                        aria-label={`${group.label} (mở rộng menu)`}
-                        title={group.label}
-                        aria-current={activeSlug(group, pathname) !== null ? 'true' : undefined}
-                        onClick={toggleCollapsed}
-                        className="focus-ring flex size-10 items-center justify-center rounded-control text-sidebar-fg hover:bg-sidebar-hover hover:text-neutral-0 aria-[current=true]:border-l-[3px] aria-[current=true]:border-sidebar-marker aria-[current=true]:text-neutral-0"
-                      >
-                        <Icon name={group.icon} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                menuList()
-              )}
-            </Sidebar>
-
-            <div className="flex min-w-0 flex-1 flex-col">
-              <header className="sticky top-0 z-10 flex h-topbar shrink-0 items-center gap-3 border-b border-border bg-surface px-3 lg:gap-4 lg:px-5">
-                <IconButton
-                  icon="menu"
-                  label="Mở menu"
-                  className="lg:hidden"
-                  onClick={() => setDrawerOpen(true)}
-                />
-                <Breadcrumbs crumbs={crumbs} />
-                <GlobalSearch />
-                <div className="ml-auto hidden shrink-0 lg:block">
-                  <BranchPicker className="w-56" />
-                </div>
-                <NotificationBell />
-                <AccountMenu portal="crm" roleLines={roleLines} />
-              </header>
-              <main id={MAIN_ID} tabIndex={-1} className="min-w-0 flex-1 outline-none">
-                <div className="p-4 lg:p-5">
-                  {tabs.length > 0 && (
-                    <RouteTabs
-                      label="Các màn cùng mục"
-                      items={tabs.map((t) => ({ to: crmPath(t.slug), label: t.label }))}
-                      activeTo={modes[0] ? crmPath(modes[0].slug) : undefined}
-                    />
-                  )}
-                  {modes.length > 0 && (
-                    <nav aria-label="Chế độ xem" className="mb-3 flex flex-wrap gap-1">
-                      {modes.map((m) => (
-                        <ButtonLink
-                          key={m.slug}
-                          to={crmPath(m.slug)}
-                          variant={m.slug === slug ? 'primary' : 'secondary'}
-                          aria-current={m.slug === slug ? 'page' : undefined}
+    <NotificationCenter kindName={kindName}>
+      <CrumbTailContext.Provider value={setTail}>
+        <FilteredListContext.Provider value={setFilteredList}>
+          <CrumbsContext.Provider value={crumbsValue}>
+            <SkipLink />
+            <div className="flex min-h-dvh bg-canvas">
+              <Sidebar
+                title="CRM"
+                menuLabel="Menu CRM"
+                collapsed={collapsed}
+                onToggle={toggleCollapsed}
+              >
+                {collapsed ? (
+                  <ul className="flex flex-col items-center gap-0.5">
+                    {sideMenu.map((group) => (
+                      <li key={group.id}>
+                        <button
+                          type="button"
+                          aria-label={`${group.label} (mở rộng menu)`}
+                          title={group.label}
+                          aria-current={activeSlug(group, pathname) !== null ? 'true' : undefined}
+                          onClick={toggleCollapsed}
+                          className="focus-ring flex size-10 items-center justify-center rounded-control text-sidebar-fg hover:bg-sidebar-hover hover:text-neutral-0 aria-[current=true]:border-l-[3px] aria-[current=true]:border-sidebar-marker aria-[current=true]:text-neutral-0"
                         >
-                          {m.label}
-                        </ButtonLink>
-                      ))}
-                    </nav>
-                  )}
-                  <OpenMenuContext.Provider value={openMenu}>
-                    <Outlet />
-                  </OpenMenuContext.Provider>
-                </div>
-              </main>
-            </div>
+                          <Icon name={group.icon} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  menuList()
+                )}
+              </Sidebar>
 
-            <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} title="CRM">
-              <div className="bg-sidebar px-2.5 py-2.5 text-sidebar-fg">
-                <div className="pb-2.5 [&_button]:w-full">
-                  <BranchPicker className="w-full" />
-                </div>
-                <nav aria-label="Menu CRM">{menuList(() => setDrawerOpen(false))}</nav>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <header className="sticky top-0 z-10 flex h-topbar shrink-0 items-center gap-3 border-b border-border bg-surface px-3 lg:gap-4 lg:px-5">
+                  <IconButton
+                    icon="menu"
+                    label="Mở menu"
+                    className="lg:hidden"
+                    onClick={() => setDrawerOpen(true)}
+                  />
+                  <Breadcrumbs crumbs={crumbs} />
+                  <GlobalSearch />
+                  <div className="ml-auto hidden shrink-0 lg:block">
+                    <BranchPicker className="w-56" />
+                  </div>
+                  <NotificationBell />
+                  <AccountMenu portal="crm" roleLines={roleLines} />
+                </header>
+                <main id={MAIN_ID} tabIndex={-1} className="min-w-0 flex-1 outline-none">
+                  <div className="p-4 lg:p-5">
+                    <BlockedSoundBanner />
+                    {tabs.length > 0 && (
+                      <RouteTabs
+                        label="Các màn cùng mục"
+                        items={tabs.map((t) => ({ to: crmPath(t.slug), label: t.label }))}
+                        activeTo={modes[0] ? crmPath(modes[0].slug) : undefined}
+                      />
+                    )}
+                    {modes.length > 0 && (
+                      <nav aria-label="Chế độ xem" className="mb-3 flex flex-wrap gap-1">
+                        {modes.map((m) => (
+                          <ButtonLink
+                            key={m.slug}
+                            to={crmPath(m.slug)}
+                            variant={m.slug === slug ? 'primary' : 'secondary'}
+                            aria-current={m.slug === slug ? 'page' : undefined}
+                          >
+                            {m.label}
+                          </ButtonLink>
+                        ))}
+                      </nav>
+                    )}
+                    <OpenMenuContext.Provider value={openMenu}>
+                      <Outlet />
+                    </OpenMenuContext.Provider>
+                  </div>
+                </main>
               </div>
-            </Drawer>
-          </div>
-        </CrumbsContext.Provider>
-      </FilteredListContext.Provider>
-    </CrumbTailContext.Provider>
+
+              <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} title="CRM">
+                <div className="bg-sidebar px-2.5 py-2.5 text-sidebar-fg">
+                  <div className="pb-2.5 [&_button]:w-full">
+                    <BranchPicker className="w-full" />
+                  </div>
+                  <nav aria-label="Menu CRM">{menuList(() => setDrawerOpen(false))}</nav>
+                </div>
+              </Drawer>
+            </div>
+          </CrumbsContext.Provider>
+        </FilteredListContext.Provider>
+      </CrumbTailContext.Provider>
+    </NotificationCenter>
   );
 }

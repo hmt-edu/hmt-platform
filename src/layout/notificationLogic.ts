@@ -108,3 +108,20 @@ export function noticeLook(kind: string): {
   if (kind === 'MENTION') return { icon: 'user', tone: 'bg-surface-subtle text-fg-label' };
   return { icon: 'bell', tone: 'bg-surface-subtle text-fg-label' };
 }
+
+/**
+ * Biểu tượng dòng thông báo ở chuông CRM (khung bang_tha, Q-197): cơ hội mới hình bia, được giao hình người, ticket hình vé,
+ * lịch hẹn hình lịch, chờ duyệt và kết quả duyệt hình ví, nhắc tên hình tin nhắn, sắp quá hạn hình cảnh báo. Loại khác: chuông.
+ */
+export function crmNoticeIcon(
+  kind: string,
+): 'target' | 'user' | 'ticket' | 'calendar' | 'payment' | 'chat' | 'warning' | 'bell' {
+  if (kind === 'CO_HOI_MOI') return 'target';
+  if (kind.startsWith('GIAO_')) return 'user';
+  if (kind.includes('QUA_HAN')) return 'warning';
+  if (kind.startsWith('TICKET') || kind.startsWith('PH_')) return 'ticket';
+  if (kind.startsWith('LICH_HEN')) return 'calendar';
+  if (kind.includes('DUYET')) return 'payment';
+  if (kind === 'MENTION') return 'chat';
+  return 'bell';
+}

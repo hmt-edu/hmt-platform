@@ -8,6 +8,11 @@ import {
   ArrowUp,
   AtSign,
   Bell,
+  BellOff,
+  Play,
+  Target,
+  Ticket,
+  Volume2,
   BookOpen,
   BookOpenCheck,
   CalendarDays,
@@ -142,6 +147,15 @@ export const ICONS = {
   upload: Upload,
   back: ArrowLeft,
   bell: Bell,
+  /** Chuông đang tắt tiếng tạm (Q-197, khung tieng_dang_tat). */
+  bellOff: BellOff,
+  /** Nghe thử tiếng chuông. */
+  play: Play,
+  /** Thông báo Cơ hội mới (khung bang_tha). */
+  target: Target,
+  /** Thông báo ticket (khung bang_tha). */
+  ticket: Ticket,
+  volume: Volume2,
   calendar: CalendarDays,
   check: CircleCheck,
   chevronDown: ChevronDown,
