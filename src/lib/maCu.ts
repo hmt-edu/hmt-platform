@@ -30,3 +30,10 @@ export function maCuDongPhu(ref: string | null | undefined): string | null {
   if (shown === null || maCuBiAn(ref)) return null;
   return /^LR$/i.test(shown) ? null : shown;
 }
+
+/** Mã cũ theo vai (Chat 15:41 25/12): Quản trị thấy đầy đủ để đối chiếu Sheet; vai khác giữ che như maCuHienThi (R-GV-13). */
+export function maCuTheoVai(ref: string | null | undefined, laQuanTri: boolean): string | null {
+  if (!laQuanTri) return maCuHienThi(ref);
+  const v = (ref ?? '').trim();
+  return v === '' ? null : v;
+}

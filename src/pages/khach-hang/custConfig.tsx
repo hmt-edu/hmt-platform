@@ -9,7 +9,7 @@ import {
   type StudentRow,
   type StudentStatus,
 } from './custTypes';
-import { maCuHienThi } from '../../lib/maCu';
+import { maCuTheoVai } from '../../lib/maCu';
 import { formatPhone } from '../lead/leadFormat';
 
 /**
@@ -172,7 +172,11 @@ export function buildParentConfig(branches: Option[], canMoney = false): ListCon
   };
 }
 
-export function buildStudentConfig(branches: Option[], grades: Option[]): ListConfig<StudentRow> {
+export function buildStudentConfig(
+  branches: Option[],
+  grades: Option[],
+  laQuanTri = false,
+): ListConfig<StudentRow> {
   return {
     screenCode: 'KH-04',
     title: 'Học sinh',
@@ -185,8 +189,10 @@ export function buildStudentConfig(branches: Option[], grades: Option[]): ListCo
         render: (r) => (
           <span className="flex flex-col">
             <span className="tabular">{r.code}</span>
-            {maCuHienThi(r.legacy_ref) && (
-              <span className="text-caption text-fg-muted">{maCuHienThi(r.legacy_ref)}</span>
+            {maCuTheoVai(r.legacy_ref, laQuanTri) && (
+              <span className="text-caption text-fg-muted">
+                {maCuTheoVai(r.legacy_ref, laQuanTri)}
+              </span>
             )}
           </span>
         ),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { maCuBiAn, maCuDongPhu, maCuHienThi } from './maCu';
+import { maCuBiAn, maCuDongPhu, maCuHienThi, maCuTheoVai } from './maCu';
 
 // Dữ liệu giả, cùng dạng mã cũ Sheet (Soi UX 22/12): không hiện SĐT, họ tên, ngày sinh trong mã cũ.
 describe('Mã cũ chỉ hiện phần mã (Chat 12:48)', () => {
@@ -39,5 +39,20 @@ describe('maCuDongPhu: dòng phụ mã cũ ở danh sách Lớp', () => {
   });
   it('trống thì không hiện', () => {
     expect(maCuDongPhu(null)).toBeNull();
+  });
+});
+
+describe('maCuTheoVai (Chat 15:41 25/12)', () => {
+  const ref = '0900000000|nguyen van a|2014-01-01';
+  it('Quản trị thấy mã cũ đầy đủ', () => {
+    expect(maCuTheoVai(ref, true)).toBe(ref);
+  });
+  it('Vai khác giữ che như cũ', () => {
+    expect(maCuTheoVai(ref, false)).toBe(maCuHienThi(ref));
+    expect(maCuTheoVai(ref, false)).toBeNull();
+  });
+  it('Trống thì không hiện', () => {
+    expect(maCuTheoVai('  ', true)).toBeNull();
+    expect(maCuTheoVai(null, true)).toBeNull();
   });
 });

@@ -214,6 +214,7 @@ export function StudentListPage() {
       buildStudentConfig(
         access.allBranches.map((b) => ({ value: b.id, label: `${b.code} ${b.name}` })),
         Array.from({ length: 11 }, (_, i) => ({ value: String(i + 2), label: `Lớp ${i + 2}` })), // allow-number: khối từ lớp 2 đến lớp 12
+        access.isAdmin === true,
       ),
     [access],
   );
