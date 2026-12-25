@@ -20,7 +20,8 @@ import { FromLink } from '../../layout/FromLink';
 export const SESSION_SCREEN_CODE = 'BUOI-01';
 export const ABSENT_SCREEN_CODE = 'BUOI-11';
 /** Số cột hiện mặc định của BUOI-01 theo canvas GV2-08 (thêm «Hạn hoàn tất» khi #947 gộp). */
-const SESSION_DEFAULT_COLUMNS = 14; // allow-number: số cột canvas GV2-08 vẽ, giới hạn hiển thị, không phải số nghiệp vụ
+// Chat 11:52 25/12 (Q-195, soát khổ 1280/1440): 14 cột mặc định rộng 1680px, cả 1440 vẫn cuộn ngang; còn 9 cột, các cột tiến độ bật ở «Cột».
+const SESSION_DEFAULT_COLUMNS = 9; // allow-number: giới hạn hiển thị mặc định, không phải số nghiệp vụ
 
 const MUTED = <span className="text-fg-muted">—</span>;
 const NO_TEACHER = <span className="text-fg-muted">Chưa phân công</span>;
@@ -189,12 +190,35 @@ export function buildSessionConfig(
         // Dòng 45: tên giáo viên một dòng (bảng đã cuộn ngang), dòng không cao gấp đôi.
         render: (r) => <span className="whitespace-nowrap">{r.teacher_name ?? NO_TEACHER}</span>,
       },
-      { key: 'room', label: 'Phòng', render: (r) => r.room_name ?? '' },
+      { key: 'room', label: 'Phòng', defaultVisible: false, render: (r) => r.room_name ?? '' },
       { key: 'present', label: 'Có mặt', numeric: true, render: (r) => presentCell(r) },
-      { key: 'review', label: 'Nhận xét', numeric: true, render: (r) => reviewCell(r) },
-      { key: 'homework', label: 'BTVN', numeric: true, render: (r) => homeworkCell(r) },
-      { key: 'exported', label: 'Đã xuất phiếu', numeric: true, render: (r) => exportedCell(r) },
-      { key: 'class_report', label: 'Báo cáo lớp', render: (r) => classReportCell(r) },
+      {
+        key: 'review',
+        label: 'Nhận xét',
+        numeric: true,
+        defaultVisible: false,
+        render: (r) => reviewCell(r),
+      },
+      {
+        key: 'homework',
+        label: 'BTVN',
+        numeric: true,
+        defaultVisible: false,
+        render: (r) => homeworkCell(r),
+      },
+      {
+        key: 'exported',
+        label: 'Đã xuất phiếu',
+        numeric: true,
+        defaultVisible: false,
+        render: (r) => exportedCell(r),
+      },
+      {
+        key: 'class_report',
+        label: 'Báo cáo lớp',
+        defaultVisible: false,
+        render: (r) => classReportCell(r),
+      },
       {
         key: 'status',
         label: 'Tình trạng',
@@ -270,8 +294,8 @@ export function buildSessionConfig(
     ],
     dateFields: [{ key: 'session_date', label: 'Ngày học' }],
     views: ['list'],
-    // Canvas GV2-08 vẽ 13 cột mặc định (Giờ, Ngày, Lớp, Buổi, Giáo viên, Phòng, Có mặt, Nhận xét, BTVN, Đã xuất phiếu, Báo cáo lớp,
-    // Tình trạng, Nhãn), vượt mức chung 8 cột của K03 (Chat chốt 14:30); Môn, Cơ sở, Loại, Ghi chú, Xử lý nằm trong «Cột hiển thị».
+    // Mặc định 9 cột (Chat 11:52 25/12, thay chốt 14:30 theo canvas GV2-08 13 cột): Giờ, Ngày, Lớp, Buổi, Giáo viên, Có mặt,
+    // Tình trạng, Nhãn, Hạn hoàn tất. Phòng, Nhận xét, BTVN, Đã xuất phiếu, Báo cáo lớp, Môn, Cơ sở, Loại, Ghi chú, Xử lý bật ở «Cột».
     defaultMaxColumns: SESSION_DEFAULT_COLUMNS,
   };
 }

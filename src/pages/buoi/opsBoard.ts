@@ -64,3 +64,11 @@ export const isMismatch = (s: OpsStudent, overlay: StatusOverlay): boolean => {
   const mine = statusOf(s, overlay);
   return s.teacher_status_code !== null && mine !== null && mine !== s.teacher_status_code;
 };
+
+/**
+ * Em đã có ghi chú ở màn Điểm danh một buổi: ghi chú vận hành hoặc «Ghi chú gửi giáo viên» (Tester dòng 15, staging 25/12:
+ * biểu tượng ghi chú của em đã có ghi chú gửi GV trông như chưa có). Ghi chú gửi GV chỉ có chữ trắng thì coi như chưa có.
+ */
+export function hasOpsNote(s: OpsStudent, visibleNote: string | null | undefined): boolean {
+  return (s.ops_note !== null && s.ops_note.trim() !== '') || (visibleNote ?? '').trim() !== '';
+}

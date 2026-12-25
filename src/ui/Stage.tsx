@@ -1,9 +1,10 @@
 // Thanh Stage của bản ghi (.hmt-stage của gói): các bước hình mũi tên; bước đang ở nền cam, chữ đậm.
 // Bấm vào một Stage để đổi giai đoạn (không có nút "chuyển giai đoạn"). Bước đã qua mờ, không bấm được
 // khi luật chỉ cho đi tới (R-CRM-02); luật chặn nào thì hàm cơ sở dữ liệu trả lý do, hộp thoại chặn hiện ra.
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { cn } from './cn';
 import { Icon } from './icons';
+import { nextStageNeed } from './stageCompact';
 import { stageScrollLeft } from './stageScroll';
 
 export type StageStep = {
@@ -69,6 +70,30 @@ export function StageBar({
       scrollWidth: nav.scrollWidth,
     });
   }, [current]);
+  // Co vừa khung: nhãn bị cắt thì rút gọn (bước hiện tại và bước kế ghi tên, bước khác chỉ mã), khung rộng ra thì đầy đủ lại.
+  // Đổi bước hay đổi danh sách bước thì đo lại từ đầy đủ (khoá `stageKey`).
+  const stageKey = `${current}|${steps.map((s) => s.code).join(',')}`;
+  const [compactAt, setCompactAt] = useState<{ key: string; need: number } | null>(null);
+  const need = compactAt?.key === stageKey ? compactAt.need : null;
+  const compact = fit && !abbreviate && need !== null;
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!fit || abbreviate || !nav) return;
+    const measure = () => {
+      // Nhãn đang ẩn (sr-only, định vị tuyệt đối: điện thoại đã chỉ ghi mã) không tính là bị cắt; tính vào thì trên điện
+      // thoại bật rút gọn, bước ghi tên bị ép về 0 và bước sau đè lên (e2e co-hoi iPhone, CI #1980).
+      const deficits = [...nav.querySelectorAll<HTMLElement>('[data-stage-label]')]
+        .filter((el) => getComputedStyle(el).position !== 'absolute')
+        .map((el) => el.scrollWidth - el.clientWidth);
+      const next = nextStageNeed({ need, viewWidth: nav.clientWidth, deficits });
+      if (next !== need) setCompactAt(next === null ? null : { key: stageKey, need: next });
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [fit, abbreviate, need, stageKey]);
   // `relative`: chữ sr-only (định vị tuyệt đối) nằm trong vùng cuộn, không làm cả trang tràn ngang trên điện thoại.
   return (
     <nav
@@ -88,7 +113,7 @@ export function StageBar({
           const locked = step.lockedReason !== undefined && !isCurrent;
           // Rút gọn: chỉ bước hiện tại và bước kế hiện tên; tên vẫn nằm trong nhãn đọc (sr-only) và chú giải khi rê.
           // Bản ghi ở nhánh đóng ngoài dải (index < 0, ví dụ phiếu Không tái tục) thì chỉ bước đầu hiện tên, dải không tràn ngang.
-          const showLabel = !abbreviate || i === index || i === index + 1;
+          const showLabel = !(abbreviate || compact) || i === index || i === index + 1;
           const fullName = `${showCode ? `${step.code} ` : ''}${step.fullLabel ?? step.label}`;
           // Mũi tên: bước đầu phẳng bên trái, các bước sau lõm vào và chồng nhẹ lên bước trước.
           const shape =
@@ -102,6 +127,10 @@ export function StageBar({
               className={cn(
                 'flex flex-1',
                 fit ? (isCurrent ? 'min-w-0 flex-[2]' : 'min-w-0') : 'min-w-max',
+                // Rút gọn: bước chỉ ghi mã co theo chữ, nhường chỗ cho bước ghi tên.
+                compact && !showLabel && 'flex-none',
+                // Bước ghi tên không co dưới bề rộng của mã (không bị bước sau đè lên khi khung hẹp).
+                compact && showLabel && 'min-w-16',
               )}
             >
               <button
@@ -110,7 +139,11 @@ export function StageBar({
                 aria-disabled={blocked || isCurrent || locked || disabled || readOnly || undefined}
                 title={
                   step.lockedReason ??
-                  (abbreviate ? fullName : fit ? (step.fullLabel ?? step.label) : undefined)
+                  (abbreviate || compact
+                    ? fullName
+                    : fit
+                      ? (step.fullLabel ?? step.label)
+                      : undefined)
                 }
                 onClick={() => {
                   if (disabled || isCurrent || readOnly) return;
@@ -135,6 +168,7 @@ export function StageBar({
                 {/* Soát 390 (Chat 21:00 24/12): thanh co vừa khung có mã, trên điện thoại bước chưa chọn chỉ ghi mã («C1»), không cắt tên
                     thành «C1 D.», «C2 (»; tên đủ ở chú giải khi rê và trong nhãn đọc. */}
                 <span
+                  data-stage-label=""
                   className={cn(
                     fit && 'min-w-0 truncate',
                     fit && showCode && !isCurrent && 'max-sm:sr-only',

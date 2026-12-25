@@ -1,5 +1,6 @@
 // Hiển thị dữ liệu: nhãn trạng thái, khung chờ, phân trang, bảng (K03), thanh thao tác hàng loạt.
 import {
+  useCallback,
   useId,
   useLayoutEffect,
   useRef,
@@ -15,6 +16,7 @@ import { Icon, type IconName } from './icons';
 import { NARROW_TABLE, useMedia } from './useMedia';
 import { pinnedLefts } from './pinnedLefts';
 import { useFitViewport } from './fitViewport';
+import { hasHiddenEnd } from './scrollEnd';
 
 export type TagTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info' | 'brand';
 
@@ -338,6 +340,16 @@ export function Table<Row>({
   const pinSlots = pinCount > 0 ? pinCount + (selectable ? 1 : 0) : 0;
   const headCells = useRef<(HTMLTableCellElement | null)[]>([]);
   const [scrollBox, fitHeightPx] = useFitViewport(fitViewport === true && !narrow);
+  // Khung cuộn (để biết bảng còn phần khuất bên phải không, cho bóng mép cột ghim phải).
+  const [boxNode, setBoxNode] = useState<HTMLDivElement | null>(null);
+  const [endHidden, setEndHidden] = useState(false);
+  const boxRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      scrollBox(node);
+      setBoxNode(node);
+    },
+    [scrollBox],
+  );
   const [lefts, setLefts] = useState<number[]>([]);
   // Tổng bề rộng các ô ghim trái: chỗ dính trái của cột 'always'.
   const [pinWidth, setPinWidth] = useState(0);
@@ -389,7 +401,10 @@ export function Table<Row>({
       'sticky right-0',
       floats(column, index)
         ? 'shadow-[inset_1px_0_0_var(--color-border),inset_-1px_0_0_var(--color-border)]'
-        : 'shadow-[inset_1px_0_0_var(--color-border)]',
+        : // Tester dòng 31 (Tái tục 1633px): chưa cuộn hết thì cột ghim đè đuôi cột trước; thêm bóng mép trái để thấy còn chữ bên dưới.
+          endHidden && boxNode !== null
+          ? 'shadow-[inset_1px_0_0_var(--color-border),-8px_0_8px_-6px_rgb(0_0_0/0.18)]'
+          : 'shadow-[inset_1px_0_0_var(--color-border)]',
       head ? 'z-20 bg-surface-subtle' : 'z-[1] bg-inherit',
     );
   const endStyle = (column: Column<Row>, index: number, base: CSSProperties | undefined) =>
@@ -398,6 +413,22 @@ export function Table<Row>({
     (c, i) =>
       (i === lastIndex && c.pinnedEnd !== undefined && c.pinnedEnd !== false) || floats(c, i),
   );
+  // Đo lại khi cuộn, khi khung hay bảng đổi cỡ (đổi cột, tải thêm dòng).
+  useLayoutEffect(() => {
+    if (!hasPinEnd || narrow || !boxNode) return;
+    const measure = () =>
+      setEndHidden(hasHiddenEnd(boxNode.scrollLeft, boxNode.clientWidth, boxNode.scrollWidth));
+    measure();
+    boxNode.addEventListener('scroll', measure, { passive: true });
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(boxNode);
+    const table = boxNode.querySelector('table');
+    if (table) observer?.observe(table);
+    return () => {
+      boxNode.removeEventListener('scroll', measure);
+      observer?.disconnect();
+    };
+  }, [hasPinEnd, narrow, boxNode, columnSig, tableShown]);
   const keys = rows.map(rowKey);
   const allSelected = selectable && keys.length > 0 && keys.every((k) => selected.has(k));
   const someSelected = selectable && keys.some((k) => selected.has(k));
@@ -560,7 +591,7 @@ export function Table<Row>({
 
   return (
     <div
-      ref={scrollBox}
+      ref={boxRef}
       className={cn(
         'overflow-x-auto rounded-box border border-border bg-surface',
         fitViewport && 'max-h-[calc(100dvh-14rem)] overflow-y-auto',

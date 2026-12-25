@@ -1037,169 +1037,172 @@ function OrderView({ record }: { record: OrderRecord }) {
             </Notice>
           )}
           {/* D4 (anh duyệt 02/12): bốn khối có tiêu đề, hai cột thẳng hàng (như hồ sơ học sinh), hẹp thì một cột. Không thêm trường. */}
-          <div className="grid grid-cols-1 gap-x-8 gap-y-4 lg:grid-cols-2">
-            <section className="flex min-w-0 flex-col">
-              <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
-                Khách hàng
-              </h3>
-              <dl className="flex min-w-0 flex-col">
-                <DetailField label="Phụ huynh" mode="view" value={record.parent_name} />
-                <DetailField label="Mã phụ huynh" mode="view" value={record.parent_code} />
-                <DetailField label="SĐT" mode="view" value={formatPhone(record.parent_phone)} />
-                {record.opportunity_id && (
+          {/* Soát khổ 1280 (Chat 11:52 25/12): chia hai cột theo bề rộng khung, không theo khổ màn (cột trái hồ sơ ở 1280 ~585px: hai cột làm giá trị gãy dòng); khung từ 40rem mới chia hai cột. */}
+          <div className="@container">
+            <div className="grid grid-cols-1 gap-x-8 gap-y-4 @[40rem]:grid-cols-2">
+              <section className="flex min-w-0 flex-col">
+                <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
+                  Khách hàng
+                </h3>
+                <dl className="flex min-w-0 flex-col">
+                  <DetailField label="Phụ huynh" mode="view" value={record.parent_name} />
+                  <DetailField label="Mã phụ huynh" mode="view" value={record.parent_code} />
+                  <DetailField label="SĐT" mode="view" value={formatPhone(record.parent_phone)} />
+                  {record.opportunity_id && (
+                    <DetailField
+                      label="Cơ hội"
+                      mode="view"
+                      value={
+                        <Link
+                          to={`/crm/co-hoi/${record.opportunity_id}`}
+                          state={relatedState}
+                          className="font-medium text-link hover:underline"
+                        >
+                          {record.opportunity_code}
+                        </Link>
+                      }
+                    />
+                  )}
+                  {record.quotation_id && (
+                    <DetailField
+                      label="Báo giá"
+                      mode="view"
+                      value={
+                        <FromLink
+                          to={`/crm/bao-gia/${record.quotation_id}`}
+                          className="font-medium text-link hover:underline"
+                        >
+                          {record.quotation_code}
+                        </FromLink>
+                      }
+                    />
+                  )}
+                </dl>
+              </section>
+              <section className="flex min-w-0 flex-col">
+                <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
+                  Đơn và trạng thái
+                </h3>
+                <dl className="flex min-w-0 flex-col">
                   <DetailField
-                    label="Cơ hội"
+                    label="Mã đơn"
+                    hint="cấp khi tạo, không sửa"
                     mode="view"
                     value={
-                      <Link
-                        to={`/crm/co-hoi/${record.opportunity_id}`}
-                        state={relatedState}
-                        className="font-medium text-link hover:underline"
-                      >
-                        {record.opportunity_code}
-                      </Link>
+                      <>
+                        <span className="whitespace-nowrap">{record.code}</span>
+                        {maCuHienThi(record.legacy_ref) && (
+                          <span className="ml-2 text-caption text-fg-muted">
+                            mã cũ {maCuHienThi(record.legacy_ref)}
+                          </span>
+                        )}
+                      </>
                     }
                   />
-                )}
-                {record.quotation_id && (
                   <DetailField
-                    label="Báo giá"
+                    label="Tình trạng"
                     mode="view"
                     value={
-                      <FromLink
-                        to={`/crm/bao-gia/${record.quotation_id}`}
-                        className="font-medium text-link hover:underline"
-                      >
-                        {record.quotation_code}
-                      </FromLink>
+                      <Tag tone={STATUS_TONE[record.status_code] ?? 'neutral'} dot>
+                        {record.status_code === 'DA_DUYET'
+                          ? `${statusName('DA_DUYET')} · khoá`
+                          : rejection
+                            ? `${statusName('NHAP')} · bị từ chối`
+                            : statusName(record.status_code)}
+                      </Tag>
                     }
                   />
-                )}
-              </dl>
-            </section>
-            <section className="flex min-w-0 flex-col">
-              <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
-                Đơn và trạng thái
-              </h3>
-              <dl className="flex min-w-0 flex-col">
-                <DetailField
-                  label="Mã đơn"
-                  hint="cấp khi tạo, không sửa"
-                  mode="view"
-                  value={
+                  {record.is_opening ? (
+                    <DetailField
+                      label="Loại đơn"
+                      mode="view"
+                      value={<Tag tone="neutral">Đầu kỳ</Tag>}
+                    />
+                  ) : null}
+                  <DetailField label="Ngày lập" mode="view" value={formatDate(record.created_at)} />
+                </dl>
+              </section>
+              <section className="flex min-w-0 flex-col">
+                <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
+                  Người xử lý và cơ sở
+                </h3>
+                <dl className="flex min-w-0 flex-col">
+                  <DetailField label="Người lập" mode="view" value={record.created_by_name ?? ''} />
+                  <DetailField
+                    label="Người duyệt"
+                    mode="view"
+                    value={
+                      record.approved_at
+                        ? `${record.approved_by_name ?? ''}${record.approved_on_behalf ? ' (duyệt thay)' : ''}`
+                        : (waitingApproverName(record) ?? '')
+                    }
+                  />
+                  {record.approved_at && (
+                    <DetailField
+                      label="Duyệt lúc"
+                      mode="view"
+                      value={formatDate(record.approved_at)}
+                    />
+                  )}
+                  <DetailField
+                    label="Cơ sở vận hành"
+                    mode="view"
+                    value={branchName ? `${record.branch_code} ${branchName}` : record.branch_code}
+                  />
+                </dl>
+              </section>
+              <section className="flex min-w-0 flex-col">
+                <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
+                  Thanh toán
+                </h3>
+                <dl className="flex min-w-0 flex-col">
+                  <DetailField
+                    label="Điều khoản thanh toán"
+                    hint="danh mục cấu hình; lịch đợt ở tab Thanh toán"
+                    mode={editing ? 'edit' : 'view'}
+                    value={record.payment_term_name ?? 'Chưa chọn điều khoản'}
+                    editor={
+                      <Select
+                        label="Kiểu thanh toán"
+                        value={draft?.termId ?? ''}
+                        placeholder="Chọn điều khoản"
+                        onChange={(v) => {
+                          setPickDraft(null);
+                          setDraft((prev) => (prev ? { ...prev, termId: v } : prev));
+                        }}
+                        options={(editOptions.data?.terms ?? []).map((t) => ({
+                          value: t.id,
+                          label: termLabel(t),
+                        }))}
+                        className="w-full"
+                      />
+                    }
+                  />
+                  {editing && depositTerm && (
+                    <DepositFields
+                      term={depositTerm}
+                      value={pick}
+                      min={depositMin}
+                      onChange={setPickDraft}
+                    />
+                  )}
+                  {!editing && shownDeposit && (
                     <>
-                      {record.code}
-                      {maCuHienThi(record.legacy_ref) && (
-                        <span className="ml-2 text-caption text-fg-muted">
-                          mã cũ {maCuHienThi(record.legacy_ref)}
-                        </span>
-                      )}
+                      <DetailField
+                        label="Tiền cọc"
+                        mode="view"
+                        value={formatMoney(shownDeposit.amount)}
+                      />
+                      <DetailField
+                        label="Hạn phần còn lại"
+                        mode="view"
+                        value={`${shownDeposit.days} ngày sau khi duyệt`}
+                      />
                     </>
-                  }
-                />
-                <DetailField
-                  label="Tình trạng"
-                  mode="view"
-                  value={
-                    <Tag tone={STATUS_TONE[record.status_code] ?? 'neutral'} dot>
-                      {record.status_code === 'DA_DUYET'
-                        ? `${statusName('DA_DUYET')} · khoá`
-                        : rejection
-                          ? `${statusName('NHAP')} · bị từ chối`
-                          : statusName(record.status_code)}
-                    </Tag>
-                  }
-                />
-                {record.is_opening ? (
-                  <DetailField
-                    label="Loại đơn"
-                    mode="view"
-                    value={<Tag tone="neutral">Đầu kỳ</Tag>}
-                  />
-                ) : null}
-                <DetailField label="Ngày lập" mode="view" value={formatDate(record.created_at)} />
-              </dl>
-            </section>
-            <section className="flex min-w-0 flex-col">
-              <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
-                Người xử lý và cơ sở
-              </h3>
-              <dl className="flex min-w-0 flex-col">
-                <DetailField label="Người lập" mode="view" value={record.created_by_name ?? ''} />
-                <DetailField
-                  label="Người duyệt"
-                  mode="view"
-                  value={
-                    record.approved_at
-                      ? `${record.approved_by_name ?? ''}${record.approved_on_behalf ? ' (duyệt thay)' : ''}`
-                      : (waitingApproverName(record) ?? '')
-                  }
-                />
-                {record.approved_at && (
-                  <DetailField
-                    label="Duyệt lúc"
-                    mode="view"
-                    value={formatDate(record.approved_at)}
-                  />
-                )}
-                <DetailField
-                  label="Cơ sở vận hành"
-                  mode="view"
-                  value={branchName ? `${record.branch_code} ${branchName}` : record.branch_code}
-                />
-              </dl>
-            </section>
-            <section className="flex min-w-0 flex-col">
-              <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
-                Thanh toán
-              </h3>
-              <dl className="flex min-w-0 flex-col">
-                <DetailField
-                  label="Điều khoản thanh toán"
-                  hint="danh mục cấu hình; lịch đợt ở tab Thanh toán"
-                  mode={editing ? 'edit' : 'view'}
-                  value={record.payment_term_name ?? 'Chưa chọn điều khoản'}
-                  editor={
-                    <Select
-                      label="Kiểu thanh toán"
-                      value={draft?.termId ?? ''}
-                      placeholder="Chọn điều khoản"
-                      onChange={(v) => {
-                        setPickDraft(null);
-                        setDraft((prev) => (prev ? { ...prev, termId: v } : prev));
-                      }}
-                      options={(editOptions.data?.terms ?? []).map((t) => ({
-                        value: t.id,
-                        label: termLabel(t),
-                      }))}
-                      className="w-full"
-                    />
-                  }
-                />
-                {editing && depositTerm && (
-                  <DepositFields
-                    term={depositTerm}
-                    value={pick}
-                    min={depositMin}
-                    onChange={setPickDraft}
-                  />
-                )}
-                {!editing && shownDeposit && (
-                  <>
-                    <DetailField
-                      label="Tiền cọc"
-                      mode="view"
-                      value={formatMoney(shownDeposit.amount)}
-                    />
-                    <DetailField
-                      label="Hạn phần còn lại"
-                      mode="view"
-                      value={`${shownDeposit.days} ngày sau khi duyệt`}
-                    />
-                  </>
-                )}
-              </dl>
-            </section>
+                  )}
+                </dl>
+              </section>
+            </div>
           </div>
           <Tabs
             label="Nội dung đơn"

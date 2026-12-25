@@ -13,6 +13,7 @@ import { RefreshStatus } from '../ui/RefreshStatus';
 import { useRefreshAction } from '../ui/useRefreshAction';
 import { StageBar, type StageStep } from '../ui/Stage';
 import { smartTarget, type SmartTarget, type SmartZeroBehavior } from './smartButton';
+import { isBusinessCode } from './businessCode';
 
 export type DetailMode = 'view' | 'edit' | 'create';
 
@@ -51,7 +52,10 @@ export function SmartButtons({
     <ul
       aria-label="Bản ghi liên quan"
       className={cn(
-        'grid grid-cols-2 overflow-hidden rounded-box border border-border bg-surface md:grid-cols-3 xl:grid-cols-6',
+        // Soát khổ 1280 (Chat 11:52 25/12): chia cột theo màn (6 cột ở 1280) làm ô hẹp ~97px trong cột trái hồ sơ, nhãn «Lịch hẹn»,
+        // «Phụ huynh» gãy hai dòng. Nay chia theo bề rộng thật của khung: mỗi ô tối thiểu 8,5rem, đủ chỗ thì thêm cột.
+        // Ô cuối hàng, cuối cột lấn 1px để vạch ô trùng viền khung (không vạch đôi khi số hàng thay đổi theo khổ).
+        'grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] overflow-hidden rounded-box border border-border bg-surface [&>li]:-mr-px [&>li]:-mb-px',
         disabled && 'opacity-50',
       )}
     >
@@ -61,9 +65,9 @@ export function SmartButtons({
           <li
             key={item.key}
             className={cn(
-              'border-r border-b border-border last:border-r-0 xl:border-b-0',
-              // Tester 24/12: ô có dòng phụ (Buổi học: Nhận xét buổi, Phiếu từng em) chỉ rộng 1/6 nên chữ bị cắt; ở màn rộng chiếm hai cột.
-              item.note && 'xl:col-span-2',
+              'border-r border-b border-border',
+              // Tester 24/12: ô có dòng phụ (Buổi học: Nhận xét buổi, Phiếu từng em) hẹp thì chữ bị cắt; chiếm hai cột.
+              item.note && 'col-span-2',
             )}
           >
             <button
@@ -199,7 +203,10 @@ export function DetailField({
             )}
           </div>
         ) : (
-          <span className="break-words">{value}</span>
+          // Mã nghiệp vụ một dòng, không gãy ở dấu gạch (soát khổ 1280, Chat 11:52 25/12); chữ khác vẫn xuống dòng.
+          <span className={isBusinessCode(value) ? 'whitespace-nowrap' : 'break-words'}>
+            {value}
+          </span>
         )}
       </dd>
     </div>

@@ -24,6 +24,7 @@ import {
   PRESENT_CODE,
   attendanceSummary,
   changeOne,
+  hasOpsNote,
   isMismatch,
   markRestPresent,
   statusOf,
@@ -402,13 +403,27 @@ export function AttendanceBoard({
         Boolean(notes.data?.get(`${sess.id}:${st.student_id}`)))
     );
   };
+  // Tester dòng 15 (staging 25/12): em đã có «Ghi chú gửi giáo viên» mà biểu tượng trông như chưa có. Có ghi chú (gửi GV hoặc
+  // ghi chú vận hành) thì biểu tượng màu cam, có chấm, nhãn đọc ghi «đã có ghi chú».
+  const hasNote = (st: OpsStudent) =>
+    hasOpsNote(st, notes.data?.get(`${sess.id}:${st.student_id}`));
   const noteButton = (st: OpsStudent) => (
-    <IconButton
-      icon="chat"
-      label={`Ghi chú cho ${st.full_name}`}
-      aria-expanded={showDetail(st)}
-      onClick={() => setOpen((o) => ({ ...o, [st.student_id]: !showDetail(st) }))}
-    />
+    <span className="relative inline-flex">
+      <IconButton
+        icon="chat"
+        label={`Ghi chú cho ${st.full_name}${hasNote(st) ? ' (đã có ghi chú)' : ''}`}
+        aria-expanded={showDetail(st)}
+        className={hasNote(st) ? 'text-brand-700' : undefined}
+        onClick={() => setOpen((o) => ({ ...o, [st.student_id]: !showDetail(st) }))}
+      />
+      {hasNote(st) && (
+        <span
+          aria-hidden="true"
+          data-testid="co-ghi-chu"
+          className="pointer-events-none absolute top-1 right-1 size-2 rounded-full bg-brand-500"
+        />
+      )}
+    </span>
   );
   const segment = (st: OpsStudent) => (
     <StatusSegment
