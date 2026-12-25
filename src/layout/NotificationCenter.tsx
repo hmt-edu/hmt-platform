@@ -22,6 +22,9 @@ import {
   type PollResult,
 } from './notificationSound';
 
+/** Danh sách Thông báo CRM lọc Chưa đọc (NotificationListPage đọc ?chua-doc=1). */
+const CRM_NOTIFICATIONS_UNREAD = '/crm/thong-bao?chua-doc=1';
+
 const POLL_MS = 30_000; // allow-number: chu kỳ hỏi chuông (Q-197: chậm tối đa khoảng 1 phút), không phải số nghiệp vụ
 const SEEN_MAX = 500; // allow-number: giữ chừng này id đã thấy để bỏ dòng trùng do máy chủ lùi mốc
 interface Toast {
@@ -47,7 +50,6 @@ export function NotificationCenter({
   const [muteUntil, setMuteUntil] = useState<Date | null>(null);
   const [blocked, setBlocked] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
-  const [unreadRequest, setUnreadRequest] = useState(0);
 
   const apply = useCallback(
     async (r: PollResult) => {
@@ -126,15 +128,16 @@ export function NotificationCenter({
   }, []);
 
   const value = useMemo(
-    () => ({ volume, muteUntil, savePref, preview, blocked, enableSound, unreadRequest }),
-    [volume, muteUntil, savePref, preview, blocked, enableSound, unreadRequest],
+    () => ({ volume, muteUntil, savePref, preview, blocked, enableSound }),
+    [volume, muteUntil, savePref, preview, blocked, enableSound],
   );
 
   function openToast(t: Toast) {
     setToast(null);
     const only = t.items.length === 1 ? t.items[0] : undefined;
+    // Ô nổi gộp: mở danh sách Thông báo lọc Chưa đọc (Chat 13:41; màn /crm/thong-bao đọc ?chua-doc=1).
     if (!only) {
-      setUnreadRequest((n) => n + 1);
+      void navigate(CRM_NOTIFICATIONS_UNREAD);
       return;
     }
     const path = notificationPath(only);
