@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { FormDialog } from '../../ui/Dialogs';
 import { Field, TextAreaField, TextField } from '../../ui/Field';
 import { OptionalSelect } from '../../ui/OptionalSelect';
-import { formatDate, formatMoney } from '../../lib/format';
+import { formatDate, formatMoney, formatNumber } from '../../lib/format';
 import {
   buildBusinessPayload,
   classChoices,
@@ -16,6 +16,7 @@ import {
   type RefundKind,
   type MoneyMode,
   enrollmentSelectableFor,
+  ticketEnrollmentPrefill,
   holdEnrollmentChoices,
   holdPreviewArgs,
   holdPreviewText,
@@ -46,6 +47,7 @@ export function BusinessTaskDialog({
   ticketId,
   ticketCode,
   ticketBranchId,
+  ticketEnrollmentId,
   hasStudent,
   open,
   onOpenChange,
@@ -58,6 +60,8 @@ export function BusinessTaskDialog({
   ticketCode: string;
   /** Cơ sở của ticket: loại khỏi danh sách cơ sở mới. */
   ticketBranchId?: string;
+  /** Ghi danh đã gắn ở ticket: mở hộp thì chọn sẵn nếu nằm trong danh sách chọn được (soi cskh 36, 25/12). */
+  ticketEnrollmentId?: string | null;
   hasStudent: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -99,6 +103,22 @@ export function BusinessTaskDialog({
           ? data.enrollments
           : data.enrollments.filter((x) => x.status_code !== 'BAO_LUU')
         ).filter((x) => enrollmentSelectableFor(type, x.status_code));
+  // Soi cskh 36 (25/12): chọn sẵn ghi danh của ticket một lần mỗi lần mở hộp; người dùng vẫn đổi được.
+  const [prefilled, setPrefilled] = useState(false);
+  const prefillId = ticketEnrollmentPrefill(
+    enrollmentChoices.map((x) => x.id),
+    ticketEnrollmentId,
+  );
+  // Chỉnh state ngay lúc vẽ (không dùng effect): mở hộp, có dữ liệu mà chưa chọn sẵn thì chọn một lần; đóng hộp thì đặt lại.
+  if (!open && prefilled) setPrefilled(false);
+  if (open && data && !prefilled) {
+    setPrefilled(true);
+    if (prefillId !== '' && draft.enrollmentId === '')
+      set({
+        enrollmentId: prefillId,
+        ...(legacyHold.data?.get(prefillId) && { holdStart: legacyHold.data.get(prefillId) ?? '' }),
+      });
+  }
   const hold = data && type === 'BAO_LUU' ? runningHold(data, draft.enrollmentId) : null;
   const newClass = classes.find((c) => c.id === draft.toClassId);
   // Soi UX CSKH dòng 29 (mig 1055): xem trước «Giữ X giờ, nghỉ N buổi dd/mm–dd/mm» khi đủ ghi danh và hai ngày.
@@ -195,7 +215,7 @@ export function BusinessTaskDialog({
       )}
       {enrollment && (
         <p className="text-caption text-fg-muted">
-          Giờ còn lại: {enrollment.remaining_hours} giờ
+          Giờ còn lại: {formatNumber(enrollment.remaining_hours)} giờ
           {type === 'CHUYEN_LOP' &&
             ' · Chuyển lớp không đổi số giờ, giờ đã mua đi theo ghi danh sang lớp mới.'}
         </p>

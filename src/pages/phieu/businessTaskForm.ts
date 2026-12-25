@@ -399,3 +399,11 @@ export function holdPreviewText(p: HoldPreview, ret: string): string {
       : '';
   return `${hours}, ${sessions}${until}.`;
 }
+
+/** Ghi danh chọn sẵn khi mở hộp: ghi danh của ticket nếu nằm trong danh sách chọn được, không thì chuỗi rỗng. */
+export function ticketEnrollmentPrefill(
+  choiceIds: readonly string[],
+  ticketEnrollmentId: string | null | undefined,
+): string {
+  return ticketEnrollmentId && choiceIds.includes(ticketEnrollmentId) ? ticketEnrollmentId : '';
+}

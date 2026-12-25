@@ -11,6 +11,7 @@ import {
   EMPTY_BUSINESS_DRAFT,
   validateBusinessDraft,
   type TaskOptions,
+  ticketEnrollmentPrefill,
 } from './businessTaskForm';
 
 const full = {
@@ -381,5 +382,16 @@ describe('Xem trước phiếu Bảo lưu (Soi UX CSKH dòng 29, mig 1055)', () 
     expect(holdPreviewText(p, '2027-02-01')).toBe(
       'Giữ 1,5 giờ, không có buổi nào trong khoảng này (lịch lớp mới có tới 05/01/2027, buổi sau ngày này chưa tính).',
     );
+  });
+});
+
+describe('ticketEnrollmentPrefill (soi cskh 36: chọn sẵn ghi danh của ticket)', () => {
+  it('ghi danh của ticket nằm trong danh sách chọn được thì chọn sẵn', () => {
+    expect(ticketEnrollmentPrefill(['a', 'b'], 'b')).toBe('b');
+  });
+  it('ticket không gắn ghi danh, hoặc ghi danh không chọn được: để trống', () => {
+    expect(ticketEnrollmentPrefill(['a'], null)).toBe('');
+    expect(ticketEnrollmentPrefill(['a'], undefined)).toBe('');
+    expect(ticketEnrollmentPrefill(['a'], 'z')).toBe('');
   });
 });
