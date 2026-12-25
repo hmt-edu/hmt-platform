@@ -473,3 +473,8 @@ Chỉ giao diện, không migration (dùng `app.import_export_check` mig 870, `a
   Hoàn thành thì ngày bắt đầu của ghi danh. Hồ sơ ghi danh: «Lớp đã học: … (dữ liệu cũ, vào lớp dd/mm/yyyy, không có ngày rời)».
 - Không tạo dòng xếp lớp, không đoán ngày rời; sĩ số, điểm danh, trừ giờ, báo cáo vẫn đọc dòng xếp lớp.
 - Kiểm thử: `1087_ngay_vao_ghi_danh_da_nghi.test.sql`, `enrollLogic.test.ts`.
+
+## Em học hai cơ sở khi nạp (Code A, 25/12/2026, migration 1109, Q-198)
+- Ghi danh không có lớp (Dừng ở lớp không nạp, Chờ xếp lớp không lớp): cơ sở ghi danh theo cột mới `co_so` của tab `04_GHIDANH`; trống thì theo cơ sở học sinh như cũ; sai mã `HMT_NAP_CO_SO_SAI`. Có lớp vẫn theo cơ sở lớp (mig 947).
+- Điểm danh cũ: không có em ở cơ sở của dòng mà có đúng một hồ sơ cùng mã cũ ở cơ sở khác **và** em có ghi danh ở cơ sở của dòng thì ghép vào hồ sơ đó (dòng vẫn theo cơ sở của dòng). Không có ghi danh ở cơ sở dòng: `HMT_NAP_KHAC_CO_SO` như cũ.
+- Kiểm thử: `supabase/tests/database/1109_hoc_hai_co_so.test.sql`.
