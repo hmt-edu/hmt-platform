@@ -76,6 +76,8 @@ export type OrderLine = {
   line_no: number;
   line_kind: 'ENROL' | 'GIFT';
   quotation_line_id: string | null;
+  /** Hồ sơ học sinh của dòng (dòng đơn tái tục, hoặc sau khi duyệt); null khi em chỉ ở danh sách em của cơ hội. */
+  student_id?: string | null;
   package_id: string;
   package_code: string;
   package_name: string;

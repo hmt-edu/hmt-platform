@@ -174,7 +174,8 @@ function StudentView({ record }: { record: StudentRecord }) {
     // Luật R-CRM-03, Đ165: họ tên và năm sinh bắt buộc; ngày sinh không bắt buộc.
     const found: Partial<Record<keyof StudentDraft, string>> = {};
     if (draft.full_name.trim() === '') found.full_name = 'Bắt buộc nhập họ tên';
-    if (draft.birth_year.trim() === '' && draft.birth_date === '')
+    // Mig 1105: em nạp thiếu năm sinh (cờ của tệp) lưu được các trường khác khi năm sinh vẫn trống.
+    if (draft.birth_year.trim() === '' && draft.birth_date === '' && !record.birth_year_missing)
       found.birth_year = 'Bắt buộc nhập năm sinh';
     setErrors(found);
     if (Object.keys(found).length > 0) return;
