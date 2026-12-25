@@ -58,7 +58,10 @@ export function NotificationBell({
       let q = supabase
         .schema('app')
         .from('notification')
-        .select('id, kind, title, entity_type, entity_id, actor_id, read_at, created_at')
+        .select(
+          // ref_kind (mig 1106) để mở đúng màn khi entity_type trống (ticket, phiếu nghiệp vụ).
+          'id, kind, title, entity_type, entity_id, ref_kind, actor_id, read_at, created_at',
+        )
         .order('created_at', { ascending: false })
         .limit(limit ?? 0);
       if (unreadOnly) q = q.is('read_at', null);

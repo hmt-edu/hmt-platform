@@ -19,6 +19,21 @@ describe('CHUNG-12 thông báo', () => {
     expect(notificationPath({ kind: 'K', entity_type: 'ROOM', entity_id: 'c' })).toBeNull();
     expect(notificationPath({ kind: 'K', entity_type: null, entity_id: null })).toBeNull();
   });
+  it('thông báo không có entity_type mở theo ref_kind (mig 1106): ticket, phiếu nghiệp vụ, yêu cầu buổi; lớp theo CLASS', () => {
+    const n = (kind: string, ref_kind: string | null, entity_type: string | null = null) => ({
+      kind,
+      entity_type,
+      entity_id: 'x',
+      ref_kind,
+    });
+    expect(notificationPath(n('GIAO_TICKET', 'TICKET'))).toBe('/crm/ticket/x');
+    expect(notificationPath(n('TICKET_SAP_QUA_HAN', 'TICKET'))).toBe('/crm/ticket/x');
+    expect(notificationPath(n('KET_QUA_DUYET', 'PHIEU_NGHIEP_VU'))).toBe('/crm/phieu-nghiep-vu/x');
+    expect(notificationPath(n('CHO_DUYET', 'YEU_CAU_BUOI'))).toBe('/crm/yeu-cau-buoi');
+    expect(notificationPath(n('CHO_DUYET', 'LOP', 'CLASS'))).toBe('/crm/lop/x');
+    // Phiếu theo ghi danh: chưa có màn mở theo id phiếu, không mở sai chỗ.
+    expect(notificationPath(n('KET_QUA_DUYET', 'HOAN_PHI'))).toBeNull();
+  });
   it('thông báo phiếu đã duyệt (không có entity_type) mở thẳng phiếu', () => {
     expect(notificationPath({ kind: 'PHIEU_DA_DUYET', entity_type: null, entity_id: 'p' })).toBe(
       '/crm/phieu-nghiep-vu/p',
