@@ -106,6 +106,7 @@ Chat giao 00:10 23/12, chọn a và x lúc 00:36. Kiểm thử: `997_xep_lop_da_
   - Phụ huynh cờ `thieu_ten_ph`, `ho_ten` trống: tên = `app.missing_parent_name()` («Chưa có tên phụ huynh»), cảnh báo `[THIEU_TEN_PH]`.
   - Lọc: danh sách Học sinh điều kiện «Năm sinh: Thiếu năm sinh» (`missing_birth_year`); danh sách Phụ huynh điều kiện «Tên: Thiếu tên phụ huynh» (`missing_name`).
   - Kiểm thử: `supabase/tests/database/1103_nap_hs_thieu_nam_sinh_ph_thieu_ten.test.sql`.
+- **Mig 1107 (25/12, Chat 13:19):** khoá chạy song song. Lượt nạp ghi (`p_commit = true`) qua `app.import_records` hoặc `app.import_training_records` (cả đường nạp theo lô) gọi `app.import_lock(loại, dòng, p_commit)`: giữ `pg_advisory_xact_lock` theo loại + mỗi mã `co_so` của các dòng (chữ hoa, thứ tự tăng dần) tới hết giao dịch. Lượt thứ hai cùng loại, cùng cơ sở chờ lượt đầu xong rồi mới kiểm mã cũ, nên ra TRUNG thay vì tạo trùng. Xem trước không khoá. Chờ khoá tính vào giới hạn thời gian câu lệnh: có thể báo hết giờ, gọi lại là TRUNG. Kiểm thử: `supabase/tests/database/1107_khoa_nap_song_song.test.sql`.
 
 ## Lớp Toán hai buổi thành lớp Đại số + Hình học trong nhóm lớp (Code A, 22/12/2026, migration 959)
 Q-130 anh OK, Chat giao 16:08 22/12; mã trung gian theo thư Chat 16:06 (migrate.md). Luật R-LOP-14, R-GD-14. Kiểm thử: `959_nap_dai_hinh_nhom_lop.test.sql`.
