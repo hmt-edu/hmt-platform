@@ -83,13 +83,22 @@ export function SoundSettingsButton({ center }: { center: NotificationCenterValu
 
 /** Dải trong bảng thả khi đang tắt tiếng (khung tieng_dang_tat). */
 export function MutedStrip({ center, now }: { center: NotificationCenterValue; now: Date }) {
+  const toast = useToast();
   const until = center.muteUntil;
   if (!until || until <= now) return null;
   return (
     <div className="flex items-center gap-2 border-b border-border bg-warning-subtle px-3 py-2 text-on-warning-subtle">
       <Icon name="bellOff" size={16} className="shrink-0" />
       <p className="min-w-0 flex-1">Đang tắt tiếng tới {muteLabel(until)}</p>
-      <Button size="sm" onClick={() => void center.savePref(center.volume, null)}>
+      <Button
+        size="sm"
+        onClick={() =>
+          // Tester #1988: lỗi mạng khi Bật lại phải báo, không im lặng.
+          void center
+            .savePref(center.volume, null)
+            .catch((e: unknown) => toast({ tone: 'danger', title: errorOf(e).message }))
+        }
+      >
         Bật lại
       </Button>
     </div>

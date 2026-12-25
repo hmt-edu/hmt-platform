@@ -91,10 +91,14 @@ describe('tiếng chuông và ô nổi thông báo (Q-197)', () => {
   });
 
   it('tắt tiếng 30 phút, 1 giờ, tới hết ngày', () => {
-    const now = new Date(2026, 11, 25, 13, 0, 0);
+    const now = new Date('2026-12-25T06:00:00Z'); // 13:00 giờ VN
     expect(muteUntil('30m', now).getTime() - now.getTime()).toBe(30 * 60_000);
     expect(muteUntil('1h', now).getTime() - now.getTime()).toBe(60 * 60_000);
-    expect(muteUntil('today', now).getDate()).toBe(26);
-    expect(muteUntil('today', now).getHours()).toBe(0);
+    // Tester #1988: «Tới hết ngày» là 00:00 26/12 giờ VN (17:00 UTC 25/12), không theo múi giờ của máy.
+    expect(muteUntil('today', now).toISOString()).toBe('2026-12-25T17:00:00.000Z');
+    // 23:30 giờ VN (16:30 UTC): vẫn tới 00:00 hôm sau giờ VN.
+    expect(muteUntil('today', new Date('2026-12-25T16:30:00Z')).toISOString()).toBe(
+      '2026-12-25T17:00:00.000Z',
+    );
   });
 });

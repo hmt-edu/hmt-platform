@@ -7,59 +7,8 @@ import { cn } from './cn';
 import { Icon } from './icons';
 import { formatFileSize } from './lmsFiles';
 
-/** Công tắc bật tắt (.hmt-sw: 36×20, role=switch). Nhãn đi kèm luôn là chữ; trạng thái không chỉ dựa vào màu. */
-export function Switch({
-  label,
-  description,
-  checked,
-  onChange,
-  disabled = false,
-}: {
-  label: string;
-  description?: string | undefined;
-  checked: boolean;
-  onChange?: ((checked: boolean) => void) | undefined;
-  disabled?: boolean | undefined;
-}) {
-  const labelId = useId();
-  const descId = useId();
-  return (
-    <div className="flex items-start justify-between gap-3 py-2.5">
-      <div className="min-w-0">
-        <p id={labelId} className="font-medium text-fg">
-          {label}
-        </p>
-        {description && (
-          <p id={descId} className="text-caption text-fg-muted">
-            {description}
-          </p>
-        )}
-      </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-labelledby={labelId}
-        aria-describedby={description ? descId : undefined}
-        disabled={disabled}
-        onClick={() => onChange?.(!checked)}
-        className={cn(
-          'relative h-5 w-9 shrink-0 rounded-full transition-colors',
-          checked ? 'bg-action' : 'bg-border-strong',
-          disabled && 'cursor-not-allowed opacity-50',
-        )}
-      >
-        <span
-          aria-hidden="true"
-          className={cn(
-            'absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-surface transition-transform',
-            checked && 'translate-x-4',
-          )}
-        />
-      </button>
-    </div>
-  );
-}
+// Công tắc dùng chung đã chuyển sang ui/Switch (Q-197 cần ở Cấu hình › Thông báo); giữ tên xuất cũ cho GV-17.
+export { Switch } from './Switch';
 
 /** Thanh tiến độ 4px (tải tệp, «đã chấm x/y»). `value` từ 0 tới 100; luôn kèm `label` để đọc được bằng chữ. */
 export function ProgressBar({

@@ -159,7 +159,7 @@ export function CrmShell() {
                   <div className="ml-auto hidden shrink-0 lg:block">
                     <BranchPicker className="w-56" />
                   </div>
-                  <NotificationBell />
+                  <NotificationBell allPath="/crm/thong-bao" />
                   <AccountMenu portal="crm" roleLines={roleLines} />
                 </header>
                 <main id={MAIN_ID} tabIndex={-1} className="min-w-0 flex-1 outline-none">

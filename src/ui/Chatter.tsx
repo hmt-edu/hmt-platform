@@ -8,6 +8,7 @@ import { Button, IconButton } from './Button';
 import { cn } from './cn';
 import { Alert, Avatar, Spinner, StateView } from './Feedback';
 import { TEXTAREA_CLASS } from './Field';
+import { ChipGroup } from './ChipGroup';
 import { Icon } from './icons';
 
 export type ChatterChange = { label: string; from: string; to: string };
@@ -448,24 +449,12 @@ export function Chatter({
       {upcoming}
       <div className="border-t border-border px-4 pt-2.5 pb-2">
         <p className="mb-1.5 text-caption font-semibold text-fg-muted">DÒNG THỜI GIAN</p>
-        <div role="group" aria-label="Lọc dòng thời gian" className="flex flex-wrap gap-1.5">
-          {FILTERS.filter((item) => contacts || item.value !== 'contacts').map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              aria-pressed={filter === item.value}
-              onClick={() => setFilter(item.value)}
-              className={cn(
-                'focus-ring tap h-control-sm rounded-full border px-3 text-caption',
-                filter === item.value
-                  ? 'border-border-selected bg-selected font-semibold text-brand-800'
-                  : 'border-border-strong bg-surface hover:bg-hover',
-              )}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        <ChipGroup
+          label="Lọc dòng thời gian"
+          value={filter}
+          options={FILTERS.filter((item) => contacts || item.value !== 'contacts')}
+          onChange={setFilter}
+        />
       </div>
       {/* Máy tính: khung ngoài chiếm phần còn lại của khung (tối thiểu 12rem), lớp trong đặt tuyệt đối nên nội dung dòng thời gian
           KHÔNG kéo khung dài ra mà cuộn bên trong; tiêu đề, ô ghi chú, bộ lọc đứng yên (Ra soát 23:14). Điện thoại: cao theo nội dung.

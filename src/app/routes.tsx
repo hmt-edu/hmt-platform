@@ -118,6 +118,14 @@ const TicketCreatePage = lazyScreen(
   'TicketCreatePage',
 );
 const TicketSlaPage = lazyScreen(() => import('../pages/ticket/TicketSlaPage'), 'TicketSlaPage');
+const NotificationListPage = lazyScreen(
+  () => import('../pages/thong-bao/NotificationListPage'),
+  'NotificationListPage',
+);
+const NotificationConfigPage = lazyScreen(
+  () => import('../pages/thong-bao/NotificationConfigPage'),
+  'NotificationConfigPage',
+);
 const TicketCategoriesPage = lazyScreen(
   () => import('../pages/ticket/TicketCategoriesPage'),
   'TicketCategoriesPage',
@@ -1062,6 +1070,16 @@ export const routes: RouteObject[] = [
             element: (
               <GatedCrmEntry slug="cau-hinh/nhom-ticket">
                 <TicketCategoriesPage />
+              </GatedCrmEntry>
+            ),
+          },
+          // Q-197: thông báo của chính mình, ai đăng nhập cũng xem (chân chuông «Xem tất cả thông báo», ô nổi gộp).
+          { path: 'thong-bao', element: <NotificationListPage /> },
+          {
+            path: 'cau-hinh/thong-bao',
+            element: (
+              <GatedCrmEntry slug="cau-hinh/thong-bao">
+                <NotificationConfigPage />
               </GatedCrmEntry>
             ),
           },

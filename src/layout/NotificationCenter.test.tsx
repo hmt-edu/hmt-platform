@@ -1,4 +1,4 @@
-// Ô nổi gộp của chuông CRM (Q-197; Tester 15:50 #1988): bấm «Mở» không đi tới đường CRM chưa có, mà mở bảng thả chuông lọc Chưa đọc.
+// Ô nổi gộp của chuông CRM (Q-197, Chat 13:41): bấm «Mở» đi tới danh sách Thông báo lọc Chưa đọc (/crm/thong-bao?chua-doc=1).
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
@@ -61,10 +61,11 @@ afterEach(() => {
 });
 
 function Where() {
-  return <p data-testid="noi">{useLocation().pathname}</p>;
+  const l = useLocation();
+  return <p data-testid="noi">{l.pathname + l.search}</p>;
 }
 
-it('ô nổi gộp «2 cơ hội mới»: bấm Mở thì mở bảng thả chuông lọc Chưa đọc, không đổi trang', async () => {
+it('ô nổi gộp «2 cơ hội mới»: bấm Mở thì tới danh sách Thông báo lọc Chưa đọc', async () => {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={['/crm']}>
@@ -79,9 +80,7 @@ it('ô nổi gộp «2 cơ hội mới»: bấm Mở thì mở bảng thả chu�
   );
   await screen.findByText('2 cơ hội mới');
   fireEvent.click(screen.getByRole('button', { name: 'Mở' }));
-  const group = await screen.findByRole('group', { name: 'Lọc thông báo' });
-  expect(
-    group.querySelector('button[aria-pressed="true"]')?.textContent?.startsWith('Chưa đọc'),
-  ).toBe(true);
-  expect(screen.getByTestId('noi').textContent).toBe('/crm');
+  await vi.waitFor(() =>
+    expect(screen.getByTestId('noi').textContent).toBe('/crm/thong-bao?chua-doc=1'),
+  );
 });

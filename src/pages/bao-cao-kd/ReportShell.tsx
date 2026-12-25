@@ -681,7 +681,7 @@ export function ReportShell() {
                 </button>
                 {/* Q-136 (anh chốt 22/12): giữ khung Báo cáo; thêm đường về CRM rõ ở thanh trên và chuông thông báo như cổng CRM.
                     Không truyền within: within là chế độ cổng Giáo viên (đích /gv); chuông ở đây mở đích CRM như CrmShell (Tester #1639). */}
-                <NotificationBell />
+                <NotificationBell allPath="/crm/thong-bao" />
                 <Link to="/crm" className="fchip" data-label="Về CRM">
                   <IcBack />
                   Về CRM

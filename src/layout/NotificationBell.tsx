@@ -42,14 +42,6 @@ export function NotificationBell({
   // Cổng CRM có trung tâm chuông (Q-197): bánh răng chỉnh tiếng, dải tắt tiếng, biểu tượng theo loại. Cổng Giáo viên giữ như cũ.
   const centerCtx = useNotificationCenter();
   const center = within ? null : centerCtx;
-  // Ô nổi gộp bấm «Mở»: mở bảng thả, lọc Chưa đọc (so với lần xin trước, đổi trạng thái ngay lúc dựng).
-  const unreadRequest = center?.unreadRequest ?? 0;
-  const [seenRequest, setSeenRequest] = useState(unreadRequest);
-  if (unreadRequest !== seenRequest) {
-    setSeenRequest(unreadRequest);
-    setUnreadOnly(true);
-    setOpen(true);
-  }
 
   const list = useQuery({
     queryKey: ['notification-list', unreadOnly, limit],

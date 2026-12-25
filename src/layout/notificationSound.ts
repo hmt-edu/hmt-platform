@@ -6,6 +6,8 @@
 //   (3) trình duyệt chặn tự phát tiếng thì không kêu, báo để hiện dải «Bật tiếng»; bấm nút là mở khoá.
 // Lần đầu mở trang không kêu cho thông báo cũ: lần hỏi đầu gửi mốc rỗng, máy chủ chỉ trả số chưa đọc.
 
+import { vnDayBounds } from '../lib/vnDay';
+
 /** Một dòng mới từ app.notification_poll. */
 export interface PollItem {
   id: string;
@@ -80,13 +82,14 @@ export function titleWithCount(title: string, count: number): string {
 
 const MINUTE_MS = 60_000; // allow-number: số mili giây trong một phút
 
-/** Tắt tiếng tạm (khung tieng_ca_nhan): 30 phút, 1 giờ, tới hết ngày theo giờ máy. */
+/**
+ * Tắt tiếng tạm (khung tieng_ca_nhan): 30 phút, 1 giờ, tới hết ngày. «Tới hết ngày» là 00:00 hôm sau theo giờ Việt Nam, không theo múi
+ * giờ của máy (Tester #1988: máy đặt múi giờ khác thì tắt sai giờ).
+ */
 export function muteUntil(choice: '30m' | '1h' | 'today', now: Date): Date {
   if (choice === '30m') return new Date(now.getTime() + 30 * MINUTE_MS); // allow-number: lựa chọn 30 phút theo khung
   if (choice === '1h') return new Date(now.getTime() + 60 * MINUTE_MS); // allow-number: lựa chọn 1 giờ theo khung
-  const end = new Date(now);
-  end.setHours(24, 0, 0, 0); // allow-number: nửa đêm cuối ngày
-  return end;
+  return vnDayBounds(now).end;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
