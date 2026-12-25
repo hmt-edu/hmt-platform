@@ -6,6 +6,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { rpc, toHmtError, useDb } from '../../lib/db';
 
+/** Cổng của vai nhân sự (app.role.portals): vai nhận thông báo chuông chọn trong các vai này. */
+const STAFF_PORTALS = ['crm', 'gv'];
+
 export type NotificationKindConfig = {
   kind: string;
   name: string;
@@ -62,7 +65,13 @@ export function useNotificationOptions() {
           .eq('catalog_code', 'NOTIFICATION_SOUND')
           .eq('is_active', true)
           .order('sort_order'),
-        supabase.schema('app').from('role').select('code, name').order('sort_order'),
+        // Code E 17:21: chỉ vai nhân sự (cổng CRM, Giáo viên); Học sinh, Phụ huynh không nhận thông báo chuông.
+        supabase
+          .schema('app')
+          .from('role')
+          .select('code, name')
+          .overlaps('portals', STAFF_PORTALS)
+          .order('sort_order'),
       ]);
       if (sounds.error) throw toHmtError(sounds.error);
       if (roles.error) throw toHmtError(roles.error);

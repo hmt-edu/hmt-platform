@@ -45,11 +45,21 @@ export function NotificationListPage() {
   const [params] = useSearchParams();
   const size = useIntSetting('list_page_size_default');
   const kinds = useCatalogOptions('NOTIFICATION_KIND');
+  const unreadParam = params.get(UNREAD_PARAM) === '1';
   const [filters, setFilters] = useState<NotificationFilters>(() => ({
     ...EMPTY_FILTERS,
-    read: params.get(UNREAD_PARAM) === '1' ? 'unread' : 'all',
+    read: unreadParam ? 'unread' : 'all',
   }));
   const [page, setPage] = useState(1);
+  // Code F 17:19: đang ở trang mà bấm «Mở» ở ô nổi gộp thì địa chỉ đổi sang ?chua-doc=1; bộ lọc phải theo (so với lần trước lúc dựng).
+  const [seenUnreadParam, setSeenUnreadParam] = useState(unreadParam);
+  if (unreadParam !== seenUnreadParam) {
+    setSeenUnreadParam(unreadParam);
+    if (unreadParam) {
+      setFilters((f) => ({ ...f, read: 'unread' }));
+      setPage(1);
+    }
+  }
   const query = useMyNotifications(filters, page, size);
   const badRange = rangeError(filters);
 
@@ -132,7 +142,8 @@ export function NotificationListPage() {
           <Table<MyNotification>
             caption="Thông báo của tôi"
             rows={rows}
-            loading={query.isPending || query.isPlaceholderData}
+            // Code F 17:19: khoảng ngày sai thì không gọi máy chủ; không để bảng quay «đang tải» mãi.
+            loading={!badRange && (query.isPending || query.isPlaceholderData)}
             rowKey={(n) => n.id}
             rowLabel={(n) => n.title}
             onRowClick={(n) => void openOne(n)}

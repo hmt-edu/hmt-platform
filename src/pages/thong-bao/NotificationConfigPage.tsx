@@ -4,7 +4,7 @@
 // Bắt buộc (Chat 14:42 sửa được; «Bắt buộc» = vẫn kêu khi nhân viên tắt tiếng): bật Bắt buộc thì Đang bật tự bật và khoá.
 import { useId, useState } from 'react';
 import { errorOf, useDb } from '../../lib/db';
-import { formatDateTime } from '../../lib/format';
+import { formatDate } from '../../lib/format';
 import { useAccess } from '../../nav/AccessContext';
 import { InfoTip } from '../../record/Detail';
 import { Button } from '../../ui/Button';
@@ -93,7 +93,8 @@ export function NotificationConfigPage() {
             {
               key: 'tone',
               header: 'Tiếng',
-              cell: (c) => (c.play_sound ? c.sound_name : ''),
+              // Code E 17:21: không kêu thì ghi «–» như khung.
+              cell: (c) => (c.play_sound ? c.sound_name : <span className="text-fg-muted">–</span>),
             },
             {
               key: 'mandatory',
@@ -106,7 +107,7 @@ export function NotificationConfigPage() {
               header: 'Sửa lần cuối',
               cell: (c) => (
                 <span className="whitespace-nowrap">
-                  {formatDateTime(c.updated_at)}
+                  {formatDate(c.updated_at)}
                   {c.updated_by_name ? ` · ${c.updated_by_name}` : ''}
                 </span>
               ),
@@ -115,7 +116,7 @@ export function NotificationConfigPage() {
               ? [
                   {
                     key: 'actions',
-                    header: 'Thao tác',
+                    header: '', // Khung để trống tiêu đề cột nút (Code E 17:21); nút có aria-label riêng.
                     pinnedEnd: true,
                     cell: (c: NotificationKindConfig) => (
                       <Button onClick={() => setEditing(c)} aria-label={`Sửa ${c.name}`}>
@@ -264,7 +265,6 @@ function SoundField({
   sounds: Option[];
   onChange: (code: string) => void;
 }) {
-  const id = useId();
   const toast = useToast();
   async function preview() {
     const ok = await chimePlayer.unlock();
@@ -274,12 +274,12 @@ function SoundField({
   }
   return (
     <div className="flex flex-col gap-1 pb-2.5">
-      <label htmlFor={id} className="text-caption font-semibold text-fg-label">
+      {/* Code E 17:21: tên ô đọc một lần, từ aria-label của Select; chữ thấy được ẩn khỏi trình đọc. */}
+      <span aria-hidden className="text-caption font-semibold text-fg-label">
         Tiếng
-      </label>
+      </span>
       <div className="flex gap-2">
         <Select
-          id={id}
           label="Tiếng"
           value={value}
           onChange={onChange}
