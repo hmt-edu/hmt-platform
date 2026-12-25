@@ -196,34 +196,43 @@ export function KetQuaCards({ kq }: { kq: Section<KetQua> }) {
         sec="ketqua"
         bad={discHi != null}
         eb="% chiết khấu theo nhân viên"
+        // Tester (Báo cáo KD CS2, 25/12): không có dữ liệu chiết khấu thì không kết luận «chiết khấu đều»; hiện trạng thái trống.
         title={
-          discHi
-            ? `${discHi.name} chiết khấu ${fP(ratio(discHi.v) ?? 0, 1)}, cao hơn TB cơ sở`
-            : 'Chiết khấu đều, không ai vượt TB cơ sở quá ngưỡng'
+          staffDisc.length === 0
+            ? undefined
+            : discHi
+              ? `${discHi.name} chiết khấu ${fP(ratio(discHi.v) ?? 0, 1)}, cao hơn TB cơ sở`
+              : 'Chiết khấu đều, không ai vượt TB cơ sở quá ngưỡng'
         }
         foot="Ngưỡng vượt TB cơ sở đặt ở Cài đặt › Báo cáo"
       >
-        <HBarsChart
-          noCs
-          lw={110} // allow-number: bề rộng cột tên (px)
-          rows={staffDisc.map((r) => ({
-            name: r.name,
-            v: ratio(r.v) ?? 0,
-            lab: fP(ratio(r.v) ?? 0, 1),
-            st: r.st,
-            color: 'var(--acc)',
-            tip: {
-              title: r.name,
-              rows: [
-                { c: 'var(--acc)', n: 'Chiết khấu', v: fP(ratio(r.v) ?? 0, 1) },
-                { n: 'Số dòng', v: fN(r.n ?? 0) },
-              ],
-            },
-          }))}
-          refs={
-            discAvg == null ? [] : [{ v: discAvg, label: `TB cơ sở ${fP(discAvg, 1)}`, cls: 'avg' }]
-          }
-        />
+        {staffDisc.length === 0 ? (
+          <EmptyNote />
+        ) : (
+          <HBarsChart
+            noCs
+            lw={110} // allow-number: bề rộng cột tên (px)
+            rows={staffDisc.map((r) => ({
+              name: r.name,
+              v: ratio(r.v) ?? 0,
+              lab: fP(ratio(r.v) ?? 0, 1),
+              st: r.st,
+              color: 'var(--acc)',
+              tip: {
+                title: r.name,
+                rows: [
+                  { c: 'var(--acc)', n: 'Chiết khấu', v: fP(ratio(r.v) ?? 0, 1) },
+                  { n: 'Số dòng', v: fN(r.n ?? 0) },
+                ],
+              },
+            }))}
+            refs={
+              discAvg == null
+                ? []
+                : [{ v: discAvg, label: `TB cơ sở ${fP(discAvg, 1)}`, cls: 'avg' }]
+            }
+          />
+        )}
       </ChartCard>
       <ChartCard
         span="s6"

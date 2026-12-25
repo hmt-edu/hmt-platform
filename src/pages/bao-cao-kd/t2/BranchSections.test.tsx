@@ -2,6 +2,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { TipProvider } from '../charts/core';
+import { EMPTY_TEXT } from '../stateText';
 import {
   closeFormula,
   cohortLabel,
@@ -397,6 +398,28 @@ describe('Chi tiết cơ sở · Kết quả, Tuyển sinh (14.3)', () => {
     expect(fx.textContent).not.toContain('Tỉ lệ chốt');
     expect(fx.textContent).not.toContain('≈');
     expect(fx.textContent).toContain('phễu Đã test → Chốt (cơ hội tạo trong kỳ) ở phần Tuyển sinh');
+  });
+
+  // Tester (Báo cáo KD CS2, 25/12): khối «% chiết khấu theo nhân viên» trống mà vẫn kết luận «Chiết khấu đều…».
+  it('chiết khấu theo nhân viên không có dòng: trạng thái trống, không có câu kết luận', () => {
+    const m4 = kq.metrics.M04_CHIET_KHAU as { by_dim: { staff: unknown[] } };
+    const saved = m4.by_dim.staff;
+    m4.by_dim.staff = [];
+    try {
+      render(
+        <div className="bc">
+          <TipProvider>
+            <BranchSections />
+          </TipProvider>
+        </div>,
+      );
+      expect(screen.queryByText(/Chiết khấu đều/)).toBeNull();
+      expect(screen.queryByText(/chiết khấu .*cao hơn TB cơ sở/)).toBeNull();
+      const card = screen.getByText('% chiết khấu theo nhân viên').closest('.card, section, div');
+      expect(card?.parentElement?.textContent).toContain(EMPTY_TEXT);
+    } finally {
+      m4.by_dim.staff = saved;
+    }
   });
 
   it('Tái tục & quy mô, Lớp: số DB vào câu kết luận và bảng lớp', () => {
