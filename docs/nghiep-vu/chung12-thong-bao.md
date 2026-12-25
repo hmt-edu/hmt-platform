@@ -47,3 +47,18 @@ Giao diện (Cấu hình › Thông báo, ô nổi, tiếng, bánh răng cá nh�
 «Bắt buộc» (mặc định Không ở mọi loại, Chat 13:41): vẫn kêu khi nhân viên đang tắt tiếng tạm thời; Quản trị không tắt được loại bắt buộc. Vai nhận chỉ sửa ở loại gửi theo vai: Cơ hội mới (khi người phụ trách bị khoá), Ticket mới, PH không đồng ý.
 
 Nạp dữ liệu cũ, dữ liệu mẫu không tạo thông báo. Lịch theo giờ không dùng pg_cron (bản chính có thể chưa bật): chuông của người nhận tự sinh khi đang mở trình duyệt.
+
+## Mig 1114: chuông của phiếu theo ghi danh mở hồ sơ ghi danh (Chat 17:29 25/12, cách a)
+
+CHO_DUYET và KET_QUA_DUYET của phiếu Hoàn phí, Dừng học, Bảo lưu, Chuyển lớp mở hồ sơ ghi danh, giống màn «Việc chờ tôi duyệt».
+
+- **Bản ghi gắn kèm:** `entity_type` = `ENROLLMENT`, `entity_id` = ghi danh của phiếu. `ref_kind` giữ `HOAN_PHI`, `DUNG_HOC`, `BAO_LUU`, `CHUYEN_LOP`.
+- **Khoá chống trùng (`ref_key`) giữ id phiếu**, để hai phiếu của cùng một ghi danh vẫn ra hai thông báo:
+  - CHO_DUYET: `<loại>:<cấp>:<id phiếu>`.
+  - KET_QUA_DUYET: `<tình trạng>:<id phiếu>:<thời điểm>`.
+- **Người nhận không có quyền Ghi danh · Xem** vẫn nhận thông báo nhưng chỉ có tiêu đề: `app.notification_poll` và `app.list_my_notifications` trả `entity_type` và `entity_id` trống cho dòng `ENROLLMENT`.
+- **Hàm mới** `app.notification_enrollment_of(ref_kind, id phiếu)`: trả ghi danh của phiếu, loại khác trả null. Chỉ hàm tạo thông báo gọi; đã thu quyền gọi của mọi vai.
+- **Loại khác không đổi:** đơn hàng, phiếu thu, lớp, yêu cầu buổi, phiếu nghiệp vụ giữ như 1106.
+- **Thông báo cũ:** CHO_DUYET cũ chưa đọc của bốn loại này tự thành đã đọc ở lượt sinh kế tiếp và được thay bằng dòng theo khoá mới, nên người duyệt nghe chuông thêm một lần. KET_QUA_DUYET cũ giữ nguyên.
+- **Hàm dọn dữ liệu thử** (`purge_pred_set`, mig 962) chọn thông báo theo `entity_type` có trong `note_target`. Dòng mới mang `ENROLLMENT` nên được dọn theo ghi danh.
+- **Kiểm thử:** `supabase/tests/database/1114_chuong_phieu_mo_ghi_danh.test.sql`.
