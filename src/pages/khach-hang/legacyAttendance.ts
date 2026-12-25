@@ -19,6 +19,8 @@ export interface LegacyPrivateRow {
   class_name_legacy: string | null;
   symbol: string;
   state: LegacyState;
+  /** Nghỉ không phép theo tham số legacy_attendance_unexcused_symbols (mig 1108, mặc định KP): tô đỏ như khung. */
+  unexcused: boolean;
   note: string | null;
 }
 
@@ -83,6 +85,15 @@ export function useLegacyAttendanceTab(studentId: string, q: LegacyQuery, pageSi
 }
 
 /** Chữ ở cột Điểm danh (Chat 12:16 mục 4): Có mặt; Nghỉ (ký hiệu); ký hiệu khác giữ nguyên chữ của tệp. */
+/** Màu nhãn cột Điểm danh (khung SOI2_KH05_diem_danh_cu): Có mặt xanh; nghỉ không phép đỏ; nghỉ khác vàng; ký hiệu khác xám. */
+export function legacyStateTone(
+  row: Pick<LegacyPrivateRow, 'state' | 'unexcused'>,
+): 'success' | 'danger' | 'warning' | 'neutral' {
+  if (row.state === 'CO_MAT') return 'success';
+  if (row.state === 'NGHI') return row.unexcused ? 'danger' : 'warning';
+  return 'neutral';
+}
+
 export function legacyStateLabel(row: Pick<LegacyPrivateRow, 'state' | 'symbol'>): string {
   if (row.state === 'CO_MAT') return 'Có mặt';
   if (row.state === 'NGHI') return `Nghỉ (${row.symbol})`;
@@ -94,11 +105,13 @@ export function legacyTime(value: string | null): string {
   return value ? value.slice(0, 5) : '';
 }
 
-/** Nhãn bộ lọc đang chọn cho dòng tổng thứ hai: «Tháng 10/2026 · Toán». Không lọc thì rỗng. */
+/**
+ * Nhãn dòng tổng thứ hai (đang lọc). Chỉ ghi tháng như khung («Tháng 10/2026»); tên môn đứng cạnh nhóm Lớp riêng vì lọc Môn
+ * không áp Lớp chung (Chat 13:19 25/12). Chỉ lọc Môn thì «Đang lọc». Không lọc thì rỗng (không hiện dòng).
+ */
 export function legacyFilterLabel(month: string, subjectName: string | null): string {
-  return [month ? `Tháng ${formatMonth(month)}` : '', subjectName ?? '']
-    .filter(Boolean)
-    .join(' · ');
+  if (month) return `Tháng ${formatMonth(month)}`;
+  return subjectName ? 'Đang lọc' : '';
 }
 
 /** Ô lọc tháng: «Tháng mm/yyyy», giá trị là ngày 1 của tháng. */

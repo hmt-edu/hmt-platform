@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { formatDate, formatMonth } from '../../lib/format';
 import { Button } from '../../ui/Button';
-import { Pagination, Tag, type Column } from '../../ui/Data';
+import { Code, Pagination, Tag, type Column } from '../../ui/Data';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { Field } from '../../ui/Field';
 import { OptionalSelect } from '../../ui/OptionalSelect';
@@ -15,6 +15,7 @@ import {
   legacyMonthOptions,
   legacySinceLabel,
   legacyStateLabel,
+  legacyStateTone,
   legacyTime,
   useLegacyAttendanceTab,
   type LegacyPrivateRow,
@@ -31,11 +32,7 @@ const PRIVATE_COLUMNS: Column<LegacyPrivateRow>[] = [
   {
     key: 'state',
     header: 'Điểm danh',
-    cell: (r) => (
-      <Tag tone={r.state === 'CO_MAT' ? 'success' : r.state === 'NGHI' ? 'warning' : 'neutral'}>
-        {legacyStateLabel(r)}
-      </Tag>
-    ),
+    cell: (r) => <Tag tone={legacyStateTone(r)}>{legacyStateLabel(r)}</Tag>,
   },
   { key: 'subject', header: 'Môn', cell: (r) => r.subject_name ?? r.subject_code ?? '' },
   { key: 'time', header: 'Giờ bắt đầu', cell: (r) => legacyTime(r.start_time) },
@@ -46,45 +43,57 @@ const PRIVATE_COLUMNS: Column<LegacyPrivateRow>[] = [
     cell: (r) => (r.session_kind ? <Tag>{r.session_kind}</Tag> : ''),
   },
   { key: 'teacher', header: 'Giáo viên', cell: (r) => r.teacher_text ?? '' },
-  { key: 'class', header: 'Lớp cũ', cell: (r) => r.class_name_legacy ?? '' },
-  { key: 'note', header: 'Ghi chú', cell: (r) => r.note ?? '' },
+  // Khung: lớp cũ hiện kiểu mã (hmt-code); ghi chú trống là «–» nhạt (Code E đối khung 13:10 25/12, điểm 4, 5).
+  {
+    key: 'class',
+    header: 'Lớp cũ',
+    cell: (r) => (r.class_name_legacy ? <Code>{r.class_name_legacy}</Code> : ''),
+  },
+  { key: 'note', header: 'Ghi chú', cell: (r) => r.note?.trim() || NO_NOTE },
 ];
+
+const NO_NOTE = <span className="text-fg-muted">–</span>;
 
 const SHARED_COLUMNS: Column<LegacySharedRow>[] = [
   { key: 'month', header: 'Tháng', primary: true, cell: (r) => formatMonth(r.year_month) },
-  { key: 'class', header: 'Lớp cũ', cell: (r) => r.class_name_legacy },
+  { key: 'class', header: 'Lớp cũ', cell: (r) => <Code>{r.class_name_legacy}</Code> },
   { key: 'present', header: 'Số buổi đi', numeric: true, cell: (r) => r.present_count },
   { key: 'absent', header: 'Số buổi nghỉ', numeric: true, cell: (r) => r.absent_count },
 ];
 
-/** Dòng tổng một nhóm (Chat 12:16 mục 3): tách Lớp riêng và Lớp chung, không cộng lẫn. */
+/**
+ * Dòng tổng một nhóm (Chat 12:16 mục 3): tách Lớp riêng và Lớp chung, không cộng lẫn. Số kèm «buổi» như khung.
+ * Đang lọc Môn thì tên môn đứng cạnh nhóm Lớp riêng (lọc Môn không áp Lớp chung), nhãn nhóm chỉ ghi tháng (Chat 13:19 25/12).
+ */
 function TotalsGroup({
   label,
   totals,
   hasPrivate,
   hasShared,
+  subjectName = null,
 }: {
   label: string;
   totals: LegacyTotals;
   hasPrivate: boolean;
   hasShared: boolean;
+  subjectName?: string | null;
 }) {
   return (
     <span className="flex flex-wrap items-center gap-2">
       <span className="text-fg-muted">{label}:</span>
       {hasPrivate && (
         <>
-          <span>Lớp riêng</span>
-          <Tag tone="success">Có mặt {totals.private.present}</Tag>
-          <Tag tone="danger">Nghỉ {totals.private.absent}</Tag>
+          <span>{subjectName ? `Lớp riêng · ${subjectName}` : 'Lớp riêng'}</span>
+          <Tag tone="success">Có mặt {totals.private.present} buổi</Tag>
+          <Tag tone="danger">Nghỉ {totals.private.absent} buổi</Tag>
         </>
       )}
       {hasPrivate && hasShared && <span className="text-fg-muted">·</span>}
       {hasShared && (
         <>
           <span>Lớp chung</span>
-          <Tag tone="success">Đi {totals.shared.present}</Tag>
-          <Tag tone="danger">Nghỉ {totals.shared.absent}</Tag>
+          <Tag tone="success">Đi {totals.shared.present} buổi</Tag>
+          <Tag tone="danger">Nghỉ {totals.shared.absent} buổi</Tag>
         </>
       )}
     </span>
@@ -111,7 +120,8 @@ export function LegacyAttendanceTab({ studentId }: { studentId: string }) {
         <Alert tone="danger">{err.message}</Alert>
       ) : (
         <Alert tone="danger">
-          <span className="flex flex-wrap items-center gap-3">
+          {/* Khung _loi_tai: câu bên trái, nút Thử lại sát mép phải. */}
+          <span className="flex flex-wrap items-center justify-between gap-3">
             Không tải được dữ liệu điểm danh cũ. Kiểm tra mạng rồi thử lại.
             <Button size="sm" onClick={() => void query.refetch()}>
               Thử lại
@@ -120,7 +130,7 @@ export function LegacyAttendanceTab({ studentId }: { studentId: string }) {
         </Alert>
       );
   } else if (!data) {
-    body = <Spinner />;
+    body = <Spinner label="Đang tải dữ liệu điểm danh cũ…" />;
   } else if (data.kinds.private + data.kinds.shared === 0) {
     // Khung _rong: vẫn hiện tab, câu trống ở giữa.
     body = (
@@ -135,7 +145,8 @@ export function LegacyAttendanceTab({ studentId }: { studentId: string }) {
     const hasPrivate = data.kinds.private > 0;
     const hasShared = data.kinds.shared > 0;
     const subjectName = data.subjects.find((s) => s.code === q.subject)?.name ?? null;
-    const filterLabel = legacyFilterLabel(q.month, q.subject ? subjectName : null);
+    const filterSubject = q.subject ? subjectName : null;
+    const filterLabel = legacyFilterLabel(q.month, filterSubject);
     body = (
       <>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -151,11 +162,13 @@ export function LegacyAttendanceTab({ studentId }: { studentId: string }) {
               totals={data.totals_filtered}
               hasPrivate={hasPrivate}
               hasShared={hasShared}
+              subjectName={filterSubject}
             />
           )}
         </div>
-        <div className="flex flex-col gap-1">
-          <div className="grid max-w-xl grid-cols-1 gap-3 sm:grid-cols-2">
+        {/* Khung: hai ô lọc rộng 180px và câu ghi chú cùng một hàng, căn đáy; hẹp thì xuống dòng. */}
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="w-45">
             <Field label="Tháng">
               {(f) => (
                 <OptionalSelect
@@ -168,6 +181,8 @@ export function LegacyAttendanceTab({ studentId }: { studentId: string }) {
                 />
               )}
             </Field>
+          </div>
+          <div className="w-45">
             <Field label="Môn">
               {(f) => (
                 <OptionalSelect
@@ -182,7 +197,7 @@ export function LegacyAttendanceTab({ studentId }: { studentId: string }) {
               )}
             </Field>
           </div>
-          <p className="text-caption text-fg-muted">
+          <p className="pb-2 text-caption text-fg-muted">
             {hasPrivate
               ? 'Bộ lọc Môn chỉ áp dụng cho bảng Lớp riêng. Bảng Lớp chung không có cột Môn.'
               : 'Học sinh này chỉ có dữ liệu lớp chung, bộ lọc Môn không áp dụng.'}
@@ -245,9 +260,10 @@ export function LegacyAttendanceTab({ studentId }: { studentId: string }) {
 /** Khối có viền và tiêu đề bọc một bảng như khung (Lớp riêng, Lớp chung). */
 function LegacySection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex min-w-0 flex-col gap-2 rounded-card border border-border p-4">
-      <h3 className="font-semibold">{title}</h3>
-      {children}
+    <section className="flex min-w-0 flex-col rounded-card border border-border">
+      {/* Khung: dải tiêu đề có vạch ngăn (hmt-panel-h), bảng và phân trang ở dưới. */}
+      <h3 className="border-b border-border px-4 py-3 font-semibold">{title}</h3>
+      <div className="flex min-w-0 flex-col gap-2 p-3">{children}</div>
     </section>
   );
 }

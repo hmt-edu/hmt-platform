@@ -60,6 +60,11 @@ export function ClassTimeTable<Row extends { weekday: number }>({
   // Soi UX Đào tạo vòng 2 dòng 148: màn xem gộp mọi khung giờ vào một bảng (cột Thứ), không phải bấm từng thẻ thứ; thẻ thứ chỉ ở màn sửa.
   if (!action && !footer) {
     const sorted = [...rows].sort((a, b) => a.weekday - b.weekday);
+    // Soát khổ 1280 (Chat 13:19 25/12, kho-1280-1440.csv dòng LOP-02): 7 cột rộng 624px trong cột trái 543px, «Buổi đầu tiên»
+    // khuất sau cuộn ngang. Bảng xem cho chữ xuống dòng vừa khung (Giáo viên, Cách lặp, Buổi đầu tiên); Thứ và Giờ giữ một dòng.
+    const keepLine =
+      (cell: LineColumn<Row>['cell']): LineColumn<Row>['cell'] =>
+      (row, index) => <span className="whitespace-nowrap">{cell(row, index)}</span>;
     return (
       <div className="w-full min-w-0">
         <LineTable
@@ -67,10 +72,15 @@ export function ClassTimeTable<Row extends { weekday: number }>({
           rows={sorted}
           rowKey={rowKey}
           columns={[
-            { key: 'weekday', header: 'Thứ', cell: (r) => WEEKDAY_LABEL[r.weekday] ?? '' },
-            ...columns,
+            {
+              key: 'weekday',
+              header: 'Thứ',
+              cell: keepLine((r) => WEEKDAY_LABEL[r.weekday] ?? ''),
+            },
+            ...columns.map((c) => (c.key === 'time' ? { ...c, cell: keepLine(c.cell) } : c)),
           ]}
           below={below}
+          wrap
           scrollFocusable
         />
       </div>

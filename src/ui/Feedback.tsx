@@ -38,7 +38,8 @@ export function Alert({
       )}
     >
       <Icon name={icon ?? style.icon} className="mt-px shrink-0" />
-      <div className="min-w-0">
+      {/* flex-1: nội dung chiếm hết bề ngang, nút trong dòng báo đặt được sát mép phải (khung SOI2_KH05_diem_danh_cu_loi_tai). */}
+      <div className="min-w-0 flex-1">
         {title && <p className="font-semibold">{title}</p>}
         <div>{children}</div>
       </div>
