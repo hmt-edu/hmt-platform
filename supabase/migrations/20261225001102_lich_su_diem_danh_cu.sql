@@ -74,11 +74,13 @@ select app.apply_standard('app.legacy_attendance_history');
 -- Giao diện đọc qua app.student_legacy_attendance. Không ai ghi thẳng: chỉ hàm nạp (security definer).
 alter table app.legacy_attendance_history enable row level security;
 revoke all on app.legacy_attendance_history from public, anon, authenticated;
+-- Chỉ nhân sự (vai trò có cổng CRM hoặc Giáo viên, app.is_staff): tài khoản cổng phụ huynh, học tập không đọc dù ma trận có quyền xem học sinh.
 create policy legacy_attendance_history_read on app.legacy_attendance_history for select to authenticated
-  using ((select app.permission_scope('STUDENT', 'XEM')) = 'TOAN_HE_THONG'
-         or ((select app.permission_scope('STUDENT', 'XEM')) = 'CO_SO'
-             and exists (select from app.student s
-                          where s.id = student_id and s.branch_id = any ((select app.my_branch_ids())::uuid[]))));
+  using ((select app.is_staff())
+         and ((select app.permission_scope('STUDENT', 'XEM')) = 'TOAN_HE_THONG'
+              or ((select app.permission_scope('STUDENT', 'XEM')) = 'CO_SO'
+                  and exists (select from app.student s
+                               where s.id = student_id and s.branch_id = any ((select app.my_branch_ids())::uuid[])))));
 grant select (id, record_kind, student_id, branch_id, class_name_legacy, session_date, start_time, subject_code, session_kind,
               teacher_text, symbol, note, year_month, present_count, absent_count, occurred_on, created_at, updated_at)
   on app.legacy_attendance_history to authenticated;
@@ -350,7 +352,9 @@ begin
     perform app.raise_error('HMT_KHONG_TIM_THAY', 'Không tìm thấy học sinh.');
   end if;
   -- Luật quyền (Q-196): như xem hồ sơ học sinh, theo cơ sở hiện tại của học sinh; phạm vi Được phân công (giáo viên) không xem.
-  if not (v_scope = 'TOAN_HE_THONG' or (v_scope = 'CO_SO' and v_branch = any (app.my_branch_ids()::uuid[]))) then
+  --   Chỉ nhân sự (app.is_staff): tài khoản cổng phụ huynh, học tập bị chặn dù ma trận có quyền xem học sinh của con mình.
+  if not app.is_staff()
+     or not (v_scope = 'TOAN_HE_THONG' or (v_scope = 'CO_SO' and v_branch = any (app.my_branch_ids()::uuid[]))) then
     perform app.raise_error('HMT_KHONG_CO_QUYEN', 'Bạn không có quyền xem lịch sử điểm danh cũ của học sinh này.');
   end if;
   -- Luật phân trang: mặc định và tối đa theo tham số danh sách.
