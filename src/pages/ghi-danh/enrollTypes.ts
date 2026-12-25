@@ -28,6 +28,14 @@ export type EnrollmentRow = {
   /** Mig 980 (GD-01 dòng 40): giờ tặng, ngày vào lớp hiện tại, hết giờ dự kiến (lịch buổi thật, thiếu thì Time Table). */
   gifted_hours?: number;
   class_start_date?: string | null;
+  /** Mig 1111 (Tester 15:39 25/12): giáo viên, lịch học của lớp đang xếp (tab Học tập hồ sơ học sinh); chưa xếp hay đã rời lớp thì trống. */
+  class_teacher_names?: string | null;
+  class_schedule?: {
+    weekday: number;
+    start_time: string;
+    end_time: string;
+    room_name: string | null;
+  }[];
   expected_end?: string | null;
   remaining_hours: number;
   status_code: string;

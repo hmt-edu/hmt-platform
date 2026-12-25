@@ -4,12 +4,8 @@ import { useState } from 'react';
 
 import { formatDate, formatDateTimeWeekday, formatNumber } from '../../lib/format';
 import { useAccess } from '../../nav/AccessContext';
-import { Code, Tag, type Column } from '../../ui/Data';
+import { Tag, type Column } from '../../ui/Data';
 import { OptionalSelect } from '../../ui/OptionalSelect';
-import { statusTone } from '../ghi-danh/enrollConfig';
-import { pastClassLabel } from '../ghi-danh/enrollLogic';
-import { classDisplayName } from '../lop/classLabels';
-import type { EnrollmentRow } from '../ghi-danh/enrollTypes';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { TEST_TONE } from '../phieu/testConfig';
 import { STATUS_LABEL, type TestRow } from '../phieu/testTypes';
@@ -17,67 +13,8 @@ import { CustSection, CustTable } from './CustTable';
 import { blankColumns, NO_VALUE } from './custColumns';
 import { ATTENDANCE_LABEL, type StudentRecord } from './custTypes';
 import { PagedTable } from './PagedTable';
+import { STUDY_COLUMNS } from './studyColumns';
 import { FromLink } from '../../layout/FromLink';
-
-const STUDY_COLUMNS: Column<EnrollmentRow>[] = [
-  {
-    key: 'class',
-    header: 'Lớp',
-    primary: true,
-    cell: (e) => (
-      <span className="flex flex-col">
-        {e.class_id && e.class_code ? (
-          // Soi UX LOP-01 dòng 16 (khung SOI2_LOP01_trang_hoc_sinh, mig 1057): tên hiển thị chung của lớp, mã lớp ngay dưới.
-          <>
-            <FromLink
-              className="font-semibold text-link hover:underline"
-              to={`/crm/lop/${e.class_id}`}
-            >
-              {e.class_info ? classDisplayName(e.class_info) : e.class_code}
-            </FromLink>
-            {e.class_info && <Code>{e.class_code}</Code>}
-          </>
-        ) : e.past_class ? (
-          // Mig 1029: Hoàn thành, Dừng không còn ở lớp nào thì hiện lớp đã học (chỉ để tra).
-          <span className="text-fg-muted">{pastClassLabel(e.past_class.class_code)}</span>
-        ) : (
-          'Chưa xếp lớp'
-        )}
-        <span className="text-caption text-fg-muted">
-          <FromLink className="text-link hover:underline" to={`/crm/ghi-danh/${e.id}`}>
-            {e.code}
-          </FromLink>
-          {e.package_name ? ` · ${e.package_name}` : ''}
-        </span>
-      </span>
-    ),
-  },
-  ...blankColumns<EnrollmentRow>([
-    'Giáo viên',
-    'Lịch học',
-    'Ngày bắt đầu',
-    'Ngày kết thúc',
-    'Ngày hết phí',
-  ]),
-  {
-    key: 'status',
-    header: 'Tình trạng',
-    cell: (e) => (
-      <Tag tone={statusTone(e.status_code)} dot>
-        {e.status_name}
-      </Tag>
-    ),
-  },
-  {
-    key: 'granted',
-    header: 'Giờ đăng ký',
-    numeric: true,
-    cell: (e) => formatNumber(e.granted_hours),
-  },
-  ...blankColumns<EnrollmentRow>(['Đã phân bổ cho lớp'], ['Đã phân bổ cho lớp']),
-  { key: 'used', header: 'Đã học', numeric: true, cell: (e) => formatNumber(e.used_hours) },
-  { key: 'left', header: 'Còn lại', numeric: true, cell: (e) => formatNumber(e.remaining_hours) },
-];
 
 export function StudentStudyTab({ record }: { record: StudentRecord }) {
   const allowed = useAccess().can('ENROLLMENT', 'XEM');

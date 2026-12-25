@@ -13,9 +13,22 @@ export function useClassStudentsTab(classId: string) {
   return useClassStudentPage(classId, CURRENT, 'hours_asc', 0, TAB_LIMIT);
 }
 
+/** Ghi danh đang học (đã xếp lớp hoặc đang học); Bảo lưu, Dừng, Hoàn thành không tính. */
+const STUDYING = new Set(['DA_XEP_LOP', 'DANG_HOC']);
+
+/**
+ * Em «Sắp hết giờ»: giờ còn dưới ngưỡng upsale (máy chủ báo below_threshold) VÀ còn đang học ở lớp. Tester 15:39 25/12: em Bảo lưu
+ * 0 giờ bị hiện «Sắp hết giờ» thay cho «Bảo lưu»; em đã rời lớp hay ghi danh không còn học thì không phải sắp hết giờ.
+ */
+export function isExpiring(
+  r: Pick<ClassStudentRow, 'below_threshold' | 'end_date' | 'enrollment_status'>,
+): boolean {
+  return r.below_threshold === true && !r.end_date && STUDYING.has(r.enrollment_status);
+}
+
 /** Nhãn tab «Học sinh»: kèm số em sắp hết giờ (khung LOP02: «Học sinh · 2 sắp hết giờ»). */
 export function expiringCount(rows: ClassStudentRow[] | undefined): number {
-  return (rows ?? []).filter((r) => r.below_threshold === true).length;
+  return (rows ?? []).filter(isExpiring).length;
 }
 
 /** «Có mặt» của một buổi: chỉ buổi Done có số chốt; buổi khác để trống. */

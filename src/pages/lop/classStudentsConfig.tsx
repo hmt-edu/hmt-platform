@@ -6,6 +6,7 @@ import type { ListConfig } from '../../list/types';
 import { Tag } from '../../ui/Data';
 import { legacyHoldLabel } from '../ghi-danh/useLegacyHoldFrom';
 import type { ClassStudentRow } from './classStudents';
+import { isExpiring } from './classRecordTabsLogic';
 
 export const CLASS_STUDENTS_SCREEN_CODE = 'LOP-09';
 
@@ -120,7 +121,7 @@ export function buildClassStudentsConfig(opts: {
         render: (r) => (
           <span className="inline-flex items-center gap-2 whitespace-nowrap">
             {r.hours_unknown && <Tag tone="warning">Cần kiểm giờ</Tag>}
-            {r.below_threshold ? (
+            {isExpiring(r) ? (
               <Tag tone="warning">{formatNumber(r.hours_left)}</Tag>
             ) : (
               formatNumber(r.hours_left)
