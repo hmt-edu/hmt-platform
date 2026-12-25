@@ -478,6 +478,15 @@ export const CRM_MENU: MenuGroup[] = [
         stage: GD2,
         sub: 'Chăm sóc',
       },
+      {
+        // Q-197 (anh OK 13:11 25/12): loại thông báo, ai nhận, kêu hay không, tiếng. Chỉ Quản trị.
+        code: 'CH-11',
+        label: 'Thông báo',
+        slug: 'cau-hinh/thong-bao',
+        requires: can('ADMIN'),
+        stage: GD1,
+        sub: 'Hệ thống',
+      },
     ],
   },
   {

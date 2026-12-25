@@ -104,7 +104,8 @@ describe('menu đợt 1 (A-26-11)', () => {
       group(admin, id)
         .entries.map((e) => e.sub)
         .filter((s, i, all) => s !== all[i - 1]);
-    expect(subs('cau-hinh')).toEqual(['Bán hàng', 'Đào tạo', 'Chăm sóc']);
+    // Q-197: Thông báo (CH-11) ở nhóm con Hệ thống cuối Cấu hình.
+    expect(subs('cau-hinh')).toEqual(['Bán hàng', 'Đào tạo', 'Chăm sóc', 'Hệ thống']);
     expect(subs('quan-tri')).toEqual(['Tài khoản', 'Quyền', 'Hệ thống', 'Nhật ký', undefined]);
     expect(sidebar('quan-tri')).not.toContain('len-khoi-dau-nam');
     expect(sidebar('khach-hang')).toEqual(['phu-huynh', 'hoc-sinh']);
