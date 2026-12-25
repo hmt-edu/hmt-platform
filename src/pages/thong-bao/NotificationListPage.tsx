@@ -1,5 +1,5 @@
 // Màn danh sách Thông báo của CRM (Q-197, khung danh_sach, danh_sach_trong; chân chuông «Xem tất cả thông báo»; ô nổi gộp mở màn này
-// lọc Chưa đọc qua ?loc=chua-doc). Ai đăng nhập cũng xem thông báo của chính mình. Bấm một dòng: đánh dấu đã đọc, mở bản ghi.
+// lọc Chưa đọc qua ?chua-doc=1, thư Code F 14:15). Ai đăng nhập cũng xem thông báo của chính mình. Bấm một dòng: đánh dấu đã đọc, mở bản ghi.
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -28,6 +28,7 @@ import {
   type ReadFilter,
 } from './notificationList';
 
+/** Ô nổi gộp mở /crm/thong-bao?chua-doc=1 (Chat 14:22). */
 const UNREAD_PARAM = 'chua-doc';
 /** Mục «Tất cả loại» của ô Loại (ô chọn không nhận giá trị rỗng). */
 const ALL_KINDS = '__tat_ca__';
@@ -46,7 +47,7 @@ export function NotificationListPage() {
   const kinds = useCatalogOptions('NOTIFICATION_KIND');
   const [filters, setFilters] = useState<NotificationFilters>(() => ({
     ...EMPTY_FILTERS,
-    read: params.get('loc') === UNREAD_PARAM ? 'unread' : 'all',
+    read: params.get(UNREAD_PARAM) === '1' ? 'unread' : 'all',
   }));
   const [page, setPage] = useState(1);
   const query = useMyNotifications(filters, page, size);

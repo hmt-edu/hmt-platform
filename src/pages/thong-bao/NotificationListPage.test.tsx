@@ -1,5 +1,5 @@
 // Q-197 danh sách Thông báo (khung danh_sach, danh_sach_trong): render.
-// Ô nổi gộp mở màn với ?loc=chua-doc thì chip Chưa đọc đang chọn; người gửi rỗng ghi «Hệ thống»; chưa có thông báo thì câu khung trống;
+// Ô nổi gộp mở màn với ?chua-doc=1 thì chip Chưa đọc đang chọn; người gửi rỗng ghi «Hệ thống»; chưa có thông báo thì câu khung trống;
 // bấm một dòng chưa đọc thì đánh dấu đã đọc rồi mở bản ghi.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -74,8 +74,8 @@ beforeEach(() => {
 });
 
 describe('danh sách Thông báo', () => {
-  it('mở từ ô nổi gộp (?loc=chua-doc): chip Chưa đọc đang chọn, lọc gửi máy chủ là Chưa đọc', () => {
-    show('/crm/thong-bao?loc=chua-doc');
+  it('mở từ ô nổi gộp (?chua-doc=1): chip Chưa đọc đang chọn, lọc gửi máy chủ là Chưa đọc', () => {
+    show('/crm/thong-bao?chua-doc=1');
     expect(screen.getByRole('button', { name: 'Chưa đọc' }).getAttribute('aria-pressed')).toBe(
       'true',
     );
@@ -89,7 +89,7 @@ describe('danh sách Thông báo', () => {
   });
 
   it('lọc Chưa đọc mà không có: «Không có thông báo khớp» và nút Xoá bộ lọc', () => {
-    show('/crm/thong-bao?loc=chua-doc');
+    show('/crm/thong-bao?chua-doc=1');
     expect(screen.getByText('Không có thông báo khớp')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Xoá bộ lọc' }));
     expect(seen.filters.at(-1)?.read).toBe('all');
