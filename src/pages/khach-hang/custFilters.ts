@@ -13,6 +13,8 @@ export function buildParentFilters(state: ListState): CustFilters {
   if (q !== '') f.search = q;
   const status = state.quick.status ?? [];
   if (status.length > 0) f.status = status;
+  // Lọc nhanh «Cần bổ sung · Thiếu tên phụ huynh» (thư Chat 16:18 25/12).
+  if ((state.quick.missing ?? []).includes('THIEU')) f.missing_name = true;
   for (const c of state.conditions) {
     const v = valuesOf(c);
     if (v.length > 0 && c.op === 'eq' && c.field === 'branch') f.branch_id = v[0];
@@ -44,6 +46,8 @@ export function buildStudentFilters(state: ListState): CustFilters {
   if (q !== '') f.search = q;
   const status = state.quick.status ?? [];
   if (status.length > 0) f.status = status;
+  // Lọc nhanh «Cần bổ sung · Thiếu năm sinh» (thư Chat 16:18 25/12).
+  if ((state.quick.missing ?? []).includes('THIEU')) f.missing_birth_year = true;
   for (const c of state.conditions) {
     const v = valuesOf(c);
     if (v.length === 0 || c.op !== 'eq') continue;
