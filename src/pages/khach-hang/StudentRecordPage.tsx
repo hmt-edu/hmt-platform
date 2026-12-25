@@ -37,7 +37,7 @@ import {
   StudentStudyTab,
 } from './StudentTabs';
 import { useComplaintCount, useOpenTicketCount } from './useCustTickets';
-import { parentPath, studentPath } from './custConfig';
+import { gradeText, parentPath, studentPath } from './custConfig';
 import { useStudentAccount } from './StudentAccount';
 import { useRefreshCustomers, useStudentRecord } from './useCustData';
 import { FromLink } from '../../layout/FromLink';
@@ -535,12 +535,20 @@ function StudentView({ record }: { record: StudentRecord }) {
                     hint="tự tính từ các lớp"
                     value={record.studying_at.join(', ')}
                   />
-                  {/* Q-124 (mig 950, 951): khối tính từ năm sinh, chỉ xem. */}
+                  {/* Q-124 (mig 950, 951): khối tính từ năm sinh, chỉ xem. Mig 1103: em chưa có năm sinh thì khối theo file nạp. */}
                   <DetailField
                     mode="view"
                     label="Khối"
-                    hint="tự tính từ năm sinh"
-                    value={record.grade ? `Lớp ${record.grade}` : ''}
+                    hint={
+                      record.birth_year_missing
+                        ? 'theo file nạp, bổ sung năm sinh'
+                        : 'tự tính từ năm sinh'
+                    }
+                    value={
+                      record.grade || record.birth_year_missing
+                        ? gradeText(record.grade, record.birth_year_missing)
+                        : ''
+                    }
                   />
                   <DetailField
                     mode={mode}

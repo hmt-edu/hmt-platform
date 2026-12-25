@@ -99,6 +99,13 @@ Chat giao 00:10 23/12, chọn a và x lúc 00:36. Kiểm thử: `997_xep_lop_da_
   - Bắt buộc `ma_ghi_danh_cu` (khoá chống trùng khi nạp lại) và `mon` (môn của ghi danh; không có trong danh mục: `HMT_NAP_MON_SAI`).
   - Cơ sở theo học sinh; không xếp lớp; `thoi_luong_buoi` không bắt buộc; dòng đối chiếu để trống lớp, mã lớp cũ, thời lượng buổi. Giờ, tiền theo mig 1097. Cảnh báo `[CHO_XEP_LOP_KHONG_LOP]`.
   - Kiểm thử: `supabase/tests/database/1100_nap_cho_xep_lop_khong_lop.test.sql`.
+- **Mig 1103 (25/12, Chat 11:52, chốt 12:09):** học sinh thiếu năm sinh, phụ huynh thiếu tên (em Chờ xếp lớp ở file doanh thu).
+  - Cột tệp `co_nap` (Học sinh, Phụ huynh; nhiều cờ cách bằng dấu phẩy, không phân biệt hoa thường), đọc bằng `app.import_has_flag(dòng, cờ)`. Không có cờ thì luật cũ giữ nguyên (R-V2-29: thiếu năm sinh `HMT_NGAY_SINH_SAI`; thiếu tên `HMT_THIEU_HO_TEN`).
+  - Học sinh cờ `thieu_nam_sinh`, `ngay_sinh` trống: năm sinh trống thật, `student.birth_year_missing = true`, khối của cột `khoi` lưu ở `student.grade`, cảnh báo `[THIEU_NAM_SINH]`. Ràng buộc `student_birth_year_required`: có năm sinh HOẶC có cờ, nên tạo tay, Phiếu Test, cơ hội → học sinh vẫn bắt buộc năm sinh. Trùng R-CRM-27 khi cả hai trống năm sinh: một em.
+  - Khối file chỉ hiện ở hồ sơ học sinh (`get_student_record`) và danh sách Học sinh (`list_students`), chữ «Lớp N (theo file)»; hàm khác để trống khối. Nhập năm sinh: trigger `student_clear_missing_birth_year` tắt cờ, bỏ khối file.
+  - Phụ huynh cờ `thieu_ten_ph`, `ho_ten` trống: tên = `app.missing_parent_name()` («Chưa có tên phụ huynh»), cảnh báo `[THIEU_TEN_PH]`.
+  - Lọc: danh sách Học sinh điều kiện «Năm sinh: Thiếu năm sinh» (`missing_birth_year`); danh sách Phụ huynh điều kiện «Tên: Thiếu tên phụ huynh» (`missing_name`).
+  - Kiểm thử: `supabase/tests/database/1103_nap_hs_thieu_nam_sinh_ph_thieu_ten.test.sql`.
 
 ## Lớp Toán hai buổi thành lớp Đại số + Hình học trong nhóm lớp (Code A, 22/12/2026, migration 959)
 Q-130 anh OK, Chat giao 16:08 22/12; mã trung gian theo thư Chat 16:06 (migrate.md). Luật R-LOP-14, R-GD-14. Kiểm thử: `959_nap_dai_hinh_nhom_lop.test.sql`.

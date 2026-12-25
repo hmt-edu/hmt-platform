@@ -90,7 +90,7 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
     title: 'Phụ huynh',
     description:
       'Hồ sơ phụ huynh theo mã cũ. Trùng mã cũ hoặc số điện thoại thì bỏ qua, không tự gộp.',
-    columns: ['ma_cu', 'ho_ten', 'sdt', 'sdt_2', 'ho_ten_2', 'dia_chi', 'co_so', 'email'],
+    columns: ['ma_cu', 'ho_ten', 'sdt', 'sdt_2', 'ho_ten_2', 'dia_chi', 'co_so', 'email', 'co_nap'],
     required: ['ma_cu', 'ho_ten', 'sdt', 'co_so'],
     viaFunction: false,
     subject: 'Phụ huynh',
@@ -111,6 +111,7 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
       'khoi',
       'ghi_chu',
       'co_so',
+      'co_nap',
     ],
     required: ['ma_cu', 'ho_ten', 'ngay_sinh', 'sdt_ph', 'co_so'],
     viaFunction: false,
@@ -334,6 +335,7 @@ const SAMPLE_VALUES: Record<string, string> = {
   sdt_ph: '0900000001',
   ho_ten_ph: 'Nguyễn Thị B',
   ho_ten_2: '',
+  co_nap: '',
   dia_chi: 'Số 1 đường Mẫu',
   co_so: 'CS5',
   ngay_tao: '2026-01-15',
@@ -394,6 +396,8 @@ const COLUMN_MEANING: Record<string, string> = {
   diem: 'Điểm bài test (dấu phẩy hoặc dấu chấm)',
   email: 'Email',
   ghi_chu: 'Ghi chú',
+  co_nap:
+    'Cờ nạp (để trống nếu không có): thieu_nam_sinh cho học sinh chưa có năm sinh, thieu_ten_ph cho phụ huynh chưa có tên',
   giai_doan: 'Giai đoạn cơ hội (L1 đến L8)',
   gio_con_lai: 'Số giờ còn lại',
   gio_da_hoc: 'Số giờ đã học',
