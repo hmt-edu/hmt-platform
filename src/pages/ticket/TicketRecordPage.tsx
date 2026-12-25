@@ -1087,6 +1087,7 @@ export function TicketRecordPage() {
           ticketId={ticket.id}
           ticketCode={ticket.code}
           ticketBranchId={ticket.branch_id}
+          ticketEnrollmentId={ticket.enrollment_id ?? null}
           hasStudent={ticket.student_name !== null}
           open={taskOpen}
           onOpenChange={setTaskOpen}
