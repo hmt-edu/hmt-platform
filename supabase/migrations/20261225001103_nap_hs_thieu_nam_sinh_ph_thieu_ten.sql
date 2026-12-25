@@ -176,4 +176,6 @@ select pg_temp.patch_fn('app.parent_group_counts(jsonb,text[])'::regprocedure,
   $n$       and (v_branch is null or p.branch_id = v_branch)
        and (coalesce((p_filters ->> 'missing_name')::boolean, false) is false or p.full_name = app.missing_parent_name())$n$);
 
+drop function pg_temp.patch_fn(regprocedure, text, text);
+
 select set_config('hmt.migration', '', false);
