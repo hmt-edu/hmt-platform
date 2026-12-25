@@ -10,11 +10,7 @@ import { Button } from '../ui/Button';
 import { Alert } from '../ui/Feedback';
 import { Icon } from '../ui/icons';
 import { crmNoticeIcon, notificationPath } from './notificationLogic';
-import {
-  CRM_NOTIFICATIONS_UNREAD,
-  NotificationCenterCtx,
-  useNotificationCenter,
-} from './notificationCenterContext';
+import { NotificationCenterCtx, useNotificationCenter } from './notificationCenterContext';
 import {
   batchTitle,
   browserStore,
@@ -51,6 +47,7 @@ export function NotificationCenter({
   const [muteUntil, setMuteUntil] = useState<Date | null>(null);
   const [blocked, setBlocked] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
+  const [unreadRequest, setUnreadRequest] = useState(0);
 
   const apply = useCallback(
     async (r: PollResult) => {
@@ -129,20 +126,22 @@ export function NotificationCenter({
   }, []);
 
   const value = useMemo(
-    () => ({ volume, muteUntil, savePref, preview, blocked, enableSound }),
-    [volume, muteUntil, savePref, preview, blocked, enableSound],
+    () => ({ volume, muteUntil, savePref, preview, blocked, enableSound, unreadRequest }),
+    [volume, muteUntil, savePref, preview, blocked, enableSound, unreadRequest],
   );
 
   function openToast(t: Toast) {
     setToast(null);
     const only = t.items.length === 1 ? t.items[0] : undefined;
-    const path = only ? notificationPath(only) : CRM_NOTIFICATIONS_UNREAD;
-    if (only) {
-      void rpc<number>(supabase, 'mark_notifications_read', { p_id: only.id }).finally(() => {
-        void client.invalidateQueries({ queryKey: ['notification-unread'] });
-        void client.invalidateQueries({ queryKey: ['notification-list'] });
-      });
+    if (!only) {
+      setUnreadRequest((n) => n + 1);
+      return;
     }
+    const path = notificationPath(only);
+    void rpc<number>(supabase, 'mark_notifications_read', { p_id: only.id }).finally(() => {
+      void client.invalidateQueries({ queryKey: ['notification-unread'] });
+      void client.invalidateQueries({ queryKey: ['notification-list'] });
+    });
     if (path) void navigate(path);
   }
 
