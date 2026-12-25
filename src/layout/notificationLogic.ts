@@ -5,6 +5,8 @@ export type NotificationRow = {
   title: string;
   entity_type: string | null;
   entity_id: string | null;
+  /** Loại bản ghi cho giao diện khi entity_type trống (mig 1106: TICKET, PHIEU_NGHIEP_VU, YEU_CAU_BUOI…); cổng GV không đọc cột này. */
+  ref_kind?: string | null;
   actor_id: string | null;
   read_at: string | null;
   created_at: string;
@@ -20,6 +22,19 @@ const PATHS: Record<string, (id: string) => string> = {
   SALES_ORDER: (id) => `/crm/don-hang/${id}`,
   RECEIPT: (id) => `/crm/phieu-thu/${id}`,
   USER_ACCOUNT: (id) => `/crm/quan-tri/nguoi-dung/${id}`,
+  // Mig 1106: Chờ bạn duyệt lớp gửi entity_type CLASS.
+  CLASS: (id) => `/crm/lop/${id}`,
+  // Mig 1114 (Chat 17:29): phiếu Hoàn phí, Dừng học, Bảo lưu, Chuyển lớp mở hồ sơ ghi danh (entity_type ENROLLMENT).
+  ENROLLMENT: (id) => `/crm/ghi-danh/${id}`,
+};
+
+// Mig 1106: thông báo không có entity_type (bản ghi không nằm trong danh sách loại ghi chú) ghi ref_kind để mở đúng màn.
+// HOAN_PHI, DUNG_HOC, BAO_LUU, CHUYEN_LOP: không mở theo ref_kind (entity_id cũ là id phiếu); mig 1114 ghi entity_type ENROLLMENT.
+const REF_PATHS: Record<string, (id: string) => string> = {
+  TICKET: (id) => `/crm/ticket/${id}`,
+  PHIEU_NGHIEP_VU: (id) => `/crm/phieu-nghiep-vu/${id}`,
+  // Yêu cầu buổi chưa có màn một bản ghi: mở danh sách, như «Việc chờ tôi duyệt».
+  YEU_CAU_BUOI: () => '/crm/yeu-cau-buoi',
 };
 
 // Thông báo không gắn entity_type: nơi mở suy từ loại thông báo (migration 801 chỉ ghi entity_id = id phiếu).
@@ -43,10 +58,12 @@ export function teacherNotificationPath(
 
 /** Nơi mở bản ghi của thông báo; null khi thông báo không gắn bản ghi hoặc loại bản ghi chưa có màn. */
 export function notificationPath(
-  n: Pick<NotificationRow, 'kind' | 'entity_type' | 'entity_id'>,
+  n: Pick<NotificationRow, 'kind' | 'entity_type' | 'entity_id' | 'ref_kind'>,
 ): string | null {
   if (!n.entity_id) return null;
-  const path = n.entity_type ? PATHS[n.entity_type] : KIND_PATHS[n.kind];
+  const path = n.entity_type
+    ? PATHS[n.entity_type]
+    : ((n.ref_kind ? REF_PATHS[n.ref_kind] : undefined) ?? KIND_PATHS[n.kind]);
   return path?.(n.entity_id) ?? null;
 }
 
