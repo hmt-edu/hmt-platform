@@ -11,8 +11,8 @@
 --      Thêm cột mới vào app.student_test thì phải cấp quyền đọc theo cột.
 --   C5 Hồ sơ ghi danh trả thêm is_imported (ghi danh nạp từ dữ liệu cũ): giao diện dựa vào cờ này thay vì mã cũ khác rỗng (nút Sửa tiền
 --      đầu kỳ của Kế toán, mig 1099; Code D 18:36). Mã đã che có thể trống nên không dùng làm điều kiện được.
---   C4 Lưu lớp (save_class_info): người không có ADMIN · Xem gửi lại đúng mã đã che (ô Mã cũ đọc từ hàm đọc) thì GIỮ mã cũ thật:
---      legacy_ref là khoá nạp lại, không để mã đã che ghi đè.
+--   C4 (Chat 19:25) Lưu lớp, tạo lớp: người không có ADMIN · Xem không ghi được mã cũ. save_class_info bỏ qua legacy_ref (giữ mã đang có),
+--      create_class để trống. legacy_ref là khoá nạp lại; ô Mã cũ của người đó đọc bản đã che nên gửi lại sẽ ghi đè mã thật.
 -- Đã soát, không đổi:
 --   * Tìm theo mã cũ: giáo viên, trợ giảng đã bị chặn ở list_students, student_group_counts, list_classes, class_group_counts,
 --     search_match_student_ids, student_test_filtered (mig 1002, 1011). Các hàm khác tìm theo search_text (buổi, điểm danh, ghi danh,
@@ -83,14 +83,14 @@ select pg_temp.patch_fn('app.get_student_test(uuid)'::regprocedure,
   $o$(to_jsonb(v) - 'search_text')$o$,
   $n$((to_jsonb(v) - 'search_text') || jsonb_build_object('legacy_ref', app.legacy_ref_for_viewer(v.legacy_ref)) /* 1115 C1 */)$n$);
 
--- C4. Lưu lớp: mã đã che gửi lại không ghi đè mã thật.
+-- C4. Chỉ Quản trị ghi mã cũ của lớp.
 select pg_temp.patch_fn('app.save_class_info(uuid,jsonb)'::regprocedure,
   $o$    legacy_ref = case when p_data ? 'legacy_ref' then nullif(p_data ->> 'legacy_ref', '') else legacy_ref end,$o$,
-  $n$    legacy_ref = case when not (p_data ? 'legacy_ref') then legacy_ref
-                      /* 1115 C4: người không thấy đủ mã gửi lại đúng mã đã che thì giữ mã thật (khoá nạp lại) */
-                      when not coalesce(app.has_permission('ADMIN', 'XEM'), false)
-                           and nullif(p_data ->> 'legacy_ref', '') is not distinct from app.legacy_ref_safe(legacy_ref) then legacy_ref
-                      else nullif(p_data ->> 'legacy_ref', '') end,$n$);
+  $n$    legacy_ref = case when p_data ? 'legacy_ref' and coalesce(app.has_permission('ADMIN', 'XEM'), false) /* 1115 C4 */
+                      then nullif(p_data ->> 'legacy_ref', '') else legacy_ref end,$n$);
+select pg_temp.patch_fn('app.create_class(jsonb)'::regprocedure,
+  $o$nullif(p_data ->> 'legacy_ref', ''), v_mode,$o$,
+  $n$case when coalesce(app.has_permission('ADMIN', 'XEM'), false) then nullif(p_data ->> 'legacy_ref', '') end /* 1115 C4 */, v_mode,$n$);
 
 drop function pg_temp.patch_fn(regprocedure, text, text);
 

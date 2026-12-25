@@ -108,7 +108,10 @@ select ok(pg_temp.mk('a', pg_temp.data(jsonb_build_object('legacy_ref', '8A1')))
 select is((select status_code from app.class where id = pg_temp.c('a')), 'NHAP', 'Lớp mới ở Nháp');
 select is((select count(*)::int from app.class_event where class_id = pg_temp.c('a') and event_code = 'TAO'), 1, 'Lịch sử lớp ghi sự kiện Tạo');
 select is((select count(*)::int from app.class_session where class_id = pg_temp.c('a')), 0, 'Chưa duyệt thì chưa có buổi (R-LOP-03)');
--- R-LOP-15: tìm theo mã cũ.
+-- Mig 1115 C4 (Chat 19:25): người tạo không phải Quản trị gửi mã cũ thì lớp để trống mã cũ.
+select is((select count(*)::int from app.class where search_text like '%8a1%'), 0, 'Mig 1115: CSKH tạo lớp kèm mã cũ, lớp không nhận mã cũ');
+-- R-LOP-15: tìm theo mã cũ (mã do Quản trị, hàm nạp ghi; ở đây ghi thẳng).
+select pg_temp.sudo($$update app.class set legacy_ref = '8A1' where search_text not like '%8a1%' and code ~ '^CS1-2627-TOAN-K08-CB-A-'$$);
 select is((select count(*)::int from app.class where search_text like '%8a1%'), 1, 'Tìm được lớp bằng mã cũ (R-LOP-15)');
 
 -- ================= Duyệt lớp (R-LOP-01, 02, 03, 04) =================

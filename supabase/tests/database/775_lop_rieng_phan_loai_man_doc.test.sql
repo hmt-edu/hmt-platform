@@ -79,6 +79,8 @@ select pg_temp.mk('nc', 'NC', null);
 select pg_temp.mk('rcb', 'LR', 'CB');
 select pg_temp.mk('rnc', 'LR', 'NC');
 select pg_temp.mk('rtrong', 'LR', null);
+-- Mig 1115 C4: Trưởng cơ sở tạo lớp thì mã cũ để trống; ghi thẳng mã riêng của bài để tìm (mã thật do Quản trị, hàm nạp ghi).
+select pg_temp.sudo($$update app.class set legacy_ref = 'd775moc' where id in (select id from cl)$$);
 
 -- ================= list_classes =================
 select is(pg_temp.hit('{}'), 'cb,nc,rcb,rnc,rtrong', 'Không lọc thêm: thấy đủ 5 lớp giả (tìm theo mã cũ)');

@@ -91,11 +91,18 @@ select pg_temp.claims(pg_temp.uid('bm'), 'aal2');
 select is(app.get_class_record(pg_temp.cid()) ->> 'legacy_ref', 'LR', 'Chặn: Trưởng cơ sở chỉ thấy LR ở hồ sơ lớp');
 select is(pg_temp.class_list_ref(), 'LR', 'Chặn: Trưởng cơ sở chỉ thấy LR ở danh sách lớp');
 
--- ================= C4: lưu lớp không ghi đè mã thật bằng mã đã che =================
+-- ================= C4 (Chat 19:25): chỉ Quản trị ghi mã cũ của lớp =================
 select is(pg_temp.err(format($$select app.save_class_info(%L, '{"legacy_ref":"LR"}'::jsonb)$$, pg_temp.cid())), 'KHONG_LOI', 'Trưởng cơ sở lưu lớp gửi lại mã đã che: lưu được');
-select is(pg_temp.class_ref(), 'LR-0900111501|Em Gia Mot|2014-01-01-TOAN', 'Lưu lớp gửi lại mã đã che: mã cũ thật giữ nguyên (khoá nạp lại)');
-select is(pg_temp.err(format($$select app.save_class_info(%L, '{"legacy_ref":"LR-MOI-9Z15"}'::jsonb)$$, pg_temp.cid())), 'KHONG_LOI', 'Trưởng cơ sở đổi mã cũ sang mã khác: lưu được như cũ');
-select is(pg_temp.class_ref(), 'LR-MOI-9Z15', 'Đổi sang mã khác: ghi mã mới');
+select is(pg_temp.class_ref(), 'LR-0900111501|Em Gia Mot|2014-01-01-TOAN', 'Chặn: lưu lớp gửi lại mã đã che, mã cũ thật giữ nguyên (khoá nạp lại)');
+select is(pg_temp.err(format($$select app.save_class_info(%L, '{"legacy_ref":"LR-MOI-9Z15"}'::jsonb)$$, pg_temp.cid())), 'KHONG_LOI', 'Trưởng cơ sở gõ mã cũ khác: lưu được phần còn lại');
+select is(pg_temp.class_ref(), 'LR-0900111501|Em Gia Mot|2014-01-01-TOAN', 'Chặn: người không phải Quản trị không đổi được mã cũ của lớp');
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+select is(pg_temp.err(format($$select app.save_class_info(%L, '{"legacy_ref":"LR-MOI-9Z15"}'::jsonb)$$, pg_temp.cid())), 'KHONG_LOI', 'Quản trị đổi mã cũ của lớp: lưu được');
+select is(pg_temp.class_ref(), 'LR-MOI-9Z15', 'Quản trị đổi mã cũ: ghi mã mới');
+reset role;
+select ok(pg_get_functiondef('app.create_class(jsonb)'::regprocedure) like '%then nullif(p_data ->> ''legacy_ref'', '''') end /* 1115 C4 */%',
+          'Tạo lớp: chỉ Quản trị ghi mã cũ, người khác để trống');
+set local role authenticated;
 
 -- ================= C2: hàm trả cả dòng dùng hàm che =================
 reset role;
