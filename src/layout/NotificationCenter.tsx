@@ -9,7 +9,8 @@ import { rpc, useDb } from '../lib/db';
 import { Button } from '../ui/Button';
 import { Alert } from '../ui/Feedback';
 import { Icon } from '../ui/icons';
-import { crmNoticeIcon, notificationPath } from './notificationLogic';
+import { crmNoticeIcon } from './notificationLogic';
+import { useNotificationPath } from './useNotificationPath';
 import { NotificationCenterCtx, useNotificationCenter } from './notificationCenterContext';
 import {
   batchTitle,
@@ -43,6 +44,7 @@ export function NotificationCenter({
   const supabase = useDb();
   const client = useQueryClient();
   const navigate = useNavigate();
+  const pathFor = useNotificationPath();
   const since = useRef<string | null>(null);
   const seen = useRef<Set<string>>(new Set());
   const baseTitle = useRef<string>(typeof document === 'undefined' ? 'HMT' : document.title);
@@ -140,7 +142,7 @@ export function NotificationCenter({
       void navigate(CRM_NOTIFICATIONS_UNREAD);
       return;
     }
-    const path = notificationPath(only);
+    const path = pathFor(only);
     void rpc<number>(supabase, 'mark_notifications_read', { p_id: only.id }).finally(() => {
       void client.invalidateQueries({ queryKey: ['notification-unread'] });
       void client.invalidateQueries({ queryKey: ['notification-list'] });

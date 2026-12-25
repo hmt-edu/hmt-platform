@@ -67,6 +67,22 @@ export function notificationPath(
   return path?.(n.entity_id) ?? null;
 }
 
+/**
+ * Phân hệ phải có quyền Xem thì mới mở bản ghi của thông báo (mig 1114, Chat 17:56): thông báo phiếu theo ghi danh gắn hồ sơ ghi danh;
+ * người không có Ghi danh · Xem thì chuông không mở đường dẫn (chỉ đánh dấu đã đọc), như notification_poll ẩn bản ghi.
+ */
+const VIEW_MODULE: Record<string, string> = { ENROLLMENT: 'ENROLLMENT' };
+
+/** notificationPath, trừ khi bản ghi thuộc phân hệ người dùng không có quyền Xem thì null. */
+export function notificationPathFor(
+  n: Pick<NotificationRow, 'kind' | 'entity_type' | 'entity_id' | 'ref_kind'>,
+  canView: (module: string) => boolean,
+): string | null {
+  const module = n.entity_type ? VIEW_MODULE[n.entity_type] : undefined;
+  if (module && !canView(module)) return null;
+  return notificationPath(n);
+}
+
 const MINUTE_MS = 60_000; // allow-number: số mili giây trong một phút
 const HOUR_MIN = 60; // allow-number: số phút trong một giờ
 const DAY_HOUR = 24; // allow-number: số giờ trong một ngày

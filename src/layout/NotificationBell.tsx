@@ -9,6 +9,7 @@ import { cn } from '../ui/cn';
 import { Popover } from '../ui/Overlays';
 import { useUnreadNotifications } from './useUnreadNotifications';
 import { useNotificationCenter } from './notificationCenterContext';
+import { useNotificationPath } from './useNotificationPath';
 import { MutedStrip, SoundSettingsButton } from './NotificationSoundSettings';
 import { useToast } from '../ui/toastContext';
 import {
@@ -39,6 +40,7 @@ export function NotificationBell({
   const [unreadOnly, setUnreadOnly] = useState(false);
 
   const unread = useUnreadNotifications();
+  const pathFor = useNotificationPath();
   // Cổng CRM có trung tâm chuông (Q-197): bánh răng chỉnh tiếng, dải tắt tiếng, biểu tượng theo loại. Cổng Giáo viên giữ như cũ.
   const centerCtx = useNotificationCenter();
   const center = within ? null : centerCtx;
@@ -72,7 +74,7 @@ export function NotificationBell({
     } finally {
       refresh();
     }
-    const path = within ? (teacherNotificationPath(n) ?? notificationPath(n)) : notificationPath(n);
+    const path = within ? (teacherNotificationPath(n) ?? notificationPath(n)) : pathFor(n);
     if (path && (!within || path.startsWith(`${within}/`))) {
       setOpen(false);
       void navigate(path);
