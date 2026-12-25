@@ -31,6 +31,7 @@ import {
   type CatalogLookup,
   type ImportField,
   dupHref,
+  splitAtDupCode,
   channelColumnNote,
   sourceHints,
   type Mapping,
@@ -48,6 +49,8 @@ type ImportLine = {
   /** Mig 1002: hồ sơ trùng người nhập xem được (ngoài phạm vi thì null, E67). */
   dup_id?: string | null;
   dup_kind?: 'LEAD' | 'PARENT' | null;
+  /** Mig 1117: dòng lỗi mà trùng SĐT, mã hồ sơ trùng (ngoài phạm vi thì null, E67). */
+  dup_code?: string | null;
 };
 type ImportResult = {
   mode: 'XEM_TRUOC' | 'NHAP';
@@ -177,16 +180,28 @@ function ImportForm({
     .options('SOURCE_TYPE')
     .slice(0, 2)
     .map((o) => o.label);
+  // Soi UX TS dòng 56: file không có cột Channel thì Medium trong file thuộc Channel mặc định chọn ở bước ghép cột.
+  const defaultSourceOpt = useMemo(() => {
+    if (defaults.source === '') return undefined;
+    const hit = usableSources(catalogs).find((o) => o.value === defaults.source);
+    return { code: defaults.source, label: hit?.label ?? defaults.source };
+  }, [defaults.source, catalogs]);
   const hints = useMemo(
     () =>
       file
-        ? sourceHints(file.table, mapping, lookup, {
-            sources: sourceNames,
-            channelsOf: (code) =>
-              catalogs.childrenOf('SOURCE_CHANNEL', 'SOURCE', code).map((o) => o.label),
-          })
+        ? sourceHints(
+            file.table,
+            mapping,
+            lookup,
+            {
+              sources: sourceNames,
+              channelsOf: (code) =>
+                catalogs.childrenOf('SOURCE_CHANNEL', 'SOURCE', code).map((o) => o.label),
+            },
+            defaultSourceOpt,
+          )
         : new Map<number, string>(),
-    [file, mapping, lookup, sourceNames, catalogs],
+    [file, mapping, lookup, sourceNames, catalogs, defaultSourceOpt],
   );
   const overLimit = maxRows !== null && file !== null && file.table.rows.length > maxRows;
   const missing = missingRequired(mapping);
@@ -631,6 +646,22 @@ function ImportForm({
                                   >
                                     {r.code}
                                   </a>
+                                </div>
+                              ) : r.status === 'LOI' &&
+                                dupHref(r.dup_kind, r.dup_id) &&
+                                splitAtDupCode(r.message, r.dup_code) ? (
+                                // Mig 1117: dòng vừa lỗi vừa trùng, mã hồ sơ trùng trong câu cũng bấm mở tab mới.
+                                <div className="text-caption text-fg-muted">
+                                  {splitAtDupCode(r.message, r.dup_code)![0]}
+                                  <a
+                                    href={dupHref(r.dup_kind, r.dup_id)!}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-link hover:underline"
+                                  >
+                                    {r.dup_code}
+                                  </a>
+                                  {splitAtDupCode(r.message, r.dup_code)![1]}
                                 </div>
                               ) : (
                                 r.message && (

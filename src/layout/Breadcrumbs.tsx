@@ -18,12 +18,14 @@ export function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
                 'flex items-center gap-1.5',
                 // Soi UX Đào tạo dòng 28: thiếu chỗ thì mục cha ngay trước (thường là mã dài) cắt trước, mục cuối co ít hơn.
                 // Dòng 164: mục cha giữ tối thiểu min-w-16 (trước đó co về 0 khi mục cuối dài, thành mục trống «› ›»).
-                // Dòng 172: mục cuối co ít (shrink 0.2) để mã bản ghi còn đọc được; mục cha co trước tới min-w-12.
                 // Điện thoại (dưới 640px, Chat 17:45 24/12, Tester 17:31): mục cuối co hết cỡ, cắt «…», không tràn đè ô Tìm, chuông.
+                // Dòng 172 (Code F 20:39 25/12): «Tất cả t… › DN-CS9-2612-0…» vẫn cắt mã ticket. Hệ số co dưới 1 (0.2) làm flexbox
+                // chỉ chia một phần chỗ thiếu, phần còn lại tràn. Nay mục cuối co bình thường (1), mục cha co rất mạnh (1000) nên co về
+                // min-w-12 trước; hết chỗ thật thì mục cuối mới cắt «…», không tràn.
                 last
-                  ? 'min-w-0 shrink sm:min-w-24 sm:shrink-[0.2]'
+                  ? 'min-w-0 shrink sm:min-w-24'
                   : index === crumbs.length - 2
-                    ? 'min-w-12'
+                    ? 'min-w-12 shrink-[1000]'
                     : 'shrink-0',
                 // Dưới 1400px chỉ hiện hai mục cuối (mục cha và trang hiện tại), đủ để quay lại. Dòng 172 (staging 24/12):
                 // ở 1280 ô đường dẫn chỉ còn khoảng 200px, mục phân hệ không co đẩy mã bản ghi ra ngoài.
@@ -69,6 +71,8 @@ export function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
               ) : (
                 <span
                   aria-current={last ? 'page' : undefined}
+                  // Dòng 172: mẩu bị cắt «…» thì rê chuột thấy đủ (mẩu có liên kết đã có title).
+                  title={crumb.label}
                   className={cn('min-w-0 truncate', last && 'font-semibold text-fg')}
                 >
                   {crumb.label}

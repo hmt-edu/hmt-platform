@@ -38,8 +38,12 @@ describe('Breadcrumbs', () => {
     // Dòng 164: mục cha có bề rộng tối thiểu, không co về 0 thành mục trống.
     expect(items[2]?.className).toContain('min-w-12');
     expect(items[2]?.className).not.toContain('shrink-0');
-    expect(items[3]?.className).toContain('shrink-[0.2]');
+    // Dòng 172 (Code F 20:39 25/12): mã ticket ở mục cuối bị cắt khi mục cha chưa co hết: mục cha co mạnh, mục cuối
+    // không dùng hệ số co dưới 1 (flexbox chỉ chia một phần chỗ thiếu, phần còn lại tràn), có title.
+    expect(items[2]?.className).toContain('shrink-[1000]');
+    expect(items[3]?.className).not.toMatch(/shrink-\[0\./);
     expect(screen.getByText('Học sinh').getAttribute('aria-current')).toBe('page');
+    expect(screen.getByText('Học sinh').getAttribute('title')).toBe('Học sinh');
   });
 
   it('mục cha là nhóm menu không bấm được (trang danh sách): điện thoại ẩn nhóm và dấu «›», tên trang đọc trọn (Chat 22:12)', () => {

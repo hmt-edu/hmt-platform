@@ -9,6 +9,7 @@ import {
   missingRequired,
   setColumnField,
   sourceHints,
+  splitAtDupCode,
   unmappedColumns,
   type CatalogLookup,
 } from './importMapping';
@@ -123,6 +124,26 @@ describe('sourceHints: câu lỗi gọi đúng tên cột, kê giá trị hợp 
   });
 });
 
+// Soi UX TS dòng 56 (Code E kiểm staging 25/12): file không có cột Channel mà ghi Medium «Abc» thì không bị báo gì.
+describe('sourceHints: file không có cột Channel, Medium sai vẫn bị báo', () => {
+  const names = { sources: ['Website'], channelsOf: () => ['Form'] };
+  const table = parseCsv('Medium\nAbc\nForm\n');
+  it('chưa chọn Channel mặc định: nói Medium cần Channel', () => {
+    const hints = sourceHints(table, ['channel'], lookup, names);
+    expect(hints.get(2)).toBe(
+      'Medium «Abc» cần Channel: thêm cột Channel trong file hoặc chọn Channel mặc định.',
+    );
+  });
+  it('có Channel mặc định: Medium không thuộc Channel đó thì kê Medium hợp lệ; Medium đúng thì không báo', () => {
+    const hints = sourceHints(table, ['channel'], lookup, names, {
+      code: 'WEBSITE',
+      label: 'Website',
+    });
+    expect(hints.get(2)).toBe('Medium «Abc» không thuộc Channel «Website». Medium hợp lệ: Form.');
+    expect(hints.has(3)).toBe(false);
+  });
+});
+
 // Soi UX TS dòng 56 (mig 1002): mã hồ sơ trùng bấm mở được; ngoài phạm vi (không id) thì không có đường.
 describe('dupHref', () => {
   it('lead, phụ huynh có đường; thiếu id hoặc loại lạ thì null', () => {
@@ -146,5 +167,18 @@ describe('channelColumnNote', () => {
     expect(channelColumnNote(['Facebook'], [])).toBe(
       'Cột Channel trong file ghi tên như Facebook; Source tự suy ra từ Channel.',
     );
+  });
+});
+
+// Mig 1117 (Soi UX TS dòng 56, Code E kiểm staging 25/12): dòng vừa lỗi vừa trùng, «LD000617» là chữ thường, không bấm được.
+describe('splitAtDupCode', () => {
+  it('tách câu quanh mã hồ sơ trùng để mã thành liên kết', () => {
+    expect(
+      splitAtDupCode('Năm sinh ghi đủ 4 số, ví dụ 2012. Cũng trùng SĐT với LD000617.', 'LD000617'),
+    ).toEqual(['Năm sinh ghi đủ 4 số, ví dụ 2012. Cũng trùng SĐT với ', '.']);
+  });
+  it('không có mã (ngoài phạm vi) hoặc câu không chứa mã thì null', () => {
+    expect(splitAtDupCode('Cũng trùng SĐT với hồ sơ có sẵn.', null)).toBeNull();
+    expect(splitAtDupCode('Năm sinh ghi đủ 4 số.', 'LD000617')).toBeNull();
   });
 });
