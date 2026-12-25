@@ -141,6 +141,14 @@ select is(pg_temp.err($$select app.save_notification_kind_config('TICKET_MOI', t
           'Cấu hình: vai nhận phải có thật');
 select is(pg_temp.err($$select app.save_notification_kind_config('TICKET_MOI', true, '{CSKH}', true, 'KHONG_CO_TIENG')$$), 'HMT_DANH_MUC_KHONG_CO',
           'Cấu hình: tiếng phải trong danh mục tiếng cố định');
+select is(pg_temp.err($$select app.save_notification_kind_config('TICKET_MOI', false, '{CSKH}', true, 'GAP', true)$$), 'HMT_THONG_BAO_BAT_BUOC',
+          'Cấu hình: đặt Bắt buộc cho loại đang tắt bị chặn');
+select is((select x ->> 'is_mandatory' from (select app.save_notification_kind_config('TICKET_MOI', true, '{CSKH}', true, 'GAP', true) x) s), 'true',
+          'Cấu hình: Quản trị đặt Bắt buộc cho loại đang bật');
+select is((select x ->> 'is_mandatory' from (select app.save_notification_kind_config('TICKET_MOI', true, '{CSKH}', true, 'GAP') x) s), 'true',
+          'Cấu hình: không gửi Bắt buộc thì giữ như cũ');
+select is((select x ->> 'is_mandatory' from (select app.save_notification_kind_config('TICKET_MOI', true, '{CSKH}', true, 'GAP', false) x) s), 'false',
+          'Cấu hình: bỏ Bắt buộc');
 select is(pg_temp.err($$select app.save_notification_kind_config('KET_QUA_DUYET', true, '{}', true, 'NHE')$$), 'KHONG_LOI',
           'Cấu hình: bật kêu cho loại không kêu mặc định');
 reset role;
@@ -213,6 +221,21 @@ update app.user_account set is_locked = false where id = pg_temp.uid('sale4b');
 select is(pg_temp.n('sale4', 'CO_HOI_MOI'), 2, 'Cơ hội mới, người phụ trách bị khoá: báo Tuyển sinh của cơ sở');
 select is(pg_temp.n('bm4', 'CO_HOI_MOI'), 0, 'Cơ hội mới: không báo lại chính người thao tác (Trưởng cơ sở tạo)');
 select is(pg_temp.n('cskh5', 'CO_HOI_MOI'), 0, 'Cơ hội mới: không báo người cơ sở khác');
+-- Chat 14:42: tư vấn của chính cơ sở tự tạo cho mình thì không báo ai.
+select pg_temp.claims(pg_temp.uid('sale4'), 'aal1');
+insert into app.opportunity (code, parent_id, branch_id, owner_id, source_type_code, source_code, channel_code)
+values ('CO1106C', '11111111-1106-4000-8000-000000000001', (select id from app.branch where code = 'CS4'),
+        pg_temp.uid('sale4'), 'MARKETING', 'FACEBOOK_ADS', 'FACEBOOK_ADS_LEAD_FORM');
+select is(pg_temp.n('sale4', 'CO_HOI_MOI') + pg_temp.n('sale4b', 'CO_HOI_MOI') + pg_temp.n('bm4', 'CO_HOI_MOI'), 2,
+          'Cơ hội mới: Tuyển sinh của cơ sở tự tạo cho mình thì không báo ai');
+-- Người không mang «Vai nhận» ở cơ sở (ví dụ người cơ sở khác nhập hộ) tự tạo cho mình: báo «Vai nhận» của cơ sở.
+select pg_temp.claims(pg_temp.uid('cskh5'), 'aal1');
+insert into app.opportunity (code, parent_id, branch_id, owner_id, source_type_code, source_code, channel_code)
+values ('CO1106D', '11111111-1106-4000-8000-000000000001', (select id from app.branch where code = 'CS4'),
+        pg_temp.uid('cskh5'), 'MARKETING', 'FACEBOOK_ADS', 'FACEBOOK_ADS_LEAD_FORM');
+select is(array[pg_temp.n('sale4', 'CO_HOI_MOI'), pg_temp.n('sale4b', 'CO_HOI_MOI'), pg_temp.n('bm4', 'CO_HOI_MOI'), pg_temp.n('cskh5', 'CO_HOI_MOI')],
+          array[3, 1, 1, 0], 'Cơ hội mới: người tạo không mang Vai nhận ở cơ sở thì báo Trưởng cơ sở và Tuyển sinh của cơ sở');
+select pg_temp.claims(pg_temp.uid('bm4'), 'aal1');
 
 insert into app.lead (id, code, parent_name, parent_phone, branch_id, owner_id, source_type_code, source_code, channel_code)
 values ('11111111-1106-4000-8000-000000000003', 'LD1106', 'Phụ huynh giả', '0900001106', (select id from app.branch where code = 'CS4'),
@@ -307,6 +330,27 @@ set local role authenticated;
 select pg_temp.poll('sale4');
 reset role;
 select is(pg_temp.n('sale4', 'LICH_HEN_SAP_TOI'), 2, 'Lịch hẹn: mỗi lịch chỉ báo một lần');
+-- Chat 14:42: lịch gắn cơ hội (không có lead) hỏi nhiều lượt vẫn một dòng, mở được cơ hội, có tên phụ huynh.
+insert into app.appointment (activity_catalog, activity_code, scheduled_at, title, owner_id, branch_id, opportunity_id)
+values ('ACTIVITY_TYPE', 'GOI_DIEN', now() + interval '8 minutes', 'Gọi cơ hội', pg_temp.uid('sale4'), (select id from app.branch where code = 'CS4'),
+        '11111111-1106-4000-8000-000000000002');
+select pg_temp.reset_gen();
+set local role authenticated;
+select pg_temp.poll('sale4');
+reset role;
+select pg_temp.reset_gen();
+set local role authenticated;
+select pg_temp.poll('sale4');
+reset role;
+select is((select count(*)::int from app.notification where user_id = pg_temp.uid('sale4') and kind = 'LICH_HEN_SAP_TOI'
+             and entity_id = '11111111-1106-4000-8000-000000000002'), 1, 'Lịch hẹn gắn cơ hội: hỏi hai lượt chỉ một dòng');
+select is((select entity_type from app.notification where user_id = pg_temp.uid('sale4') and kind = 'LICH_HEN_SAP_TOI'
+             and entity_id = '11111111-1106-4000-8000-000000000002'), 'OPPORTUNITY', 'Lịch hẹn gắn cơ hội: mở đúng cơ hội');
+select ok((select title from app.notification where user_id = pg_temp.uid('sale4') and kind = 'LICH_HEN_SAP_TOI'
+             and entity_id = '11111111-1106-4000-8000-000000000002') like '%Phụ huynh giả', 'Lịch hẹn gắn cơ hội: tiêu đề có tên phụ huynh');
+select is(app.notify('GIAO_LEAD', array[pg_temp.uid('cskh4')], 'Không gắn bản ghi', null, null, null, 'K:NULL'), 1, 'Khoá phụ, không gắn bản ghi: lần đầu tạo');
+select is(app.notify('GIAO_LEAD', array[pg_temp.uid('cskh4')], 'Không gắn bản ghi', null, null, null, 'K:NULL'), 0,
+          'Khoá phụ, không gắn bản ghi: lần sau không tạo lặp (NULL coi như bằng nhau)');
 
 set local role authenticated;
 select pg_temp.poll('cskh4');

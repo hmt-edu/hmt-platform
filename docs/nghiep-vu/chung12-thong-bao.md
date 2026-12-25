@@ -25,19 +25,19 @@ Giao diện (Cấu hình › Thông báo, ô nổi, tiếng, bánh răng cá nh�
 | `app.notification_poll(mốc)` | ai đăng nhập đủ bước | Hàm đọc của chuông (khoảng 30 giây một lần): tự sinh phần của chính mình (cách nhau `notification_generate_interval_seconds`), trả thông báo mới hơn mốc (tối đa `notification_poll_max_rows`), số chưa đọc, có kêu, mã tiếng, âm lượng, tắt tiếng. |
 | `app.notification_generate_mine()` | chỉ `app.notification_poll` | Sinh CHO_DUYET từ `app.my_approval_items()` (đúng cấp, đúng cơ sở; rời danh sách thì tự đánh dấu đã đọc), LICH_HEN_SAP_TOI, TICKET_SAP_QUA_HAN. |
 | `app.notification_kind_configs()` | ai đăng nhập đủ bước | Bảng cấu hình có tên loại, tên vai, tên tiếng, người sửa cuối. |
-| `app.save_notification_kind_config(loại, bật, vai nhận[], kêu, tiếng)` | ADMIN · Sửa | Loại bắt buộc không tắt được; vai nhận chỉ đổi ở loại báo theo vai. |
+| `app.save_notification_kind_config(loại, bật, vai nhận[], kêu, tiếng, bắt buộc)` | ADMIN · Sửa | Loại bắt buộc không tắt được; đặt bắt buộc cho loại đang tắt bị chặn; bắt buộc để trống thì giữ như cũ; vai nhận chỉ đổi ở loại báo theo vai. |
 | `app.save_notification_pref(âm lượng, tắt tiếng tới)` | chính mình | Âm lượng 0–100; tắt tiếng phải tới giờ sau bây giờ. Tắt tiếng chỉ tắt âm, loại bắt buộc vẫn kêu. |
 
 ### Loại, điểm tạo, người nhận
 | Loại | Tạo ở | Người nhận | Kêu mặc định |
 |---|---|---|---|
-| CO_HOI_MOI | trigger thêm `app.opportunity` | người phụ trách; bị khoá thì vai nhận của cơ sở (Trưởng cơ sở, Tuyển sinh) | có |
+| CO_HOI_MOI | trigger thêm `app.opportunity` | người phụ trách khi người khác tạo; người phụ trách bị khoá, hoặc tự tạo mà không mang vai nhận ở cơ sở (Marketing, Hội sở nhập hộ) thì vai nhận của cơ sở (Trưởng cơ sở, Tuyển sinh); tư vấn cơ sở tự tạo cho mình thì không báo | có |
 | GIAO_CO_HOI, GIAO_LEAD | trigger đổi `owner_id` của cơ hội, lead | người mới phụ trách | có |
 | GIAO_TICKET | trigger thêm hoặc đổi `assignee_id` của ticket | người được giao | có |
 | TICKET_MOI | trigger thêm `app.ticket` | vai nhận của cơ sở (CSKH) | có |
 | PH_KHONG_DONG_Y | `app.ph_reject_proposal` | vai nhận của cơ sở (Trưởng cơ sở) | có |
 | CHO_DUYET | chuông tự sinh | người duyệt cấp hiện tại | có |
-| LICH_HEN_SAP_TOI | chuông tự sinh, trước `notification_appointment_before_minutes` phút | người phụ trách lịch hẹn | có |
+| LICH_HEN_SAP_TOI | chuông tự sinh, trước `notification_appointment_before_minutes` phút; gắn cơ hội, lead, học sinh hoặc phụ huynh của lịch | người phụ trách lịch hẹn | có |
 | KET_QUA_DUYET | trigger đơn hàng, phiếu thu, hoàn phí, dừng học, bảo lưu, chuyển lớp, yêu cầu buổi, phiếu nghiệp vụ rời trạng thái chờ | người tạo | không |
 | PHIEU_DA_DUYET | trigger phiếu nghiệp vụ Đã duyệt (mig 804) | người tạo | không |
 | MENTION | `app.add_note_mentioning` | người được nhắc | không |

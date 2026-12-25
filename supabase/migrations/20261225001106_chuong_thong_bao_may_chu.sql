@@ -61,7 +61,8 @@ alter table app.notification add column ref_key text;
 -- PHIEU_NGHIEP_VU, YEU_CAU_BUOI). Chỉ để hiển thị, không dùng cho quyền.
 alter table app.notification add column ref_kind text;
 -- Chỉ mục (lý do): chống trùng loại tự sinh (on conflict do nothing).
-create unique index notification_ref_key_uq on app.notification (user_id, kind, entity_id, ref_key) where ref_key is not null;
+-- NULLS NOT DISTINCT: thông báo không gắn bản ghi (entity_id null) vẫn chống trùng theo khoá phụ (Chat 14:42).
+create unique index notification_ref_key_uq on app.notification (user_id, kind, entity_id, ref_key) nulls not distinct where ref_key is not null;
 
 -- ---------------------------------------------------------------------------
 -- 3. Cấu hình theo loại
@@ -331,7 +332,7 @@ grant execute on function app.notification_kind_configs() to authenticated;
 -- Đầu vào: loại, đang bật, vai nhận (chỉ loại báo theo vai: VAI_CO_SO, dự phòng của NGUOI_PHU_TRACH), kêu, mã tiếng.
 -- Luật: loại bắt buộc không tắt được; mã tiếng trong danh mục NOTIFICATION_SOUND; vai nhận có thật. Kết quả: dòng sau khi lưu.
 create or replace function app.save_notification_kind_config(p_kind text, p_is_enabled boolean, p_recipient_roles text[], p_play_sound boolean,
-                                                             p_sound_code text)
+                                                             p_sound_code text, p_is_mandatory boolean default null)
 returns jsonb
 language plpgsql
 security definer
@@ -351,9 +352,11 @@ begin
   if p_is_enabled is null or p_play_sound is null or p_sound_code is null then
     perform app.raise_error('HMT_THIEU_THONG_TIN', 'Cần đủ: đang bật, kêu, tiếng.');
   end if;
-  -- Luật: loại bắt buộc không tắt được.
-  if k.is_mandatory and not p_is_enabled then
-    perform app.raise_error('HMT_THONG_BAO_BAT_BUOC', 'Loại thông báo bắt buộc không tắt được.');
+  -- Luật: loại bắt buộc không tắt được; bật «Bắt buộc» cho loại đang tắt cũng bị chặn (p_is_mandatory null: giữ như cũ).
+  if coalesce(p_is_mandatory, k.is_mandatory) and not p_is_enabled then
+    perform app.raise_error('HMT_THONG_BAO_BAT_BUOC',
+      case when coalesce(p_is_mandatory, false) and not k.is_mandatory then 'Loại đang tắt: bật loại này trước rồi mới đặt Bắt buộc.'
+           else 'Loại thông báo bắt buộc không tắt được. Bỏ Bắt buộc trước khi tắt.' end);
   end if;
   -- Luật: vai nhận chỉ sửa ở loại báo theo vai; loại báo đúng người (phụ trách, được giao, người tạo…) giữ nguyên.
   if not app.notification_roles_editable(k.kind, k.recipient_rule)
@@ -364,13 +367,14 @@ begin
     perform app.raise_error('HMT_THIEU_THONG_TIN', 'Cần chọn ít nhất một vai nhận.');
   end if;
   update app.notification_kind_config
-     set is_enabled = p_is_enabled, recipient_roles = coalesce(p_recipient_roles, '{}'), play_sound = p_play_sound, sound_code = p_sound_code
+     set is_enabled = p_is_enabled, recipient_roles = coalesce(p_recipient_roles, '{}'), play_sound = p_play_sound, sound_code = p_sound_code,
+         is_mandatory = coalesce(p_is_mandatory, k.is_mandatory)
    where id = k.id;
   return (select x from jsonb_array_elements(app.notification_kind_configs()) x where x ->> 'kind' = p_kind);
 end;
 $$;
-revoke execute on function app.save_notification_kind_config(text, boolean, text[], boolean, text) from public, anon;
-grant execute on function app.save_notification_kind_config(text, boolean, text[], boolean, text) to authenticated;
+revoke execute on function app.save_notification_kind_config(text, boolean, text[], boolean, text, boolean) from public, anon;
+grant execute on function app.save_notification_kind_config(text, boolean, text[], boolean, text, boolean) to authenticated;
 
 -- app.save_notification_pref: người dùng chỉnh chuông của mình. Ai gọi: ai đăng nhập đủ bước, chỉ sửa của mình.
 -- Đầu vào: âm lượng 0–100, tắt tiếng tới lúc nào (null = không tắt; phải sau bây giờ). Tắt tiếng chỉ tắt âm, thông báo vẫn tạo và hiện.
@@ -442,13 +446,22 @@ begin
   end if;
 
   -- Lịch hẹn sắp tới.
+  -- Gắn đúng bản ghi lịch thuộc về (cơ hội, lead, học sinh, phụ huynh) để bấm mở được; tên phụ huynh lấy từ bản ghi đó.
   perform app.notify('LICH_HEN_SAP_TOI', array[v_me],
             'Lịch hẹn lúc ' || to_char(a.scheduled_at at time zone 'Asia/Ho_Chi_Minh', 'HH24:MI') || ' · ' || coalesce(act.name, 'Lịch hẹn')
-              || coalesce(' · ' || l.parent_name, ''),
-            'LEAD', a.lead_id, null, 'HEN:' || a.id::text || ':' || a.scheduled_at::text, null, 'LICH_HEN')
+              || coalesce(' · ' || coalesce(l.parent_name, po.full_name, ps.full_name, pp.full_name), ''),
+            case when a.opportunity_id is not null then 'OPPORTUNITY' when a.lead_id is not null then 'LEAD'
+                 when a.student_id is not null then 'STUDENT' when a.parent_id is not null then 'PARENT' end,
+            coalesce(a.opportunity_id, a.lead_id, a.student_id, a.parent_id),
+            null, 'HEN:' || a.id::text || ':' || a.scheduled_at::text, null, 'LICH_HEN')
      from app.appointment a
      left join app.catalog_item act on act.catalog_code = a.activity_catalog and act.code = a.activity_code
      left join app.lead l on l.id = a.lead_id
+     left join app.opportunity o on o.id = a.opportunity_id
+     left join app.parent po on po.id = o.parent_id
+     left join app.student st on st.id = a.student_id
+     left join app.parent ps on ps.id = st.parent_id
+     left join app.parent pp on pp.id = a.parent_id
     where a.owner_id = v_me and a.status = 'CHUA_LAM'
       and a.scheduled_at > v_now
       and a.scheduled_at <= v_now + make_interval(mins => app.get_setting_int('notification_appointment_before_minutes')::int);
@@ -553,6 +566,8 @@ set search_path = ''
 as $$
 declare
   v_users uuid[];
+  v_roles uuid[];
+  v_creator uuid;
   v_branch text;
   v_parent text;
 begin
@@ -563,8 +578,21 @@ begin
   -- Cơ hội không có tên học sinh: tiêu đề ghi tên phụ huynh (không SĐT).
   select p.full_name into v_parent from app.parent p where p.id = new.parent_id;
   if TG_OP = 'INSERT' then
-    v_users := case when exists (select from app.user_account ua where ua.id = new.owner_id and not ua.is_locked) then array[new.owner_id]
-                    else app.notify_role_users('CO_HOI_MOI', new.branch_id) end;
+    v_creator := coalesce(new.created_by, auth.uid());
+    v_roles := app.notify_role_users('CO_HOI_MOI', new.branch_id);
+    if not exists (select from app.user_account ua where ua.id = new.owner_id and not ua.is_locked) then
+      -- Người phụ trách bị khoá: báo «Vai nhận» của cơ sở.
+      v_users := v_roles;
+    elsif new.owner_id is distinct from v_creator then
+      -- Người khác tạo, giao cho người phụ trách: báo người phụ trách.
+      v_users := array[new.owner_id];
+    elsif not (new.owner_id = any (coalesce(v_roles, '{}'))) then
+      -- Tự tạo cho mình nhưng không mang «Vai nhận» ở cơ sở này (Marketing, telesale, Hội sở nhập hộ): báo «Vai nhận» của cơ sở.
+      v_users := v_roles;
+    else
+      -- Tư vấn của chính cơ sở tự tạo cho mình: không báo (Chat 14:42).
+      v_users := '{}';
+    end if;
     perform app.notify('CO_HOI_MOI', v_users,
       'Cơ hội mới ' || new.code || coalesce(': ' || v_parent, '') || coalesce(', ' || v_branch, ''),
       'OPPORTUNITY', new.id);
