@@ -10,6 +10,8 @@ import { useToast } from '../ui/toastContext';
 import type { NotificationCenterValue } from './notificationCenterContext';
 import { muteLabel, muteUntil } from './notificationSound';
 
+const VOLUME_MAX = 100; // allow-number: âm lượng phần trăm, như cột notification_pref.volume
+
 const MUTE_CHOICES: { value: '30m' | '1h' | 'today'; label: string }[] = [
   { value: '30m', label: '30 phút' },
   { value: '1h', label: '1 giờ' },
@@ -44,7 +46,7 @@ export function SoundSettingsButton({ center }: { center: NotificationCenterValu
             <input
               type="range"
               min={0}
-              max={100}
+              max={VOLUME_MAX}
               step={5}
               value={volume}
               aria-label="Âm lượng"
