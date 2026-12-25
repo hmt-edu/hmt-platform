@@ -293,7 +293,10 @@ select pg_temp.sudo($$update app.appointment set status = 'CHUA_LAM', cancel_rea
 -- Không có tác dụng phụ (R-CRM-04): không đổi giai đoạn, không tạo thông báo.
 select is((select stage_code from app.lead where id = (select lead_id from t)), (select stage from before_state),
           'R-CRM-04: Hoàn thành, Huỷ, Mở lại không đổi giai đoạn');
-select is((select count(*) from app.notification), (select notes from before_state), 'R-CRM-04: không gửi thông báo');
+-- Đếm cùng quyền với lúc chụp before_state (mig 1106: giao lead đã có thông báo, người dùng chỉ thấy của mình).
+select pg_temp.sudo($$create temp table after_state as select (select count(*) from app.notification) as notes$$);
+select pg_temp.sudo($$grant all on after_state to public$$);
+select is((select notes from after_state), (select notes from before_state), 'R-CRM-04: không gửi thông báo');
 
 -- Quyền lịch hẹn.
 select pg_temp.claims(pg_temp.uid('sales5'), 'aal1');

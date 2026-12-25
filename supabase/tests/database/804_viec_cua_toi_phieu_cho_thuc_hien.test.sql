@@ -78,6 +78,8 @@ reset role;
 set local session_replication_role = replica;
 update app.ticket_task set status_code = 'CHO_DUYET' where id = (select id from id where key = 'ks');
 set local session_replication_role = origin;
+-- Trưởng cơ sở duyệt (mig 1106: chuông không báo chính người thao tác, nên người duyệt khác người tạo).
+select pg_temp.claims(pg_temp.uid('bm1'));
 update app.ticket_task set status_code = 'DA_DUYET' where id in (select id from id where key in ('k2', 'ks'));
 create function pg_temp.chuong(p_key text) returns text language sql stable as $$
   select n.title from app.notification n join id on id.id = n.entity_id where id.key = p_key and n.kind = 'PHIEU_DA_DUYET' $$;
