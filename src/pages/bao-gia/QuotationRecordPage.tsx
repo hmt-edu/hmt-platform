@@ -562,77 +562,83 @@ function QuotationView({ record }: { record: QuotationRecord }) {
             <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
               Thông tin báo giá
             </h3>
-            <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
-              <dl className="flex min-w-0 flex-col">
-                <DetailField
-                  label="Mã báo giá"
-                  hint="cấp khi Lưu, không sửa"
-                  mode="view"
-                  value={
-                    <>
-                      {record.code}
-                      {maCuHienThi(record.legacy_ref) && (
-                        <span className="ml-2 text-caption text-fg-muted">
-                          mã cũ {maCuHienThi(record.legacy_ref)}
-                        </span>
-                      )}
-                    </>
-                  }
-                />
-                <DetailField label="Phụ huynh" mode="view" value={record.parent_name} />
-                <DetailField label="Mã phụ huynh" mode="view" value={record.parent_code} />
-                <DetailField label="SĐT" mode="view" value={formatPhone(record.parent_phone)} />
-                <DetailField
-                  label={sourceLabel}
-                  mode="view"
-                  value={
-                    <FromLink to={sourceHref} className="font-medium text-link hover:underline">
-                      {sourceCode}
-                    </FromLink>
-                  }
-                />
-                <DetailField
-                  label="Cơ sở"
-                  mode="view"
-                  value={branchName ? `${record.branch_code} ${branchName}` : record.branch_code}
-                />
-              </dl>
-              <dl className="flex min-w-0 flex-col">
-                <DetailField
-                  label="Tình trạng"
-                  mode="view"
-                  value={
-                    <Tag tone={STATUS_TONE[record.display_status_code] ?? 'neutral'} dot>
-                      {statusName(record.display_status_code)}
-                    </Tag>
-                  }
-                />
-                <DetailField label="Ngày lập" mode="view" value={formatDate(record.created_at)} />
-                <DetailField
-                  label="Hạn hiệu lực"
-                  mode="view"
-                  value={
-                    record.valid_until ? (
-                      <span className="flex flex-wrap items-center gap-2">
-                        {formatDate(record.valid_until)}
-                        {record.overdue_days !== null && record.overdue_days > 0 && (
-                          <Tag tone="danger">{`Đã quá hạn ${record.overdue_days} ngày`}</Tag>
-                        )}
-                      </span>
-                    ) : (
-                      ''
-                    )
-                  }
-                />
-                <DetailField label="Người lập" mode="view" value={record.created_by_name ?? ''} />
-                {record.sent_at && (
+            {/* Soát khổ 1280 (Chat 11:52 25/12): chia hai cột theo bề rộng khung, không theo khổ màn. Ở 1280 cột trái hồ sơ ~585px, hai cột làm giá trị gãy dòng và mã chạm cột bên; khung từ 40rem mới chia hai cột. */}
+            <div className="@container">
+              <div className="grid grid-cols-1 gap-x-8 @[40rem]:grid-cols-2">
+                <dl className="flex min-w-0 flex-col">
                   <DetailField
-                    label="Đã gửi lúc"
+                    label="Mã báo giá"
+                    hint="cấp khi Lưu, không sửa"
                     mode="view"
-                    value={`${formatDateTime(record.sent_at)}${record.sent_by_name ? ` · ${record.sent_by_name}` : ''}`}
+                    value={
+                      <>
+                        <span className="whitespace-nowrap">{record.code}</span>
+                        {maCuHienThi(record.legacy_ref) && (
+                          <span className="ml-2 text-caption text-fg-muted">
+                            mã cũ {maCuHienThi(record.legacy_ref)}
+                          </span>
+                        )}
+                      </>
+                    }
                   />
-                )}
-              </dl>
+                  <DetailField label="Phụ huynh" mode="view" value={record.parent_name} />
+                  <DetailField label="Mã phụ huynh" mode="view" value={record.parent_code} />
+                  <DetailField label="SĐT" mode="view" value={formatPhone(record.parent_phone)} />
+                  <DetailField
+                    label={sourceLabel}
+                    mode="view"
+                    value={
+                      <FromLink
+                        to={sourceHref}
+                        className="font-medium whitespace-nowrap text-link hover:underline"
+                      >
+                        {sourceCode}
+                      </FromLink>
+                    }
+                  />
+                  <DetailField
+                    label="Cơ sở"
+                    mode="view"
+                    value={branchName ? `${record.branch_code} ${branchName}` : record.branch_code}
+                  />
+                </dl>
+                <dl className="flex min-w-0 flex-col">
+                  <DetailField
+                    label="Tình trạng"
+                    mode="view"
+                    value={
+                      <Tag tone={STATUS_TONE[record.display_status_code] ?? 'neutral'} dot>
+                        {statusName(record.display_status_code)}
+                      </Tag>
+                    }
+                  />
+                  <DetailField label="Ngày lập" mode="view" value={formatDate(record.created_at)} />
+                  <DetailField
+                    label="Hạn hiệu lực"
+                    mode="view"
+                    value={
+                      record.valid_until ? (
+                        <span className="flex flex-wrap items-center gap-2">
+                          {formatDate(record.valid_until)}
+                          {record.overdue_days !== null && record.overdue_days > 0 && (
+                            <Tag tone="danger">{`Đã quá hạn ${record.overdue_days} ngày`}</Tag>
+                          )}
+                        </span>
+                      ) : (
+                        ''
+                      )
+                    }
+                  />
+                  <DetailField label="Người lập" mode="view" value={record.created_by_name ?? ''} />
+                  {record.sent_at && (
+                    <DetailField
+                      label="Đã gửi lúc"
+                      mode="view"
+                      value={`${formatDateTime(record.sent_at)}${record.sent_by_name ? ` · ${record.sent_by_name}` : ''}`}
+                    />
+                  )}
+                </dl>
+              </div>
             </div>
           </section>
           <section className="flex min-w-0 flex-col">

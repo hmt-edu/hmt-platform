@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { attendanceSummary, changeOne, isMismatch, markRestPresent, statusOf } from './opsBoard';
+import {
+  attendanceSummary,
+  changeOne,
+  hasOpsNote,
+  isMismatch,
+  markRestPresent,
+  statusOf,
+} from './opsBoard';
 import type { OpsStudent } from './sessionTypes';
 
 const st = (id: string, ops: string | null, teacher: string | null = null): OpsStudent => ({
@@ -44,5 +51,20 @@ describe('BUOI15 điểm danh bấm là lưu (khung Soi UX 2)', () => {
     expect(isMismatch(a, { a: 'VANG_KHONG_PHEP' })).toBe(false);
     expect(isMismatch(st('b', null, 'CO_MAT'), {})).toBe(false);
     expect(statusOf(a, { a: null })).toBeNull();
+  });
+});
+
+// Tester dòng 15 (staging 25/12): em đã có «Ghi chú gửi giáo viên» mà biểu tượng ghi chú trông như chưa có.
+describe('em đã có ghi chú (biểu tượng ghi chú báo có)', () => {
+  it('có ghi chú gửi giáo viên: có', () => {
+    expect(hasOpsNote(st('1', null), 'Em cần ôn lại phân số')).toBe(true);
+  });
+  it('có ghi chú vận hành: có', () => {
+    expect(hasOpsNote({ ...st('1', null), ops_note: 'Phụ huynh báo đến muộn' }, null)).toBe(true);
+  });
+  it('không có, hoặc chỉ chữ trắng, hoặc chưa tải: chưa có', () => {
+    expect(hasOpsNote(st('1', null), null)).toBe(false);
+    expect(hasOpsNote(st('1', null), '   ')).toBe(false);
+    expect(hasOpsNote(st('1', null), undefined)).toBe(false);
   });
 });

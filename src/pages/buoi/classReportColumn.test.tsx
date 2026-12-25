@@ -88,7 +88,8 @@ describe('BUOI-01 theo canvas GV2-08 (Danh sách buổi)', () => {
     expect(v.props.children).toHaveLength(2);
   });
 
-  it('B-30-19: hiện mặc định đúng 14 cột canvas GV2-08 (thêm «Hạn hoàn tất», B-30-15); Môn, Cơ sở, Loại, Ghi chú, Xử lý nằm trong «Cột hiển thị»', () => {
+  // Chat 11:52 25/12 (soát khổ 1280/1440): 14 cột mặc định làm bảng rộng 1680px, ở 1440 vẫn cuộn, Tình trạng và Hạn hoàn tất khuất.
+  it('mặc định 9 cột, Tình trạng và Hạn hoàn tất có sẵn; cột tiến độ, Phòng, Môn, Cơ sở, Loại, Ghi chú, Xử lý bật ở «Cột»', () => {
     const keys = defaultColumnKeys(buildSessionConfig(catalogs, access));
     expect(keys).toEqual([
       'time',
@@ -96,17 +97,23 @@ describe('BUOI-01 theo canvas GV2-08 (Danh sách buổi)', () => {
       'class',
       'no',
       'teacher',
-      'room',
       'present',
-      'review',
-      'homework',
-      'exported',
-      'class_report',
       'status',
       'labels',
       'complete_due',
     ]);
-    for (const hidden of ['subject', 'branch', 'type', 'note', 'open'])
+    for (const hidden of [
+      'room',
+      'review',
+      'homework',
+      'exported',
+      'class_report',
+      'subject',
+      'branch',
+      'type',
+      'note',
+      'open',
+    ])
       expect(keys).not.toContain(hidden);
   });
 });
