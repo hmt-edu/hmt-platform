@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   noticeLook,
   notificationPath,
+  notificationPathFor,
   teacherNotificationPath,
   timeAgo,
   noticeTime,
@@ -35,6 +36,20 @@ describe('CHUNG-12 thông báo', () => {
     expect(notificationPath(n('KET_QUA_DUYET', 'HOAN_PHI'))).toBeNull();
     // Mig 1114: phiếu theo ghi danh mở hồ sơ ghi danh.
     expect(notificationPath(n('KET_QUA_DUYET', 'HOAN_PHI', 'ENROLLMENT'))).toBe('/crm/ghi-danh/x');
+  });
+  it('thiếu quyền Ghi danh · Xem thì không mở hồ sơ ghi danh (mig 1114, Chat 17:56); phân hệ khác vẫn mở', () => {
+    const enr = {
+      kind: 'KET_QUA_DUYET',
+      entity_type: 'ENROLLMENT',
+      entity_id: 'g',
+      ref_kind: 'BAO_LUU',
+    };
+    const lead = { kind: 'GIAO_LEAD', entity_type: 'LEAD', entity_id: 'l', ref_kind: null };
+    const none = () => false;
+    const all = () => true;
+    expect(notificationPathFor(enr, none)).toBeNull();
+    expect(notificationPathFor(enr, all)).toBe('/crm/ghi-danh/g');
+    expect(notificationPathFor(lead, none)).toBe('/crm/lead/l');
   });
   it('thông báo phiếu đã duyệt (không có entity_type) mở thẳng phiếu', () => {
     expect(notificationPath({ kind: 'PHIEU_DA_DUYET', entity_type: null, entity_id: 'p' })).toBe(

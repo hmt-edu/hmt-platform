@@ -74,6 +74,12 @@ export function useSelectedBranchOrNull(): string | null {
   return useContext(AccessContext)?.selectedBranch ?? null;
 }
 
+/** Quyền của người dùng; ngoài AccessProvider (kiểm thử chuông) thì null. */
+// eslint-disable-next-line react-refresh/only-export-components -- hook đi cùng provider
+export function useAccessOrNull(): AccessContextValue | null {
+  return useContext(AccessContext);
+}
+
 // eslint-disable-next-line react-refresh/only-export-components -- hook đi cùng provider
 export function useAccess(): AccessContextValue {
   const value = useContext(AccessContext);
