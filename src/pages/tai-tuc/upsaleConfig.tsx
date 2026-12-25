@@ -14,7 +14,9 @@ export const UPSALE_SCREEN_CODE = 'TT-01';
 const MUTED = <span className="text-fg-muted">—</span>;
 
 /** Chữ một dòng, dài thì «…», rê chuột thấy đủ (như danh sách ticket #1891). Soi UX CSKH dòng 49: dòng không gãy đôi, cột Xử lý không bị cắt. */
-const oneLine = (text: string, width = 'max-w-40') => (
+// Chat 21:57 25/12 (TT-01): thu chữ để bảng 11 cột hẹp lại (đo staging: 1393 px, khung 986 ở 1280, 1146 ở 1440); không ẩn cột,
+// phần còn tràn thì cuộn ngang, cột Xử lý ghim có nền đặc và bóng mép trái (Data.tsx).
+const oneLine = (text: string, width = 'max-w-32') => (
   <span className={`block ${width} truncate`} title={text}>
     {text}
   </span>
@@ -89,7 +91,7 @@ export function buildUpsaleConfig(
           ),
       },
       // Mã lớp dài (CS9-2627-TOAN-K09-CB-A-002) một dòng «…», rê thấy đủ.
-      { key: 'class', label: 'Lớp', render: (r) => oneLine(r.class_code, 'max-w-48') },
+      { key: 'class', label: 'Lớp', render: (r) => oneLine(r.class_code, 'max-w-40') },
       {
         key: 'hours',
         label: 'Giờ còn',
@@ -113,14 +115,14 @@ export function buildUpsaleConfig(
       {
         key: 'stage',
         label: 'Giai đoạn',
-        // Code E 16:53: nhãn dài («L8 Hoàn thành tái tục») đẩy bảng tràn nên cột Xử lý ghim che đuôi; nhãn tối đa 9rem, «…», rê thấy đủ.
+        // Code E 16:53: nhãn dài («L8 Hoàn thành tái tục») đẩy bảng tràn nên cột Xử lý ghim che đuôi; nhãn tối đa 7rem, «…», rê thấy đủ.
         render: (r) => {
           const text =
             `${r.stage_code} ${catalogs.name('UPSALE_STAGE', r.stage_code) ?? ''}`.trim();
           return (
             <span className="whitespace-nowrap">
               <Tag tone={upsaleStageTone(r.stage_code)} dot>
-                <span className="block max-w-36 truncate" title={text}>
+                <span className="block max-w-28 truncate" title={text}>
                   {text}
                 </span>
               </Tag>

@@ -76,3 +76,23 @@ describe('TT-01: ô tên một dòng', () => {
     );
   });
 });
+
+describe('TT-01: thu chữ cho bảng 11 cột (Chat 21:57 25/12)', () => {
+  const cols = buildUpsaleConfig(catalogs, access, () => undefined).columns;
+  const widthOf = (key: string, text: string) => {
+    const col = cols.find((c) => c.key === key);
+    const { container } = render(<MemoryRouter>{col?.render?.(row)}</MemoryRouter>);
+    return container.querySelector(`[title="${text}"]`)?.className ?? '';
+  };
+  it('tên học sinh, phụ huynh, phụ trách tối đa 8rem; mã lớp tối đa 10rem', () => {
+    expect(widthOf('student', row.student_name)).toContain('max-w-32');
+    expect(widthOf('parent', row.parent_name ?? '')).toContain('max-w-32');
+    expect(widthOf('owner', row.owner_name ?? '')).toContain('max-w-32');
+    expect(widthOf('class', row.class_code)).toContain('max-w-40');
+  });
+  it('nhãn Giai đoạn tối đa 7rem; không ẩn cột mặc định nào trong 11 cột', () => {
+    expect(widthOf('stage', row.stage_code)).toContain('max-w-28');
+    const shown = cols.filter((c) => c.defaultVisible !== false).map((c) => c.key);
+    expect(shown).toHaveLength(11);
+  });
+});
