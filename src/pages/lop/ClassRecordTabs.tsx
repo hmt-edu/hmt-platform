@@ -15,7 +15,7 @@ import { sessionNoLabel } from '../buoi/sessionLogic';
 import type { SessionRow } from '../buoi/sessionTypes';
 import { useSessionPage } from '../buoi/useSessionData';
 import type { ClassStudentRow } from './classStudents';
-import { TAB_LIMIT, presentText, useClassStudentsTab } from './classRecordTabsLogic';
+import { TAB_LIMIT, isExpiring, presentText, useClassStudentsTab } from './classRecordTabsLogic';
 
 function MoreLink({ total, shown, to }: { total: number; shown: number; to: string }) {
   if (total <= shown) return null;
@@ -103,7 +103,7 @@ export function ClassStudentsTab({ classId }: { classId: string }) {
             key: 'state',
             header: 'Tình trạng',
             cell: (r) =>
-              r.below_threshold ? (
+              isExpiring(r) ? (
                 <Tag tone="warning">Sắp hết giờ</Tag>
               ) : (
                 // Đọc chéo Code A 14:38: cùng nhãn với LOP-09 (studentStateLabel), ghi danh Bảo lưu… hiện đúng tên tình trạng.

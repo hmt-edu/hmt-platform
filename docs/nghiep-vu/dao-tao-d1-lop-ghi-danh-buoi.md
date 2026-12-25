@@ -45,6 +45,8 @@ Mig 771 (anh Trường 01/12): lớp riêng cũng chia Cơ bản/Nâng cao. `cre
 
 Mig 787 (D1(b), 02/12): `create_order_from_quotation` thêm bản 4 tham số `(báo giá, số dòng, điều khoản, p_line_classes jsonb)`: chọn lớp và ngày vào lớp ngay khi tạo đơn từ báo giá, `p_line_classes = [{line_no (dòng báo giá), class_id, enrol_start_date}]`, kiểm bằng `check_order_line_class` và `assert_enrol_start_date` như đường cơ hội (mig 778); đơn tái tục xếp lớp theo phiếu nên không nhận. Chữ ký 3 tham số cũ giữ làm lớp mỏng gọi bản mới, không truyền lớp.
 
+Mig 1111 (25/12, Tester 15:39): mỗi dòng của `enrollment_list` trả thêm `class_teacher_names` (tên giáo viên các khung giờ đang dùng của lớp đang xếp, đọc qua `staff_display_name` nên Tuyển sinh cũng thấy) và `class_schedule` (các khung giờ đang dùng: thứ, giờ bắt đầu, giờ kết thúc, phòng). Chưa xếp lớp hay đã rời lớp thì null và mảng rỗng. Dùng cho cột Giáo viên, Lịch học ở tab Học tập hồ sơ học sinh. Lọc, sắp, nhóm, quyền như cũ.
+
 Mig 1057 (23/12, Soi UX LOP-01 dòng 16): mỗi dòng của `enrollment_list` trả thêm `class_info` của lớp đang xếp (mã, tên môn, khối, phân loại, Cơ bản/Nâng cao của lớp riêng, trình độ; chưa có lớp thì null). Dữ liệu chỉ để tab Học tập ở hồ sơ học sinh ghép tên hiển thị lớp như danh sách Lớp. Lọc, sắp, nhóm, quyền như cũ.
 
 Mig 957 (22/12, Soi UX LOP-03): `enrollment_list` và `enrollment_group_counts` thêm bộ lọc `fits_class_id`, dùng hàm con nội bộ `enrollment_fits_class(gói, môn, lớp)` (cùng luật môn, khối với `enrollment_matching_classes`, mig 931; không gọi thẳng được). Màn «Xếp thêm» của lớp truyền lớp đích.
