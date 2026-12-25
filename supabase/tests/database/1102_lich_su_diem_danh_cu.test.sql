@@ -70,7 +70,7 @@ create function pg_temp.dem_doi() returns boolean language sql stable security d
       or (select count(*) from app.session_attendance) <> d.dd or (select count(*) from app.class_session) <> d.buoi
       or (select count(*) from app.sales_order) <> d.don or (select count(*) from app.receipt) <> d.thu from dem d $$;
 create function pg_temp.n_h(p_file text) returns integer language sql stable security definer as $$
-  select count(*)::int from app.legacy_attendance_history where source_file = p_file $$;
+  select count(id)::int from app.legacy_attendance_history where source_file = p_file $$;
 create function pg_temp.h(p_file text, p_row integer, p_col text) returns text language plpgsql stable security definer as $$
 declare v text;
 begin
@@ -151,6 +151,12 @@ select is(pg_temp.line(app.import_legacy_attendance('THANG', 'loi.xlsx', jsonb_b
           'HMT_NAP_SO_BUOI_SAI', 'Bị chặn: số buổi đi không nguyên');
 select is(pg_temp.line(app.import_legacy_attendance('THANG', 'loi.xlsx', jsonb_build_array(pg_temp.t(5, '{"ten_lop_cu":null}')), true), 5, 'error_code'),
           'HMT_NAP_THIEU_COT', 'Bị chặn: dòng tháng thiếu tên lớp cũ');
+select is(pg_temp.line(app.import_legacy_attendance('THANG', 'loi.xlsx', jsonb_build_array(pg_temp.t(5) - 'so_buoi_di'), true), 5, 'error_code'),
+          'HMT_NAP_THIEU_COT', 'Bị chặn: dòng tháng thiếu số buổi đi (chạy thử cũng báo)');
+select is(pg_temp.line(app.import_legacy_attendance('THANG', 'loi.xlsx', jsonb_build_array(pg_temp.t(5) - 'so_buoi_nghi'), true), 5, 'error_code'),
+          'HMT_NAP_THIEU_COT', 'Bị chặn: dòng tháng thiếu số buổi nghỉ');
+select is(pg_temp.line(app.import_legacy_attendance('THANG', 'lap.xlsx', jsonb_build_array(pg_temp.t(6), pg_temp.t(7, '{"nguon_dong":"6"}')), true), 7, 'error_code'),
+          'HMT_NAP_TRUNG_DONG_TRONG_TEP', 'Bị chặn: hai dòng cùng dòng nguồn trong một lần nạp (chạy thử cũng báo)');
 
 -- ================= Q-196: không trừ giờ, không vào tiền =================
 select is(pg_temp.dem_doi(), false, 'Đúng (Q-196): nạp lịch sử điểm danh cũ không đổi sổ giờ, ghi danh, điểm danh, buổi, đơn, phiếu thu');
@@ -169,7 +175,11 @@ select is((select bool_or(r ? 'student_legacy_ref' or r ? 'source_file') from js
           'Đúng: không trả mã học sinh cũ, tên tệp');
 select is((select jsonb_array_length(app.student_legacy_attendance(pg_temp.sid('HS1102-1'), 2, 0) -> 'rows')), 2, 'Đúng: phân trang theo số dòng xin');
 select is((select app.student_legacy_attendance(pg_temp.sid('HS1102-1'), 2, 6) -> 'rows' -> 0 ->> 'record_kind'), 'BUOI', 'Đúng: bỏ qua đúng số dòng');
-select is((select count(*)::int from app.legacy_attendance_history where student_id = pg_temp.sid('HS1102-1')), 7, 'Đúng: CSKH đọc thẳng bảng thấy dòng của em');
+select is((select count(id)::int from app.legacy_attendance_history where student_id = pg_temp.sid('HS1102-1')), 7, 'Đúng: CSKH đọc thẳng các cột được cấp');
+select throws_ok($$select student_legacy_ref from app.legacy_attendance_history limit 1$$, '42501', null,
+                 'Bị chặn: CSKH đọc thẳng cột mã học sinh cũ bị từ chối quyền');
+select throws_ok($$select source_file from app.legacy_attendance_history limit 1$$, '42501', null,
+                 'Bị chặn: CSKH đọc thẳng cột tên tệp nguồn bị từ chối quyền');
 
 -- Phạm vi cơ sở: CSKH phạm vi Cơ sở (CS5) đọc em CS5, không đọc em CS4.
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
@@ -180,16 +190,16 @@ select pg_temp.claims(pg_temp.uid('cskh'), 'aal1');
 select is((select (app.student_legacy_attendance(pg_temp.sid('HS1102-1')) ->> 'total')::int), 7, 'Đúng: phạm vi Cơ sở đọc em cùng cơ sở');
 select is(pg_temp.err($$select app.student_legacy_attendance(pg_temp.sid('HS1102-4'))$$), 'HMT_KHONG_CO_QUYEN',
           'Bị chặn: phạm vi Cơ sở không đọc em cơ sở khác');
-select is((select count(*)::int from app.legacy_attendance_history where student_id = pg_temp.sid('HS1102-4')), 0,
+select is((select count(id)::int from app.legacy_attendance_history where student_id = pg_temp.sid('HS1102-4')), 0,
           'Bị chặn: RLS không cho đọc thẳng dòng của em cơ sở khác');
 
 -- Giáo viên (Được phân công), phụ huynh: không đọc.
 select pg_temp.claims(pg_temp.uid('gv'), 'aal1');
 select is(pg_temp.err($$select app.student_legacy_attendance(pg_temp.sid('HS1102-1'))$$), 'HMT_KHONG_CO_QUYEN', 'Bị chặn: giáo viên không đọc lịch sử điểm danh cũ');
-select is((select count(*)::int from app.legacy_attendance_history), 0, 'Bị chặn: giáo viên đọc thẳng bảng không thấy dòng nào');
+select is((select count(id)::int from app.legacy_attendance_history), 0, 'Bị chặn: giáo viên đọc thẳng bảng không thấy dòng nào');
 select pg_temp.claims(pg_temp.uid('ph'), 'aal1');
 select is(pg_temp.err($$select app.student_legacy_attendance(pg_temp.sid('HS1102-1'))$$), 'HMT_KHONG_CO_QUYEN', 'Bị chặn: phụ huynh không đọc lịch sử điểm danh cũ');
-select is((select count(*)::int from app.legacy_attendance_history), 0, 'Bị chặn: phụ huynh đọc thẳng bảng không thấy dòng nào');
+select is((select count(id)::int from app.legacy_attendance_history), 0, 'Bị chặn: phụ huynh đọc thẳng bảng không thấy dòng nào');
 
 reset role;
 select is(has_function_privilege('anon', 'app.student_legacy_attendance(uuid, integer, integer)', 'execute'), false, 'Bị chặn: khách chưa đăng nhập không gọi hàm đọc');

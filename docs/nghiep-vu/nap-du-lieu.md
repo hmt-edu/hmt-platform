@@ -167,6 +167,7 @@ Chat giao 10:59 25/12. Kiểm thử: `1102_lich_su_diem_danh_cu.test.sql`. Giao 
 - Hai loại dòng: `BUOI` (lớp riêng, mỗi buổi một dòng: ngày, giờ bắt đầu, môn, loại buổi, giáo viên dạng chữ, tên lớp cũ dạng chữ, ký hiệu gốc, ghi chú) và `THANG` (lớp chung, mỗi em mỗi tháng: tên lớp cũ, năm-tháng, số buổi đi, số buổi nghỉ). Không cần lớp đã nạp.
 - Khoá chạy lại: (tên tệp nguồn, dòng nguồn). Hai buổi cùng ngày là hai dòng khác nhau (bảng cũ mig 105 chống trùng theo lớp + ngày nên mất buổi thứ hai). Nạp lại tệp đã sửa thì cập nhật đúng dòng.
 - Bảng cũ `legacy_session_record`, `legacy_attendance_record` (mig 105) để nguyên.
+- Đọc thẳng bảng chỉ cấp theo cột, không gồm `student_legacy_ref` (mã cũ có thể chứa SĐT phụ huynh, như mig 1012) và `source_file`. Hai dòng cùng dòng nguồn trong một lần nạp thì dòng sau lỗi `HMT_NAP_TRUNG_DONG_TRONG_TEP`.
 - Công cụ dọn một cơ sở ở staging xoá bảng này theo cơ sở của học sinh lúc nạp.
 
 | Hàm | Việc | Quyền |

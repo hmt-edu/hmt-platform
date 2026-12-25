@@ -70,7 +70,8 @@ create index legacy_attendance_history_branch_idx on app.legacy_attendance_histo
 select app.apply_standard('app.legacy_attendance_history');
 
 -- RLS: đọc như hồ sơ học sinh (STUDENT · Xem), theo cơ sở hiện tại của học sinh; giáo viên (Được phân công) không đọc.
--- Không ai ghi thẳng: chỉ hàm nạp (security definer).
+-- Đọc thẳng chỉ cấp THEO CỘT, không gồm student_legacy_ref (mã cũ có thể chứa SĐT phụ huynh, như mig 1012) và source_file.
+-- Giao diện đọc qua app.student_legacy_attendance. Không ai ghi thẳng: chỉ hàm nạp (security definer).
 alter table app.legacy_attendance_history enable row level security;
 revoke all on app.legacy_attendance_history from public, anon, authenticated;
 create policy legacy_attendance_history_read on app.legacy_attendance_history for select to authenticated
@@ -78,7 +79,9 @@ create policy legacy_attendance_history_read on app.legacy_attendance_history fo
          or ((select app.permission_scope('STUDENT', 'XEM')) = 'CO_SO'
              and exists (select from app.student s
                           where s.id = student_id and s.branch_id = any ((select app.my_branch_ids())::uuid[]))));
-grant select on app.legacy_attendance_history to authenticated;
+grant select (id, record_kind, student_id, branch_id, class_name_legacy, session_date, start_time, subject_code, session_kind,
+              teacher_text, symbol, note, year_month, present_count, absent_count, occurred_on, created_at, updated_at)
+  on app.legacy_attendance_history to authenticated;
 
 -- «Dọn dữ liệu một cơ sở» (mig 852, 853): lịch sử điểm danh cũ thuộc cơ sở, xoá cùng học sinh của cơ sở.
 insert into app.purge_scope (table_name, action, phase) values ('app.legacy_attendance_history'::regclass, 'XOA', 1);
@@ -179,11 +182,17 @@ begin
     n.year_month := (v_txt || '-01')::date;
     -- Luật THANG: số buổi đi, số buổi nghỉ là số nguyên không âm.
     v_num := app.import_num(p_row, 'so_buoi_di');
+    if v_num is null then
+      perform app.raise_error('HMT_NAP_THIEU_COT', 'Thiếu giá trị cột so_buoi_di.');
+    end if;
     if v_num < 0 or v_num <> trunc(v_num) then
       perform app.raise_error('HMT_NAP_SO_BUOI_SAI', 'Cột so_buoi_di phải là số nguyên không âm.');
     end if;
     n.present_count := v_num::integer;
     v_num := app.import_num(p_row, 'so_buoi_nghi');
+    if v_num is null then
+      perform app.raise_error('HMT_NAP_THIEU_COT', 'Thiếu giá trị cột so_buoi_nghi.');
+    end if;
     if v_num < 0 or v_num <> trunc(v_num) then
       perform app.raise_error('HMT_NAP_SO_BUOI_SAI', 'Cột so_buoi_nghi phải là số nguyên không âm.');
     end if;
@@ -258,6 +267,8 @@ declare
   v_loi integer := 0;
   v_hint text;
   v_msg text;
+  v_key text;
+  v_seen text[] := '{}';
 begin
   -- Luật: chỉ Quản trị nạp.
   if not app.has_permission('ADMIN', 'TAO') then
@@ -281,6 +292,12 @@ begin
     v_i := v_i + 1;
     v_rown := case when jsonb_typeof(v_row) = 'object' and (v_row ->> 'row') ~ '^[0-9]{1,9}$' then (v_row ->> 'row')::integer else v_i end;
     begin
+      -- Luật một lần gửi: hai dòng cùng dòng nguồn thì dòng sau lỗi (chạy thử cũng báo, không đợi chạy thật mới thành DOI).
+      v_key := coalesce(app.import_txt(v_row, 'nguon_dong'), v_row ->> 'row');
+      if v_key is not null and v_key = any (v_seen) then
+        perform app.raise_error('HMT_NAP_TRUNG_DONG_TRONG_TEP', 'Dòng nguồn này lặp lại trong cùng lần nạp.');
+      end if;
+      v_seen := v_seen || v_key;
       v_one := app.import_legacy_attendance_one(p_kind, v_file, v_row, coalesce(p_dry, true));
       case v_one ->> 'status'
         when 'TAO' then v_tao := v_tao + 1;
