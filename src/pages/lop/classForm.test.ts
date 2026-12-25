@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formFromRecord } from './classForm';
+import { formFromRecord, legacyRefEditable } from './classForm';
 import {
   EMPTY_FORM,
   createPayload,
@@ -472,5 +472,19 @@ describe('defaultDayTab (tab Time Table mở sẵn)', () => {
   });
   it('chưa có khung giờ thì Thứ 2', () => {
     expect(defaultDayTab([])).toBe('1');
+  });
+});
+
+// Chat 19:25 25/12 (mig 1115): ô Mã lớp cũ chỉ Quản trị sửa; người khác nhận mã đã che («LR»), gõ khác là ghi đè khoá nạp lại.
+describe('ô Mã lớp cũ (Sheet)', () => {
+  it('người không phải Quản trị: chỉ đọc, kể cả mã thật ngắn và mã đã che «LR» hay trống', () => {
+    expect(legacyRefEditable('LR', false)).toBe(false);
+    expect(legacyRefEditable('8H2', false)).toBe(false);
+    expect(legacyRefEditable('', false)).toBe(false);
+  });
+  it('Quản trị: sửa được mã thật; mã có phần cá nhân vẫn chỉ đọc như cũ', () => {
+    expect(legacyRefEditable('8H2', true)).toBe(true);
+    expect(legacyRefEditable('', true)).toBe(true);
+    expect(legacyRefEditable('LR-0901000000|Em Giả|2011-01-01-TOAN', true)).toBe(false);
   });
 });

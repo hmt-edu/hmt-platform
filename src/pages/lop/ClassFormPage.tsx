@@ -29,6 +29,7 @@ import { classPath } from './classConfig';
 import {
   EMPTY_FORM,
   GROUP_SUBJECTS,
+  legacyRefEditable,
   PRIVATE_TYPE,
   createPayload,
   defaultDayTab,
@@ -70,7 +71,7 @@ import {
 } from './useClassData';
 import { FromLink } from '../../layout/FromLink';
 import { useNavigateFrom } from '../../layout/crumbTrail';
-import { maCuBiAn, maCuHienThi } from '../../lib/maCu';
+import { maCuHienThi } from '../../lib/maCu';
 
 type Warnings = { message?: string }[];
 
@@ -501,7 +502,7 @@ function FormView({ record }: { record: ClassRecord | null }) {
           <DetailSection title="Thông tin chung">
             {readOnly('Mã lớp', record?.code ?? 'Tự cấp khi lưu')}
             {/* Mã cũ có phần cá nhân (lớp riêng): chỉ hiện phần mã, khoá ô; giá trị gốc giữ nguyên khi lưu (khoá nạp lại). */}
-            {maCuBiAn(form.legacyRef)
+            {!legacyRefEditable(form.legacyRef, access.isAdmin === true)
               ? readOnly('Mã lớp cũ (Sheet)', maCuHienThi(form.legacyRef) ?? '')
               : input({
                   label: 'Mã lớp cũ (Sheet)',

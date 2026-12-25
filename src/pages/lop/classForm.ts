@@ -1,5 +1,6 @@
 // Logic thuần của LOP-03 Tạo / sửa lớp: trạng thái biểu mẫu, kiểm hợp lệ, dựng dữ liệu gửi app.create_class, app.save_class_info,
 // app.save_class_timetable. Luật R-LOP-02 (sửa theo tình trạng), R-LOP-06 (cơ sở mình), R-LOP-10, 13 (khung giờ, lặp mỗi N tuần), R-LOP-14 (nhóm lớp).
+import { maCuBiAn } from '../../lib/maCu';
 import { WEEKDAY_LABEL } from './classLabels';
 import type { ClassRecord } from './classTypes';
 
@@ -233,6 +234,14 @@ export function editSavePlan(
   if (status === 'NHAP' || status === 'TU_CHOI') return { info: true, timetable: 'NOW' };
   if (status === 'DA_TRINH' || status === 'DA_XAC_NHAN') return { info: false, timetable: 'NOW' };
   return { info: false, timetable: 'NONE' };
+}
+
+/**
+ * Ô «Mã lớp cũ (Sheet)» sửa được không (Chat 19:25 25/12, khớp mig 1115): chỉ Quản trị sửa; người khác chỉ đọc vì máy chủ trả mã đã
+ * che (lớp riêng chỉ còn «LR»), gõ khác là ghi đè khoá nạp lại. Quản trị: mã có phần cá nhân (đã ẩn khi hiện) cũng chỉ đọc như cũ.
+ */
+export function legacyRefEditable(ref: string, isAdmin: boolean): boolean {
+  return isAdmin && !maCuBiAn(ref);
 }
 
 /**
