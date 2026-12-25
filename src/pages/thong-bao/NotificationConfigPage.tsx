@@ -2,7 +2,7 @@
 // Bảng mỗi loại thông báo một dòng: Loại, Đang bật, Vai nhận, Kêu, Tiếng, Bắt buộc, Sửa lần cuối; nút Sửa ghim phải (bảng rộng thì cuộn
 // ngang, cột ghim có bóng mép khi còn cột khuất, như #1980). Hộp Sửa: Đang bật, Vai nhận (chỉ loại gửi theo vai), Kêu, Tiếng + Nghe thử,
 // Bắt buộc (Chat 14:42 sửa được; «Bắt buộc» = vẫn kêu khi nhân viên tắt tiếng): bật Bắt buộc thì Đang bật tự bật và khoá.
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { errorOf, useDb } from '../../lib/db';
 import { formatDateTime } from '../../lib/format';
 import { useAccess } from '../../nav/AccessContext';
@@ -17,7 +17,7 @@ import { PageFrame, PageHeader } from '../../ui/PageHeader';
 import { QueryErrorView } from '../../ui/QueryErrorView';
 import { Switch, SwitchControl } from '../../ui/Switch';
 import { useToast } from '../../ui/toastContext';
-import { ChimePlayer } from '../../layout/notificationSound';
+import { chimePlayer } from '../../layout/notificationSound';
 import {
   draftChanged,
   draftError,
@@ -33,8 +33,8 @@ import {
 } from './notificationConfig';
 
 const MANDATORY_HINT = 'Vẫn kêu khi nhân viên đang tắt tiếng';
-/** Âm lượng của «Nghe thử» ở màn cấu hình (giữa thang 0–1): Quản trị nghe tiếng, không theo âm lượng cá nhân. */
-const PREVIEW_VOLUME = 0.6; // allow-number: âm lượng nghe thử, không phải số nghiệp vụ
+/** Âm lượng của «Nghe thử» ở màn cấu hình (thang 0–100 của chimePlayer): Quản trị nghe tiếng, không theo âm lượng cá nhân. */
+const PREVIEW_VOLUME = 60; // allow-number: âm lượng nghe thử, không phải số nghiệp vụ
 
 export function NotificationConfigPage() {
   const access = useAccess();
@@ -265,12 +265,10 @@ function SoundField({
   onChange: (code: string) => void;
 }) {
   const id = useId();
-  const player = useRef<ChimePlayer | null>(null);
   const toast = useToast();
   async function preview() {
-    player.current ??= new ChimePlayer();
-    const ok = await player.current.unlock();
-    if (!ok || player.current.play(PREVIEW_VOLUME, value) === 'blocked') {
+    const ok = await chimePlayer.unlock();
+    if (!ok || chimePlayer.play(PREVIEW_VOLUME, value) === 'blocked') {
       toast({ tone: 'warning', title: 'Trình duyệt đang chặn tiếng. Bấm vào trang rồi thử lại.' });
     }
   }

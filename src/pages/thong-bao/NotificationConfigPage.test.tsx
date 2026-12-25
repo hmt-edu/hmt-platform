@@ -51,7 +51,7 @@ vi.mock('../../nav/AccessContext', () => ({
     can: (m: string, a: string) => m === 'ADMIN' && a === 'SUA' && seen.canEdit,
   }),
 }));
-vi.mock('../../layout/notificationSound', () => ({ ChimePlayer: class {} }));
+vi.mock('../../layout/notificationSound', () => ({ chimePlayer: {} }));
 vi.mock('./notificationConfig', async (orig) => ({
   ...(await orig<typeof import('./notificationConfig')>()),
   useNotificationKindConfigs: () => ({

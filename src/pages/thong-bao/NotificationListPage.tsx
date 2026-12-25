@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { noticeLook, notificationPath } from '../../layout/notificationLogic';
+import { crmNoticeIcon, notificationPath } from '../../layout/notificationLogic';
 import { errorOf, rpc, useDb, useIntSetting } from '../../lib/db';
 import { formatDateTime } from '../../lib/format';
 import { Button } from '../../ui/Button';
@@ -166,7 +166,7 @@ export function NotificationListPage() {
                 cell: (n) => (
                   <span className="flex items-center gap-2">
                     <Icon
-                      name={noticeLook(n.kind).icon}
+                      name={crmNoticeIcon(n.kind)}
                       size={16}
                       className="shrink-0 text-fg-label"
                     />
