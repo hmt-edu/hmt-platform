@@ -101,3 +101,16 @@ describe('Tình trạng Bảo lưu theo dữ liệu cũ (mig 990)', () => {
     ).toBe('Bảo lưu');
   });
 });
+
+describe('LOP-09 lọc «Cần kiểm giờ» (mig 1112, Q-192)', () => {
+  it('chip «Cần kiểm giờ» gửi hours_check = true', () => {
+    expect(
+      buildClassStudentFilters({ ...EMPTY_CLASS_STUDENT_STATE, quick: { hcheck: ['1'] } }),
+    ).toEqual({ hours_check: true });
+  });
+  it('không chọn chip thì không gửi lọc', () => {
+    expect(
+      buildClassStudentFilters({ ...EMPTY_CLASS_STUDENT_STATE, quick: { hcheck: [] } }),
+    ).toEqual({});
+  });
+});

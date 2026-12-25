@@ -4,6 +4,7 @@ import { rpc, useDb } from '../../lib/db';
 import type { ListState } from '../../list/types';
 import type { GroupCounts } from '../lead/leadTypes';
 import { classDisplayName } from './classLabels';
+import { HOURS_CHECK_QUICK_VALUE } from '../ghi-danh/enrollFilters';
 
 export type ClassStudentRow = {
   id: string;
@@ -47,6 +48,8 @@ export function buildClassStudentFilters(state: ListState): ClassStudentFilters 
   if (have.length > 0) filters.state = have;
   const delivery = state.quick.delivery ?? [];
   if (delivery.length > 0) filters.delivery = delivery;
+  // Mig 1112 (Q-192, Chat 16:18): em có ghi danh nạp còn dấu «Cần kiểm giờ».
+  if ((state.quick.hcheck ?? []).includes(HOURS_CHECK_QUICK_VALUE)) filters.hours_check = true;
   return filters;
 }
 

@@ -14,32 +14,56 @@ import { blankColumns, NO_VALUE } from './custColumns';
 import { ATTENDANCE_LABEL, type StudentRecord } from './custTypes';
 import { PagedTable } from './PagedTable';
 import { STUDY_COLUMNS } from './studyColumns';
+import { HOURS_CHECK_QUICK_VALUE } from '../ghi-danh/enrollFilters';
 import { FromLink } from '../../layout/FromLink';
 
 export function StudentStudyTab({ record }: { record: StudentRecord }) {
   const allowed = useAccess().can('ENROLLMENT', 'XEM');
   const catalogs = useLeadCatalogs();
   const [status, setStatus] = useState('');
+  const [hoursCheck, setHoursCheck] = useState('');
   return (
     <div className="flex flex-col gap-2">
-      <div className="max-w-xs">
-        <OptionalSelect
-          label="Tình trạng ghi danh"
-          value={status}
-          onChange={setStatus}
-          options={catalogs.filterOptions('ENROLLMENT_STATUS')}
-          placeholder="Mọi tình trạng"
-        />
+      <div className="flex flex-wrap gap-2">
+        <div className="max-w-xs">
+          <OptionalSelect
+            label="Tình trạng ghi danh"
+            value={status}
+            onChange={setStatus}
+            options={catalogs.filterOptions('ENROLLMENT_STATUS')}
+            placeholder="Mọi tình trạng"
+          />
+        </div>
+        {/* Q-192 (Chat 16:18): người kiểm tìm ra ghi danh nạp còn dấu «Cần kiểm giờ» (app.enrollment_list, mig 1098). */}
+        <div className="max-w-xs">
+          <OptionalSelect
+            label="Giờ"
+            value={hoursCheck}
+            onChange={setHoursCheck}
+            options={[{ value: HOURS_CHECK_QUICK_VALUE, label: 'Cần kiểm giờ' }]}
+            placeholder="Mọi ghi danh"
+          />
+        </div>
       </div>
       <PagedTable
         caption="Ghi danh và lớp"
         fn="enrollment_list"
-        filters={{ student_id: record.id, ...(status ? { status: [status] } : {}) }}
+        filters={{
+          student_id: record.id,
+          ...(status ? { status: [status] } : {}),
+          ...(hoursCheck ? { hours_check: true } : {}),
+        }}
         sort="code_desc"
         columns={STUDY_COLUMNS}
         rowKey={(e) => e.id}
         allowed={allowed}
-        empty={status ? 'Không có ghi danh ở tình trạng này.' : 'Chưa có ghi danh.'}
+        empty={
+          hoursCheck
+            ? 'Không có ghi danh cần kiểm giờ.'
+            : status
+              ? 'Không có ghi danh ở tình trạng này.'
+              : 'Chưa có ghi danh.'
+        }
         denied="Bạn không có quyền xem ghi danh."
         total={record.counts.enrollments}
       />
