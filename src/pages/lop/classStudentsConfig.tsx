@@ -4,6 +4,7 @@ import { PLACEMENT_LEFT, placementLabel } from './placementLabel';
 import { formatDate, formatNumber } from '../../lib/format';
 import type { ListConfig } from '../../list/types';
 import { Tag } from '../../ui/Data';
+import { HOURS_CHECK_QUICK_VALUE } from '../ghi-danh/enrollFilters';
 import { legacyHoldLabel } from '../ghi-danh/useLegacyHoldFrom';
 import type { ClassStudentRow } from './classStudents';
 import { isExpiring } from './classRecordTabsLogic';
@@ -152,6 +153,12 @@ export function buildClassStudentsConfig(opts: {
         ],
       },
       { key: 'delivery', label: 'Hình thức học', options: opts.modes },
+      // Mig 1112 (Q-192, Chat 16:18): lọc nhanh như danh sách Ghi danh.
+      {
+        key: 'hcheck',
+        label: 'Giờ',
+        options: [{ value: HOURS_CHECK_QUICK_VALUE, label: 'Cần kiểm giờ' }],
+      },
     ],
     filterFields: [],
     // Canvas LOP09: nhóm Tình trạng, Cơ sở phụ trách, Hình thức học (máy chủ đếm, migration 614).

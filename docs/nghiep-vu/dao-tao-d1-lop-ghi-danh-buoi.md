@@ -460,3 +460,12 @@ Dấu là `app.legacy_enrollment_check.hours_unknown` (mig 1069, 1097). Chỉ `a
 - `app.enrollment_record`: trả thêm `hours_check` gồm `needed`, `file_hours_left`, `checked_at`, `checked_by_name`, `checked_note`, `opening_hours_checked`. Ghi danh không có dấu và chưa từng kiểm thì giá trị là null.
 - `app.list_class_students`: mỗi dòng trả thêm `hours_unknown`.
 - Các hàm của cổng Giáo viên, Học tập, Phụ huynh không đổi, nên người ngoài nhân viên không thấy dấu.
+
+
+## Mig 1112: «Cần kiểm giờ» lọc được ở lớp và hồ sơ học sinh (Q-192, Chat 16:18 25/12/2026)
+
+- `app.list_class_students`, `app.class_student_group_counts`: `p_filters` nhận `hours_check` (true: chỉ em có ghi danh còn dấu; false: chỉ em không có dấu). Dấu lấy như cột `hours_unknown` của mig 1098. Phạm vi «được phân công» (giáo viên) không thấy dấu nên lọc true ra rỗng. Vá trên thân đang chạy.
+- Giao diện:
+  - LOP-09 Học sinh của lớp: chip «Cần kiểm giờ» ở nhóm Giờ, như danh sách Ghi danh.
+  - Hồ sơ học sinh, tab Học tập: ô lọc «Giờ» và nhãn «Cần kiểm giờ» ở cột Tình trạng. Tab đọc bằng `app.enrollment_list` (lọc `hours_check` của mig 1098), không đổi DB.
+- Kiểm thử: `supabase/tests/database/1112_can_kiem_gio_loc_lop.test.sql`.

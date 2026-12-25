@@ -68,10 +68,14 @@ export const STUDY_COLUMNS: Column<EnrollmentRow>[] = [
   {
     key: 'status',
     header: 'Tình trạng',
+    // Q-192 (Chat 16:18): ghi danh nạp còn dấu «Cần kiểm giờ» có nhãn như danh sách Ghi danh.
     cell: (e) => (
-      <Tag tone={statusTone(e.status_code)} dot>
-        {e.status_name}
-      </Tag>
+      <span className="inline-flex flex-wrap items-center gap-2">
+        <Tag tone={statusTone(e.status_code)} dot>
+          {e.status_name}
+        </Tag>
+        {e.hours_unknown && <Tag tone="warning">Cần kiểm giờ</Tag>}
+      </span>
     ),
   },
   {
