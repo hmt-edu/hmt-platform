@@ -80,9 +80,11 @@ export function StageBar({
     const nav = navRef.current;
     if (!fit || abbreviate || !nav) return;
     const measure = () => {
-      const deficits = [...nav.querySelectorAll<HTMLElement>('[data-stage-label]')].map(
-        (el) => el.scrollWidth - el.clientWidth,
-      );
+      // Nhãn đang ẩn (sr-only, định vị tuyệt đối: điện thoại đã chỉ ghi mã) không tính là bị cắt; tính vào thì trên điện
+      // thoại bật rút gọn, bước ghi tên bị ép về 0 và bước sau đè lên (e2e co-hoi iPhone, CI #1980).
+      const deficits = [...nav.querySelectorAll<HTMLElement>('[data-stage-label]')]
+        .filter((el) => getComputedStyle(el).position !== 'absolute')
+        .map((el) => el.scrollWidth - el.clientWidth);
       const next = nextStageNeed({ need, viewWidth: nav.clientWidth, deficits });
       if (next !== need) setCompactAt(next === null ? null : { key: stageKey, need: next });
     };
@@ -127,6 +129,8 @@ export function StageBar({
                 fit ? (isCurrent ? 'min-w-0 flex-[2]' : 'min-w-0') : 'min-w-max',
                 // Rút gọn: bước chỉ ghi mã co theo chữ, nhường chỗ cho bước ghi tên.
                 compact && !showLabel && 'flex-none',
+                // Bước ghi tên không co dưới bề rộng của mã (không bị bước sau đè lên khi khung hẹp).
+                compact && showLabel && 'min-w-16',
               )}
             >
               <button
