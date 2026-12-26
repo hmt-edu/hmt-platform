@@ -239,3 +239,8 @@ Chat giao lúc 15:47 22/12 (thư Migrate 15:32). Kiểm thử: `954_danh_dau_hoc
   - Dòng tổng: số của cả phạm vi (kể cả phiếu, đơn không có nhân viên), màn ghi «Cả cơ sở» hoặc «Cả công ty», không phải cộng các dòng; mục tiêu cộng mọi nhân viên; mục tiêu tỉ lệ của `app.bckd_renew_rate_target`.
 - Hàm trong (thu quyền): `app.bckd_renew_staff`, `app.bckd_staff_targets4`, `app.bckd_staff_compare_row`, `app.bckd_staff_compare_body`.
 - Không thêm bảng, tham số, chỉ mục.
+
+## Bổ sung: Tổng quan công ty tải nhanh hơn, số không đổi (migration 1119, thư Chat 10:08 và 10:20 26/12)
+
+- Không đổi luật, không đổi kết quả. Ba chỗ tính lặp được gom: `bckd_cohort_rows` tính khối cơ hội một lần (`materialized`); sáu hàm (`bckd_cohort`, `bckd_cohort_reach`, `bckd_kq_raw`, `bckd_orders`, `bckd_sale_staff_test`, `bckd_tested`) tính mốc giờ đầu, cuối kỳ một lần mỗi câu; `bckd_kq_raw` gom ngày L8D sớm nhất một lần theo cơ hội.
+- `app.get_settings_numeric(p_keys text[]) → jsonb`: giá trị chung của nhiều tham số báo cáo trong một lần gọi (`{khoá: số}`). Chỉ nhân viên; chỉ khoá module `BAO_CAO` kiểu `INT`, `NUMERIC`; khoá khác `HMT_KHONG_CO_QUYEN`. Màn Tổng quan đọc 10 ngưỡng bằng hàm này thay 10 lần `get_setting_numeric`.

@@ -1,5 +1,5 @@
 // Số liệu màn Tổng quan công ty (BC-11, Tầng 1): bốn lần gọi app.report_business (mig 917, 918), một lần app.report_cohort (mig 919),
-// tham số ngưỡng (app.get_setting_numeric) và tên danh mục. Hàm ở đây chỉ đọc và đổi khuôn; mọi tỉ lệ, trạng thái tính ở DB.
+// tham số ngưỡng (app.get_settings_numeric, một lần gọi, mig 1119) và tên danh mục. Hàm ở đây chỉ đọc và đổi khuôn; mọi tỉ lệ, trạng thái tính ở DB.
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { rpc, useDb } from '../../../lib/db';
@@ -139,22 +139,31 @@ export function useT1Sections() {
   return { by, loading, retry: () => results.forEach((r) => void r.refetch()) };
 }
 
-/** Tham số ngưỡng (giá trị chung), một lần gọi mỗi khoá; lỗi thì bỏ vạch, không chặn màn. */
+/** Đổi kết quả app.get_settings_numeric ({khoá: số}) sang ngưỡng; khoá thiếu hoặc không phải số thì bỏ (không vẽ vạch). */
+export function toThresholds(data: Record<string, unknown> | null | undefined): Thresholds {
+  const out: Thresholds = {};
+  for (const k of THRESHOLD_KEYS) {
+    const v = num(data?.[k]);
+    if (v != null) out[k] = v;
+  }
+  return out;
+}
+
+/**
+ * Tham số ngưỡng (giá trị chung) trong MỘT lần gọi app.get_settings_numeric (mig 1119, Chat 10:08 26/12: trước đây 10 lần gọi riêng
+ * làm màn chậm); lỗi thì bỏ vạch, không chặn màn.
+ */
 export function useThresholds(): Thresholds {
   const supabase = useDb();
-  const qs = useQueries({
-    queries: THRESHOLD_KEYS.map((k) => ({
-      queryKey: ['setting-num', k],
-      staleTime: 300_000, // allow-number: thời gian giữ bộ nhớ đệm giao diện, không phải số nghiệp vụ
-      queryFn: () => rpc<number | null>(supabase, 'get_setting_numeric', { p_key: k }),
-    })),
+  const q = useQuery({
+    queryKey: ['setting-num-bc', ...THRESHOLD_KEYS],
+    staleTime: 300_000, // allow-number: thời gian giữ bộ nhớ đệm giao diện, không phải số nghiệp vụ
+    queryFn: () =>
+      rpc<Record<string, unknown>>(supabase, 'get_settings_numeric', {
+        p_keys: [...THRESHOLD_KEYS],
+      }),
   });
-  const out: Thresholds = {};
-  THRESHOLD_KEYS.forEach((k, i) => {
-    const v = num(qs[i]?.data);
-    if (v != null) out[k] = v;
-  });
-  return out;
+  return toThresholds(q.data);
 }
 
 /** Đường trung bình cohort theo cơ sở (Tầng 1). */
