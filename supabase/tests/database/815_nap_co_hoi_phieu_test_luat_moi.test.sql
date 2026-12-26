@@ -2,6 +2,9 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
+-- Mig 1115 (C3): người dùng không còn đọc thẳng student_test.legacy_ref, search_text. Bài này soát dữ liệu bằng hai cột đó nên cấp lại
+-- trong giao dịch của bài (rollback là mất). Quyền thật kiểm ở bài 1115.
+grant select (legacy_ref, search_text) on app.student_test to authenticated;
 
 create function pg_temp.err(p_sql text) returns text language plpgsql as $$
 declare v_hint text; v_state text;

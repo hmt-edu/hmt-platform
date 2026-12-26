@@ -88,8 +88,13 @@ select is(pg_temp.col('a', 'group_id'), pg_temp.gid('g1')::text, 'Nhóm đã lư
 select pg_temp.sudo($$update app.class set status_code = 'DA_DUYET' where id in (select id from cl)$$);
 
 -- ================= Đã duyệt: từng trường được mở =================
-select is(pg_temp.save('a', '{"legacy_ref": "MA-CU-GIA"}'), null, 'Đã duyệt: sửa được mã lớp cũ');
+-- Mig 1115 C4 (Chat 19:25): chỉ Quản trị ghi mã cũ của lớp; Trưởng cơ sở gửi thì bỏ qua.
+select is(pg_temp.save('a', '{"legacy_ref": "MA-CU-BM"}'), null, 'Mig 1115: Trưởng cơ sở gửi mã cũ, lưu được phần còn lại');
+select ok(pg_temp.col('a', 'legacy_ref') is distinct from 'MA-CU-BM', 'Mig 1115: Trưởng cơ sở không ghi được mã cũ của lớp');
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+select is(pg_temp.save('a', '{"legacy_ref": "MA-CU-GIA"}'), null, 'Đã duyệt: Quản trị sửa được mã lớp cũ');
 select is(pg_temp.col('a', 'legacy_ref'), 'MA-CU-GIA', 'Mã lớp cũ đã lưu');
+select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
 select is(pg_temp.save('a', '{"curriculum_ref": "KHUNG-GIA-2"}'), null, 'Đã duyệt: đổi được khung chương trình');
 select is(pg_temp.col('a', 'curriculum_ref'), 'KHUNG-GIA-2', 'Khung đã lưu');
 select is(pg_temp.save('a', '{"start_lesson": "Bài giả 3"}'), null, 'Đã duyệt: sửa được bài bắt đầu');

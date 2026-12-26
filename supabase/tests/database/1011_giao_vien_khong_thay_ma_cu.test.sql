@@ -90,8 +90,8 @@ set local role authenticated;
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
 select app.assign_enrollment_class((select id from app.enrollment where code = 'GDT1011A'), (select id from cl), current_date + 7);
 
--- CSKH (phạm vi cơ sở): không đổi, vẫn nhận mã cũ nguyên và tìm được theo mã cũ.
-select is(pg_temp.st_ref(), '0900101101|Em giả 1011 A|2014-01-02', 'Đúng: CSKH vẫn nhận mã cũ học sinh nguyên (không đổi)');
+-- CSKH (phạm vi cơ sở): mig 1115 (Chat 18:33 25/12) che mã cũ với mọi người không phải Quản trị; vẫn tìm được theo mã cũ.
+select is(pg_temp.st_ref(), null, 'Mig 1115: CSKH không còn nhận mã cũ học sinh có SĐT, tên, ngày sinh');
 select is(pg_temp.codes('{"search": "2014-01-02"}'), '["HST1011A"]'::jsonb, 'Đúng: CSKH vẫn tìm được học sinh theo mã cũ');
 
 -- Giáo viên được phân công lớp có em: thấy em, lớp nhưng không thấy, không dò được SĐT trong mã cũ (R-GV-13).

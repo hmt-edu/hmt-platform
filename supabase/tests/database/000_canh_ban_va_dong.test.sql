@@ -75,7 +75,7 @@ select is((select array_agg(distinct f.proname::text order by f.proname::text) f
 select is((select array_agg(f.proname::text order by f.proname) from pg_temp.app_funcs() f
             where exists (select from pg_temp.app_funcs() x where x.proname = 'legacy_ref_safe')
               and f.proname in ('list_students', 'get_student_record', 'list_classes', 'get_class_record')
-              and pg_temp.body(f.oid) !~ 'legacy_ref_safe'),
+              and pg_temp.body(f.oid) !~ 'legacy_ref_(safe|for_viewer)'), /* mig 1115: che qua legacy_ref_for_viewer */
           null, 'Vá 1011 còn: bốn hàm học sinh, lớp vẫn cắt mã cũ cho giáo viên (legacy_ref_safe)');
 select is((select array_agg(f.proname::text order by f.proname) from pg_temp.app_funcs() f
             where exists (select from pg_temp.app_funcs() x where x.proname = 'legacy_ref_safe')
