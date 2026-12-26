@@ -79,19 +79,15 @@ stable
 security definer
 set search_path = ''
 as $$
-declare
-  v_bad text;
 begin
   -- Luật: chỉ nhân viên đọc tham số báo cáo (cùng luật app.get_setting).
   if auth.uid() is null or not app.is_staff() then
     perform app.raise_error('HMT_KHONG_CO_QUYEN', 'Bạn không có quyền đọc tham số này.');
   end if;
-  -- Luật: chỉ khoá báo cáo kiểu số; một khoá ngoài danh sách là chặn cả lần gọi.
-  select k into v_bad
-    from unnest(coalesce(p_keys, '{}')) as k
-   where not exists (select from app.setting_def d where d.key = k and d.module = 'BAO_CAO' and d.value_type in ('INT', 'NUMERIC'))
-   limit 1;
-  if v_bad is not null then
+  -- Luật: chỉ khoá báo cáo kiểu số; một khoá ngoài danh sách (kể cả phần tử rỗng) là chặn cả lần gọi.
+  if exists (select from unnest(coalesce(p_keys, '{}')) as k
+              where k is null
+                 or not exists (select from app.setting_def d where d.key = k and d.module = 'BAO_CAO' and d.value_type in ('INT', 'NUMERIC'))) then
     perform app.raise_error('HMT_KHONG_CO_QUYEN', 'Bạn không có quyền đọc tham số này.');
   end if;
   return coalesce((select jsonb_object_agg(k, app.get_setting(k, null)::numeric)

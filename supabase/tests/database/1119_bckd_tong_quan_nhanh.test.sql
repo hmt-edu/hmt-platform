@@ -135,6 +135,9 @@ select pg_temp.dao('app.bckd_kq_raw(date,date,uuid[])'::regprocedure, array[
 select ok(pg_get_functiondef('app.bckd_kq_raw(date,date,uuid[])'::regprocedure) not like '%Mig 1119%', '1119: đảo được thân cũ của bckd_kq_raw');
 select pg_temp.chay_hai_vai('cu');
 
+-- Soát chéo Code B 10:44: hai pha đủ số dòng như nhau (thiếu dòng ở pha cũ thì phép nối bên dưới không bắt được).
+select is((select count(*) from kq where phase = 'cu'), (select count(*) from kq where phase = 'moi'), '1119: pha cũ và pha mới cùng số lời gọi');
+select is((select count(*) from kq where phase = 'moi'), 2 * (select count(*) from calls), '1119: mỗi vai chạy đủ mọi lời gọi');
 -- So từng lời gọi: cùng kết quả (cả khi cùng bị chặn, cùng mã lỗi).
 select is(m.v, c.v, format('1119 giữ số: %s · %s', m.who, l.label))
   from kq m join kq c on c.phase = 'cu' and c.who = m.who and c.id = m.id join calls l on l.id = m.id
@@ -161,6 +164,8 @@ select is(pg_temp.err($$select app.get_settings_numeric(array['class_self_approv
 select is(pg_temp.err($$select app.get_settings_numeric(array['bc_excluded_branches'])$$), 'HMT_KHONG_CO_QUYEN',
           '1119 chặn: khoá báo cáo kiểu chữ không đọc qua hàm số');
 select is(app.get_settings_numeric(array[]::text[]), '{}'::jsonb, '1119: danh sách rỗng trả {}');
+select is(pg_temp.err($$select app.get_settings_numeric(array['bc_min_sample', null])$$), 'HMT_KHONG_CO_QUYEN',
+          '1119 chặn: phần tử rỗng trong danh sách khoá (soát chéo Code B 10:44)');
 reset role;
 select is(has_function_privilege('anon', 'app.get_settings_numeric(text[])', 'execute'), false, '1119 chặn: anon không gọi được');
 
