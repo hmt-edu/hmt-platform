@@ -244,3 +244,11 @@ Chat giao lúc 15:47 22/12 (thư Migrate 15:32). Kiểm thử: `954_danh_dau_hoc
 
 - Không đổi luật, không đổi kết quả. Ba chỗ tính lặp được gom: `bckd_cohort_rows` tính khối cơ hội một lần (`materialized`); sáu hàm (`bckd_cohort`, `bckd_cohort_reach`, `bckd_kq_raw`, `bckd_orders`, `bckd_sale_staff_test`, `bckd_tested`) tính mốc giờ đầu, cuối kỳ một lần mỗi câu; `bckd_kq_raw` gom ngày L8D sớm nhất một lần theo cơ hội.
 - `app.get_settings_numeric(p_keys text[]) → jsonb`: giá trị chung của nhiều tham số báo cáo trong một lần gọi (`{khoá: số}`). Chỉ nhân viên; chỉ khoá module `BAO_CAO` kiểu `INT`, `NUMERIC`; khoá khác `HMT_KHONG_CO_QUYEN`. Màn Tổng quan đọc 10 ngưỡng bằng hàm này thay 10 lần `get_setting_numeric`.
+
+## Bổ sung: doanh số cũ có nguồn (migration 1120, thư Chat 18:51 26/12)
+
+- Vì sao: báo cáo kinh doanh tháng 12 ghi toàn bộ doanh số học sinh mới của dữ liệu cũ là «Chưa ghi nguồn» dù sổ HSM có cột «Nguồn HS».
+- `app.bckd_orders` (vá thân đang chạy): dòng `app.legacy_revenue` trả `source_code` của dòng thay vì trống. Mọi chiều nguồn đọc từ đây nhận nguồn của dòng cũ: M01 doanh số theo nguồn, `app.bckd_sale_events`, «Doanh số tuyển mới theo nguồn» từng tháng.
+- `app.bckd_sale_new_students` (vá): học sinh mới từ dòng lịch sử lấy nguồn của dòng.
+- Không đổi: số tiền, tổng, số học sinh mới, các chiều khác; dòng cũ không có nguồn (hoặc nguồn không khớp danh mục) vẫn ở nhóm «Chưa ghi». Nhân viên của dòng cũ vẫn trống.
+- Kiểm thử `1120_doanh_so_cu_nguon_hs.test.sql`: so từng lời gọi `report_sales_breakdown` (T1, T2 CS4, CS5) và `report_business` (KET_QUA, TUYEN_SINH) giữa thân mới và thân cũ (đảo bản vá trong giao dịch): tổng, các chiều khác nguồn, chỉ số giống hệt; chiều nguồn cộng lại vẫn bằng tổng.
