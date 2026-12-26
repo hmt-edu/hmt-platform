@@ -18,19 +18,21 @@ create function pg_temp.n(p_sql text) returns numeric language plpgsql security 
 grant execute on all functions in schema pg_temp to public;
 
 create temp table u (key text primary key, id uuid not null default gen_random_uuid());
-insert into u (key) values ('admin');
+create temp table ucs (key text primary key, cs text not null);
+insert into u (key) values ('admin'), ('c5'), ('c4');
+insert into ucs values ('admin', 'CS5'), ('c5', 'CS5'), ('c4', 'CS4');
 grant select on u to authenticated;
 create function pg_temp.uid(p_key text) returns uuid language sql stable as $$ select id from u where key = p_key $$;
 grant execute on all functions in schema pg_temp to public;
 insert into auth.users (id, aud, role, email) select id, 'authenticated', 'authenticated', key || '@gio1121.hoamatoan.invalid' from u;
 insert into app.user_account (id, display_name, login_name, branch_id, must_change_password)
-select u.id, 'Giả ' || u.key, u.key || '@gio1121.hoamatoan.invalid', (select id from app.branch where code = 'CS5'), false from u;
-insert into app.user_role (user_id, role_code) select id, 'ADMIN' from u;
+select u.id, 'Giả ' || u.key, u.key || '@gio1121.hoamatoan.invalid', (select b.id from app.branch b join ucs on ucs.cs = b.code where ucs.key = u.key), false from u;
+insert into app.user_role (user_id, role_code) select id, case key when 'admin' then 'ADMIN' else 'CSKH' end from u;
 update app.user_role set is_active = false where role_code = 'ADMIN' and is_active and user_id not in (select id from u);
 select pg_temp.sudo($$insert into app.feature_flag (module_code, branch_id, enabled) select m, id, true from app.branch, unnest(array['VAN_HANH_LOP', 'SAP_HET_GIO']) m
-  where code = 'CS5' on conflict (module_code, branch_id) do update set enabled = true$$);
+  where code in ('CS4', 'CS5') on conflict (module_code, branch_id) do update set enabled = true$$);
 select pg_temp.sudo($$insert into app.setting_branch (setting_key, branch_id, value, is_active)
-  select 'opening_balance_date', id, '2027-01-04', true from app.branch where code = 'CS5'
+  select 'opening_balance_date', id, '2027-01-04', true from app.branch where code in ('CS4', 'CS5')
   on conflict (setting_key, branch_id) do update set value = excluded.value, is_active = true$$);
 
 grant select (legacy_ref, search_text) on app.student, app.class, app.enrollment to authenticated;
@@ -54,13 +56,13 @@ select is((select app.import_training_records('LOP', jsonb_build_array(
           jsonb_build_object('row', 2, 'ma_lop_cu', '9Z97-A', 'loai_lop', 'Lớp riêng', 'mon', 'Toán', 'khoi', '9', 'lich_hoc', 'Thứ 2 (18h00-19h30)',
             'ngay_khai_giang', '2026-03-02', 'tinh_trang', 'Đang chạy', 'co_so', 'CS5', 'so_buoi', '40', 'so_buoi_da_hoc', '20', 'nam_hoc', '2627'),
           jsonb_build_object('row', 3, 'ma_lop_cu', '9Z97-B', 'loai_lop', 'Lớp riêng', 'mon', 'Toán', 'khoi', '9', 'lich_hoc', 'Thứ 4 (18h00-19h30)',
-            'ngay_khai_giang', '2026-03-04', 'tinh_trang', 'Đang chạy', 'co_so', 'CS5', 'so_buoi', '40', 'so_buoi_da_hoc', '20', 'nam_hoc', '2627')),
+            'ngay_khai_giang', '2026-03-04', 'tinh_trang', 'Đang chạy', 'co_so', 'CS4', 'so_buoi', '40', 'so_buoi_da_hoc', '20', 'nam_hoc', '2627')),
           true, 'lop.csv') ->> 'imported'), '2', 'Hai lớp Toán nền nạp được');
 
 create temp table gr (j jsonb);
 grant all on gr to public;
 insert into gr select app.import_training_records('GHI_DANH', jsonb_build_array(
-  -- Em Một: lớp A file âm (sổ giờ 0, dấu «Cần kiểm giờ», Hết giờ), lớp B còn 40 giờ.
+  -- Em Một (hồ sơ CS5): lớp A ở CS5 file âm (sổ giờ 0, dấu «Cần kiểm giờ», Hết giờ); lớp B ở CS4 còn 40 giờ (không sắp hết).
   jsonb_build_object('row', 2, 'ma_ghi_danh_cu', 'GD1121-HET', 'hoc_sinh_ma_cu', 'HS1121-1', 'ma_lop_cu', '9Z97-A', 'tinh_trang_moi', 'Đang học',
     'ngay_vao_lop', '2026-03-02', 'thoi_luong_buoi', '1.5', 'gio_du_kien', '30', 'gio_da_hoc', '36', 'gio_con_lai', '-6', 'hoc_phi_con_du_dong', '0'),
   jsonb_build_object('row', 3, 'ma_ghi_danh_cu', 'GD1121-CON', 'hoc_sinh_ma_cu', 'HS1121-1', 'ma_lop_cu', '9Z97-B', 'tinh_trang_moi', 'Đang học',
@@ -87,6 +89,26 @@ select is((app.get_student_summary(pg_temp.s('HS1121-1')) ->> 'expiring_hours'):
 select is(app.get_student_summary(pg_temp.s('HS1121-2')) -> 'expiring_hours', 'null'::jsonb, 'Em không sắp hết giờ thì không có số của nhãn');
 select is(app.get_student_summary(pg_temp.s('HS1121-1')) ->> 'hours_check', 'true', 'Đúng: em có ghi danh mang dấu «Cần kiểm giờ» thì thẻ có cờ');
 select is(app.get_student_summary(pg_temp.s('HS1121-2')) ->> 'hours_check', 'false', 'Chặn: em không có dấu thì thẻ không có cờ');
+
+-- Chặn theo phạm vi (Code B 19:47): CSKH phạm vi CO_SO (như bài 1109).
+select pg_temp.sudo($$update app.permission set scope_code = 'CO_SO' where role_code = 'CSKH' and module_code = 'STUDENT' and action_code = 'XEM'$$);
+select pg_temp.claims(pg_temp.uid('c5'), 'aal1');
+select is((app.get_student_summary(pg_temp.s('HS1121-1')) ->> 'expiring_hours')::numeric, 0::numeric,
+          'Đúng: CSKH cơ sở của học sinh thấy số giờ của ghi danh hết giờ');
+select is(app.get_student_summary(pg_temp.s('HS1121-1')) ->> 'hours_check', 'true', 'Đúng: CSKH cơ sở của học sinh thấy cờ «Cần kiểm giờ»');
+select pg_temp.claims(pg_temp.uid('c4'), 'aal1');
+select is(app.get_student_summary(pg_temp.s('HS1121-1')) -> 'expiring_hours', 'null'::jsonb,
+          'Chặn: CSKH cơ sở khác (chỉ thấy lớp B) không thấy số giờ của ghi danh hết giờ ở CS5');
+select is(app.get_student_summary(pg_temp.s('HS1121-1')) ->> 'hours_check', 'false',
+          'Chặn: CSKH cơ sở khác không thấy dấu «Cần kiểm giờ» của ghi danh ở CS5');
+-- Phạm vi được phân công (như giáo viên dạy lớp, mig 1098): không thấy dấu.
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+select pg_temp.sudo($$update app.permission set scope_code = 'DUOC_PHAN_CONG' where role_code = 'CSKH' and module_code = 'STUDENT' and action_code = 'XEM'$$);
+select pg_temp.sudo(format($$update app.class_slot set teacher_id = %L where class_id = %L$$, pg_temp.uid('c5'), (pg_temp.c('9Z97-A')).id));
+select pg_temp.claims(pg_temp.uid('c5'), 'aal1');
+select is(app.get_student_summary(pg_temp.s('HS1121-1')) ->> 'hours_check', 'false', 'Chặn: phạm vi được phân công không thấy cờ «Cần kiểm giờ»');
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+
 select lives_ok($$select app.mark_enrollment_hours_checked((pg_temp.e('GD1121-HET')).id, 'Đối lại sổ điểm danh Toán')$$, 'Quản trị bấm «Đã kiểm»');
 select is(app.get_student_summary(pg_temp.s('HS1121-1')) ->> 'hours_check', 'false', 'Đã kiểm: thẻ bỏ cờ «Cần kiểm giờ»');
 
@@ -111,6 +133,8 @@ select is(pg_temp.class_row('GD1121-OK') ->> 'left', 'false', 'Em đang học kh
 select is(pg_temp.state_count('DA_ROI'), 1, 'Group By Tình trạng: «Đã rời lớp» đếm em Dừng thiếu ngày, khớp danh sách');
 select is(pg_temp.state_count('DANG_HOC'), 2, 'Group By Tình trạng: «Chưa rời lớp» không đổi');
 select is((app.list_class_students((pg_temp.c('9Z97-A')).id) ->> 'total')::int, 3, 'Tổng số dòng của danh sách khớp Group By');
+select is((app.list_class_students((pg_temp.c('9Z97-A')).id, '{}'::jsonb, 'start_desc') -> 'rows' -> 2 ->> 'enrollment_id'),
+          (pg_temp.e('GD1121-DUNG')).id::text, 'Sắp ngày vào mới nhất: dòng không có ngày vào xuống cuối');
 
 -- Hàm nội bộ không cho người dùng gọi thẳng.
 select throws_ok($$select * from app.class_placement_rows((pg_temp.c('9Z97-A')).id)$$, '42501', null,

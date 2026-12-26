@@ -4,7 +4,8 @@
 --     'expiring_hours': giờ còn ÍT NHẤT trong các ghi danh Hết giờ, Sắp hết giờ của em (lấy từ app.record_expiring, cùng phép với cờ
 --       'expiring'). Thẻ tóm tắt ghi «Sắp hết giờ · N giờ» bằng số này. Trước đây nhãn lấy 'hours_left', là TỔNG giờ còn của mọi ghi danh,
 --       nên em có một gói sắp hết và một gói còn nhiều giờ bị ghi «Sắp hết giờ · 136 giờ». 'hours_left' giữ nguyên (ô «Giờ còn lại»).
---       Như 'hours_left' (vá 1109), chỉ tính lớp ở cơ sở người xem thấy (phạm vi CO_SO); không thấy thì null, nhãn không ghi số.
+--       Cùng phép phạm vi với 'hours_left' (vá 1109): người xem thấy cơ sở của học sinh, hoặc cơ sở của lớp (= cơ sở ghi danh, mig 947);
+--       không thấy thì null, nhãn không ghi số.
 --     'hours_check': em có ghi danh mang dấu «Cần kiểm giờ» (app.legacy_enrollment_check.hours_unknown, Q-192) ở cơ sở người xem thấy.
 --       Như mig 1098: phạm vi DUOC_PHAN_CONG luôn false.
 -- (2) app.class_placement_rows(p_class_id): các dòng xếp lớp của lớp, cộng dòng ẢO cho ghi danh Dừng nạp thiếu ngày dừng. Bộ nạp
@@ -13,6 +14,7 @@
 --     đọc trả ra end_date null và cờ left. Hàm nội bộ: không cấp cho người dùng, chỉ gọi từ hai hàm đọc ở (3), không kiểm quyền.
 -- (3) app.list_class_students (bản 995, vá 1086, 1098, 1112) và app.class_student_group_counts (bản 995, vá 1112) đọc từ (2): em Dừng
 --     thiếu ngày hiện ở lọc «Đã rời lớp», tình trạng «Đã rời lớp», ngày rời để trống; số Group By đếm cùng phép. Sĩ số lớp không đổi.
+--     Sắp «Ngày vào mới nhất» đặt dòng không có ngày vào xuống cuối (nulls last, Code B 19:47).
 -- Chỉ mục: legacy_enrollment_check(class_id) cho dòng ảo đọc theo lớp (chỉ mục sẵn có bắt đầu bằng student_id, không dùng được).
 -- Cách vá: thay trên THÂN ĐANG CHẠY (pg_get_functiondef), mỗi chỗ thay phải khớp đúng một lần, không thì dừng (bài học #1733).
 -- SQL động có chủ đích: execute thân hàm đã thay, không có dữ liệu người dùng.
@@ -36,7 +38,7 @@ $o$,
   $n$    'expiring', exists (select from app.record_expiring(array[s.id])),
     -- Mig 1121 (Tester 19:07 26/12): số giờ của nhãn «Sắp hết giờ» là giờ của ghi danh sắp hết, không phải tổng.
     'expiring_hours', (select min(x.hours_left) from app.record_expiring(array[s.id]) x join app.class xc on xc.id = x.class_id
-                        where v_scope in ('TOAN_HE_THONG', 'DUOC_PHAN_CONG') or app.in_my_branches(xc.branch_id)),
+                        where v_scope in ('TOAN_HE_THONG', 'DUOC_PHAN_CONG') or app.in_my_branches(s.branch_id) or app.in_my_branches(xc.branch_id)),
     -- Mig 1121 (Q-192): cờ «Cần kiểm giờ»; như mig 1098, phạm vi được phân công không thấy dấu.
     'hours_check', v_scope <> 'DUOC_PHAN_CONG'
                    and exists (select from app.enrollment e join app.legacy_enrollment_check k on k.enrollment_id = e.id
@@ -95,6 +97,13 @@ $o$,
   $n$      from app.class_placement_rows(c.id) ec -- Mig 1121: đếm cùng phép với danh sách
       join app.enrollment e on e.id = ec.enrollment_id
 $n$);
+
+select pg_temp.patch_fn('app.list_class_students(uuid,jsonb,text,integer,integer)'::regprocedure,
+  $o$case when p_sort = 'start_desc' then h.start_date end desc,$o$,
+  $n$case when p_sort = 'start_desc' then h.start_date end desc nulls last,$n$);
+select pg_temp.patch_fn('app.list_class_students(uuid,jsonb,text,integer,integer)'::regprocedure,
+  $o$case when p_sort = 'start_desc' then p.start_date end desc,$o$,
+  $n$case when p_sort = 'start_desc' then p.start_date end desc nulls last,$n$);
 
 drop function pg_temp.patch_fn(regprocedure, text, text);
 select set_config('hmt.migration', '', false);
