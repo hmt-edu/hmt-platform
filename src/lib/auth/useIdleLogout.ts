@@ -57,28 +57,49 @@ export function useIdleLogout(): void {
 
   useEffect(() => {
     if (!supabase || !roles) return;
+    const roleList = roles.split(',');
     let limitMinutes: number | null = null;
     let cancelled = false;
+    let rechecking = false;
 
-    const check = () => {
+    const isOver = (limit: number | null) => {
+      // Mốc thao tác đọc lại từ localStorage mỗi lần: các thẻ cùng trình duyệt dùng chung mốc này.
       const stored = readLastActivity();
       const last =
         stored !== null && signedInAt !== null
           ? Math.max(stored, signedInAt)
           : (stored ?? signedInAt);
-      if (
-        limitMinutes !== null &&
-        last !== null &&
-        Date.now() - last > limitMinutes * MS_PER_MINUTE
-      ) {
-        markSessionEnded('idle', limitMinutes);
-        void signOut();
-      }
+      return limit !== null && last !== null && Date.now() - last > limit * MS_PER_MINUTE;
     };
-    void readIdleLimit(supabase, roles.split(',')).then((value) => {
+
+    // Hạn đọc lúc dựng trang có thể đã cũ: thẻ mở từ trước khi đổi tham số vẫn giữ số cũ, tự thoát sớm và
+    // xoá phiên chung của mọi thẻ khác (staging 22:07 26/12/2026). Nên thấy quá hạn thì đọc lại tham số
+    // và mốc thao tác chung; vẫn quá hạn mới đăng xuất. Đọc lại lỗi mạng thì giữ hạn cũ (không nới).
+    const endSession = () => {
+      markSessionEnded('idle', limitMinutes);
+      void signOut();
+    };
+    const check = () => {
+      if (rechecking || !isOver(limitMinutes)) return;
+      rechecking = true;
+      void readIdleLimit(supabase, roleList)
+        .then((fresh) => {
+          if (cancelled) return;
+          if (fresh !== null) limitMinutes = fresh;
+          if (isOver(limitMinutes)) endSession();
+        })
+        .finally(() => {
+          rechecking = false;
+        });
+    };
+    // Lúc dựng trang hạn vừa đọc xong nên kiểm ngay, không đọc lại; rồi mới ghi mốc thao tác của lần mở trang này.
+    void readIdleLimit(supabase, roleList).then((value) => {
       if (cancelled) return;
       limitMinutes = value;
-      check();
+      if (isOver(limitMinutes)) {
+        endSession();
+        return;
+      }
       writeLastActivity();
     });
 
