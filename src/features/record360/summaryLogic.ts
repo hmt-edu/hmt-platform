@@ -31,8 +31,13 @@ export type ParentSummary = CommonSummary & {
 export type StudentSummary = CommonSummary & {
   class: { id: string; code: string; subject_name: string } | null;
   next_session: { session_date: string; start_time: string; branch_code: string } | null;
+  /** Tổng giờ còn của mọi ghi danh Đã xếp lớp, Đang học (ô «Giờ còn lại»). */
   hours_left: number | null;
   expiring: boolean;
+  /** Mig MIGSO: giờ còn ít nhất trong các ghi danh Hết giờ, Sắp hết giờ (nhãn «Sắp hết giờ · N giờ» nói về đúng ghi danh đó); null khi không có. */
+  expiring_hours?: number | null;
+  /** Mig MIGSO: có ghi danh còn hiệu lực mang dấu «Cần kiểm giờ» (Q-192). */
+  hours_check?: boolean;
   attendance: { rate: number | null; window_days: number; absent_streak: number };
   /** Mig 981: source EXAM (bài kiểm tra trong lớp) hoặc TEST (phiếu test đầu vào). */
   last_score: {
@@ -91,7 +96,8 @@ export type SummaryCard = {
   danger?: boolean | undefined;
 };
 
-export type FlagTarget = 'finance' | 'tickets' | 'upsale' | 'contacts' | 'review' | 'attendance';
+export type FlagTarget =
+  'finance' | 'tickets' | 'upsale' | 'contacts' | 'review' | 'attendance' | 'study';
 export type SummaryFlag = { target: FlagTarget; label: string };
 
 const NONE = '—';
@@ -250,17 +256,19 @@ export function studentFlags(s: StudentSummary): SummaryFlag[] {
       ? []
       : [{ target: 'finance' as const, label: `Nợ quá hạn ${s.overdue_days} ngày` }]),
     ...ticketFlag(s.tickets),
+    // Tester 19:07 26/12: số giờ của nhãn là giờ của ghi danh sắp hết (expiring_hours), không phải tổng giờ còn của mọi ghi danh.
     ...(s.expiring
       ? [
           {
             target: 'upsale' as const,
             label:
-              s.hours_left === null
+              s.expiring_hours === null || s.expiring_hours === undefined
                 ? 'Sắp hết giờ'
-                : `Sắp hết giờ · ${formatNumber(s.hours_left)} giờ`,
+                : `Sắp hết giờ · ${formatNumber(s.expiring_hours)} giờ`,
           },
         ]
       : []),
+    ...(s.hours_check ? [{ target: 'study' as const, label: 'Cần kiểm giờ' }] : []),
     ...staleFlag(s),
     ...reviewFlag(s.missing_review),
   ];

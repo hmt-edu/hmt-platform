@@ -5,7 +5,7 @@ import {
   classStudentSortParam,
   classTitleLabel,
 } from './classStudents';
-import { studentStateLabel } from './classStudentsConfig';
+import { hasLeftClass, studentStateLabel } from './classStudentsConfig';
 
 describe('LOP-09 học sinh của lớp', () => {
   it('bộ lọc: tìm, tình trạng, hình thức học', () => {
@@ -39,6 +39,12 @@ describe('LOP-09 học sinh của lớp', () => {
     expect(
       studentStateLabel({ start_date: start, end_date: null, enrollment_status: 'X' }, name),
     ).toBe('X');
+  });
+  it('ghi danh Dừng nạp thiếu ngày dừng (left, không ngày rời) hiện Đã rời lớp, nhóm Đã rời (Tester 18:57 26/12)', () => {
+    const row = { start_date: null, end_date: null, enrollment_status: 'DUNG', left: true };
+    expect(studentStateLabel(row, () => 'Dừng học')).toBe('Đã rời lớp');
+    expect(hasLeftClass(row)).toBe(true);
+    expect(hasLeftClass({ end_date: null })).toBe(false);
   });
 });
 

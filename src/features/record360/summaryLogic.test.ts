@@ -87,6 +87,20 @@ describe('Hồ sơ 360°: thẻ tóm tắt và cờ', () => {
       { target: 'finance', label: 'Nợ quá hạn 5 ngày' },
     ]);
   });
+  it('Sắp hết giờ ghi giờ của ghi danh sắp hết, không phải tổng giờ còn (Tester 19:07 26/12)', () => {
+    expect(
+      studentFlags({ ...student, hours_left: 136, expiring: true, expiring_hours: 4 }),
+    ).toEqual([{ target: 'upsale', label: 'Sắp hết giờ · 4 giờ' }]);
+    expect(
+      studentFlags({ ...student, hours_left: 136, expiring: true, expiring_hours: null }),
+    ).toEqual([{ target: 'upsale', label: 'Sắp hết giờ' }]);
+  });
+  it('có ghi danh mang dấu Cần kiểm giờ thì có cờ mở tab Học tập (Tester 19:07 26/12)', () => {
+    expect(studentFlags({ ...student, hours_check: true })).toEqual([
+      { target: 'study', label: 'Cần kiểm giờ' },
+    ]);
+    expect(studentFlags({ ...student, hours_check: false })).toEqual([]);
+  });
   it('Mức gắn bó luôn kèm lý do, mỗi lý do mở đúng chỗ (R-CRM-44)', () => {
     expect(
       engagementTag({ level: 'NGUY_CO', score: 3, reasons: ['NO_QUA_HAN', 'LAU_CHUA_LIEN_HE'] }),
