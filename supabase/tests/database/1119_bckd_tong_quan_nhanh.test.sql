@@ -53,8 +53,11 @@ select o.id, o.branch_id, o.stage_code, 'L8', o.substage_code, 'L8D', pg_temp.bi
 select ok(not exists (select from app.sales_order where status_code = 'DA_DUYET') or exists (select from app.sales_order where approved_at = pg_temp.bien(0)),
           '1119 dữ liệu: có đơn Đã duyệt thì có đơn duyệt đúng 0 giờ VN đầu tháng');
 select diag(format('1119: %s đơn Đã duyệt trong dữ liệu thử', (select count(*) from app.sales_order where status_code = 'DA_DUYET')));
-select ok((select count(*) from app.opportunity_stage_history where to_substage = 'L8D' and changed_at in (pg_temp.bien(0), pg_temp.bien(1))) = 2,
-          '1119 dữ liệu: có cơ hội lên L8D ở hai phía 0 giờ VN đầu tháng');
+-- CI 26/12: seed CI không có cơ hội; có từ 2 cơ hội đang dùng thì phải có L8D ở hai phía ranh giới.
+select ok((select count(*) from app.opportunity where record_status = 'DANG_DUNG') < 2
+          or (select count(*) from app.opportunity_stage_history where to_substage = 'L8D' and changed_at in (pg_temp.bien(0), pg_temp.bien(1))) = 2,
+          '1119 dữ liệu: có cơ hội thì có L8D ở hai phía 0 giờ VN đầu tháng');
+select diag(format('1119: %s cơ hội đang dùng trong dữ liệu thử', (select count(*) from app.opportunity where record_status = 'DANG_DUNG')));
 
 -- ===== Ma trận lời gọi =====
 create temp table ky (k text, f date, t date);
