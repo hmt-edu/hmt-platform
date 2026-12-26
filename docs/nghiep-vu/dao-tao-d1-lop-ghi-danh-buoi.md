@@ -469,3 +469,7 @@ Dấu là `app.legacy_enrollment_check.hours_unknown` (mig 1069, 1097). Chỉ `a
   - LOP-09 Học sinh của lớp: chip «Cần kiểm giờ» ở nhóm Giờ, như danh sách Ghi danh.
   - Hồ sơ học sinh, tab Học tập: ô lọc «Giờ» và nhãn «Cần kiểm giờ» ở cột Tình trạng. Tab đọc bằng `app.enrollment_list` (lọc `hours_check` của mig 1098), không đổi DB.
 - Kiểm thử: `supabase/tests/database/1112_can_kiem_gio_loc_lop.test.sql`.
+
+**Mig 1116 (Soi UX Đào tạo dòng 119, Chat 21:57 25/12): người trình lớp không thấy việc duyệt lớp của mình.** Cùng điều kiện luật 973 (người trình không tự Xác nhận, Duyệt; trừ Admin; trừ khi cơ sở bật `class_self_approval_allowed`):
+- `my_approval_items`, nhánh LOP: bỏ lớp do chính người gọi trình. «Việc chờ tôi duyệt» và thông báo chuông «Chờ bạn duyệt» (sinh từ danh sách này, mig 1106) không còn đưa lớp đó cho người trình.
+- `get_class_record` trả `self_approval_blocked` (boolean). Hồ sơ lớp bỏ «Xác nhận», «Duyệt» khỏi menu Hành động khi cờ bật. Luật vẫn kiểm ở `transition_class` (`HMT_LOP_TU_DUYET`).

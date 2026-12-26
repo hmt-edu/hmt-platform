@@ -90,8 +90,17 @@ const FROM: Record<string, (keyof typeof T)[]> = {
   TU_CHOI: ['NHAP', 'HUY'],
 };
 
-export function transitionsFrom(status: string): Transition[] {
-  return (FROM[status] ?? []).map((key) => T[key]);
+/** Bước Xác nhận, Duyệt: người trình không tự làm cho lớp của mình (luật mig 973, trừ Admin hoặc cơ sở bật tham số). */
+const SELF_BLOCKED: readonly string[] = ['DA_XAC_NHAN', 'DA_DUYET'];
+
+/**
+ * Các bước hiện ở menu Hành động. selfApprovalBlocked: máy chủ báo người xem là người trình lớp và bị chặn tự duyệt
+ * (get_class_record.self_approval_blocked, mig 1116, Soi UX Đào tạo dòng 119): bỏ Xác nhận, Duyệt, khỏi bấm rồi mới báo lỗi.
+ */
+export function transitionsFrom(status: string, selfApprovalBlocked = false): Transition[] {
+  return (FROM[status] ?? [])
+    .map((key) => T[key])
+    .filter((t) => !(selfApprovalBlocked && SELF_BLOCKED.includes(t.to)));
 }
 
 /** Sửa thông tin / thời khoá biểu: Nháp, Từ chối sửa tất cả; Đã trình, Đã xác nhận, Đã duyệt chỉ sửa thời khoá biểu (R-LOP-02, R-LOP-10). */
