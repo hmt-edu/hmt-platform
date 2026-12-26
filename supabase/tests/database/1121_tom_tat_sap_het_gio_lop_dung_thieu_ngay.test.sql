@@ -82,7 +82,8 @@ select is(app.get_student_summary(pg_temp.s('HS1121-1')) ->> 'expiring', 'true',
 select is((app.get_student_summary(pg_temp.s('HS1121-1')) ->> 'hours_left')::numeric, 40::numeric,
           'Ô «Giờ còn lại» vẫn là tổng giờ còn của mọi ghi danh (0 + 40)');
 select is((app.get_student_summary(pg_temp.s('HS1121-1')) ->> 'expiring_hours')::numeric,
-          (select min(x.hours_left) from app.record_expiring(array[pg_temp.s('HS1121-1')]) x),
+          -- record_expiring là hàm trong (không cấp cho người dùng): đọc bằng quyền chủ bài kiểm.
+          pg_temp.n(format('select min(x.hours_left) from app.record_expiring(array[%L]::uuid[]) x', pg_temp.s('HS1121-1'))),
           'Đúng: nhãn «Sắp hết giờ» lấy giờ của ghi danh sắp hết (ít nhất), cùng phép với cờ');
 select is((app.get_student_summary(pg_temp.s('HS1121-1')) ->> 'expiring_hours')::numeric, 0::numeric,
           'Đúng: nhãn không ghi tổng 40 giờ mà ghi 0 giờ của ghi danh hết giờ');
