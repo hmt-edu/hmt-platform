@@ -169,8 +169,14 @@ select is((select count(*) from kq where phase = 'moi'), 2 * (select count(*) fr
 select is(m.v, c.v, format('1119 giữ số: %s · %s', m.who, l.label))
   from kq m join kq c on c.phase = 'cu' and c.who = m.who and c.id = m.id join calls l on l.id = m.id
  where m.phase = 'moi' order by m.who, m.id;
-select ok((select count(*) from kq where phase = 'moi' and v not like 'LỖI%' and v like '%"metrics"%' and v ~ '[1-9]') > 0,
-          '1119: có lời gọi trả số khác 0 (bài so không rỗng)');
+-- Soát chéo Code B 11:52: đếm thật lời gọi có giá trị chỉ số là số khác 0 (bản cũ dùng chữ số bất kỳ nên luôn qua).
+create temp table co_so as
+select count(*) as n from kq
+ where phase = 'moi' and v not like 'LỖI%'
+   and jsonb_path_exists(v::jsonb, '$.metrics.*.value ? (@.type() == "number" && @ != 0)');
+select diag(format('1119: %s lời gọi có chỉ số khác 0 (0 nghĩa là dữ liệu thử rỗng, phép so chỉ có nghĩa trên DB có dữ liệu)', (select n from co_so)));
+select ok((select count(*) from app.opportunity where record_status = 'DANG_DUNG') < 2 or (select n from co_so) > 0,
+          '1119: có dữ liệu thì có lời gọi trả chỉ số khác 0 (bài so không rỗng)');
 
 select is((select count(*) from kq where phase = 'moi' and who = 'Admin' and v like 'LỖI%'), 0::bigint,
           '1119: vai Admin chạy được mọi lời gọi (so thật, không phải so hai lỗi)');
