@@ -53,8 +53,86 @@ describe('bảng danh sách vừa màn', () => {
     expect(table.style.minWidth).toBe(`${14 * 7.5}rem`);
     // Khung bảng tự cuộn hai chiều (nhận bàn phím) nên hàng tiêu đề dính trên khi cuộn dọc.
     const frame = screen.getByRole('region', { name: 'Bảng Lead' });
-    expect(frame.className).toContain('overflow-y-auto');
+    expect(frame.className).toContain('overflow-auto');
     expect(frame.querySelector('thead')?.className).toContain('sticky');
+  });
+
+  it('dao-tao 131 (khuôn K03): ít dòng thì hộp trắng vẫn cao tới đáy màn, phân trang nằm trong đáy hộp', () => {
+    render(
+      <main>
+        <div>
+          <Table<Row>
+            caption="Lead"
+            columns={COLUMNS}
+            rows={[{ id: 'LD000001' }]}
+            rowKey={(r) => r.id}
+            rowLabel={(r) => r.id}
+            empty={null}
+            fitViewport
+            footer={<span>Chân bảng</span>}
+          />
+        </div>
+      </main>,
+    );
+    const frame = screen.getByRole('region', { name: 'Bảng Lead' });
+    const box = frame.parentElement as HTMLElement;
+    // Trước đây chỉ đặt trần (maxHeight) nên hộp hết ngay sau dòng cuối; nay đặt chiều cao bằng phần còn lại của màn.
+    expect(box.style.height).toBe(`${window.innerHeight}px`);
+    expect(box.style.maxHeight).toBe('');
+    expect(box.className).toContain('bg-surface');
+    // Chân bảng là con của hộp trắng, đứng sau khung cuộn (không cuộn theo dòng).
+    expect(box.lastElementChild?.textContent).toBe('Chân bảng');
+    expect(frame.contains(screen.getByText('Chân bảng'))).toBe(false);
+  });
+
+  it('dao-tao 131: danh sách trống cũng là hộp trắng cao tới đáy màn', () => {
+    render(
+      <main>
+        <div>
+          <Table<Row>
+            caption="Lead"
+            columns={COLUMNS}
+            rows={[]}
+            rowKey={(r) => r.id}
+            rowLabel={(r) => r.id}
+            empty={<p>Chưa có dữ liệu</p>}
+            fitViewport
+          />
+        </div>
+      </main>,
+    );
+    const card = screen.getByText('Chưa có dữ liệu').parentElement as HTMLElement;
+    expect(card.style.height).toBe(`${window.innerHeight}px`);
+  });
+
+  it('điện thoại (thẻ thay bảng): phân trang ở chân vẫn hiện dưới danh sách thẻ (soát chéo #2014)', () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === '(max-width: 639px)',
+          media: query,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        }) as unknown as MediaQueryList,
+    );
+    try {
+      render(
+        <Table<Row>
+          caption="Lead"
+          columns={COLUMNS}
+          rows={[{ id: 'LD000001' }]}
+          rowKey={(r) => r.id}
+          rowLabel={(r) => r.id}
+          empty={null}
+          fitViewport
+          footer={<span>Chân bảng</span>}
+        />,
+      );
+      expect(screen.getByRole('list', { name: 'Lead' })).toBeTruthy();
+      expect(screen.getByText('Chân bảng')).toBeTruthy();
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 
   it('bảng thường (không phải màn danh sách) giữ như cũ', () => {

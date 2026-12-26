@@ -50,11 +50,17 @@ export function useFitViewport(
   useLayoutEffect(() => {
     if (!enabled || !node) return;
     // Chỉ đo khi bảng nằm trong <main> (khung trang); bảng trong hộp thoại (portal ra ngoài main) thì tắt, giữ lớp max-h cũ.
-    const content = node.closest('main')?.firstElementChild ?? null;
-    if (!content) return;
-    const root = node.closest('[data-fit-root]');
+    const main = node.closest('main');
+    const content = main?.firstElementChild ?? null;
+    if (!main || !content) return;
+    // Màn có dòng ghi chú ngắn ngay sau danh sách (Gói bán, Số dư, cổng GV: «Hiển thị 1 – N / N lớp») đánh dấu
+    // data-fit-root="page" ở khung trang để dòng đó vẫn nằm trong màn khi hộp bảng kéo tới đáy (dao-tao 131).
+    const root = node.closest('[data-fit-root="page"]') ?? node.closest('[data-fit-root]');
     const measure = () => {
-      const pad = Number.parseFloat(getComputedStyle(content).paddingBottom) || 0;
+      // Lề dưới: CRM đặt ở khối nội dung trong <main>, cổng GV đặt ở chính <main>; cộng cả hai.
+      const pad =
+        (Number.parseFloat(getComputedStyle(content).paddingBottom) || 0) +
+        (Number.parseFloat(getComputedStyle(main).paddingBottom) || 0);
       const next = measureFit(node, root, pad, window.innerHeight, window.scrollY);
       setHeight((prev) => (prev === next ? prev : next));
     };

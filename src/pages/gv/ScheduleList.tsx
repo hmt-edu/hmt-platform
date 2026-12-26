@@ -337,7 +337,7 @@ export function ScheduleList({
       : null;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3" data-fit-root="page">
       <ListScreen<MySession>
         hideTitle
         // Artifact S02b: không có nút «Cột» ở máy tính.

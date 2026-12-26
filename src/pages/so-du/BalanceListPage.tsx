@@ -41,7 +41,7 @@ export function BalanceListPage() {
   const total = list.data?.total ?? 0;
   const errorText = list.isError ? errorOf(list.error).message : null;
   return (
-    <>
+    <div data-fit-root="page">
       <ListScreen
         belowToolbar={<ViewBranchChip branchId={viewBranch} />}
         config={config}
@@ -82,6 +82,6 @@ export function BalanceListPage() {
           hàng.
         </p>
       )}
-    </>
+    </div>
   );
 }

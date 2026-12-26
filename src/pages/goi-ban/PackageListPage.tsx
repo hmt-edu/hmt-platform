@@ -121,7 +121,7 @@ export function PackageListPage() {
 
   // Bọc PageFrame như các màn Cấu hình khác (e2e khung-trang-cau-hinh: cùng lề, cùng mép phải).
   return (
-    <PageFrame>
+    <PageFrame fitRoot>
       <ListScreen
         config={config}
         state={state}

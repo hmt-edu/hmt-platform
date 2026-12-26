@@ -8,9 +8,16 @@ import type { ReactNode } from 'react';
  */
 export const PAGE_FRAME_CLASS = 'flex min-w-0 flex-col gap-4';
 
-export function PageFrame({ children }: { children: ReactNode }) {
+/** fitRoot: màn danh sách có dòng ghi chú ngay dưới bảng; hộp bảng chừa chỗ cho dòng đó khi kéo tới đáy (ui/fitViewport). */
+export function PageFrame({
+  children,
+  fitRoot = false,
+}: {
+  children: ReactNode;
+  fitRoot?: boolean;
+}) {
   return (
-    <div data-page-frame className={PAGE_FRAME_CLASS}>
+    <div data-page-frame data-fit-root={fitRoot ? 'page' : undefined} className={PAGE_FRAME_CLASS}>
       {children}
     </div>
   );
