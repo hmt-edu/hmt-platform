@@ -16,11 +16,11 @@ export type ClassStudentRow = {
   enrollment_status: string;
   branch_code: string | null;
   delivery_mode_code: string | null;
-  /** Null ở dòng Dừng nạp thiếu ngày (mig MIGSO) khi ghi danh không có ngày bắt đầu. */
+  /** Null ở dòng Dừng nạp thiếu ngày (mig 1121) khi ghi danh không có ngày bắt đầu. */
   start_date: string | null;
   end_date: string | null;
   end_reason: string | null;
-  /** Mig MIGSO (Tester 18:57 26/12): ghi danh Dừng nạp thiếu ngày dừng, không có dòng xếp lớp: đã rời lớp, ngày rời để trống. */
+  /** Mig 1121 (Tester 18:57 26/12): ghi danh Dừng nạp thiếu ngày dừng, không có dòng xếp lớp: đã rời lớp, ngày rời để trống. */
   left?: boolean;
   hours_left: number;
   /** Mig 980 (LOP-03 dòng 25): hết giờ dự kiến (như GD-07) và cờ giờ còn ≤ ngưỡng upsale của cơ sở lớp. */

@@ -13,7 +13,7 @@ export const CLASS_STUDENTS_SCREEN_CODE = 'LOP-09';
 
 type Option = { value: string; label: string };
 
-/** Dòng đã rời lớp: có ngày rời, hoặc ghi danh Dừng nạp thiếu ngày dừng (máy chủ trả left, mig MIGSO). */
+/** Dòng đã rời lớp: có ngày rời, hoặc ghi danh Dừng nạp thiếu ngày dừng (máy chủ trả left, mig 1121). */
 export const hasLeftClass = (r: Pick<ClassStudentRow, 'end_date' | 'left'>): boolean =>
   r.end_date !== null || r.left === true;
 

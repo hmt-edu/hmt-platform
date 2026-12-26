@@ -473,3 +473,8 @@ Dấu là `app.legacy_enrollment_check.hours_unknown` (mig 1069, 1097). Chỉ `a
 **Mig 1116 (Soi UX Đào tạo dòng 119, Chat 21:57 25/12): người trình lớp không thấy việc duyệt lớp của mình.** Cùng điều kiện luật 973 (người trình không tự Xác nhận, Duyệt; trừ Admin; trừ khi cơ sở bật `class_self_approval_allowed`):
 - `my_approval_items`, nhánh LOP: bỏ lớp do chính người gọi trình. «Việc chờ tôi duyệt» và thông báo chuông «Chờ bạn duyệt» (sinh từ danh sách này, mig 1106) không còn đưa lớp đó cho người trình.
 - `get_class_record` trả `self_approval_blocked` (boolean). Hồ sơ lớp bỏ «Xác nhận», «Duyệt» khỏi menu Hành động khi cờ bật. Luật vẫn kiểm ở `transition_class` (`HMT_LOP_TU_DUYET`).
+
+**Em Dừng nạp thiếu ngày dừng ở LOP-09 (mig 1121, Tester 18:57 26/12).** Bộ nạp (mig 947, 966) không tạo dòng xếp lớp cho ghi danh Dừng thiếu ngày dừng; ghi danh chỉ trỏ lớp qua `app.legacy_enrollment_check.class_id`.
+- `app.class_placement_rows(lớp)` (hàm trong, không cấp cho người dùng): trả các dòng xếp lớp của lớp, cộng một dòng ảo cho mỗi ghi danh Dừng có dòng đối chiếu ở lớp mà không có dòng xếp lớp ở lớp đó. Dòng ảo có `left_no_date` true; bên trong mang `end_date` '-infinity' để các phép «đã rời» sẵn có tính đúng.
+- `app.list_class_students`, `app.class_student_group_counts` đọc từ hàm này. Dòng ảo trả `end_date` null và `left` true; giao diện hiện «Đã rời lớp», ngày rời để trống. Dòng nằm ở lọc «Đã rời lớp», và Group By đếm cùng phép. Sĩ số lớp không đổi.
+- Chỉ mục `legacy_enrollment_check(class_id)`.

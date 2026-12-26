@@ -34,9 +34,9 @@ export type StudentSummary = CommonSummary & {
   /** Tổng giờ còn của mọi ghi danh Đã xếp lớp, Đang học (ô «Giờ còn lại»). */
   hours_left: number | null;
   expiring: boolean;
-  /** Mig MIGSO: giờ còn ít nhất trong các ghi danh Hết giờ, Sắp hết giờ (nhãn «Sắp hết giờ · N giờ» nói về đúng ghi danh đó); null khi không có. */
+  /** Mig 1121: giờ còn ít nhất trong các ghi danh Hết giờ, Sắp hết giờ (nhãn «Sắp hết giờ · N giờ» nói về đúng ghi danh đó); null khi không có. */
   expiring_hours?: number | null;
-  /** Mig MIGSO: có ghi danh còn hiệu lực mang dấu «Cần kiểm giờ» (Q-192). */
+  /** Mig 1121: có ghi danh còn hiệu lực mang dấu «Cần kiểm giờ» (Q-192). */
   hours_check?: boolean;
   attendance: { rate: number | null; window_days: number; absent_streak: number };
   /** Mig 981: source EXAM (bài kiểm tra trong lớp) hoặc TEST (phiếu test đầu vào). */
