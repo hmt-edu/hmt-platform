@@ -44,7 +44,7 @@ export function slotFullText(s: ScheduleSlot, withRoom = false): string {
 
 /**
  * Ô lịch thu gọn: tối đa SLOT_LINES_SHOWN khung, cùng thứ tự (T2 → CN rồi theo giờ) giữa các cột Thứ, Giờ học, Phòng để thẳng hàng;
- * mỗi hàng cao cố định nên hai cột không lệch nhau. `more`: hiện «+N» ở hàng cuối; `focusable`: ô nhận Tab (chỉ cột Giờ học,
+ * mỗi hàng cao cố định nên hai cột không lệch nhau. `more`: hiện «+N» ở hàng cuối; `focusable`: ô nhận Tab, không mang vai «nút» vì bấm không làm gì (soát chéo Code B 18:20) (chỉ cột Giờ học,
  * để mỗi lớp một điểm dừng bàn phím). Lớp không có lịch thì để trống.
  */
 function slotLines(
@@ -76,7 +76,6 @@ function slotLines(
           {...(focusable
             ? {
                 tabIndex: 0,
-                role: 'button',
                 'aria-label': `Lịch học đủ ${slots.length} khung: ${full.join(', ')}`,
               }
             : {})}

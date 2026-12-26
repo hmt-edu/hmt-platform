@@ -84,7 +84,10 @@ describe('LOP-01 ô Thứ, Giờ học thu gọn (dòng 14)', () => {
 
   it('ô Giờ học nhận Tab, có tên đủ khung cho trình đọc màn hình; đưa phím tới thì hiện đủ 7 khung', async () => {
     render(<>{col('time').render(row(seven))}</>);
-    const trigger = screen.getByRole('button', { name: /Lịch học đủ 7 khung/ });
+    const trigger = screen.getByLabelText(/Lịch học đủ 7 khung/);
+    // Không mang vai «nút»: trình đọc màn hình không báo nút mà bấm không ra gì (soát chéo Code B 18:20).
+    expect(trigger.getAttribute('role')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
     expect(trigger.getAttribute('tabindex')).toBe('0');
     expect(trigger.getAttribute('aria-label')).toContain('Chủ nhật 08:00–09:30');
     act(() => {
