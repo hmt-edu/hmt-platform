@@ -1,5 +1,5 @@
--- Mig 1121 (Code F, 26/12/2026; Chat 19:16 giao, theo Tester 18:57 và 19:07). Mức VỪA: chỉ đổi hàm đọc, thêm một hàm đọc nội bộ
--- và một chỉ mục; không đổi bảng, quyền, dữ liệu, luật tính giờ.
+-- Mig 1121 (Code F, 26/12/2026; Chat 19:16 giao, theo Tester 18:57 và 19:07). Mức VỪA: chỉ đổi hàm đọc, thêm một hàm đọc nội bộ;
+-- không đổi bảng, quyền, dữ liệu, luật tính giờ.
 -- (1) app.student_summary_base (bản 981, vá 1109): thêm
 --     'expiring_hours': giờ còn ÍT NHẤT trong các ghi danh Hết giờ, Sắp hết giờ của em (lấy từ app.record_expiring, cùng phép với cờ
 --       'expiring'). Thẻ tóm tắt ghi «Sắp hết giờ · N giờ» bằng số này. Trước đây nhãn lấy 'hours_left', là TỔNG giờ còn của mọi ghi danh,
@@ -15,7 +15,7 @@
 -- (3) app.list_class_students (bản 995, vá 1086, 1098, 1112) và app.class_student_group_counts (bản 995, vá 1112) đọc từ (2): em Dừng
 --     thiếu ngày hiện ở lọc «Đã rời lớp», tình trạng «Đã rời lớp», ngày rời để trống; số Group By đếm cùng phép. Sĩ số lớp không đổi.
 --     Sắp «Ngày vào mới nhất» đặt dòng không có ngày vào xuống cuối (nulls last, Code B 19:47).
--- Chỉ mục: legacy_enrollment_check(class_id) cho dòng ảo đọc theo lớp (chỉ mục sẵn có bắt đầu bằng student_id, không dùng được).
+-- Chỉ mục: không thêm. Dòng ảo đọc theo lớp dùng legacy_enrollment_check_class_idx có sẵn từ mig 105.
 -- Cách vá: thay trên THÂN ĐANG CHẠY (pg_get_functiondef), mỗi chỗ thay phải khớp đúng một lần, không thì dừng (bài học #1733).
 -- SQL động có chủ đích: execute thân hàm đã thay, không có dữ liệu người dùng.
 select set_config('hmt.migration', 'on', false);
@@ -47,8 +47,6 @@ $o$,
 $n$);
 
 -- ================= (2) Dòng xếp lớp, kể cả em Dừng thiếu ngày =================
-create index legacy_enrollment_check_class_idx on app.legacy_enrollment_check (class_id);
-comment on index app.legacy_enrollment_check_class_idx is 'Mig 1121: app.class_placement_rows đọc dòng đối chiếu theo lớp.';
 
 -- Dòng xếp lớp của một lớp (đọc nội bộ, không kiểm quyền: người gọi kiểm). Cộng dòng ảo cho ghi danh Dừng nạp thiếu ngày dừng
 -- (không có dòng xếp lớp nào ở lớp đó): id là id dòng đối chiếu, start_date là ngày bắt đầu của ghi danh (có thể null),
