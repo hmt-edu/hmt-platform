@@ -13,9 +13,9 @@ on conflict (singleton) do update set env_code = 'STAGING';
 update app.setting_def set value = 'true' where key = 'demo_data_enabled';
 -- Q-203 (Chat 10:21 26/12/2026, CHỜ anh OK): nhân viên tự đăng xuất sau 480 phút không thao tác, CHỈ trên hmt-staging.
 -- Tài khoản thử dùng chung qua nhiều lượt Chrome cách nhau hơn 60 phút (mặc định mig 0011) nên phiên mất giữa chừng (22:36 25/12).
--- Bản chạy thật giữ 60 phút: hmt-deploy không chạy file này; thêm chốt dòng STAGING để chạy nhầm ở nơi khác cũng không đổi gì.
+-- Bản chạy thật giữ 60 phút vì hmt-deploy không chạy file này. Đó là chốt chặn DUY NHẤT: chính file này ghi dòng STAGING ở câu trên
+-- nên không chốt thêm bằng dòng đó được (chạy nhầm file này ở đâu thì nơi đó cũng thành STAGING, như công tắc dữ liệu mẫu).
 -- Mỗi lần deploy staging đặt lại 480 (sửa tay ở Cài đặt tham số sẽ bị ghi đè). 480 nằm trong khoảng min/max của tham số (5–1440).
 update app.setting_def set value = '480' -- allow-number: Q-203, chỉ staging
- where key = 'staff_idle_logout_minutes'
-   and exists (select 1 from app.deployment_env e where e.env_code = 'STAGING');
+ where key = 'staff_idle_logout_minutes';
 commit;
