@@ -187,4 +187,6 @@ select pg_temp.patch_fn('app.bckd_sale_new_students(date,date,uuid[])'::regproce
   'select e.branch_id, lr.student_id, e.event_on, 1, null, null, null, null, lr.grade_code',
   'select e.branch_id, lr.student_id, e.event_on, 1, null, e.source_code, null, null, lr.grade_code', 1);
 
+drop function pg_temp.patch_fn(regprocedure, text, text, integer);
+
 select set_config('hmt.migration', '', false);
