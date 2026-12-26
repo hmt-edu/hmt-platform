@@ -105,6 +105,35 @@ describe('bảng danh sách vừa màn', () => {
     expect(card.style.height).toBe(`${window.innerHeight}px`);
   });
 
+  it('điện thoại (thẻ thay bảng): phân trang ở chân vẫn hiện dưới danh sách thẻ (soát chéo #2014)', () => {
+    const original = window.matchMedia;
+    window.matchMedia = (query: string) =>
+      ({
+        matches: query === '(max-width: 639px)',
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }) as unknown as MediaQueryList;
+    try {
+      render(
+        <Table<Row>
+          caption="Lead"
+          columns={COLUMNS}
+          rows={[{ id: 'LD000001' }]}
+          rowKey={(r) => r.id}
+          rowLabel={(r) => r.id}
+          empty={null}
+          fitViewport
+          footer={<span>Chân bảng</span>}
+        />,
+      );
+      expect(screen.getByRole('list', { name: 'Lead' })).toBeTruthy();
+      expect(screen.getByText('Chân bảng')).toBeTruthy();
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
   it('bảng thường (không phải màn danh sách) giữ như cũ', () => {
     render(
       <Table<Row>

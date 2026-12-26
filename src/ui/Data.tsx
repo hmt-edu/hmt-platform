@@ -498,7 +498,7 @@ export function Table<Row>({
   if (narrow && !isEmpty) {
     const first = columns.find((c) => c.primary) ?? columns[0];
     const rest = columns.filter((c) => c !== first);
-    return (
+    const cardList = (
       <ul
         aria-label={caption}
         aria-busy={loading || undefined}
@@ -603,6 +603,14 @@ export function Table<Row>({
               );
             })}
       </ul>
+    );
+    // Soát chéo code-d 18:44 (#2014): điện thoại vẽ thẻ thay bảng; chân hộp (phân trang) vẫn hiện dưới danh sách thẻ.
+    if (!footer) return cardList;
+    return (
+      <div className="flex flex-col gap-2">
+        {cardList}
+        <div className="flex justify-end">{footer}</div>
+      </div>
     );
   }
 
