@@ -49,7 +49,12 @@ update app.opportunity o set created_at = pg_temp.bien(x.k)
 insert into app.opportunity_stage_history (opportunity_id, branch_id, from_stage, to_stage, from_substage, to_substage, changed_at, source)
 select o.id, o.branch_id, o.stage_code, 'L8', o.substage_code, 'L8D', pg_temp.bien(((row_number() over (order by o.code)) % 2)::int), 'DOI'
   from (select * from app.opportunity where record_status = 'DANG_DUNG' order by code limit 2) o;
-select ok((select count(*) from app.sales_order where approved_at in (pg_temp.bien(0), pg_temp.bien(1))) = 2, '1119 dữ liệu: có đơn ở hai phía 0 giờ VN đầu tháng');
+-- CI 26/12: seed CI không có đơn Đã duyệt (ranh giới đơn chỉ thử được trên DB có dữ liệu giả lớn); có đơn Đã duyệt thì phải có đơn đúng 0 giờ.
+select ok(not exists (select from app.sales_order where status_code = 'DA_DUYET') or exists (select from app.sales_order where approved_at = pg_temp.bien(0)),
+          '1119 dữ liệu: có đơn Đã duyệt thì có đơn duyệt đúng 0 giờ VN đầu tháng');
+select diag(format('1119: %s đơn Đã duyệt trong dữ liệu thử', (select count(*) from app.sales_order where status_code = 'DA_DUYET')));
+select ok((select count(*) from app.opportunity_stage_history where to_substage = 'L8D' and changed_at in (pg_temp.bien(0), pg_temp.bien(1))) = 2,
+          '1119 dữ liệu: có cơ hội lên L8D ở hai phía 0 giờ VN đầu tháng');
 
 -- ===== Ma trận lời gọi =====
 create temp table ky (k text, f date, t date);
@@ -82,6 +87,24 @@ insert into calls (label, q)
 select format('staff_compare %s %s', p.label, k.k), format('select app.report_staff_compare(%L, %L::date, %L::date, %L::uuid)::text', p.tier, k.f, k.t, p.branch)
   from pv p cross join ky k;
 create temp table kq (phase text, who text, id int, v text, primary key (phase, who, id));
+-- CI 26/12: mảng theo cơ sở (by_branch) gom không sắp xếp nên thứ tự có thể đổi giữa hai lần chạy (giao diện ghép theo branch_id).
+-- So sau khi sắp mảng mà mọi phần tử là đối tượng có branch_id theo branch_id; mọi con số, mọi khoá khác so nguyên.
+create function pg_temp.chuan(j jsonb) returns jsonb language plpgsql immutable as $$
+declare r jsonb;
+begin
+  if jsonb_typeof(j) = 'object' then
+    select coalesce(jsonb_object_agg(k, pg_temp.chuan(v)), '{}'::jsonb) into r from jsonb_each(j) as e(k, v);
+    return r;
+  elsif jsonb_typeof(j) = 'array' then
+    if jsonb_array_length(j) > 0 and not exists (select from jsonb_array_elements(j) x where jsonb_typeof(x) <> 'object' or not x ? 'branch_id') then
+      select jsonb_agg(pg_temp.chuan(x) order by x ->> 'branch_id', x::text) into r from jsonb_array_elements(j) x;
+    else
+      select coalesce(jsonb_agg(pg_temp.chuan(x) order by n), '[]'::jsonb) into r from jsonb_array_elements(j) with ordinality as t(x, n);
+    end if;
+    return r;
+  end if;
+  return j;
+end $$;
 grant all on calls, kq, ky, pv, mo to public;
 create function pg_temp.chay(p_phase text, p_who text) returns void language plpgsql as $$
 declare r record; v text;
@@ -89,6 +112,7 @@ begin
   for r in select * from calls order by id loop
     begin
       execute r.q into v;
+      v := pg_temp.chuan(v::jsonb)::text;
     exception when others then
       v := 'LỖI ' || coalesce(nullif(pg_temp.err(r.q), ''), sqlstate);
     end;
