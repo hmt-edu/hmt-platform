@@ -13,18 +13,22 @@ export const CLASS_STUDENTS_SCREEN_CODE = 'LOP-09';
 
 type Option = { value: string; label: string };
 
+/** Dòng đã rời lớp: có ngày rời, hoặc ghi danh Dừng nạp thiếu ngày dừng (máy chủ trả left, mig 1121). */
+export const hasLeftClass = (r: Pick<ClassStudentRow, 'end_date' | 'left'>): boolean =>
+  r.end_date !== null || r.left === true;
+
 /** «Tình trạng» của dòng xếp lớp: nhãn chung (placementLabel, dòng 152): Đã xếp lớp / Đang học / Đã rời lớp; ghi danh Bảo lưu… giữ tên tình trạng. */
 export function studentStateLabel(
-  r: Pick<ClassStudentRow, 'end_date' | 'enrollment_status' | 'start_date'>,
+  r: Pick<ClassStudentRow, 'end_date' | 'enrollment_status' | 'start_date' | 'left'>,
   statusName: (code: string) => string | undefined,
   legacyHoldFrom?: string | null,
 ): string {
-  if (r.end_date) return PLACEMENT_LEFT;
+  if (hasLeftClass(r)) return PLACEMENT_LEFT;
   // Mig 990: Bảo lưu nạp từ dữ liệu cũ, chưa có bảo lưu thật (thường không có ngày).
   if (r.enrollment_status === 'BAO_LUU' && legacyHoldFrom !== undefined)
     return legacyHoldLabel(legacyHoldFrom, formatDate);
-  if (r.enrollment_status === 'DA_XEP_LOP' || r.enrollment_status === 'DANG_HOC')
-    return placementLabel(r, r.enrollment_status);
+  if (r.start_date && (r.enrollment_status === 'DA_XEP_LOP' || r.enrollment_status === 'DANG_HOC'))
+    return placementLabel({ start_date: r.start_date, end_date: r.end_date }, r.enrollment_status);
   return statusName(r.enrollment_status) ?? r.enrollment_status;
 }
 
@@ -95,7 +99,9 @@ export function buildClassStudentsConfig(opts: {
         key: 'start',
         label: 'Ngày vào',
         sortable: true,
-        render: (r) => <span className="tabular">{formatDate(r.start_date)}</span>,
+        render: (r) => (
+          <span className="tabular">{r.start_date ? formatDate(r.start_date) : ''}</span>
+        ),
       },
       {
         key: 'end',
@@ -107,7 +113,7 @@ export function buildClassStudentsConfig(opts: {
         key: 'state',
         label: 'Tình trạng',
         render: (r) => (
-          <Tag tone={r.end_date ? 'neutral' : 'success'}>
+          <Tag tone={hasLeftClass(r) ? 'neutral' : 'success'}>
             {studentStateLabel(r, opts.statusName, opts.legacyHoldFrom?.(r.enrollment_id))}
           </Tag>
         ),
@@ -134,7 +140,7 @@ export function buildClassStudentsConfig(opts: {
         key: 'expected_end',
         label: 'Hết giờ dự kiến',
         render: (r) =>
-          r.end_date ? (
+          hasLeftClass(r) ? (
             ''
           ) : (
             <span className="tabular">
@@ -163,7 +169,11 @@ export function buildClassStudentsConfig(opts: {
     filterFields: [],
     // Canvas LOP09: nhóm Tình trạng, Cơ sở phụ trách, Hình thức học (máy chủ đếm, migration 614).
     groupFields: [
-      { key: 'state', label: 'Tình trạng', value: (r) => (r.end_date ? 'DA_ROI' : 'DANG_HOC') },
+      {
+        key: 'state',
+        label: 'Tình trạng',
+        value: (r) => (hasLeftClass(r) ? 'DA_ROI' : 'DANG_HOC'),
+      },
       { key: 'branch', label: 'Cơ sở phụ trách', value: (r) => r.branch_code ?? '' },
       { key: 'delivery', label: 'Hình thức học', value: (r) => r.delivery_mode_code ?? '' },
     ],

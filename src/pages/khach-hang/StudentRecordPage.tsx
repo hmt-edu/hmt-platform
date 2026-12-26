@@ -216,7 +216,8 @@ function StudentView({ record }: { record: StudentRecord }) {
       return;
     }
     setTicketType(undefined);
-    setTab(t === 'tickets' || t === 'upsale' ? t : 'attendance');
+    // «Cần kiểm giờ» mở tab Học tập (nhãn ở từng ghi danh).
+    setTab(t === 'tickets' || t === 'upsale' || t === 'study' ? t : 'attendance');
   }
 
   return (

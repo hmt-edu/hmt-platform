@@ -16,6 +16,7 @@ Tình trạng học sinh (**quy tắc hiển thị tạm, chưa vào luật**): 
 ## Mig 981: ô đếm Cơ hội, Điểm gần nhất (Soi UX Khách hàng dòng 11, Chat 21:20 22/12)
 - `app.get_student_record` (chép bản 950): `counts.opportunities` = số cơ hội gắn em (qua `prospect_student`) mà người xem thấy được (`app.can_see_note_target`); `last_opportunity_id` để ô đếm «Cơ hội» mở thẳng cơ hội gần nhất.
 - `app.student_summary_base` (chép bản 906): `last_score` lấy điểm mới nhất trong bài kiểm tra trong lớp (chỉ bài Đã làm, R-GV-04) và điểm phiếu test; thêm `source` (`EXAM`, `TEST`), giao diện ghi «Bài kiểm tra» hoặc «Bài test».
+- `app.student_summary_base` (mig 1121, vá trên thân đang chạy): thêm `expiring_hours`, là giờ còn ít nhất trong các ghi danh Hết giờ hoặc Sắp hết giờ (`app.record_expiring`, chỉ lớp ở cơ sở người xem thấy). Nhãn «Sắp hết giờ · N giờ» ghi số này; `hours_left` (ô «Giờ còn lại») vẫn là tổng. Thêm `hours_check`: em có ghi danh mang dấu «Cần kiểm giờ» (Q-192) ở cơ sở người xem thấy; phạm vi được phân công luôn false. Thẻ hiện cờ «Cần kiểm giờ», bấm mở tab Học tập.
 - Cột Khối của danh sách Học sinh (dòng 10) đã do mig 950 tính từ năm sinh (Q-124).
 
 ## Cờ «Chờ xếp lớp» ở danh sách (migration 975, Soi UX 22/12 KH-L1)
