@@ -405,6 +405,7 @@ Chỉ giao diện, không migration (dùng `app.import_export_check` mig 870, `a
 - `app.import_one_student` (bản mig 946): cột `khoi` không bắt buộc và không lưu (khối tính từ năm sinh, mig 950). Có ghi thì vẫn kiểm số 1..12 (`HMT_KHOI_SAI`); khác khối tính từ năm sinh thì cảnh báo dòng, vẫn nạp. Năm sinh vẫn bắt buộc.
 - `app.legacy_fp_hoc_sinh` (bản mig 935): trường `khoi` của mã băm đối soát lấy khối tính từ năm sinh; lệch nghĩa là khối trong file khác khối tính.
 - `app.import_legacy_revenue_one` (bản mig 942): dòng doanh số lịch sử không có cột `khoi` thì chụp khối tính từ năm sinh của em (trước đọc cột `student.grade`, nay không còn ghi). Có cột `khoi` thì vẫn lấy theo file.
+- **Migration 1120 (26/12, Chat 18:51): cột `nguon` tuỳ chọn («Nguồn HS» của sổ HSM).** `app.legacy_revenue` thêm `source_code`. `app.import_legacy_revenue_one` (bản mig 952 thêm đoạn mig 1120) khớp `nguon` với danh mục Nguồn (`SOURCE`) theo mã, tên hoặc tên cũ (`legacy_ref`), không phân biệt hoa thường, dấu, khoảng trắng thừa. Không khớp hoặc khớp nhiều mục: nguồn trống, dòng vẫn nạp, cảnh báo `warnings: [{code: NGUON_KHONG_KHOP, message}]`; không tự tạo danh mục. Chạy lại: so cả nguồn (khác thì `DOI`); tệp không có cột `nguon` thì giữ nguồn đã nạp. Dữ liệu đã nạp có nguồn trống tới khi nạp lại tệp có cột `nguon`. Kiểm thử: `supabase/tests/database/1120_doanh_so_cu_nguon_hs.test.sql`.
 - Màn Nhập: mẫu Học sinh bỏ `khoi` khỏi cột bắt buộc.
 - Kiểm thử: `supabase/tests/database/952_nap_khong_ghi_khoi.test.sql`.
 
