@@ -7,6 +7,7 @@ import {
   Popover as RadixPopover,
   Select as RadixSelect,
   Tabs as RadixTabs,
+  Tooltip as RadixTooltip,
 } from 'radix-ui';
 import { Link } from 'react-router';
 import { IconButton } from './Button';
@@ -372,6 +373,34 @@ export function Popover({
         </RadixPopover.Content>
       </RadixPopover.Portal>
     </RadixPopover.Root>
+  );
+}
+
+const HINT_DELAY_MS = 200; // allow-number: độ trễ hiện chú thích (ms), hành vi giao diện
+
+/**
+ * Chú thích nổi khi rê chuột HOẶC đưa phím Tab tới phần tử (khác `title` của trình duyệt: hiện cả khi focus bằng bàn phím,
+ * không bị khung cuộn của bảng cắt vì vẽ ở Portal). Phần tử kích hoạt phải nhận được focus (nút, liên kết, hay tabIndex 0).
+ * Dùng cho ô danh sách bị thu gọn (LOP-01 Thứ, Giờ học: khung SOI2_LOP01_ds_re_chuot).
+ */
+export function HintTip({ trigger, children }: { trigger: ReactNode; children: ReactNode }) {
+  return (
+    <RadixTooltip.Provider delayDuration={HINT_DELAY_MS} skipDelayDuration={0}>
+      <RadixTooltip.Root>
+        <RadixTooltip.Trigger asChild>{trigger}</RadixTooltip.Trigger>
+        <RadixTooltip.Portal>
+          <RadixTooltip.Content
+            side="bottom"
+            align="start"
+            sideOffset={4}
+            collisionPadding={8}
+            className="z-[70] max-w-[calc(100vw-2rem)] rounded-box border border-border bg-surface px-3 py-2 text-body text-fg shadow-2"
+          >
+            {children}
+          </RadixTooltip.Content>
+        </RadixTooltip.Portal>
+      </RadixTooltip.Root>
+    </RadixTooltip.Provider>
   );
 }
 

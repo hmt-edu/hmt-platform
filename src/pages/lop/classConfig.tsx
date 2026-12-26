@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { formatDate } from '../../lib/format';
 import type { ListConfig, ListState } from '../../list/types';
 import { Code, Tag } from '../../ui/Data';
+import { HintTip } from '../../ui/Overlays';
 import { ORG_OPTIONS, organizationText } from './classForm';
 import {
   classTypeGroupKey,
@@ -29,16 +30,69 @@ export function scheduleSlots(schedule: ClassRow['schedule']): ScheduleSlot[] {
     }));
 }
 
-/** Ô nhiều dòng: mỗi khung một dòng, cùng thứ tự giữa các cột lịch. */
-function slotLines(schedule: ClassRow['schedule'], pick: (s: ScheduleSlot) => string) {
+/**
+ * Số khung hiện trong một ô lịch (Soi UX Đào tạo dòng 14, khung SOI2_LOP01_ds_thu_gon): lớp nhiều khung không làm dòng cao 7 hàng.
+ * Quá số này thì hàng cuối cột Giờ học có nhãn «+N»; rê chuột hoặc Tab tới ô thì hiện đủ khung (SOI2_LOP01_ds_re_chuot).
+ */
+export const SLOT_LINES_SHOWN = 2; // allow-number: bố cục ô danh sách theo khung Design, không phải số nghiệp vụ
+
+/** Một dòng đủ của khung giờ cho chú thích nổi: «T2 17:30–19:00», có phòng thì thêm «· Phòng». */
+export function slotFullText(s: ScheduleSlot, withRoom = false): string {
+  const room = s.room.trim();
+  return withRoom && room ? `${s.day} ${s.time} · ${room}` : `${s.day} ${s.time}`;
+}
+
+/**
+ * Ô lịch thu gọn: tối đa SLOT_LINES_SHOWN khung, cùng thứ tự (T2 → CN rồi theo giờ) giữa các cột Thứ, Giờ học, Phòng để thẳng hàng;
+ * mỗi hàng cao cố định nên hai cột không lệch nhau. `more`: hiện «+N» ở hàng cuối; `focusable`: ô nhận Tab (chỉ cột Giờ học,
+ * để mỗi lớp một điểm dừng bàn phím). Lớp không có lịch thì để trống.
+ */
+function slotLines(
+  schedule: ClassRow['schedule'],
+  pick: (s: ScheduleSlot) => string,
+  { more = false, focusable = false, withRoom = false } = {},
+) {
   const slots = scheduleSlots(schedule);
   if (slots.length === 0) return '';
-  return (
+  const shown = slots.slice(0, SLOT_LINES_SHOWN);
+  const hidden = slots.length - shown.length;
+  const lines = (
     <span className="flex flex-col">
-      {slots.map((s, i) => (
-        <span key={i}>{pick(s)}</span>
+      {shown.map((s, i) => (
+        <span key={i} className="flex h-[22px] items-center gap-1.5 whitespace-nowrap">
+          {pick(s)}
+          {more && hidden > 0 && i === shown.length - 1 ? <Tag>+{hidden}</Tag> : null}
+        </span>
       ))}
     </span>
+  );
+  if (hidden === 0) return lines;
+  const full = slots.map((s) => slotFullText(s, withRoom));
+  return (
+    <HintTip
+      trigger={
+        <span
+          className="focus-ring inline-flex rounded-tag"
+          {...(focusable
+            ? {
+                tabIndex: 0,
+                role: 'button',
+                'aria-label': `Lịch học đủ ${slots.length} khung: ${full.join(', ')}`,
+              }
+            : {})}
+        >
+          {lines}
+        </span>
+      }
+    >
+      <span className="flex flex-col gap-0.5">
+        {full.map((t, i) => (
+          <span key={i} className="whitespace-nowrap">
+            {t}
+          </span>
+        ))}
+      </span>
+    </HintTip>
   );
 }
 
@@ -163,23 +217,29 @@ export function buildClassConfig(opts: {
         key: 'time',
         label: 'Giờ học',
         sortable: true,
-        render: (r) => slotLines(r.schedule, (s) => s.time),
+        render: (r) => slotLines(r.schedule, (s) => s.time, { more: true, focusable: true }),
       },
       {
         key: 'room',
         defaultVisible: false,
         label: 'Phòng',
-        render: (r) => slotLines(r.schedule, (s) => s.room),
+        render: (r) => slotLines(r.schedule, (s) => s.room, { withRoom: true }),
       },
       {
         key: 'teacher',
         label: 'Giáo viên',
         sortable: true,
         // Soi UX Đào tạo dòng 134: lớp chưa có giáo viên (cả giáo viên dự kiến) ghi chữ mờ «Chưa phân công» như hồ sơ lớp.
-        render: (r) =>
-          classTeacherText(r.teacher_names, r.planned_teacher_name, '') || (
-            <span className="text-fg-muted">Chưa phân công</span>
-          ),
+        // Soi UX Đào tạo dòng 14 (khung SOI2_LOP01_ds_thu_gon): cột hẹp khoảng 130 px, tên dài cắt «…», rê chuột thấy đủ tên.
+        render: (r) => {
+          const name = classTeacherText(r.teacher_names, r.planned_teacher_name, '');
+          if (!name) return <span className="text-fg-muted">Chưa phân công</span>;
+          return (
+            <span className="block max-w-[116px] truncate" title={name}>
+              {name}
+            </span>
+          );
+        },
       },
       {
         key: 'size',
