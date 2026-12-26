@@ -13,7 +13,9 @@ import {
   plainDescription,
   settingNoteError,
   rangeLabel,
+  shownUnit,
   toInputText,
+  unitLabel,
   type SettingDef,
   type SettingHistoryRow,
 } from './settingsLogic';
@@ -87,6 +89,23 @@ describe('QT-09 tham số lưu bằng phút, hiện theo ngày', () => {
   it('quá 14 ngày thì chặn', () => {
     expect(inputError(logout, '15')).not.toBeNull();
     expect(inputError(logout, '14')).toBeNull();
+  });
+  it('nhân viên lưu bằng phút: 1440 phút hiện «1 ngày», ô nhập vẫn theo phút (Chat 17:32 26/12)', () => {
+    const staff = def({
+      key: 'staff_idle_logout_minutes',
+      unit: 'phút',
+      min_value: 5,
+      max_value: 1440,
+    });
+    expect(formatSettingValue(staff, '1440')).toBe('1');
+    expect(shownUnit(staff, '1440')).toBe('ngày');
+    expect(formatSetting(staff, '1440')).toBe('1 ngày');
+    expect(formatHistoryValue(staff, '1440')).toBe('1 ngày');
+    expect(formatSetting(staff, '60')).toBe('60 phút');
+    expect(shownUnit(staff, '90')).toBe('phút');
+    expect(toInputText(staff, '1440')).toBe('1440');
+    expect(unitLabel(staff)).toBe('phút');
+    expect(fromInputText(staff, '1440')).toBe('1440');
   });
   it('bật tắt hiện chữ Bật, Tắt', () => {
     expect(formatSetting(def({ value_type: 'BOOL', unit: null }), 'true')).toBe('Bật');

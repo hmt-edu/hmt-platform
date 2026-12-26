@@ -131,6 +131,23 @@ export function unitLabel(def: SettingDef): string {
   return def.unit ?? '';
 }
 
+/**
+ * Tham số nhập theo phút mà giá trị tròn ngày (1440 phút trở lên, chia hết cho 1440) thì chỉ khi HIỂN THỊ ghi theo ngày, cùng cách ghi với
+ * tham số hiện theo ngày (Chat 17:32 26/12: «1.440 phút» thành «1 ngày»). Ô nhập vẫn theo phút. Trả số ngày, hoặc null khi không đổi.
+ */
+function minutesAsDays(def: SettingDef, stored: string): number | null {
+  if (isDayView(def) || def.value_type !== 'INT' || def.unit !== 'phút') return null;
+  const n = Number(stored);
+  return Number.isInteger(n) && n >= MINUTES_PER_DAY && n % MINUTES_PER_DAY === 0
+    ? n / MINUTES_PER_DAY
+    : null;
+}
+
+/** Đơn vị đi kèm giá trị đang hiện (cột «Đơn vị», hộp xác nhận, lịch sử): «ngày» khi giá trị phút được ghi theo ngày. */
+export function shownUnit(def: SettingDef, stored: string): string {
+  return minutesAsDays(def, stored) === null ? unitLabel(def) : 'ngày';
+}
+
 /** Khoảng cho phép viết ra chữ kèm đơn vị ("1–90 ngày"); tham số hiện theo ngày: "5 phút–14 ngày" (spec 06). BOOL và TEXT không có khoảng. */
 export function rangeLabel(def: SettingDef): string {
   if (def.value_type === 'BOOL' || def.value_type === 'TEXT') return '';
@@ -145,7 +162,8 @@ export function rangeLabel(def: SettingDef): string {
 export function formatSettingValue(def: SettingDef, stored: string): string {
   if (def.value_type === 'BOOL') return stored === 'true' ? 'Bật' : 'Tắt';
   if (def.value_type === 'TEXT') return stored;
-  const shown = toInputText(def, stored);
+  const days = minutesAsDays(def, stored);
+  const shown = days === null ? toInputText(def, stored) : String(days);
   const asNumber = Number(shown);
   return Number.isFinite(asNumber) ? asNumber.toLocaleString('vi-VN') : shown;
 }
@@ -154,7 +172,7 @@ export function formatSettingValue(def: SettingDef, stored: string): string {
 export function formatSetting(def: SettingDef, stored: string): string {
   const text = formatSettingValue(def, stored);
   if (def.value_type === 'BOOL' || def.value_type === 'TEXT') return text;
-  const unit = unitLabel(def);
+  const unit = shownUnit(def, stored);
   return unit ? `${text} ${unit}` : text;
 }
 

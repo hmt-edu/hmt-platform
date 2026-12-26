@@ -26,6 +26,7 @@ import {
   settingNoteError,
   rangeLabel,
   toInputText,
+  shownUnit,
   unitLabel,
   type SettingDef,
   type SettingOverride,
@@ -105,7 +106,7 @@ export function SettingsPage() {
       key: 'unit',
       header: 'Đơn vị',
       width: 'w-24',
-      cell: (d) => unitLabel(d) || '—',
+      cell: (d) => shownUnit(d, d.value) || '—',
     },
     {
       key: 'range',
