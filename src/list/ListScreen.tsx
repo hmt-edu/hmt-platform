@@ -470,13 +470,6 @@ export function ListScreen<Row>({
           </div>
         );
   const pagerNode = renderPager(true);
-  // Bảng đang hiện (không lỗi, không Kanban/Lịch/thẻ): chỉ khi đó mới lặp phân trang ở chân bảng.
-  const showsTable =
-    !forbidden &&
-    !error &&
-    !(visibleView === 'kanban' && kanban) &&
-    !(visibleView === 'calendar' && calendar) &&
-    !cards;
 
   return (
     // data-fit-root: bảng vừa màn chỉ tính phần của danh sách nằm dưới bảng (chân bảng, phân trang), xem ui/fitViewport.
@@ -920,6 +913,12 @@ export function ListScreen<Row>({
           selected={selected}
           onSelectedChange={onSelectedChange}
           fitViewport
+          footer={
+            // Chỉ lặp phân trang ở đáy hộp khi có nhiều trang: một trang thì ô đếm ở thanh trên đủ (bangDanhSach.test).
+            rows.length > 0 && pager && (pager.onPrev || pager.onNext)
+              ? renderPager(false)
+              : undefined
+          }
           empty={
             <StateView
               kind="empty"
@@ -949,9 +948,6 @@ export function ListScreen<Row>({
             </StateView>
           }
         />
-      )}
-      {showsTable && rows.length > 0 && pager && (pager.onPrev || pager.onNext) && (
-        <div className="flex justify-end">{renderPager(false)}</div>
       )}
 
       <AdvancedDialog

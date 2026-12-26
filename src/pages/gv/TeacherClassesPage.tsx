@@ -300,7 +300,7 @@ export function TeacherClassesPage() {
       </div>
     );
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4" data-fit-root="page">
       <header className="flex items-center gap-3 lg:pr-80">
         <span
           aria-hidden="true"

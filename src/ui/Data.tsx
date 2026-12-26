@@ -274,6 +274,7 @@ export function Table<Row>({
   onRowClick,
   keepHeader = false,
   fitViewport = false,
+  footer,
   scopeKey,
 }: {
   /** Tên bảng cho trình đọc màn hình. */
@@ -313,6 +314,11 @@ export function Table<Row>({
    */
   fitViewport?: boolean | undefined;
   /**
+   * Chân hộp bảng (khuôn K03 «SOI2_DS_khuon_2_dong», dao-tao 131): chỉ dùng cùng fitViewport. Nằm TRONG hộp trắng,
+   * ở đáy hộp, có vạch trên; phần dòng cuộn riêng bên trên nên chân bảng và hàng tiêu đề cột đứng yên.
+   */
+  footer?: ReactNode;
+  /**
    * Phạm vi dữ liệu (ví dụ cơ sở đang chọn). Đổi phạm vi mà đang tải thì hiện khung chờ, không giữ dòng của phạm vi cũ.
    */
   scopeKey?: string | null | undefined;
@@ -339,16 +345,18 @@ export function Table<Row>({
   const pinCount = firstFree === -1 ? columns.length : firstFree;
   const pinSlots = pinCount > 0 ? pinCount + (selectable ? 1 : 0) : 0;
   const headCells = useRef<(HTMLTableCellElement | null)[]>([]);
-  const [scrollBox, fitHeightPx] = useFitViewport(fitViewport === true && !narrow);
+  const [fitBox, fitHeightPx] = useFitViewport(fitViewport === true && !narrow);
   // Khung cuộn (để biết bảng còn phần khuất bên phải không, cho bóng mép cột ghim phải).
   const [boxNode, setBoxNode] = useState<HTMLDivElement | null>(null);
   const [endHidden, setEndHidden] = useState(false);
+  // Bảng thường: hộp trắng cũng là khung cuộn. Bảng danh sách (fitViewport): đo chiều cao trên hộp ngoài (có chân bảng),
+  // khung cuộn là phần dòng bên trong.
   const boxRef = useCallback(
     (node: HTMLDivElement | null) => {
-      scrollBox(node);
-      setBoxNode(node);
+      if (!fitViewport) setBoxNode(node);
+      else fitBox(node);
     },
-    [scrollBox],
+    [fitBox, fitViewport],
   );
   const [lefts, setLefts] = useState<number[]>([]);
   // Tổng bề rộng các ô ghim trái: chỗ dính trái của cột 'always'.
@@ -474,7 +482,16 @@ export function Table<Row>({
   const dimmed = loading && hasRows;
   const dimClass = dimmed && 'pointer-events-none select-none opacity-60 transition-opacity';
   if (isEmpty && !keepHeader) {
-    return <div className="rounded-card border border-border bg-surface">{empty}</div>;
+    // Khuôn K03 (dao-tao 131): bảng danh sách trống cũng là hộp trắng kéo tới đáy màn như khi có dòng.
+    return (
+      <div
+        ref={fitViewport ? boxRef : undefined}
+        className="rounded-card border border-border bg-surface"
+        style={fitHeightPx !== undefined ? { height: fitHeightPx } : undefined}
+      >
+        {empty}
+      </div>
+    );
   }
 
   // Bảng trống giữ đầu cột cũng hiện dạng bảng trên điện thoại (cuộn ngang) vì thẻ không có đầu cột.
@@ -589,14 +606,14 @@ export function Table<Row>({
     );
   }
 
-  return (
+  const frame = (
     <div
-      ref={boxRef}
+      ref={fitViewport ? setBoxNode : boxRef}
       className={cn(
-        'overflow-x-auto rounded-box border border-border bg-surface',
-        fitViewport && 'max-h-[calc(100dvh-14rem)] overflow-y-auto',
+        fitViewport
+          ? 'min-h-0 flex-auto overflow-auto'
+          : 'overflow-x-auto rounded-box border border-border bg-surface',
       )}
-      style={fitHeightPx !== undefined ? { maxHeight: fitHeightPx } : undefined}
       {...(scrollFocusable || fitViewport
         ? {
             tabIndex: 0,
@@ -822,6 +839,25 @@ export function Table<Row>({
               })}
         </tbody>
       </table>
+    </div>
+  );
+  if (!fitViewport) return frame;
+  // Khuôn K03 (dao-tao 131, khung SOI2_DS_khuon_2_dong, SOI2_DS_khuon_day_cuon): hộp trắng cao đúng phần còn lại của
+  // màn (ít dòng thì nền trắng vẫn kéo tới đáy), phân trang ở đáy hộp; bảng dài thì chỉ phần dòng cuộn.
+  // Chưa đo được (lần vẽ đầu, bảng trong hộp thoại nằm ngoài <main>) thì giữ trần cao cũ, hộp theo nội dung.
+  return (
+    <div
+      ref={boxRef}
+      className={cn(
+        'flex flex-col overflow-hidden rounded-box border border-border bg-surface',
+        fitHeightPx === undefined && 'max-h-[calc(100dvh-14rem)]',
+      )}
+      style={fitHeightPx !== undefined ? { height: fitHeightPx } : undefined}
+    >
+      {frame}
+      {footer && (
+        <div className="flex flex-none justify-end border-t border-border px-4 py-2">{footer}</div>
+      )}
     </div>
   );
 }
