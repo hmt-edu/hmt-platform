@@ -28,6 +28,8 @@ import {
   sessionCountText,
   timeText,
   totalSessionsText,
+  classSizeFromStudents,
+  classSizeText,
 } from './classLabels';
 import { editClassPath } from './classConfig';
 import { PRIVATE_TYPE, organizationText, remainingClassPath } from './classForm';
@@ -163,6 +165,7 @@ function ClassView({ record }: { record: ClassRecord }) {
 
   const clash = Array.isArray(record.clash_warnings) ? record.clash_warnings : [];
   const sessionCount = sessionCountText(record.session_counts);
+  const size = classSizeFromStudents(record.students);
   const notes = classNotes(record.status_code, record.slots.length);
   const summary = recordSlotSummary(record.slots);
   const [dayTab, setDayTab] = useState(() => defaultDayTab(record.slots));
@@ -194,7 +197,9 @@ function ClassView({ record }: { record: ClassRecord }) {
             key: 'hoc-sinh',
             label: 'Học sinh',
             icon: 'training',
-            count: record.students.length,
+            // Q-205 (mig 1123): sĩ số không tính em Bảo lưu, có em bảo lưu thì ghi riêng.
+            count: size.active,
+            countText: size.onHold > 0 ? classSizeText(size.active, size.onHold) : undefined,
             onOpen: () => openFrom(`/crm/lop/${record.id}/hoc-sinh`),
           },
           {

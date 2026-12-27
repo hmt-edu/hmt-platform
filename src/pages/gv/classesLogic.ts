@@ -16,6 +16,8 @@ export type MyClass = {
   done_sessions: number;
   total_sessions: number | null;
   student_count: number;
+  /** Mig 1123 (Q-205): số em Bảo lưu, không tính vào student_count; bản máy chủ cũ không trả thì thiếu. */
+  on_hold_count?: number;
   attendance: { present: number; total: number; rate: number | null };
   my_role: string;
   state: string;

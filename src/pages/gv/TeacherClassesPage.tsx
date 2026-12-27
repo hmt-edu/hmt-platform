@@ -1,6 +1,7 @@
 // GV10 Lớp của tôi (cổng giáo viên, ưu tiên laptop; dưới 640px bảng tự thành thẻ): lớp của mình với buổi, sĩ số, chuyên cần, vai, trạng thái.
 // Máy chủ quyết lớp nào hiện và tính mọi số (app.teacher_my_classes, R-GV-08, R-GV-26). Mặc định ẩn lớp đã kết thúc. Bấm lớp → Chi tiết lớp.
 // Khuôn danh sách chung K03 (tìm, Filters, Group By, Favorites; Danh sách và Dạng thẻ, điện thoại chỉ Danh sách). Ba thẻ số đầu trang theo canvas 13/12.
+import { classSizeText } from '../lop/classLabels';
 import { useMemo } from 'react';
 import {
   isPlainObject,
@@ -121,7 +122,12 @@ const COLUMNS: ColumnDef<ClassListRow>[] = [
       </div>
     ),
   },
-  { key: 'students', label: 'Sĩ số', numeric: true, render: (c) => `${c.student_count} em` },
+  {
+    key: 'students',
+    label: 'Sĩ số',
+    numeric: true,
+    render: (c) => classSizeText(c.student_count, c.on_hold_count, 0, 'em'),
+  },
   {
     key: 'attendance',
     label: 'Chuyên cần',

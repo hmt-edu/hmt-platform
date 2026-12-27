@@ -3,6 +3,7 @@
 import { Link } from 'react-router';
 import { Tag } from '../../ui/Data';
 import { Icon, type IconName } from '../../ui/icons';
+import { classSizeText } from '../lop/classLabels';
 import { PercentRing } from './HomeRing';
 import {
   attendanceText,
@@ -82,7 +83,9 @@ function GridCard({ c }: { c: MyClass }) {
         <span className="flex items-end justify-between gap-2">
           <span className="tabular text-body">Buổi: {progressText(c).replace('/', ' / ')}</span>
           <span className="flex items-center gap-2 text-body">
-            <span className="tabular">{c.student_count} học sinh</span>
+            <span className="tabular">
+              {classSizeText(c.student_count, c.on_hold_count, 0, 'học sinh')}
+            </span>
             <PercentRing value={c.attendance.rate} color="var(--success-solid)" />
             <span className="tabular">{attendanceText(c)}</span>
           </span>
@@ -139,7 +142,10 @@ export function ClassCards({ rows, grid = false }: { rows: MyClass[]; grid?: boo
               </span>
               <span className="grid grid-cols-2 gap-2">
                 <Fact label="Buổi" value={progressText(c)} />
-                <Fact label="Sĩ số" value={`${c.student_count} em`} />
+                <Fact
+                  label="Sĩ số"
+                  value={classSizeText(c.student_count, c.on_hold_count, 0, 'em')}
+                />
                 <Fact label="Chuyên cần" value={attendanceText(c)} />
               </span>
               {slotPreview(c).map((line) => (

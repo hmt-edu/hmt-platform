@@ -11,7 +11,13 @@ import {
   MISSING_TEACHER,
   OFF_QUICK_VALUE,
 } from './classFilters';
-import { classDisplayName, classTeacherText, WEEKDAY_LABEL, timeText } from './classLabels';
+import {
+  classDisplayName,
+  classSizeText,
+  classTeacherText,
+  WEEKDAY_LABEL,
+  timeText,
+} from './classLabels';
 import { OPERATING_LABEL, type ClassRow } from './classTypes';
 import { maCuDongPhu, maCuHienThi } from '../../lib/maCu';
 
@@ -245,7 +251,7 @@ export function buildClassConfig(opts: {
         label: 'Sĩ số',
         numeric: true,
         sortable: true,
-        render: (r) => (r.max_students > 0 ? `${r.enrolled}/${r.max_students}` : `${r.enrolled}`),
+        render: (r) => classSizeText(r.enrolled, r.on_hold, r.max_students),
       },
       {
         key: 'off',
