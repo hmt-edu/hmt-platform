@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CHIME_MARK_KEY,
   CHIME_TONES,
+  chimeSchedule,
   batchTitle,
   claimChime,
   muteUntil,
@@ -63,6 +64,27 @@ describe('tiếng chuông và ô nổi thông báo (Q-197)', () => {
 
   it('có đủ bộ nốt cho 4 mã tiếng của danh mục NOTIFICATION_SOUND', () => {
     expect(Object.keys(CHIME_TONES).sort()).toEqual(['CHUONG', 'DING', 'GAP', 'NHE']);
+  });
+
+  it('tiếng mặc định «ting ting»: hai tiếng 1760 Hz lúc 0 giây và 2217 Hz lúc 0,17 giây, mỗi tiếng 3 dao động (Chat 14:33 27/12)', () => {
+    const n = chimeSchedule(null);
+    expect(n).toHaveLength(6);
+    expect(n.filter((x) => x.start === 0).map((x) => x.freq)).toEqual([1760, 3520, 1760 * 2.76]);
+    expect(n.filter((x) => x.start === 0.17).map((x) => x.freq)).toEqual([2217, 4434, 2217 * 2.76]);
+    expect(n.map((x) => x.decay)).toEqual([0.16, 0.09, 0.05, 0.16, 0.09, 0.05]);
+    // Cả hai tiếng xong trong khoảng 0,9 giây (dừng dao động cuối dưới 1 giây).
+    expect(Math.max(...n.map((x) => x.stop))).toBeLessThan(1);
+    // Tổng độ lớn một tiếng không quá 1 (không vỡ tiếng ở âm lượng 100).
+    expect(n.filter((x) => x.start === 0).reduce((t, x) => t + x.amp, 0)).toBeCloseTo(1);
+  });
+
+  it('mọi mã tiếng cùng âm sắc, chỉ khác cao độ; mã lạ dùng tiếng mặc định', () => {
+    const ratios = (code: string) =>
+      chimeSchedule(code).map(
+        (x) => x.freq / (CHIME_TONES[code]?.freq[x.start === 0 ? 0 : 1] ?? 1),
+      );
+    for (const code of Object.keys(CHIME_TONES)) expect(ratios(code)).toEqual(ratios('CHUONG'));
+    expect(chimeSchedule('MA_LA')).toEqual(chimeSchedule('CHUONG'));
   });
 
   it('nhiều tab: chỉ tab giành được lô đầu tiên kêu và hiện ô nổi', () => {

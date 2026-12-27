@@ -142,20 +142,49 @@ export const browserStore: ChimeStore = {
 export type ChimeResult = 'played' | 'blocked';
 
 /**
- * Bộ nốt theo mã danh mục NOTIFICATION_SOUND (mig 1106): CHUONG, DING, NHE, GAP. Cao độ, độ dài là kiểu tiếng, không phải số nghiệp vụ.
- * Mã lạ (danh mục thêm mã mới khi giao diện chưa có bộ nốt) dùng CHUONG.
+ * Tiếng «ting ting» (anh Trường 14:32 27/12): hai tiếng chuông nhỏ, tổng hợp bằng Web Audio (không tệp, không nhạc có bản quyền).
+ * Mọi mã danh mục NOTIFICATION_SOUND (mig 1106: CHUONG, DING, NHE, GAP) cùng một âm sắc, chỉ khác cao độ hai tiếng (Hz).
+ * Mã lạ (danh mục thêm mã mới khi giao diện chưa có cao độ) dùng CHUONG. Cao độ, thời gian là kiểu tiếng, không phải số nghiệp vụ.
  */
-export const CHIME_TONES: Record<string, { freq: number[]; ms: number; wave: OscillatorType }> = {
-  CHUONG: { freq: [880, 1320], ms: 160, wave: 'sine' }, // allow-number: cao độ (Hz), độ dài nốt (ms)
-  DING: { freq: [1568], ms: 260, wave: 'triangle' }, // allow-number: cao độ (Hz), độ dài nốt (ms)
-  NHE: { freq: [660, 880], ms: 200, wave: 'sine' }, // allow-number: cao độ (Hz), độ dài nốt (ms)
-  GAP: { freq: [988, 988, 988], ms: 110, wave: 'square' }, // allow-number: cao độ (Hz), độ dài nốt (ms)
+export const CHIME_TONES: Record<string, { freq: [number, number] }> = {
+  CHUONG: { freq: [1760, 2217] }, // allow-number: cao độ (Hz) hai tiếng, tiếng mặc định theo Chat 14:33 27/12
+  DING: { freq: [1568, 1976] }, // allow-number: cao độ (Hz), thấp hơn một nấc để phân biệt
+  NHE: { freq: [1319, 1661] }, // allow-number: cao độ (Hz), trầm hơn, nghe nhẹ
+  GAP: { freq: [2093, 2637] }, // allow-number: cao độ (Hz), cao hơn, nghe gấp
 };
 export const DEFAULT_TONE = 'CHUONG';
 
-const MS_PER_S = 1000; // allow-number: đổi mili giây sang giây cho Web Audio
+/**
+ * Âm sắc một tiếng chuông: ba dao động sin (bội số tần số, độ lớn, thời gian tắt dần tính bằng giây, tắt theo hàm mũ).
+ * Tiếng thứ hai vào sau STRIKE_GAP_S giây; mỗi dao động vào tiếng trong ATTACK_S giây.
+ */
+export const CHIME_PARTIALS: { ratio: number; amp: number; decay: number }[] = [
+  { ratio: 1, amp: 1, decay: 0.16 }, // allow-number: âm sắc chuông (bội số, độ lớn, giây tắt dần)
+  { ratio: 2, amp: 0.15, decay: 0.09 }, // allow-number: âm sắc chuông
+  { ratio: 2.76, amp: 0.35, decay: 0.05 }, // allow-number: âm sắc chuông
+];
+export const STRIKE_GAP_S = 0.17; // allow-number: tiếng 2 vào sau 0,17 giây
+const ATTACK_S = 0.003; // allow-number: vào tiếng 3 ms
+const DECAY_SPAN = 5; // allow-number: dừng dao động sau 5 lần thời gian tắt dần (gần như im)
 const PERCENT = 100; // allow-number: âm lượng phần trăm sang hệ số 0..1
-const GAP_FACTOR = 1.25; // allow-number: khoảng nghỉ giữa hai nốt so với độ dài nốt
+const AMP_TOTAL = CHIME_PARTIALS.reduce((t, p) => t + p.amp, 0);
+
+/** Lịch phát của một lần kêu (để kiểm thử không cần âm thanh): mỗi dao động có tần số, độ lớn, lúc vào, thời gian tắt dần, lúc dừng. */
+export function chimeSchedule(sound: string | null) {
+  const tone = CHIME_TONES[sound ?? DEFAULT_TONE] ?? CHIME_TONES[DEFAULT_TONE];
+  return (tone?.freq ?? []).flatMap((f, i) =>
+    CHIME_PARTIALS.map((p) => {
+      const start = i * STRIKE_GAP_S;
+      return {
+        freq: f * p.ratio,
+        amp: p.amp / AMP_TOTAL,
+        start,
+        decay: p.decay,
+        stop: start + ATTACK_S + DECAY_SPAN * p.decay,
+      };
+    }),
+  );
+}
 
 export class ChimePlayer {
   private ctx: AudioContext | null = null;
@@ -188,23 +217,28 @@ export class ChimePlayer {
     return ctx.state === 'running';
   }
 
-  /** Kêu một lần. volume 0..100. Bị chặn thì trả 'blocked', không ném lỗi. */
+  /** Kêu một lần («ting ting»). volume 0..100. Bị chặn thì trả 'blocked', không ném lỗi. */
   play(volume: number, sound: string | null): ChimeResult {
     const ctx = this.context();
-    const tone = CHIME_TONES[sound ?? DEFAULT_TONE] ?? CHIME_TONES[DEFAULT_TONE];
-    if (!ctx || ctx.state !== 'running' || !tone) return 'blocked';
-    const gain = ctx.createGain();
-    gain.gain.value = Math.min(1, Math.max(0, volume / PERCENT));
-    gain.connect(ctx.destination);
-    tone.freq.forEach((f, i) => {
+    if (!ctx || ctx.state !== 'running') return 'blocked';
+    const master = ctx.createGain();
+    master.gain.value = Math.min(1, Math.max(0, volume / PERCENT));
+    master.connect(ctx.destination);
+    const now = ctx.currentTime;
+    for (const n of chimeSchedule(sound)) {
       const osc = ctx.createOscillator();
-      osc.type = tone.wave;
-      osc.frequency.value = f;
-      osc.connect(gain);
-      const start = ctx.currentTime + (i * tone.ms * GAP_FACTOR) / MS_PER_S;
-      osc.start(start);
-      osc.stop(start + tone.ms / MS_PER_S);
-    });
+      osc.type = 'sine';
+      osc.frequency.value = n.freq;
+      const env = ctx.createGain();
+      const t0 = now + n.start;
+      env.gain.setValueAtTime(0, t0);
+      env.gain.linearRampToValueAtTime(n.amp, t0 + ATTACK_S);
+      env.gain.setTargetAtTime(0, t0 + ATTACK_S, n.decay);
+      osc.connect(env);
+      env.connect(master);
+      osc.start(t0);
+      osc.stop(now + n.stop);
+    }
     return 'played';
   }
 }
