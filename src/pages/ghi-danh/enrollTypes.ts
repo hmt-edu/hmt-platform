@@ -123,6 +123,8 @@ export type EnrollmentRecord = {
   legacy_studied_hours?: number | null;
   /** Mig 1098 (Q-192): ghi danh nạp có dấu «Cần kiểm giờ» hoặc đã kiểm; ghi danh khác thì null. */
   hours_check?: HoursCheck | null;
+  /** Mig 1125: ghi danh nạp Dừng, Hoàn thành mà file cũ còn giờ (> 0): số giờ còn lại của file, chỉ để tra; khác thì null. */
+  closed_file_hours_left?: number | null;
   tickets: number;
 };
 

@@ -24,6 +24,7 @@ import { ScheduleOffNotice } from './ScheduleOffNotice';
 import { HoursCheckNotice } from './HoursCheckNotice';
 import { statusTone } from './enrollConfig';
 import {
+  closedFileHoursText,
   enrollmentNotice,
   legacyStudiedNote,
   pastClassDateNote,
@@ -36,7 +37,7 @@ import {
   useSameClassPeers,
 } from './useEnrollmentData';
 import { FromLink } from '../../layout/FromLink';
-import { maCuHienThi } from '../../lib/maCu';
+import { maCuTheoVai } from '../../lib/maCu';
 import { useLegacyHoldFrom } from './useLegacyHoldFrom';
 
 const END_REASON: Record<string, string> = {
@@ -98,6 +99,12 @@ export function EnrollmentRecordPage() {
   const { enrollment: e, hours, classes } = query.data;
   // Mig 1071 (Soi UX Đào tạo 163): ghi danh nạp từ hệ cũ ghi giờ đã học trước khi nạp.
   const legacyNote = legacyStudiedNote(query.data.legacy_studied_hours);
+  const legacyRef = maCuTheoVai(e.legacy_ref, access.isAdmin === true);
+  // Mig 1125: Dừng, Hoàn thành mà file cũ còn giờ: cùng dòng «File cũ: còn N giờ» của khối kiểm giờ, chỉ đọc.
+  const closedFileLine = closedFileHoursText(
+    query.data.closed_file_hours_left,
+    Boolean(query.data.hours_check),
+  );
   const field = (label: string, value: ReactNode) => (
     <DetailField
       label={label}
@@ -218,7 +225,8 @@ export function EnrollmentRecordPage() {
             )}
             {field('Tình trạng', e.status_name)}
             {field('Cơ sở', `${e.branch_code} ${e.branch_name}`)}
-            {maCuHienThi(e.legacy_ref) && field('Mã cũ', maCuHienThi(e.legacy_ref))}
+            {/* Chat 16:03 27/12: máy chủ đã che theo vai (mig 1115); Quản trị thấy đủ như hồ sơ học sinh, không che lần hai ở đây. */}
+            {legacyRef && field('Mã cũ', legacyRef)}
           </InfoBlock>
           <div className="flex flex-col gap-1">
             <InfoBlock title="Thời gian">
@@ -269,6 +277,7 @@ export function EnrollmentRecordPage() {
               <HourTile label="Còn lại" value={`${formatNumber(hours.remaining)} giờ`} highlight />
             </dl>
             {legacyNote && <p className="text-caption text-fg-muted">{legacyNote}</p>}
+            {closedFileLine && <p className="text-caption text-fg-muted">{closedFileLine}</p>}
             {/* Mig 1098 (Q-192): dấu «Cần kiểm giờ» của ghi danh nạp; quyền bấm «Đã kiểm» như Điều chỉnh giờ. */}
             {query.data.hours_check && (
               <HoursCheckNotice
