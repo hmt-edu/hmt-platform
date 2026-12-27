@@ -73,6 +73,24 @@ Chat giao 00:10 23/12, chọn a và x lúc 00:36. Kiểm thử: `997_xep_lop_da_
 - `app.build_session_roster`: dòng xếp lớp đã đóng của ghi danh nạp (có mã cũ) ở Dừng, Hoàn thành không vào danh sách buổi, kể cả buổi Nháp nằm giữa ngày vào và ngày ra (lịch tự chốt), vì điểm danh cũ đã nạp riêng.
 - Không đổi: sĩ số lớp đếm dòng đang mở (dòng đã đóng vào nhóm «Đã rời»); báo cáo kinh doanh đếm theo lịch sử ngày vào, ngày ra như mig 966.
 
+## Ghi danh Hoàn thành mà file còn giờ (ghi hiện trạng, 27/12/2026, Chat chọn (1) 15:39)
+Đọc thân `app.import_one_enrollment_one` bản mig 997 (các vá 1069, 1097, 1100, 1109 không đổi nhánh này). Không đổi code.
+- **Lớp Đã đóng** (lớp riêng «Kết thúc», «Đã kết thúc», «Đã đóng», mig 966): Hoàn thành nạp như Dừng.
+  - Sổ giờ 0: `add_opening_hours(…, 0)` khi ghi danh Dừng hoặc lớp Đã đóng.
+  - Không đơn đầu kỳ.
+  - Dòng đối chiếu `app.legacy_enrollment_check` giữ số giờ, tiền của file.
+  - Còn giờ thì cảnh báo «Cần xem: ghi danh Hoàn thành của lớp đã kết thúc còn giờ ở file; hệ thống ghi giờ còn lại 0.». Còn tiền thì «Cần xem: … còn học phí dư ở file; không tạo đơn đầu kỳ, không tự xử tiền.».
+  - Dòng nạp vào danh sách cơ sở cần kiểm.
+- **Chỗ hở, lớp CÒN CHẠY** (không Đã đóng, không Huỷ): Hoàn thành mà file còn giờ KHÔNG nạp như Dừng.
+  - Sổ giờ = giờ còn lại của file.
+  - Có đơn đầu kỳ (`create_opening_order` khi giờ còn lại > 0, ghi danh không Dừng, lớp không Đã đóng).
+  - Không có cảnh báo «Cần xem».
+  - Chỉ đóng dòng xếp lớp theo ngày dừng của file (mig 997).
+  - Muốn áp luật Dừng cho cả nhánh này thì cần migration riêng (mức CAO: nạp, giờ, tiền), Chat cấp số.
+- **Đếm trên gói 12T-2** (27/12, đếm `04_GHIDANH` của tệp chính và DOT-2, không tính DE-RIENG):
+  - Hoàn thành còn giờ: 26 dòng (CS1 6, CS2 9, CS4 11, CS5 0). Cả 26 ở lớp «Kết thúc», tức nhánh lớp Đã đóng, nên sổ giờ 0, khớp Ra soát.
+  - Ở lớp còn chạy: **0 dòng**, nên chỗ hở chưa có dòng thật.
+
 ## Nạp lớp riêng đã kết thúc (Code A, 22/12/2026, migration 966)
 - Anh yêu cầu đối từng dòng: lớp RIÊNG «Kết thúc», «Đã kết thúc», «Đã đóng» nay nạp (trước đó `HMT_NAP_LOP_DONG`). `app.import_one_class` đặt thẳng Đã đóng (sự kiện Đóng có lý do), không sinh buổi, không cần `lich_hoc`, `so_buoi` được 0 nhưng `so_buoi_da_hoc` phải lớn hơn 0; cột `ngay_ket_thuc` (không bắt buộc) vào ngày kết thúc dự kiến; cảnh báo `[LOP_KET_THUC]`. Lớp chung đã đóng / kết thúc và mọi lớp Huỷ vẫn không nạp.
 - `app.import_one_enrollment_one`: lớp Đã đóng chỉ nhận Dừng, Hoàn thành (`HMT_NAP_LOP_DA_DONG`). Sổ giờ 0, không đơn đầu kỳ; số giờ, tiền của file ở dòng đối chiếu; còn giờ hoặc tiền thì «Cần xem». Dòng xếp lớp đã đóng: Dừng ra lớp ngày dừng (DUNG); Hoàn thành ra lớp ngày dừng hoặc ngày kết thúc lớp (KET_THUC). Thiếu ngày thì không tạo dòng xếp lớp, không lấy ngày chốt: `[DUNG_THIEU_NGAY]` hoặc `[HOAN_THANH_THIEU_NGAY]`. Ngày ra trước ngày vào: `HMT_NAP_NGAY_SAI`.
