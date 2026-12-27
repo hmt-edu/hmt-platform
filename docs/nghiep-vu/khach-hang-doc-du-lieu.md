@@ -52,6 +52,6 @@ Tình trạng học sinh (**quy tắc hiển thị tạm, chưa vào luật**): 
 
 ## Mig 1127: ô «Tìm mọi thứ» nhận SĐT dạng +84, tìm em qua SĐT phụ huynh (Chat 21:45 27/12/2026)
 
-- `app.search_records` (CHUNG-11) đọc chữ tìm bằng `app.search_phone_digits` (mig 1007, 1126), thay cho biểu thức riêng của mig 1050. Kết quả là SĐT (bắt đầu bằng 0, đủ 9 chữ số trở lên) thì tìm bằng số đó, nên nhận cả «+84…» và «84…». Chữ khác giữ `fold_text` như cũ. `app.search_phone_digits` được cấp chạy cho authenticated: hàm chỉ đọc chữ, không đọc bảng.
+- `app.search_records` (CHUNG-11) đọc SĐT cùng phép với `app.search_phone_digits` (mig 1007, 1126), thay cho biểu thức riêng của mig 1050. Kết quả là SĐT (bắt đầu bằng 0, đủ 9 chữ số trở lên) thì tìm bằng số đó, nên nhận cả «+84…» và «84…». Chữ khác giữ `fold_text` như cũ. Biểu thức viết trong hàm, vì `search_records` chạy bằng quyền người gọi, còn `app.search_phone_digits` giữ không mở cho người dùng (bài 1007).
 - `app.search_match_student_ids`: nhánh Học sinh khớp thêm SĐT 1, SĐT 2 của phụ huynh gắn với em, như màn Học sinh (mig 1007). Phạm vi Được phân công (giáo viên, trợ giảng) không dò theo SĐT (R-GV-13).
 - pgTAP: `1127_tim_moi_thu_sdt_84.test.sql`.

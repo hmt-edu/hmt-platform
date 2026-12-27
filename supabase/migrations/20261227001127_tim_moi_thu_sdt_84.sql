@@ -2,9 +2,11 @@
 -- Mig 1050 viết riêng một biểu thức SĐT trong app.search_records: chỉ nhận số bắt đầu bằng 0 hoặc «+84»; gõ «84…» (không dấu +) không ra.
 -- Mig 1126 đã sửa app.search_phone_digits cho ô tìm màn Học sinh, Phụ huynh; ô «Tìm mọi thứ» chưa dùng hàm này.
 -- Luật:
---   L1 app.search_records đọc chữ tìm bằng app.search_phone_digits (mig 1007, 1126). Kết quả là SĐT (bắt đầu bằng 0, đủ 9 chữ số trở lên,
---      như mig 1050) thì tìm bằng số đó. Khác thì giữ app.fold_text như cũ (ví dụ «2026 2027» vẫn giữ dấu cách).
---      app.search_phone_digits chỉ đọc chữ, không đọc bảng: cấp chạy cho authenticated vì search_records chạy bằng quyền người gọi.
+--   L1 app.search_records đọc SĐT cùng phép với app.search_phone_digits (mig 1007, 1126): chữ số đủ 11 số, bắt đầu bằng 84 thì đổi về 0.
+--      Kết quả là SĐT (bắt đầu bằng 0, đủ 9 chữ số trở lên, như mig 1050) thì tìm bằng số đó. Khác thì giữ app.fold_text như cũ
+--      (ví dụ «2026 2027» vẫn giữ dấu cách).
+--      Biểu thức viết trong hàm, không gọi app.search_phone_digits: search_records chạy bằng quyền người gọi, còn hàm đó giữ không mở cho
+--      người dùng (bài 1007). Bài 1127 so hai cách đọc trên cùng bộ chữ mẫu để không lệch nhau.
 --   L2 Nhánh Học sinh (app.search_match_student_ids) khớp thêm SĐT 1, SĐT 2 của phụ huynh gắn với em, như màn Học sinh (mig 1007).
 --      Em không có SĐT trong mã cũ cũng tìm ra bằng SĐT phụ huynh (ca CS2 1161, Tester 20:07).
 --   L3 Giáo viên, trợ giảng (phạm vi Được phân công) không dò theo SĐT (R-GV-13): L2 không áp cho phạm vi đó. Các nhánh phụ huynh, lead, cơ hội,
@@ -25,13 +27,13 @@ begin
 end $f$;
 
 -- L1.
-grant execute on function app.search_phone_digits(text) to authenticated;
 select pg_temp.patch_fn('app.search_records(text)'::regprocedure,
   $o$when btrim(coalesce(p_query, '')) ~ '^(\+84|0)[0-9 .()-]*$'
                       and length(regexp_replace(p_query, '[^0-9]', '', 'g')) >= 9$o$ || E'\n' -- allow-number: chữ cũ của mig 1050 (đủ 9 chữ số) để tìm và thay, không phải luật mới
   || $o$                     then regexp_replace(regexp_replace(btrim(p_query), '[^0-9+]', '', 'g'), '^\+84', '0')$o$,
-  $n$when app.search_phone_digits(p_query) ~ '^0[0-9]{8,}$' /* 1127 L1: dùng chung hàm của mig 1007, 1126 (nhận cả «84…») */
-                     then app.search_phone_digits(p_query)$n$);
+  $n$when btrim(coalesce(p_query, '')) ~ '^\+?[0-9][0-9 .()-]*$' /* 1127 L1: cùng phép app.search_phone_digits (mig 1126), nhận cả «84…» */
+                      and regexp_replace(p_query, '[^0-9]', '', 'g') ~ '^(0[0-9]{8,}|84[0-9]{9})$' -- allow-number: 0 và 8 số trở lên (như 1050); 84 và 9 số (mã nước, như 1126)
+                     then regexp_replace(regexp_replace(p_query, '[^0-9]', '', 'g'), '^84([0-9]{9})$', '0\1')$n$);
 
 -- L2, L3: một chỗ thay (mở và đóng ngoặc cùng lúc).
 select pg_temp.patch_fn('app.search_match_student_ids(text)'::regprocedure,

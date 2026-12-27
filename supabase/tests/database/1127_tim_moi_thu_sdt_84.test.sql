@@ -66,6 +66,11 @@ create function pg_temp.hit(p_q text, p_type text, p_ref text) returns boolean l
                                                  else (select id from app.parent where legacy_ref = p_ref) end) $$;
 grant execute on all functions in schema pg_temp to public;
 
+-- Lấy lại biểu thức đang chạy trong search_records để so: khớp từng chữ mẫu.
+create function pg_temp.def_sr() returns text language sql security definer as $$ select pg_get_functiondef('app.search_records(text)'::regprocedure) $$;
+grant execute on all functions in schema pg_temp to public;
+select ok(pg_temp.def_sr() not like '%app.search_phone_digits(%', 'L1: ô tìm chung không gọi hàm không mở cho người dùng');
+
 -- ================= L1: phụ huynh =================
 select ok(pg_temp.hit('0901127001', 'PARENT', 'PH1127-1'), 'Đúng: gõ 0… ra phụ huynh');
 select ok(pg_temp.hit('+84 90 112 7001', 'PARENT', 'PH1127-1'), 'Đúng: gõ «+84» có dấu cách ra phụ huynh');
@@ -73,6 +78,8 @@ select ok(pg_temp.hit('84901127001', 'PARENT', 'PH1127-1'), 'Đúng: gõ «84…
 select ok(pg_temp.hit('0907784123', 'PARENT', 'PH1127-2'), 'Dựng: phụ huynh thứ hai ra theo số 0…');
 select ok(not pg_temp.hit('84901127001', 'PARENT', 'PH1127-2'), 'Chặn: «84…» của người này không ra phụ huynh khác');
 select ok(pg_temp.hit('Phụ huynh giả hai', 'PARENT', 'PH1127-2'), 'Chữ thường vẫn tìm như cũ');
+select ok(pg_temp.hit('84123', 'PARENT', 'PH1127-2'), 'L1: đuôi số «84123» không bị đổi, vẫn ra phụ huynh có số chứa đoạn đó');
+select ok(not pg_temp.hit('84123', 'PARENT', 'PH1127-1'), 'L1: đuôi «84123» không ra phụ huynh khác');
 
 -- ================= L2: học sinh qua SĐT phụ huynh =================
 select ok(pg_temp.hit('+84901127001', 'STUDENT', 'HSKHAC1127'), 'Đúng: gõ «+84…» ra em Tiềm năng không SĐT riêng (qua SĐT phụ huynh)');
