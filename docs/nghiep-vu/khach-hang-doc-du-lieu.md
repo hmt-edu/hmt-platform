@@ -42,3 +42,10 @@ Tình trạng học sinh (**quy tắc hiển thị tạm, chưa vào luật**): 
 - Người xem không thuộc cơ sở tiếp nhận: giờ còn lại chỉ ghi danh tại cơ sở mình (ghi danh cơ sở khác để trống); điểm danh cũ chỉ dòng cơ sở mình. Tiền, phiếu thu vẫn lọc theo cơ sở của đơn, phiếu.
 - Không đổi: sửa hồ sơ, gộp trùng (`app.duplicate_students_of_parent`, `app.merge_candidates_people`), đổi cơ sở tiếp nhận theo cơ sở tiếp nhận (R-CRM-28); phụ huynh vốn đọc toàn hệ thống với phạm vi Cơ sở; giáo viên (Được phân công) giữ R-GV-13.
 - Kiểm thử: `supabase/tests/database/1109_hoc_hai_co_so.test.sql`.
+
+## Mig 1126: ô tìm nhận SĐT dạng +84 (Chat 21:00 27/12/2026)
+
+- `app.search_phone_digits` (mig 1007) nhận thêm dấu «+» ở đầu. Chữ số đủ 11 số và bắt đầu bằng 84 thì đọc là số 0… (+84 912 345 678 → 0912345678), vì số trong DB luôn là 0xxxxxxxxx.
+- Chữ số khác giữ như cũ: đuôi số bắt đầu bằng 84 (ví dụ «84123») vẫn là đuôi số.
+- Áp cho ô tìm của Học sinh và Phụ huynh (`list_students`, `student_group_counts`, `list_parents`, `parent_group_counts`). Giáo viên, trợ giảng vẫn không dò theo SĐT (R-GV-13).
+- pgTAP: `1126_tim_sdt_dang_84.test.sql`.
