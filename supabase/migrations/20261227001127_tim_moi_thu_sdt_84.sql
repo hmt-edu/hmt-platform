@@ -28,8 +28,8 @@ end $f$;
 grant execute on function app.search_phone_digits(text) to authenticated;
 select pg_temp.patch_fn('app.search_records(text)'::regprocedure,
   $o$when btrim(coalesce(p_query, '')) ~ '^(\+84|0)[0-9 .()-]*$'
-                      and length(regexp_replace(p_query, '[^0-9]', '', 'g')) >= 9
-                     then regexp_replace(regexp_replace(btrim(p_query), '[^0-9+]', '', 'g'), '^\+84', '0')$o$,
+                      and length(regexp_replace(p_query, '[^0-9]', '', 'g')) >= 9$o$ || E'\n' -- allow-number: chữ cũ của mig 1050 (đủ 9 chữ số) để tìm và thay, không phải luật mới
+  || $o$                     then regexp_replace(regexp_replace(btrim(p_query), '[^0-9+]', '', 'g'), '^\+84', '0')$o$,
   $n$when app.search_phone_digits(p_query) ~ '^0[0-9]{8,}$' /* 1127 L1: dùng chung hàm của mig 1007, 1126 (nhận cả «84…») */
                      then app.search_phone_digits(p_query)$n$);
 
