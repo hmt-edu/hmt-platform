@@ -57,7 +57,12 @@ import {
   type ClassFormState,
   type SlotDraft,
 } from './classForm';
-import { APPROVED_EDIT_SHORT, APPROVED_EDIT_TEXT, WEEKDAY_LABEL } from './classLabels';
+import {
+  APPROVED_EDIT_SHORT,
+  APPROVED_EDIT_TEXT,
+  WEEKDAY_LABEL,
+  recordSizeText,
+} from './classLabels';
 import { editKind } from './classTransitions';
 import type { ClassRecord } from './classTypes';
 import {
@@ -681,7 +686,7 @@ function FormView({ record }: { record: ClassRecord | null }) {
                 value: form.maxStudents,
                 onChange: (v) => set('maxStudents', v),
               })}
-              {readOnly('Sĩ số hiện tại', String(record?.students.length ?? 0))}
+              {readOnly('Sĩ số hiện tại', recordSizeText(record?.students ?? []))}
             </DetailSection>
           </div>
         </div>

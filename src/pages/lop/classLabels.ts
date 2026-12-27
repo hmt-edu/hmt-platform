@@ -221,3 +221,36 @@ export function totalSessionsText(r: {
 }): string | number {
   return r.legacy_sessions_unknown ? 'Chưa rõ số buổi đã học' : r.total_sessions;
 }
+
+/**
+ * Sĩ số lớp (Q-205, mig 1123): không tính em Bảo lưu; có em bảo lưu thì ghi riêng («6, bảo lưu 1», «6/20, bảo lưu 1»).
+ * max > 0 thì kèm sĩ số tối đa; unit thêm sau số khi không có sĩ số tối đa («6 học sinh»).
+ */
+export function classSizeText(
+  active: number,
+  onHold: number | null | undefined,
+  max = 0,
+  unit = '',
+): string {
+  const base = max > 0 ? `${active}/${max}` : unit ? `${active} ${unit}` : `${active}`;
+  return onHold && onHold > 0 ? `${base}, bảo lưu ${onHold}` : base;
+}
+
+/** Tách sĩ số từ danh sách học sinh của hồ sơ lớp (app.get_class_record), cùng phép với app.list_classes: em Bảo lưu đếm riêng. */
+export function classSizeFromStudents(students: { enrollment_status: string }[]): {
+  active: number;
+  onHold: number;
+} {
+  const active = students.filter((s) => ACTIVE_IN_CLASS.has(s.enrollment_status)).length;
+  const onHold = students.filter((s) => s.enrollment_status === 'BAO_LUU').length;
+  return { active, onHold };
+}
+
+/** Ghi danh tính vào sĩ số (luật lõi, mig 1123): đã xếp lớp, đang học. */
+const ACTIVE_IN_CLASS = new Set(['DA_XEP_LOP', 'DANG_HOC']);
+
+/** Chữ sĩ số hiện tại từ danh sách học sinh của hồ sơ lớp («6», «6, bảo lưu 1»). */
+export function recordSizeText(students: { enrollment_status: string }[]): string {
+  const { active, onHold } = classSizeFromStudents(students);
+  return classSizeText(active, onHold);
+}
