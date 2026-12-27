@@ -72,3 +72,9 @@ Hàm nội bộ (không cấp cho người dùng): `student_attendance_counts`, 
 `app.teacher_my_classes` cột `my_role`: Giáo viên (tên ở khung giờ) > Trợ giảng (khung giờ) > **Dạy thay** (mình dạy buổi và khung giờ lớp có giáo viên KHÁC mình) > Giáo viên (mình dạy buổi, khung giờ không có giáo viên nào) > Trợ giảng (chỉ trợ giảng buổi). Trước đó lớp chưa gán giáo viên khung giờ bị ghi «Dạy thay» nhầm.
 ## Hàm mới 14/12/2026 (migration 846, ba thẻ số «Lớp của tôi»)
 `app.teacher_classes_overview()` → `{classes, active, students, attendance_rate, month_start}`: số lớp chưa kết thúc của người gọi, số lớp đang học, số học sinh khác nhau, chuyên cần **tháng này** (buổi của tôi từ ngày 1 đến hôm nay, cùng công thức báo cáo R-GV-26; chưa có buổi điểm danh thì null). Quyền: Lớp · Xem; chỉ lớp của chính người gọi (R-GV-08). Giao diện vẽ vòng % từ `attendance_rate`.
+
+## Sĩ số không tính em Bảo lưu (Q-205, mig 1123, 1124)
+- `app.list_classes`: `enrolled` chỉ đếm ghi danh Đã xếp lớp, Đang học có dòng xếp lớp đang mở; `on_hold` = số em Bảo lưu. Sắp theo Sĩ số đếm cùng phép.
+- `app.teacher_my_classes`: `student_count` cùng phép với `enrolled`; `on_hold_count` = số em Bảo lưu. `app.teacher_classes_overview.students` cùng phép.
+- Giao diện hiện «6, bảo lưu 1» (`classSizeText`); không có em bảo lưu thì chỉ «6».
+- Giữ nguyên: `app.class_seats_left`, `app.assert_class_fits`, `app.room_capacity_note` vẫn giữ chỗ cho em Bảo lưu.
