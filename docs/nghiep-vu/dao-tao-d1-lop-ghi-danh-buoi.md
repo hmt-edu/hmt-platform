@@ -478,3 +478,10 @@ Dấu là `app.legacy_enrollment_check.hours_unknown` (mig 1069, 1097). Chỉ `a
 - `app.class_placement_rows(lớp)` (hàm trong, không cấp cho người dùng): trả các dòng xếp lớp của lớp, cộng một dòng ảo cho mỗi ghi danh Dừng có dòng đối chiếu ở lớp mà không có dòng xếp lớp ở lớp đó. Dòng ảo có `left_no_date` true; bên trong mang `end_date` '-infinity' để các phép «đã rời» sẵn có tính đúng.
 - `app.list_class_students`, `app.class_student_group_counts` đọc từ hàm này. Dòng ảo trả `end_date` null và `left` true; giao diện hiện «Đã rời lớp», ngày rời để trống. Dòng nằm ở lọc «Đã rời lớp», và Group By đếm cùng phép. Sĩ số lớp không đổi.
 - Chỉ mục: dùng `legacy_enrollment_check_class_idx` có sẵn (mig 105).
+
+## Mig 1125: hồ sơ ghi danh Dừng, Hoàn thành hiện giờ còn của file cũ (Chat 16:03 27/12/2026)
+
+- `app.enrollment_record`: trả thêm `closed_file_hours_left`. Giá trị là `app.legacy_enrollment_check.file_hours_left` (mig 1097) khi ghi danh ở tình trạng Dừng hoặc Hoàn thành và file còn giờ (lớn hơn 0); trường hợp khác là null. Chỉ để đọc: sổ giờ và dấu «Cần kiểm giờ» không đổi. Ai đọc được hồ sơ ghi danh thì thấy (giáo viên không đọc được). Vá trên thân đang chạy.
+- Giao diện GD-02, khối Quỹ giờ: dòng chữ phụ «File cũ: còn N giờ», cùng chữ của khối kiểm giờ (`fileHoursText`). Khi ghi danh đã có khối kiểm giờ thì không hiện dòng này, để chữ không lặp.
+- Ô «Mã cũ» của GD-02 đọc theo vai (`maCuTheoVai`): máy chủ đã che theo vai (mig 1115). Trước đây giao diện che thêm một lần nên Quản trị chỉ thấy «M».
+- pgTAP: `1125_ghi_danh_ket_thuc_gio_file_cu.test.sql`.

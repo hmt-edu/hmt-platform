@@ -270,6 +270,16 @@ export function fileHoursText(hours: number | null | undefined): string {
   return `File cũ: còn ${formatNumber(hours)} giờ`;
 }
 
+/** Mig 1125 (Chat 16:03 27/12): ghi danh nạp Dừng, Hoàn thành mà file cũ còn giờ: cùng dòng «File cũ: còn N giờ» của khối kiểm giờ,
+ * chỉ đọc. Đã có khối kiểm giờ (dòng đó đã hiện) hoặc máy chủ không trả số thì không có dòng. */
+export function closedFileHoursText(
+  hours: number | null | undefined,
+  hasHoursCheck: boolean,
+): string | null {
+  if (hours === null || hours === undefined || hasHoursCheck) return null;
+  return fileHoursText(hours);
+}
+
 /**
  * Mig 1087: chữ phụ cạnh «Lớp đã học» ở hồ sơ ghi danh. Ghi danh nạp cũ không có dòng xếp lớp nhưng file có ngày vào (lưu ở ngày bắt đầu
  * của ghi danh) thì hiện ngày đó; không có thì giữ chữ cũ. Không có ngày rời (không đoán).
