@@ -31,6 +31,7 @@ describe('GD-07 expiringLogic', () => {
   it('giờ còn kiểu Việt', () => {
     expect(hoursText(3)).toBe('3');
     expect(hoursText(2.5)).toBe('2,5');
+    expect(hoursText(9.09)).toBe('9,09');
     expect(hoursText(0)).toBe('0');
   });
 });
