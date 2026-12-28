@@ -649,3 +649,168 @@ describe('Đổ vào file 2027 đã khoá (khuôn gọn 18 cột, Chat 19:55 28/
     expect(goi).toEqual([]);
   });
 });
+
+// ---------- Thêm lead 2026 mới vào file 2027 (đợt cuối 31/12) ----------
+type ThemCtx = {
+  dongGonCd_: (r: unknown[], tz: string, src?: Record<string, string>) => unknown[];
+  chonDongThem_: (
+    moi: unknown[][],
+    khoaCo: string[],
+    tz: string,
+  ) => { them: unknown[][]; daCo: number; nam2027: number };
+  themLead2026: () => void;
+  khoaThem_: (sdt: unknown, ph: unknown, ngay: string) => string;
+  chayChuyenDoi_: unknown;
+  docCauHinhCd_: unknown;
+};
+const TZ = 'Asia/Ho_Chi_Minh';
+const UTIL = {
+  parseDate: (s: string) => new Date(s + 'T00:00:00+07:00'),
+  formatDate: (d: Date) => new Date(d.getTime() + 7 * 36e5).toISOString().slice(0, 10),
+};
+function themCtx(extra: Record<string, unknown> = {}) {
+  const k = { Utilities: UTIL, console: { log: () => undefined }, ...extra } as unknown as ThemCtx;
+  runInNewContext(SRC, k);
+  return k;
+}
+/** Dòng 29 cột như nhomDongDo_: 26 cột khuôn + Tháng + Cần xem + Nguồn dòng. */
+function dong29(o: Record<number, unknown>) {
+  const r: unknown[] = Array.from({ length: 29 }, () => '');
+  Object.entries(o).forEach(([c, v]) => (r[+c - 1] = v));
+  return r;
+}
+
+describe('Thêm lead 2026 mới vào tab «<cơ sở> 2026» khuôn gọn 18 cột (v12)', () => {
+  const k = themCtx();
+  it('dòng 29 cột → 18 cột: đúng cột, Source theo Channel ở DANH_MUC, SĐT 10 số, Tháng Năm là số, cột bỏ và Cần xem nối vào Ghi chú', () => {
+    const o = k.dongGonCd_(
+      dong29({
+        1: 'CU-T12-2026-0007',
+        2: '2026-12-29',
+        3: 'CS1',
+        4: 'Source cũ',
+        5: 'Zalo',
+        8: 'PH A',
+        9: '912345678',
+        10: 'HS A',
+        11: '6',
+        12: '2015',
+        13: 'THCS Mẫu',
+        17: 'L4 · Tiềm năng',
+        25: 'gọi lại',
+        28: 'Sửa: sdt_ph',
+      }),
+      TZ,
+      { Zalo: 'Online' },
+    );
+    expect(o).toHaveLength(18);
+    expect((o[1] as Date).toISOString()).toBe('2026-12-28T17:00:00.000Z');
+    expect([o[2], o[3], o[4], o[5], o[7], o[8], o[9], o[10], o[13], o[16]]).toEqual([
+      12,
+      2026,
+      'Online',
+      'Zalo',
+      'PH A',
+      '0912345678',
+      'HS A',
+      '6',
+      'L4 · Tiềm năng',
+      'CU-T12-2026-0007',
+    ]);
+    expect(o[15]).toBe('gọi lại · Trường: THCS Mẫu · NS: 2015 · Cần xem: Sửa: sdt_ph');
+  });
+  it('thiếu ngày nhận: Tháng, Năm lấy theo mã chuyển đổi', () => {
+    const o = k.dongGonCd_(dong29({ 1: 'CU-T11-2026-0003', 8: 'PH B', 9: '0911111111' }), TZ);
+    expect([o[1], o[2], o[3]]).toEqual(['', 11, 2026]);
+  });
+  it('đối theo SĐT + ngày, đếm số lần (hai em cùng PH cùng ngày); bỏ dòng ngày 2027; chạy lại không thêm', () => {
+    const a = dong29({ 2: '2026-12-29', 8: 'PH A', 9: '0912345678', 10: 'Em 1' });
+    const b = dong29({ 2: '2026-12-29', 8: 'PH A', 9: '0912345678', 10: 'Em 2' });
+    const c = dong29({ 2: '2026-12-30', 8: 'PH C', 9: '' });
+    const d = dong29({ 2: '2027-01-02', 8: 'PH D', 9: '0933333333' });
+    const kq = k.chonDongThem_([a, b, c, d], ['0912345678|2026-12-29'], TZ);
+    expect(kq.daCo).toBe(1);
+    expect(kq.nam2027).toBe(1);
+    expect(kq.them.map((r) => r[9])).toEqual(['Em 2', '']);
+    const lai = k.chonDongThem_(
+      [a, b, c, d],
+      ['0912345678|2026-12-29', '0912345678|2026-12-29', k.khoaThem_('', 'PH C', '2026-12-30')],
+      TZ,
+    );
+    expect(lai.them).toHaveLength(0);
+  });
+
+  it('chạy menu: chỉ ghi THÊM sau dòng cuối của «CS1 2026», không đụng dòng đã có; thiếu tab thì báo; chạy lại không thêm', () => {
+    const o = new Map<string, unknown>();
+    const ghi: string[] = [];
+    o.set('2:2', new Date('2026-12-28T17:00:00.000Z'));
+    o.set('2:8', 'PH A');
+    o.set('2:9', '0912345678');
+    o.set('3:8', 'PH X');
+    o.set('3:9', '0900000000');
+    const sh = {
+      getLastRow: () => Math.max(...[...o.keys()].map((x) => Number(x.split(':')[0] ?? 0))),
+      getMaxRows: () => 1000,
+      insertRowsAfter: () => undefined,
+      getRange: (r: number, c: number, n = 1, m = 1) => ({
+        getValues: () =>
+          Array.from({ length: n }, (_, i) =>
+            Array.from({ length: m }, (_, j) => o.get(`${r + i}:${c + j}`) ?? ''),
+          ),
+        getDataValidations: () => 'luat',
+        clearDataValidations: () => undefined,
+        setDataValidations: () => undefined,
+        setNumberFormats: () => undefined,
+        setValues: (v: unknown[][]) => {
+          ghi.push(`${r},${c},${n},${m}`);
+          v.forEach((x, i) => x.forEach((y, j) => o.set(`${r + i}:${c + j}`, y)));
+        },
+      }),
+    };
+    const toasts: string[] = [];
+    const ket = [
+      [
+        ...dong29({ 2: '2026-12-29', 3: 'CS1', 8: 'PH A', 9: '0912345678' }).slice(0, 26),
+        'T12',
+        5,
+        '',
+      ],
+      [
+        ...dong29({ 2: '2026-12-30', 3: 'CS1', 4: 'Source cũ', 8: 'PH M', 9: '0977777777' }).slice(
+          0,
+          26,
+        ),
+        'T12',
+        6,
+        '',
+      ],
+      [
+        ...dong29({ 2: '2026-12-30', 3: 'CS2', 8: 'PH N', 9: '0988888888' }).slice(0, 26),
+        'T12',
+        7,
+        '',
+      ],
+    ];
+    const t = themCtx({
+      SpreadsheetApp: {
+        getActive: () => ({ toast: (m: string) => toasts.push(m) }),
+        openById: () => ({
+          getSpreadsheetTimeZone: () => TZ,
+          getSheetByName: (n: string) => (n === 'CS1 2026' ? sh : null),
+        }),
+      },
+    });
+    t.docCauHinhCd_ = () => ({ file_2027: 'file-gia' });
+    t.chayChuyenDoi_ = () => ({ kq: { ket, can: [] } });
+    t.themLead2026();
+    expect(ghi).toEqual(['4,1,1,18']);
+    expect(o.get('4:8')).toBe('PH M');
+    expect(o.get('4:5')).toBe('Source cũ');
+    expect(o.get('3:8')).toBe('PH X');
+    expect(toasts[0]).toContain('Đã thêm 1 lead 2026 (đã có 1)');
+    expect(toasts[0]).toContain('chưa có tab CS2 2026');
+    t.themLead2026();
+    expect(ghi).toHaveLength(1);
+    expect(toasts[1]).toContain('Đã thêm 0 lead 2026 (đã có 2)');
+  });
+});

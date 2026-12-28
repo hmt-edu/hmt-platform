@@ -52,6 +52,19 @@ Mỗi lần chạy ghi đè ba tab của file chuyển đổi: `KET_QUA_CHUYEN_D
 - L8 thiếu ngày chốt ghi `Lưu ý` (file cũ không có cột này); từ L5 nhắc tên và năm sinh học sinh.
 - Chỉ báo bằng toast. Danh mục và quy đổi đọc từ tab, không viết cứng.
 
+## Thêm lead 2026 mới vào file 2027 (đợt cuối 31/12/2026)
+
+Menu **Thêm lead 2026 mới vào file 2027** của file chuyển đổi (`themLead2026`). Cùng CAU_HINH như trên (`file_nguon`, `tab_nguon`, `file_2027`, `co_so_tu_dong`).
+
+1. Chạy lại chuyển đổi trên file cũ (chỉ đọc), nhóm theo cột Cơ sở; bỏ cơ sở tự động (CS4) và dòng thiếu cơ sở.
+2. Đích là tab «<cơ sở> 2026» của file 2027 (khuôn gọn 18 cột, LeadMkt.gs v12). Thiếu tab thì báo, không tạo.
+3. Đối: SĐT 10 số (trống thì tên PH) + ngày nhận, trong cùng tab đích, đếm theo số lần (hai em cùng PH cùng ngày là hai dòng).
+4. Chỉ ghi THÊM sau dòng cuối có dữ liệu; dòng đã có không sửa, không xoá. Chạy lại không thêm trùng.
+5. Dòng ngày nhận từ 01/01/2027 ở file cũ: không ghi, chỉ báo số dòng (nhập ở tab 2027).
+6. Dòng 29 cột → 18 cột như `dongGon_` của LeadMkt.gs: Source theo Channel ở DANH_MUC file 2027 (không có thì giữ Source cũ), Tháng, Năm (số; thiếu ngày thì theo mã `CU-T12-2026-…`), cột bỏ và «Cần xem» nối vào Ghi chú.
+
+Kết quả: toast, và nhật ký thực thi ghi số dòng thêm, đã có, bỏ theo từng tab.
+
 ## Đổ vào file 2027 (Q-115): ĐÃ KHOÁ 28/12
 
 File 2027 nay là khuôn gọn 18 cột; đường đổ dưới đây viết cho khuôn 29 cột cũ nên menu chỉ báo khoá, không ghi gì (`doVaoFile2027`). Phần dưới giữ để đối chiếu.
