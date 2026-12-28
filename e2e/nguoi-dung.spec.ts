@@ -304,9 +304,8 @@ test('Đặt mật khẩu tay (nhân viên không nhận được thư): kiểm 
 test('Tạo người dùng: gợi ý tên đăng nhập (tên + chữ cái đầu họ, đệm) và email, báo trùng ngay ở ô, tạo xong hiện mật khẩu tạm một lần', async ({
   page,
 }) => {
-  await sql(`update app.user_account set username = 'tg.cs5.e2e' where login_name = $1`, [
-    `${TARGET}@${DOMAIN}`,
-  ]);
+  // Qua cờ hmt.username_change (mig 1132): chạy lại sau bài Sửa tên đăng nhập trượt giữa chừng vẫn đặt được.
+  await setUsernameOf(TARGET, 'tg.cs5.e2e');
   const temp = 'Tam7654321wxyz';
   let body: Record<string, unknown> | null = null;
   await page.route('**/functions/v1/admin-users', async (route) => {
@@ -430,7 +429,7 @@ test('Sửa tên đăng nhập: hộp có tên hiện tại, chặn dấu cách,
   await expect(save).toBeEnabled();
   await save.click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByText('Đã lưu tên đăng nhập.')).toBeVisible();
+  await expect(page.getByText('Đã lưu tên đăng nhập.').first()).toBeVisible();
   await expect(page.getByText('tg.cs5.moi', { exact: true })).toBeVisible();
   const [after] = await sql<{ username: string; session_version: number }>(
     `select username, session_version from app.user_account where login_name = $1`,
