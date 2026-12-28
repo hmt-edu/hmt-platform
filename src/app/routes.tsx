@@ -273,7 +273,13 @@ const TeachingHoursPage = lazyScreen(
 );
 const OverviewPage = lazyScreen(() => import('../pages/bao-cao/OverviewPage'), 'OverviewPage');
 // Báo cáo Khối Kinh doanh (14.1): khung riêng theo bản mẫu thay khung CRM, hai màn Tầng 1 và Tầng 2.
-const ReportShell = lazyScreen(() => import('../pages/bao-cao-kd/ReportShell'), 'ReportShell');
+// Tải song song mã khung, cổng quyền và hai màn chính (Chat 11:46 28/12): trước đây ba tệp nối tiếp nhau (khung → GatedCrmEntry → màn),
+// mỗi tệp chỉ bắt đầu tải khi tệp trước đã dựng xong. import() cùng tệp dùng chung một lần tải nên các lazyScreen bên dưới không tải lại.
+const ReportShell = lazyScreen(() => {
+  void import('../pages/common/PortalPages');
+  void import('../pages/bao-cao-kd/ReportPages');
+  return import('../pages/bao-cao-kd/ReportShell');
+}, 'ReportShell');
 const CompanyOverviewPage = lazyScreen(
   () => import('../pages/bao-cao-kd/ReportPages'),
   'CompanyOverviewPage',

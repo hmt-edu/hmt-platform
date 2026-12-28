@@ -4,6 +4,7 @@ import { readIntSetting } from '../../../lib/auth/api';
 import { useQuery } from '@tanstack/react-query';
 import { rpc, useDb } from '../../../lib/db';
 import { useReport } from '../reportContext';
+import { t2SectionQuery } from '../reportPrefetch';
 import { REPORT_QUERY_OPTIONS } from '../reportQuery';
 
 export type DbStatus = 'TOT' | 'CHU_Y' | 'XAU' | null;
@@ -115,33 +116,18 @@ export function useT2Section<M>(
 ) {
   const supabase = useDb();
   const { period, cmp, branch, refreshKey } = useReport();
-  const queryKey = [
-    'bc-kd',
-    'T2',
-    section,
+  const q = t2SectionQuery<Section<M>>(
+    supabase,
+    { period, cmp, refreshKey },
     branch?.id,
-    period.from,
-    period.to,
-    cmp,
+    section,
     skipImported,
-    refreshKey,
-  ] as const;
+  );
   return useQuery({
-    queryKey,
+    ...q,
     enabled: branch != null,
     // Giữ số cũ chỉ khi bấm Làm mới (refreshKey, vị trí 8); mọi khoá khác đổi thì chờ số mới.
-    ...REPORT_QUERY_OPTIONS,
-    placeholderData: keepWithin(queryKey, [2, 3, 4, 5, 6, 7]), // allow-number: vị trí trong queryKey
-    queryFn: () =>
-      rpc<Section<M>>(supabase, 'report_business', {
-        p_tier: 'T2',
-        p_section: section,
-        p_from: period.from,
-        p_to: period.to,
-        p_branch: branch?.id,
-        p_cmp: cmp,
-        p_skip_imported: skipImported,
-      }),
+    placeholderData: keepWithin(q.queryKey, [2, 3, 4, 5, 6, 7]), // allow-number: vị trí trong queryKey
   });
 }
 

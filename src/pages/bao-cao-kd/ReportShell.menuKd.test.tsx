@@ -9,6 +9,8 @@ import { TaiTucPage } from './man/TaiTucPage';
 import { ReportShell } from './ReportShell';
 
 // Chuông thông báo (Q-136) có bài riêng ở src/layout/NotificationBell.test.tsx; ở đây chỉ thử khung Báo cáo.
+// Gọi sớm số (reportPrefetch) có bài riêng; khung ở đây không có DB.
+vi.mock('./reportPrefetch', () => ({ usePrefetchReport: () => undefined }));
 vi.mock('../../layout/NotificationBell', () => ({
   NotificationBell: ({ within }: { within?: string }) => (
     <span data-testid="chuong" data-within={within} />
