@@ -13,6 +13,7 @@
 --                có cả hai thì nhận xét vào result_note, ghi chú thành một ghi chú của phiếu (app.note, STUDENT_TEST), không mất chữ nào;
 --    nguoi_phu_trach → owner_id; trống: người phụ trách của cơ hội (như cũ); không tìm thấy: HMT_NGUOI_PHU_TRACH_SAI; trùng: _TRUNG.
 --    Trống thì bỏ qua. Không có cột đề test (Chat 19:55).
+--    co_so_test (mig 1129) nhận thêm TÊN cơ sở (so sánh bỏ dấu, hoa thường): danh sách chọn của tab Hẹn test ghi tên, không ghi mã (Chat 20:48).
 -- Vá thẳng thân đang chạy (pg_get_functiondef), mỗi chỗ thay khớp đúng một lần, không thì dừng; SQL động bắt buộc vì lý do này.
 -- Chỉ mục: không thêm. app.user_account nhỏ (vài trăm nhân viên), tra một lần mỗi dòng nạp; login_name, legacy_ref đã có chỉ mục duy nhất.
 
@@ -132,6 +133,15 @@ $n2$,
                                 suggested_level_code, suggested_framework_code)$n3$,
   $o4$v_opp.owner_id, v_grader,$o4$,
   $n4$coalesce(v_owner, v_opp.owner_id), v_grader,$n4$,
+  -- (e) Cơ sở test (mig 1129) nhận cả TÊN cơ sở: danh sách chọn trên Sheet ghi tên («Hà Đông»), không ghi mã (Chat 20:48).
+  $o6$    select b.id into v_test_branch from app.branch b where b.code = upper(app.import_txt(p_row, 'co_so_test'));
+    if v_test_branch is null then
+      perform app.raise_error('HMT_NAP_CO_SO_TEST_SAI', 'Cột co_so_test không đúng mã cơ sở (ví dụ CS5).');$o6$,
+  $n6$    select b.id into v_test_branch from app.branch b
+     where b.code = upper(app.import_txt(p_row, 'co_so_test')) or app.fold_text(b.name) = app.fold_text(app.import_txt(p_row, 'co_so_test'))
+     order by (b.code = upper(app.import_txt(p_row, 'co_so_test'))) desc, b.sort_order limit 1;
+    if v_test_branch is null then
+      perform app.raise_error('HMT_NAP_CO_SO_TEST_SAI', 'Cột co_so_test không đúng mã hoặc tên cơ sở (ví dụ CS5 hoặc Mỹ Đình).');$n6$,
   $o5$          app.import_txt(p_row, 'ghi_chu'), v_legacy)
   returning id into v_id;
 $o5$,

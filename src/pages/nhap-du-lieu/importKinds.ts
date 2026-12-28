@@ -433,7 +433,7 @@ const COLUMN_MEANING: Record<string, string> = {
   hinh_thuc_test: 'Hình thức test (trống: Không rõ, dữ liệu cũ)',
   cap_de: 'Cấp đề (trống: Không rõ, dữ liệu cũ)',
   gv_cham: 'Mã nhân viên cũ hoặc tên đăng nhập của giáo viên chấm',
-  co_so_test: 'Mã cơ sở nơi test (trống: cơ sở của cơ hội)',
+  co_so_test: 'Mã hoặc tên cơ sở nơi test (trống: cơ sở của cơ hội)',
   nhan_xet: 'Nhận xét kết quả test (có cả ghi_chu thì ghi chú thành ghi chú của phiếu)',
   ma_nv: 'Mã nhân sự cũ (nạp Lớp ghép giáo viên theo mã này)',
   medium: 'Medium trong danh mục nguồn',

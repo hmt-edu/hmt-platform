@@ -72,7 +72,7 @@ grant all on pt to public;
 insert into pt select app.import_training_records('PHIEU_TEST', jsonb_build_array(
   pg_temp.pt(1),
   pg_temp.pt(2, '{"trinh_do":"A","phan_loai":"Nâng cao","nhan_xet":"Em làm tốt phần hình học","ghi_chu":"Phụ huynh muốn học tối Thứ 3","nguoi_phu_trach":"sale.moi.n1131"}'),
-  pg_temp.pt(3, '{"ghi_chu":"Chỉ có ghi chú","nguoi_phu_trach":"SALE.EMAIL@nap1131.hoamatoan.invalid"}'),
+  pg_temp.pt(3, '{"ghi_chu":"Chỉ có ghi chú","nguoi_phu_trach":"SALE.EMAIL@nap1131.hoamatoan.invalid","co_so_test":"Ha Dong"}'),
   pg_temp.pt(4, '{"trinh_do":"Z"}'),
   pg_temp.pt(5, '{"phan_loai":"Siêu khó"}'),
   pg_temp.pt(6, '{"nguoi_phu_trach":"khong.co.ai"}'),
@@ -95,6 +95,8 @@ select is((select t.result_note from app.student_test t where t.legacy_ref = 'PT
 select is((select count(*)::int from app.note n join app.student_test t on t.id = n.entity_id where n.entity_type = 'STUDENT_TEST' and t.legacy_ref = 'PT1131-3'),
           0, 'Không có nhận xét: không tạo ghi chú phiếu thừa');
 select is((select t.owner_id from app.student_test t where t.legacy_ref = 'PT1131-3'), (select id from u where key = 'sale5c'), 'Người phụ trách theo email');
+select is((select t.test_branch_id from app.student_test t where t.legacy_ref = 'PT1131-3'), (select id from app.branch where code = 'CS4'),
+          'co_so_test nhận tên cơ sở như danh sách chọn trên Sheet (bỏ dấu, hoa thường)');
 -- Sai.
 select is(pg_temp.line((select j from pt), 4, 'error_code'), 'HMT_NAP_TRINH_DO_SAI', 'Chặn: trình độ ngoài danh mục');
 select is(pg_temp.line((select j from pt), 5, 'error_code'), 'HMT_NAP_PHAN_LOAI_SAI', 'Chặn: phân loại ngoài danh mục');
