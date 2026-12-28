@@ -594,7 +594,10 @@ function chuyenKhuonGon() {
       }
       dungKhuon_(ss, sh, true);
       SpreadsheetApp.flush();
-      cu.setName(t + ' (khuôn cũ)');
+      var ten = t + ' (khuôn cũ)',
+        so = 2;
+      while (ss.getSheetByName(ten)) ten = t + ' (khuôn cũ ' + so++ + ')';
+      cu.setName(ten);
       kq.push(t + ' ' + moi.length);
     });
   dsTabTay_(dsCoSo_()).forEach(function (cs) {
