@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
-import { Tag } from '../../ui/Data';
+import { Tag, type TagTone } from '../../ui/Data';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { CAPTION, PHONE_TEXT } from './StudentStatCard';
 import { pointText } from './studentStatText';
@@ -92,6 +92,14 @@ export function CriteriaCompareCard({
   );
 }
 
+// Màu chấm theo màu thẻ loại hoạt động (artifact GV13: cam nhận xét, xanh lá BTVN, xanh dương kiểm tra, xám điểm danh).
+const ACTIVITY_DOT: Partial<Record<TagTone, string>> = {
+  brand: 'bg-brand-500',
+  success: 'bg-success-solid',
+  info: 'bg-info-solid',
+  neutral: 'bg-neutral-400',
+};
+
 export function RecentActivityCard({
   classId,
   studentId,
@@ -135,11 +143,13 @@ export function RecentActivityCard({
           {q.data.map((a) => {
             const t = activityText(a);
             return (
-              <li
-                key={`${a.kind}-${a.session_id}`}
-                className="flex items-start justify-between gap-2 py-2"
-              >
-                <div className="min-w-0">
+              <li key={`${a.kind}-${a.session_id}`} className="flex items-start gap-3 py-2">
+                {/* Artifact GV13: chấm màu 8px đầu dòng theo loại hoạt động (luôn kèm chữ ở thẻ bên phải). */}
+                <span
+                  aria-hidden="true"
+                  className={`mt-1.5 size-2 shrink-0 rounded-full ${ACTIVITY_DOT[t.tone] ?? 'bg-neutral-400'}`}
+                />
+                <div className="min-w-0 flex-1">
                   <p className={`font-semibold ${PHONE_TEXT}`}>{t.title}</p>
                   <p className={CAPTION}>{t.detail}</p>
                 </div>
