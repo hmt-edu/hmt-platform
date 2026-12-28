@@ -61,6 +61,7 @@ var HMT = {
   RONG: [66, 84, 108, 86, 135, 92, 135, 48, 150, 135, 160, 175, 260, 115, 84],
   COT_AN: [14, 15],
   SO_DONG: 3000,
+  COT_TICK_GOP: 34, // _GOP!AH:AI, xem capNhatBaoCao
   // Cột của khuôn 29 cột cũ (dùng khi chuyển khuôn và ở _GOP).
   CU: {
     MA: 1,
@@ -79,6 +80,17 @@ var HMT = {
     CHOT: 24,
     GHI_CHU: 25,
   },
+  CU_NOI: [
+    ['Trường', 13],
+    ['NS', 12],
+    ['Phường', 14],
+    ['Campaign', 7],
+    ['LH 1', 19],
+    ['LH 2', 20],
+    ['LH 3', 21],
+    ['Hẹn test', 22],
+    ['Đã test', 23],
+  ],
   DS: { CHANNEL: 'I', GIAI_DOAN: 'K', CO_SO: 'M', KHOI: 'O' },
   TAT_CA: 'Tất cả',
 };
@@ -123,6 +135,7 @@ function chayDongBoCs4() {
   if (typeof dongBoCs4 !== 'function')
     return SpreadsheetApp.getActive().toast('File này chưa cài đồng bộ CS4.', 'HMT', 6);
   dongBoCs4();
+  xoaNho_();
 }
 function hienTabCauHinh() {
   chiQuanTri_();
@@ -154,12 +167,47 @@ function locCoSo_(dong) {
   });
   return out;
 }
+/** Danh mục: đọc một lần, nhớ trong lần chạy và nhớ chung 10 phút (sửa tab DANH_MUC là xoá nhớ). {loai: [[loại, tên, cha, mã, Có]], coSo: [..]} */
+var NHO_ = {};
+function boNho_() {
+  try {
+    return CacheService.getDocumentCache();
+  } catch (e) {
+    return null;
+  }
+}
+function xoaNho_() {
+  NHO_ = {};
+  var b = boNho_();
+  if (b) b.removeAll(['DM', 'MA']);
+}
+function docDm_() {
+  if (NHO_.dm) return NHO_.dm;
+  var b = boNho_(),
+    s = b && b.get('DM');
+  if (s) return (NHO_.dm = JSON.parse(s));
+  var dm = SpreadsheetApp.getActive().getSheetByName(HMT.DM),
+    k = { loai: [], coSo: [] };
+  if (dm) {
+    var v = dm.getRange(2, 1, Math.max(dm.getLastRow() - 1, 1), soCot_(HMT.DS.CO_SO)).getValues();
+    k.loai = v
+      .filter(function (r) {
+        return r[0] !== '';
+      })
+      .map(function (r) {
+        return r.slice(0, 5).map(String);
+      });
+    k.coSo = locCoSo_(
+      v.map(function (r) {
+        return [r[r.length - 1]];
+      }),
+    );
+  }
+  if (b && k.coSo.length) b.put('DM', JSON.stringify(k), 600);
+  return (NHO_.dm = k);
+}
 function dsCoSo_() {
-  var dm = SpreadsheetApp.getActive().getSheetByName(HMT.DM);
-  if (!dm) return [];
-  return locCoSo_(
-    dm.getRange(2, soCot_(HMT.DS.CO_SO), Math.max(dm.getLastRow() - 1, 1), 1).getValues(),
-  );
+  return docDm_().coSo;
 }
 function dsTabTay_(coSo) {
   return coSo.filter(function (c) {
@@ -169,9 +217,8 @@ function dsTabTay_(coSo) {
 function laTabTay_(ten, coSo) {
   return ten === HMT.MAU || dsTabTay_(coSo).indexOf(ten) >= 0;
 }
-function docDanhMuc_(ss) {
-  var dm = ss.getSheetByName(HMT.DM);
-  return dm ? dm.getRange(2, 1, Math.max(dm.getLastRow() - 1, 1), 5).getValues() : [];
+function docDanhMuc_() {
+  return docDm_().loai;
 }
 /** Tên mục đang dùng thuộc loại và mục cha (cha = undefined: mọi mục của loại). */
 function locDsCon_(dong, loai, cha) {
@@ -234,13 +281,19 @@ function maToanFile_(ss, coSo) {
   if (coSo.indexOf(HMT.TU_DONG) >= 0) doc(tenTabTuDong_(), HMT.CU.MA, HMT.DONG_DAU_TU_DONG);
   return out;
 }
-/** Cấp mã cho dòng chưa có mã. Người gọi phải đang giữ khoá tài liệu. */
-function capMa_(ss, sh, r) {
-  var ma = maTiepTheo_(
-    thangCuaNgay_(sh.getRange(r, HMT.COT.NGAY).getValue()) || thangCuaNgay_(homNay_()),
-    maToanFile_(ss, dsCoSo_()),
-  );
-  sh.getRange(r, HMT.COT.MA).setValue(ma);
+/** Mã lead kế tiếp cho dòng có ngày nhận ngay (chỉ đọc, chưa ghi). Người gọi phải đang giữ khoá tài liệu. Nhớ số cuối để khỏi đọc lại cả file. */
+function maMoi_(ss, ngay) {
+  var thang = thangCuaNgay_(ngay) || thangCuaNgay_(homNay_()),
+    b = boNho_(),
+    nho = {};
+  try {
+    nho = JSON.parse((b && b.get('MA')) || '{}');
+  } catch (e) {
+    nho = {};
+  }
+  var ma = maTiepTheo_(thang, nho[thang] ? [nho[thang]] : maToanFile_(ss, dsCoSo_()));
+  nho[thang] = ma;
+  if (b) b.put('MA', JSON.stringify(nho), 21600);
   return ma;
 }
 
@@ -268,7 +321,7 @@ function dsNguoi_(goc, coSo) {
   );
 }
 /** Tiêu đề, độ rộng, định dạng, danh sách chọn cho MỌI dòng của một tab nhập tay. Medium theo Channel, Lý do theo Giai đoạn của chính dòng đó. */
-function dungKhuon_(ss, sh) {
+function dungKhuon_(ss, sh, xoaCotThua) {
   var C = HMT.COT,
     d = HMT.DONG_DAU,
     goc = docDanhMuc_(ss);
@@ -276,7 +329,7 @@ function dungKhuon_(ss, sh) {
     sh.insertRowsAfter(sh.getMaxRows(), HMT.SO_DONG - sh.getMaxRows());
   if (sh.getMaxColumns() < HMT.SO_COT)
     sh.insertColumnsAfter(sh.getMaxColumns(), HMT.SO_COT - sh.getMaxColumns());
-  if (sh.getMaxColumns() > HMT.SO_COT)
+  if (xoaCotThua && sh.getMaxColumns() > HMT.SO_COT)
     sh.deleteColumns(HMT.SO_COT + 1, sh.getMaxColumns() - HMT.SO_COT);
   var n = sh.getMaxRows() - d + 1,
     cot = function (c) {
@@ -292,7 +345,7 @@ function dungKhuon_(ss, sh) {
     .setVerticalAlignment('middle')
     .setWrap(true);
   sh.setRowHeight(1, 32);
-  sh.setRowHeights(d, n, 21);
+  sh.setRowHeightsForced(d, n, 21); // cố định: ghi chú nhiều dòng không làm dòng cao lên
   sh.setFrozenRows(1);
   HMT.RONG.forEach(function (w, i) {
     sh.setColumnWidth(i + 1, w);
@@ -346,12 +399,12 @@ function dungKhuon_(ss, sh) {
   // SĐT trùng trong tab hoặc sai dạng thì tô đỏ, thay cho cột «Cảnh báo».
   sh.setConditionalFormatRules([
     SpreadsheetApp.newConditionalFormatRule()
-      .whenFormulaSatisfied('=AND($F2<>"",NOT(REGEXMATCH($F2&"","^0\\d{9}$")))')
+      .whenFormulaSatisfied('=IF($F2="",FALSE,NOT(REGEXMATCH($F2&"","^0\\d{9}$")))')
       .setBackground('#fecaca')
       .setRanges([cot(C.SDT)])
       .build(),
     SpreadsheetApp.newConditionalFormatRule()
-      .whenFormulaSatisfied('=AND($F2<>"",COUNTIF($F$2:$F,$F2)>1)')
+      .whenFormulaSatisfied('=IF($F2="",FALSE,COUNTIF($F$2:$F,$F2)>1)')
       .setBackground('#fde68a')
       .setRanges([cot(C.SDT)])
       .build(),
@@ -366,6 +419,7 @@ function dungKhuon_(ss, sh) {
       .setRanges([cot(C.GIAI_DOAN)])
       .build(),
   ]);
+  cot(C.GHI_CHU).setVerticalAlignment('top'); // ghi chú nhiều dòng: dòng mới nhất nằm trên cùng, luôn thấy
   HMT.COT_AN.forEach(function (c) {
     sh.hideColumns(c);
   });
@@ -374,6 +428,7 @@ function dungKhuon_(ss, sh) {
 /** Quản trị: áp lại khuôn + danh sách chọn cho tab mẫu và mọi tab nhập tay (sau khi sửa DANH_MUC). Không đổi dữ liệu. */
 function capNhatDanhMuc() {
   chiQuanTri_();
+  xoaNho_();
   var ss = SpreadsheetApp.getActive(),
     dem = 0;
   [HMT.MAU].concat(dsTabTay_(dsCoSo_())).forEach(function (t) {
@@ -388,11 +443,12 @@ function capNhatDanhMuc() {
 }
 function taoTabCoSo() {
   chiQuanTri_();
+  xoaNho_();
   var ss = SpreadsheetApp.getActive(),
     moi = [];
   dsTabTay_(dsCoSo_()).forEach(function (t) {
     if (ss.getSheetByName(t)) return;
-    dungKhuon_(ss, ss.insertSheet(t, ss.getNumSheets()));
+    dungKhuon_(ss, ss.insertSheet(t, ss.getNumSheets()), true);
     moi.push(t);
   });
   capNhatBaoCao();
@@ -404,16 +460,34 @@ function taoTabCoSo() {
 }
 
 // ---------- Chuyển khuôn 29 cột → 15 cột (chạy MỘT lần, từ trình soạn script; đã sao lưu file trước) ----------
+/** Nhận khuôn cũ bằng tiêu đề (dòng 2 có «Mã lead», A1 chưa phải «Hẹn test»), không bằng số cột. */
 function laKhuonCu_(sh) {
-  return sh.getMaxColumns() >= HMT.SO_COT_CU || String(sh.getRange(2, 1).getValue()) === 'Mã lead';
+  return (
+    String(sh.getRange(1, 1).getValue()) !== HMT.TIEU_DE[0] &&
+    String(sh.getRange(2, 1).getValue()) === 'Mã lead'
+  );
 }
-/** Một dòng khuôn cũ → khuôn gọn. Tên trường (cột bị xoá) nối vào cuối Ghi chú nếu Ghi chú chưa nhắc tới. */
+/** Ngày gõ thành chữ (dd/mm/yyyy, yyyy-mm-dd) → ô ngày thật; không đọc được thì giữ nguyên. */
+function ngayO_(v) {
+  if (v === '' || v === null || Object.prototype.toString.call(v) === '[object Date]') return v;
+  var s = String(v).trim(),
+    m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(s),
+    n = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+  var x = m ? [m[3], m[2], m[1]] : n ? [n[1], n[2], n[3]] : null;
+  if (!x || +x[1] < 1 || +x[1] > 12 || +x[2] < 1 || +x[2] > 31) return v;
+  return Utilities.parseDate(
+    x[0] + '-' + pad2_(+x[1]) + '-' + pad2_(+x[2]),
+    SpreadsheetApp.getActive().getSpreadsheetTimeZone(),
+    'yyyy-MM-dd',
+  );
+}
+/** Một dòng khuôn cũ → khuôn gọn. Cột bị xoá mà có chữ (Trường, Năm sinh, Phường, Liên hệ, Campaign…) thì nối vào cuối Ghi chú, không mất gì. */
 function dongGon_(r) {
   var U = HMT.CU,
     C = HMT.COT,
     o = [],
     g = String(r[U.GHI_CHU - 1] || ''),
-    tr = String(r[U.TRUONG - 1] || '').trim();
+    sdt = htSdt_(r[U.SDT - 1]);
   for (var i = 0; i < HMT.SO_COT; i++) o.push('');
   [
     'NGAY',
@@ -432,29 +506,57 @@ function dongGon_(r) {
   ].forEach(function (k) {
     o[C[k] - 1] = r[U[k] - 1];
   });
-  o[C.GHI_CHU - 1] =
-    tr && g.toLowerCase().indexOf(tr.toLowerCase()) < 0
-      ? (g ? g + ' · ' : '') + 'Trường: ' + tr
-      : g;
+  o[C.NGAY - 1] = ngayO_(o[C.NGAY - 1]);
+  o[C.CHOT - 1] = ngayO_(o[C.CHOT - 1]);
+  o[C.SDT - 1] = /^0\d{9}$/.test(sdt)
+    ? sdt
+    : String(r[U.SDT - 1] === null ? '' : r[U.SDT - 1]).trim();
+  HMT.CU_NOI.forEach(function (x) {
+    var v = r[x[1] - 1];
+    if (v === '' || v === null || v === undefined) return;
+    if (Object.prototype.toString.call(v) === '[object Date]')
+      v = Utilities.formatDate(
+        v,
+        SpreadsheetApp.getActive().getSpreadsheetTimeZone(),
+        'dd/MM/yyyy',
+      );
+    v = String(v).trim();
+    if (!v || (x[0] === 'Trường' && g.toLowerCase().indexOf(v.toLowerCase()) >= 0)) return;
+    g += (g ? ' · ' : '') + x[0] + ': ' + v;
+  });
+  o[C.GHI_CHU - 1] = g;
   return o;
 }
+/**
+ * Chuyển từng tab, đọc từ BẢN SAO «<tab> (đang chuyển)» nên đứt giữa chừng vẫn chạy lại được, không mất dữ liệu.
+ * Xong tab nào thì bản sao đổi tên thành «<tab> (khuôn cũ)» và ẩn; quản trị xoá sau khi đối đủ.
+ */
 function chuyenKhuonGon() {
   chiQuanTri_();
+  xoaNho_();
   var ss = SpreadsheetApp.getActive(),
     kq = [];
   dsTabTay_(dsCoSo_())
     .concat([HMT.MAU])
     .forEach(function (t) {
-      var sh = ss.getSheetByName(t);
-      if (!sh || !laKhuonCu_(sh)) return;
-      var n = Math.max(sh.getLastRow() - 2, 0),
+      var sh = ss.getSheetByName(t),
+        tam = t + ' (đang chuyển)',
+        cu = ss.getSheetByName(tam);
+      if (!sh || (!cu && !laKhuonCu_(sh))) return;
+      if (!cu) {
+        cu = sh.copyTo(ss).setName(tam);
+        cu.hideSheet();
+        SpreadsheetApp.flush();
+      }
+      var n = Math.max(cu.getLastRow() - 2, 0),
         U = HMT.CU;
-      var v = (n ? sh.getRange(3, 1, n, HMT.SO_COT_CU).getValues() : []).filter(function (r) {
-        return [U.MA, U.PH, U.SDT, U.HS, U.GHI_CHU].some(function (c) {
-          return String(r[c - 1]).trim() !== '';
-        });
-      });
-      var moi = v.map(dongGon_);
+      var moi = (n ? cu.getRange(3, 1, n, HMT.SO_COT_CU).getValues() : [])
+        .filter(function (r) {
+          return [U.MA, U.PH, U.SDT, U.HS, U.GHI_CHU].some(function (c) {
+            return String(r[c - 1]).trim() !== '';
+          });
+        })
+        .map(dongGon_);
       if (sh.getFilter()) sh.getFilter().remove();
       sh.getProtections(SpreadsheetApp.ProtectionType.RANGE).forEach(function (p) {
         p.remove();
@@ -464,6 +566,8 @@ function chuyenKhuonGon() {
         .breakApart()
         .clear()
         .clearDataValidations();
+      if (sh.getMaxRows() < moi.length + 1)
+        sh.insertRowsAfter(sh.getMaxRows(), moi.length + 1 - sh.getMaxRows());
       if (moi.length) {
         sh.getRange(HMT.DONG_DAU, 1, moi.length, HMT.SO_COT).setNumberFormat('@');
         [HMT.COT.NGAY, HMT.COT.CHOT].forEach(function (c) {
@@ -471,7 +575,9 @@ function chuyenKhuonGon() {
         });
         sh.getRange(HMT.DONG_DAU, 1, moi.length, HMT.SO_COT).setValues(moi);
       }
-      dungKhuon_(ss, sh);
+      dungKhuon_(ss, sh, true);
+      SpreadsheetApp.flush();
+      cu.setName(t + ' (khuôn cũ)');
       kq.push(t + ' ' + moi.length);
     });
   capNhatBaoCao();
@@ -485,18 +591,16 @@ function gopTab_(ten) {
   var t = "'" + ten.replace(/'/g, "''") + "'!",
     d = HMT.DONG_DAU,
     c = function (i) {
-      return 'CHOOSECOLS(t,' + i + ')';
+      return 'CHOOSECOLS(t,' + (i - 1) + ')';
     },
-    C = HMT.COT;
+    C = HMT.COT; // lấy từ cột B: tick ở cột A không làm báo cáo tính lại
   var e = 'e',
     cb =
       'REGEXREPLACE(IF((' +
       c(C.SDT) +
-      '<>"")*(COUNTIF(' +
+      '<>"")*(IFERROR(VLOOKUP(' +
       c(C.SDT) +
-      ',' +
-      c(C.SDT) +
-      ')>1),"Trùng SĐT · ","")&IF(REGEXMATCH(' +
+      '&"",dem,2,FALSE),0)>1),"Trùng SĐT · ","")&IF(REGEXMATCH(' +
       c(C.SDT) +
       '&"","^0\\d{9}$"),"","SĐT sai · ")' +
       '&IF((IFERROR(VALUE(MID(' +
@@ -508,8 +612,6 @@ function gopTab_(ten) {
       ',2)="L8")*(' +
       c(C.CHOT) +
       '=""),"Thiếu ngày chốt · ",""),"( · )$","")';
-  // COUNTIF cần vùng thật, không nhận mảng: đếm trên cột SĐT của tab.
-  cb = cb.replace('COUNTIF(' + c(C.SDT) + ',', 'COUNTIF(' + t + 'F' + d + ':F,');
   var cot = [
     c(C.MA),
     c(C.NGAY),
@@ -544,7 +646,7 @@ function gopTab_(ten) {
   return (
     'IFERROR(LET(t,FILTER(' +
     t +
-    'A' +
+    'B' +
     d +
     ':O,(' +
     t +
@@ -556,7 +658,11 @@ function gopTab_(ten) {
     d +
     ':N<>"")),e,IF(' +
     c(C.MA) +
-    '="","",""),HSTACK(' +
+    '="","",""),dem,QUERY(' +
+    t +
+    'F' +
+    d +
+    ':F,"select F,count(F) where F is not null group by F label count(F) \'\'",0),HSTACK(' +
     cot.join(',') +
     ')),"")'
   );
@@ -621,6 +727,17 @@ function capNhatBaoCao() {
   });
   gop.getRange('A1').setFormula(congThucGop_(tabs, !!ss.getSheetByName(tenTabTuDong_())));
   gop.getRange(1, 2, gop.getMaxRows(), 1).setNumberFormat('dd/mm/yyyy');
+  // Cột AH, AI: tên tab + các dòng đang tick «Hẹn test». Bảng chỉ đọc mấy ô này thay vì đọc 3.000 ô tick mỗi lần.
+  if (gop.getMaxColumns() < HMT.COT_TICK_GOP + 1)
+    gop.insertColumnsAfter(gop.getMaxColumns(), HMT.COT_TICK_GOP + 1 - gop.getMaxColumns());
+  gop.getRange(1, HMT.COT_TICK_GOP, 30, 2).clearContent();
+  tabs.forEach(function (x, i) {
+    var a = "'" + x.replace(/'/g, "''") + "'!A" + HMT.DONG_DAU + ':A';
+    gop.getRange(i + 1, HMT.COT_TICK_GOP).setValue(x);
+    gop
+      .getRange(i + 1, HMT.COT_TICK_GOP + 1)
+      .setFormula('="·"&IFERROR(TEXTJOIN(",",TRUE,FILTER(ROW(' + a + '),' + a + '=TRUE)),"")');
+  });
   gop.hideSheet();
   bc.getRange('C3').setNumberFormat('@');
   bc.getRange('C4').setDataValidation(luatDs_([HMT.TAT_CA].concat(coSo)));
@@ -629,34 +746,79 @@ function capNhatBaoCao() {
 }
 
 // ---------- Khi người dùng sửa ô ----------
-/** Channel → danh sách Medium; Giai đoạn → danh sách Lý do; nhập SĐT → Ngày nhận hôm nay (nếu trống) + mã lead; L8 → Ngày chốt. */
+/**
+ * Ghi chú có ngày giờ. cu: chữ trước khi sửa, moi: chữ vừa nhập, luc: «28/12/26 20:05».
+ * Gõ mới, viết thêm hoặc gõ đè: phần mới đứng đầu kèm ngày giờ, ghi chú cũ giữ bên dưới. Sửa chữ hay xoá bớt trong ghi chú cũ: giữ nguyên như người dùng gõ.
+ */
+function ghiChuGio_(cu, moi, luc) {
+  cu = String(cu === null || cu === undefined ? '' : cu).trim();
+  moi = String(moi === null || moi === undefined ? '' : moi).trim();
+  if (!moi || moi === cu) return moi;
+  var them = moi;
+  if (cu) {
+    if (moi.indexOf(cu) === 0) them = moi.slice(cu.length);
+    else if (moi.length > cu.length && moi.slice(-cu.length) === cu)
+      them = moi.slice(0, -cu.length);
+    else {
+      var ngan = Math.min(cu.length, moi.length),
+        p = 0,
+        s = 0;
+      while (p < ngan && cu[p] === moi[p]) p++;
+      while (s < ngan - p && cu[cu.length - 1 - s] === moi[moi.length - 1 - s]) s++;
+      if (p + s >= moi.length || p + s >= cu.length / 2) return moi;
+    }
+  }
+  them = them.replace(/^[\s·,;-]+|\s+$/g, '');
+  if (!them || /^\d{2}\/\d{2}\/\d{2} \d{2}:\d{2}: /.test(them)) return moi;
+  return luc + ': ' + them + (cu ? '\n' + cu : '');
+}
+/** Channel → danh sách Medium; Giai đoạn → danh sách Lý do, L8 → Ngày chốt; nhập SĐT → Ngày nhận hôm nay (nếu trống) + mã lead; Ghi chú → thêm ngày giờ. */
 function onEdit(e) {
   if (!e || !e.range) return;
-  var sh = e.range.getSheet(),
+  var o = e.range,
+    r = o.getRow(),
+    c = o.getColumn(),
+    sh = o.getSheet(),
+    ten = sh.getName(),
     C = HMT.COT;
-  if (sh.getName() === HT.TAB && e.range.getNumRows() === 1 && e.range.getNumColumns() === 1)
-    return htSuaTay_(sh, e.range.getRow(), e.range.getColumn());
-  if (!laTabTay_(sh.getName(), dsCoSo_())) return;
-  var r = e.range.getRow(),
-    c = e.range.getColumn();
-  if (r < HMT.DONG_DAU || e.range.getNumRows() > 1 || e.range.getNumColumns() > 1) return;
-  var v = e.range.getValue();
-  if (c === C.CHANNEL) {
+  if (ten === HMT.DM) return xoaNho_();
+  if (ten === HT.TAB) return htSuaTay_(sh, o, e.oldValue);
+  if (o.getNumRows() > 1 || o.getNumColumns() > 1) {
+    // dán nhiều ô: có thể kèm mã lead, bỏ số mã đang nhớ để lần cấp sau đọc lại cả file
+    var b = c + o.getNumColumns() > C.MA && boNho_();
+    if (b) b.remove('MA');
+    return;
+  }
+  if (r < HMT.DONG_DAU) return;
+  if ([C.CHANNEL, C.GIAI_DOAN, C.SDT, C.GHI_CHU].indexOf(c) < 0 || !laTabTay_(ten, dsCoSo_()))
+    return;
+  var ss = SpreadsheetApp.getActive(),
+    d = sh.getRange(r, 1, 1, HMT.SO_COT).getValues()[0],
+    v = d[c - 1]; // đọc cả dòng một lần, rồi mới ghi
+  if (c === C.GHI_CHU) {
+    var g = ghiChuGio_(
+      e.oldValue,
+      v,
+      Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'dd/MM/yy HH:mm'),
+    );
+    if (g !== String(v)) o.setValue(g);
+  } else if (c === C.CHANNEL) {
     sh.getRange(r, C.MEDIUM).clearContent();
     ganDsCon_(sh.getRange(r, C.MEDIUM), 'MEDIUM', v);
   } else if (c === C.GIAI_DOAN) {
     sh.getRange(r, C.NHOM_CON).clearContent();
     ganDsCon_(sh.getRange(r, C.NHOM_CON), 'NHOM_CON', v);
-    if (/^L8/.test(String(v)) && sh.getRange(r, C.CHOT).getValue() === '')
-      sh.getRange(r, C.CHOT).setValue(homNay_());
-  } else if (c === C.SDT && v !== '' && sh.getRange(r, C.MA).getValue() === '') {
-    if (sh.getRange(r, C.NGAY).getValue() === '') sh.getRange(r, C.NGAY).setValue(homNay_());
-    if (sh.getName() === HMT.MAU) return;
+    if (/^L8/.test(String(v)) && d[C.CHOT - 1] === '') sh.getRange(r, C.CHOT).setValue(homNay_());
+  } else if (v !== '' && d[C.MA - 1] === '') {
+    var ngay = d[C.NGAY - 1] === '' ? homNay_() : d[C.NGAY - 1];
+    if (ten === HMT.MAU) return;
     // Cùng khoá với bảng Hẹn test để hai người không nhận trùng mã; chờ 10 giây không được thì vẫn cấp.
     var khoa = LockService.getDocumentLock(),
       co = khoa.tryLock(10000);
     try {
-      capMa_(SpreadsheetApp.getActive(), sh, r);
+      var ma = maMoi_(ss, ngay);
+      if (d[C.NGAY - 1] === '') sh.getRange(r, C.NGAY).setValue(ngay);
+      sh.getRange(r, C.MA).setValue(ma);
       SpreadsheetApp.flush();
     } finally {
       if (co) khoa.releaseLock();

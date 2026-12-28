@@ -189,6 +189,8 @@ function dongBoCs4() {
     sh.getRange(DONG_BO.DONG_DAU, DONG_BO.SO_COT + 1, dong.length, 1).setNumberFormat('@');
     sh.getRange(DONG_BO.DONG_DAU, 1, dong.length, DONG_BO.SO_COT_TAB).setValues(dong);
   }
+  // LeadMkt.gs nhớ danh mục và số mã lead cuối (CacheService): tab tự động vừa đổi thì bỏ nhớ, lần cấp mã sau đọc lại cả file.
+  if (typeof xoaNho_ === 'function') xoaNho_();
   ss.toast(
     'Đã đồng bộ ' +
       dong.length +

@@ -95,6 +95,8 @@ function chay(env: Env) {
   };
   const tabs = new Set(env.tabs ?? []);
   const ctx: Record<string, unknown> = {
+    // LeadMkt.gs (cùng dự án): bỏ số mã lead đang nhớ.
+    xoaNho_: () => ops.push('xoa nho'),
     SpreadsheetApp: {
       getActive: () => ({
         toast: (m: string) => toasts.push(m),
@@ -215,6 +217,8 @@ describe('dongBoCs4: một tab CS4 cho mọi tháng (Q-115)', () => {
     expect([r.cell(3, 27), r.cell(3, 28), r.cell(3, 29)]).toEqual(['2026-11', '', 'hệ thống']);
     expect(r.cell(5, 27)).toBe('2027-01');
     expect(r.toasts.at(-1)).toContain('3 lead CS4');
+    // Ghi xong mới bỏ số mã lead đang nhớ của LeadMkt.gs (mã không trùng).
+    expect(r.ops.at(-1)).toBe('xoa nho');
   });
 
   it('tab cũ nhân bản từ mẫu (ô tick cột G, công thức Cảnh báo Z3, luật kiểm dữ liệu): gỡ hết, ghi cả cột G và Z', () => {

@@ -1,6 +1,6 @@
 // Khuôn gọn 15 cột (LeadMkt.gs) + bảng Hẹn test (HenTest.gs) trên SpreadsheetApp giả của Chat (thu/gia.cjs). Dữ liệu giả.
-// Giao diện bảng thử riêng bằng thu/thu.cjs (Chromium). Các bài it.fails là lỗi Code E tìm khi phản biện v7 (thư 28/12),
-// CHƯA sửa: khi sửa xong bài đó sẽ đỏ, đổi it.fails thành it.
+// Giao diện bảng thử riêng bằng thu/thu.cjs (Chromium). Bài «sửa lỗi n» là 8 lỗi Code E tìm khi phản biện v7, Chat sửa ở v8.
+// Bài it.fails là lỗi phản biện v8 CHƯA sửa: sửa xong bài đó sẽ đỏ, đổi it.fails thành it.
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 
@@ -78,39 +78,36 @@ describe('Khuôn gọn: chuyển khuôn 29 → 15 cột', () => {
     expect(s.getMaxColumns()).toBe(15);
   });
 
-  it.fails(
-    'LỖI 1: đứt giữa chừng (sau khi ghi, trước khi dựng khuôn) rồi chạy lại vẫn đủ lead, đúng cột',
-    () => {
-      tabCu('CS2', {
-        3: { 1: 'CU-1', 8: 'PH 1', 9: '0911111111' },
-        4: { 1: 'CU-2', 9: '0922222222' },
-      });
-      const goc = ctx.dungKhuon_;
-      let lan = 0;
-      ctx.dungKhuon_ = function (this: unknown, ...a: never[]) {
-        if (lan++ === 0) throw new Error('Hết 6 phút');
-        return goc!.apply(this, a);
-      };
-      expect(() => goi('chuyenKhuonGon')).toThrow();
-      ctx.dungKhuon_ = goc!;
-      goi('chuyenKhuonGon');
-      expect([lay('CS2', 2, 'MA'), lay('CS2', 3, 'MA')]).toEqual(['CU-1', 'CU-2']);
-    },
-  );
+  it('sửa lỗi 1 (phản biện v7): đứt giữa chừng (sau khi ghi, trước khi dựng khuôn) rồi chạy lại vẫn đủ lead, đúng cột', () => {
+    tabCu('CS2', {
+      3: { 1: 'CU-1', 8: 'PH 1', 9: '0911111111' },
+      4: { 1: 'CU-2', 9: '0922222222' },
+    });
+    const goc = ctx.dungKhuon_;
+    let lan = 0;
+    ctx.dungKhuon_ = function (this: unknown, ...a: never[]) {
+      if (lan++ === 0) throw new Error('Hết 6 phút');
+      return goc!.apply(this, a);
+    };
+    expect(() => goi('chuyenKhuonGon')).toThrow();
+    ctx.dungKhuon_ = goc!;
+    goi('chuyenKhuonGon');
+    expect([lay('CS2', 2, 'MA'), lay('CS2', 3, 'MA')]).toEqual(['CU-1', 'CU-2']);
+  });
 
-  it.fails('LỖI 2: SĐT dạng số (rơi số 0) thành 10 số có 0', () => {
+  it('sửa lỗi 2 (phản biện v7): SĐT dạng số (rơi số 0) thành 10 số có 0', () => {
     tabCu('CS5', { 3: { 1: 'CU-9', 8: 'PH 9', 9: 911111111 } });
     goi('chuyenKhuonGon');
     expect(String(lay('CS5', 2, 'SDT'))).toBe('0911111111');
   });
 
-  it.fails('LỖI 3: ngày dạng chữ «05/01/2027» thành ô ngày thật', () => {
+  it('sửa lỗi 3 (phản biện v7): ngày dạng chữ «05/01/2027» thành ô ngày thật', () => {
     tabCu('CS5', { 3: { 1: 'CU-9', 2: '05/01/2027', 9: '0911111111' } });
     goi('chuyenKhuonGon');
     expect(Object.prototype.toString.call(lay('CS5', 2, 'NGAY'))).toBe('[object Date]');
   });
 
-  it.fails('LỖI 4: Liên hệ 1–3 và Năm sinh của khuôn cũ còn giữ (nối vào Ghi chú)', () => {
+  it('sửa lỗi 4 (phản biện v7): Liên hệ 1–3 và Năm sinh của khuôn cũ còn giữ (nối vào Ghi chú)', () => {
     tabCu('CS5', { 3: { 1: 'CU-9', 9: '0911111111', 12: '2014', 19: 'hẹn gọi lại' } });
     goi('chuyenKhuonGon');
     const g = String(lay('CS5', 2, 'GHI_CHU'));
@@ -169,7 +166,7 @@ describe('Bảng Hẹn test: cấp mã, hẹn, dời, sửa tay', () => {
     expect(Object.keys(ctx.HT.NAP).every((x) => ctx.HT.COT.includes(x))).toBe(true);
   });
 
-  it.fails('LỖI 5: sửa tay dòng «Dời lịch» về «Đã hẹn» không tạo hai phiếu Nháp cho một em', () => {
+  it('sửa lỗi 5 (phản biện v7): sửa tay dòng «Dời lịch» về «Đã hẹn» không tạo hai phiếu Nháp cho một em', () => {
     suaHen(2, 'Tình trạng', 'Đã hẹn');
     const nhap = [2, 3].filter(
       (r) => hen(r)['Tình trạng'] === 'Đã hẹn' && hen(r)['Trạng thái phiếu'] === 'Nháp',
@@ -179,17 +176,14 @@ describe('Bảng Hẹn test: cấp mã, hẹn, dời, sửa tay', () => {
     expect(nhap).toHaveLength(1);
   });
 
-  it.fails(
-    'LỖI 6: sửa tay «Hủy» khi Lý do huỷ trống không để phiếu «Huỷ» thiếu lý do (bộ nạp báo HMT_NAP_LY_DO_HUY_SAI)',
-    () => {
-      suaHen(3, 'Tình trạng', 'Hủy');
-      const kq = [hen(3)['Trạng thái phiếu'], hen(3)['Lý do huỷ']];
-      suaHen(3, 'Tình trạng', 'Đã hẹn');
-      expect(kq).not.toEqual(['Huỷ', '']);
-    },
-  );
+  it('sửa lỗi 6 (phản biện v7): sửa tay «Hủy» khi Lý do huỷ trống không để phiếu «Huỷ» thiếu lý do (bộ nạp báo HMT_NAP_LY_DO_HUY_SAI)', () => {
+    suaHen(3, 'Tình trạng', 'Hủy');
+    const kq = [hen(3)['Trạng thái phiếu'], hen(3)['Lý do huỷ']];
+    suaHen(3, 'Tình trạng', 'Đã hẹn');
+    expect(kq).not.toEqual(['Huỷ', '']);
+  });
 
-  it.fails('LỖI 7: dán điểm nhiều ô cùng lúc vẫn cập nhật Trạng thái phiếu', () => {
+  it('sửa lỗi 7 (phản biện v7): dán điểm nhiều ô cùng lúc vẫn cập nhật Trạng thái phiếu', () => {
     const x = S['Hẹn test']!.getRange(3, ctx.HT.COT.indexOf('Điểm') + 1, 2, 1);
     x.setValues([[8], ['']]);
     goi('onEdit', { range: x });
@@ -198,11 +192,45 @@ describe('Bảng Hẹn test: cấp mã, hẹn, dời, sửa tay', () => {
     expect(tt).toBe('Hoàn thành');
   });
 
+  it('sửa lỗi 8 (phản biện v7): Lý do huỷ ghi đúng tên hoặc mã danh mục TEST_CANCEL_REASON (không kèm «L5H · »)', () => {
+    goi('htKetQua', hen(3)['Mã hẹn'], 'LAI', {});
+    goi('htKetQua', hen(3)['Mã hẹn'], 'HUY', { lyDo: 'L5H · Huỷ test, con ốm' });
+    expect(['L5H', 'Huỷ test, con ốm']).toContain(hen(3)['Lý do huỷ']);
+  });
+});
+
+describe('Ghi chú tự thêm ngày giờ (ghiChuGio_), nhớ số mã lead', () => {
+  const g = (cu: unknown, moi: unknown) => goi('ghiChuGio_', cu, moi, '28/12/26 20:05');
+  it('gõ mới, viết thêm: phần mới đứng đầu kèm giờ; sửa chữ, xoá dòng, dán lại cùng chữ: giữ nguyên', () => {
+    expect(g('', 'gọi lại')).toBe('28/12/26 20:05: gọi lại');
+    expect(g('cũ', 'cũ thêm')).toBe('28/12/26 20:05: thêm\ncũ');
+    expect(g('PH hẹn thứ 7', 'PH hẹn thứ 6')).toBe('PH hẹn thứ 6');
+    expect(g('28/12/26 20:01: a\nold', 'old')).toBe('old');
+    expect(g('abc', 'abc')).toBe('abc');
+  });
+  it('Trường chuyển từ khuôn cũ vẫn đọc được sau khi thêm ghi chú', () => {
+    ss._act = 'CS1';
+    S.CS1!.getRange(6, C.GHI_CHU!).setValue('Trường: THCS Mẫu');
+    const x = S.CS1!.getRange(6, C.GHI_CHU!);
+    x.setValue('Trường: THCS Mẫu gọi PH');
+    goi('onEdit', { range: x, oldValue: 'Trường: THCS Mẫu' });
+    expect((goi('htLead_', S.CS1, 6) as { truong: string }).truong).toBe('THCS Mẫu');
+  });
   it.fails(
-    'LỖI 8: Lý do huỷ ghi đúng tên hoặc mã danh mục TEST_CANCEL_REASON (không kèm «L5H · »)',
+    'LỖI v8: gõ tay một mã vào cột Mã lead (một ô) rồi cấp tiếp: không trùng mã (số mã đang nhớ không bị bỏ)',
     () => {
-      goi('htKetQua', hen(3)['Mã hẹn'], 'HUY', { lyDo: 'L5H · Huỷ test, con ốm' });
-      expect(['L5H', 'Huỷ test, con ốm']).toContain(hen(3)['Lý do huỷ']);
+      const cap = (r: number, sdt: string) => {
+        const x = S.CS1!.getRange(r, C.SDT!);
+        x.setValue(sdt);
+        goi('onEdit', { range: x });
+        return String(lay('CS1', r, 'MA'));
+      };
+      const m1 = cap(7, '0911000001');
+      const tay = m1.replace(/\d{4}$/, (x) => String(+x + 1).padStart(4, '0'));
+      const o = S.CS1!.getRange(8, C.MA!);
+      o.setValue(tay);
+      goi('onEdit', { range: o });
+      expect(cap(9, '0911000002')).not.toBe(tay);
     },
   );
 });

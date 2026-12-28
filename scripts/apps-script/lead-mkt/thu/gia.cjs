@@ -1,5 +1,5 @@
 // @ts-nocheck: bộ thử của Chat viết JS gọn, không kiểm kiểu.
-// SpreadsheetApp giả (dùng chung cho thu.cjs và khuon-gon.test.ts); UI chạy thật trong Chromium, google.script.run nối vào vm.
+// SpreadsheetApp giả; UI chạy thật trong Chromium, google.script.run nối vào vm.
 const fs = require('fs'),
   vm = require('vm');
 const chuoi = () =>
@@ -27,7 +27,7 @@ function mk(name, rows = 80, cols = 15) {
     _v: {},
     _an: [],
     _fm: fm,
-    getName: () => name,
+    getName: () => sh0._n,
     getParent: () => ss,
     getMaxRows: () => rows,
     getMaxColumns: () => cols,
@@ -56,6 +56,18 @@ function mk(name, rows = 80, cols = 15) {
     getProtections: () => sh0._bv || [],
     hideSheet() {
       sh0._hs = 1;
+    },
+    setName(n) {
+      delete S[sh0._n];
+      sh0._n = n;
+      S[n] = sh;
+      return sh;
+    },
+    copyTo() {
+      const m = mk('Bản sao ' + sh0._n, rows, cols);
+      Object.assign(m._c, c);
+      S[m._n] = m;
+      return m;
     },
     showSheet() {
       sh0._hs = 0;
@@ -173,7 +185,10 @@ const p2 = (n) => ('0' + n).slice(-2);
 const Utilities = {
   formatDate(d, tz, f) {
     const x = new Date(d.getTime() + 7 * 36e5);
+    if (f === 'Z') return '+0700';
     return f
+      .replace('yyyy', x.getUTCFullYear())
+      .replace('yy', String(x.getUTCFullYear()).slice(2))
       .replace('yyyy', x.getUTCFullYear())
       .replace('MM', p2(x.getUTCMonth() + 1))
       .replace('dd', p2(x.getUTCDate()))
@@ -182,6 +197,7 @@ const Utilities = {
   },
   parseDate: (s) => new Date(s + 'T00:00:00+07:00'),
 };
+const kho = {};
 const menu = [];
 const ui = {
   createMenu: (t) => {
@@ -216,6 +232,20 @@ const ctx = {
   LockService: { getDocumentLock: () => ({ tryLock: () => true, releaseLock() {} }) },
   console: { log() {} },
   Date,
+  CacheService: {
+    getDocumentCache: () => ({
+      get: (k) => kho[k] || null,
+      put(k, v) {
+        kho[k] = v;
+      },
+      remove(k) {
+        delete kho[k];
+      },
+      removeAll(a) {
+        a.forEach((k) => delete kho[k]);
+      },
+    }),
+  },
 };
 vm.createContext(ctx);
 vm.runInContext(
@@ -279,5 +309,10 @@ module.exports = {
   mk,
   menu,
   L,
-  run: (f, a) => JSON.parse(JSON.stringify(ctx[f](...a))),
+  kho,
+  run: (f, a) => {
+    ctx.NHO_ = {};
+    const r = ctx[f](...a);
+    return r === undefined ? null : JSON.parse(JSON.stringify(r));
+  },
 };

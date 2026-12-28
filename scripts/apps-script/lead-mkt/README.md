@@ -1,12 +1,12 @@
 # Khuôn file Lead MKT 2027 (Apps Script), khuôn gọn 28/12/2026
 
 Anh Trường 28/12: Sheet chỉ giữ thứ cần để sau này nạp vào hệ thống, thao tác càng ít càng tốt; cột thừa xoá, menu cấu hình chỉ quản trị thấy.
-Nguồn chuẩn là bản v7 của Chat (đã chạy thật trên file thử). Chú thích đầu `LeadMkt.gs` và `HenTest.gs` mô tả tab, cột, luật.
+Nguồn chuẩn là bản v8 của Chat (đã chạy thật trên file thử): đọc hết rồi mới ghi, nhớ DANH_MUC và số mã lead cuối (CacheService; `xoaNho_()` bỏ nhớ), bảng đổi màn hình ngay rồi lưu ngầm, Ghi chú tự thêm ngày giờ (`ghiChuGio_`). Chú thích đầu `LeadMkt.gs` và `HenTest.gs` mô tả tab, cột, luật.
 
 ## Tab
 
 - Tab cơ sở nhập tay (CS1, CS2, CS5, ONLINE) và tab mẫu: 15 cột (`HMT.TIEU_DE`; 13 cột thấy, Mã lead và Ngày chốt ẩn), dòng 1 tiêu đề, dữ liệu từ dòng 2. Cột A là ô tick «Hẹn test».
-- `CS4 (tự động)`: `DongBoCs4.gs` tự tạo và tự dựng khuôn RIÊNG 29 cột (dòng 1 ghi chú, dòng 2 tiêu đề, dữ liệu từ dòng 3), không nhân bản tab mẫu, không có ô tick. Mỗi lần đồng bộ gỡ danh sách chọn, định dạng có điều kiện còn sót rồi ghi đè cả 29 cột. Công thức `_GOP` đọc `A3:AC` của tab này.
+- `CS4 (tự động)`: `DongBoCs4.gs` tự tạo và tự dựng khuôn RIÊNG 29 cột (dòng 1 ghi chú, dòng 2 tiêu đề, dữ liệu từ dòng 3), không nhân bản tab mẫu, không có ô tick. Mỗi lần đồng bộ gỡ danh sách chọn, định dạng có điều kiện còn sót rồi ghi đè cả 29 cột; ghi xong gọi `xoaNho_()` để lần cấp mã lead sau đọc lại cả file. Công thức `_GOP` đọc `A3:AC` của tab này.
 - `Hẹn test`: `HenTest.gs` ghi, mỗi dòng một lượt hẹn; tên cột nạp được vào Phiếu Test (`HT.NAP`). `Báo cáo` đọc tab ẩn `_GOP` (ghép các tab về 29 cột cũ).
 
 ## Cài
@@ -21,7 +21,7 @@ Dán `LeadMkt.gs`, `HenTest.gs`, `DongBoCs4.gs` vào cùng dự án Apps Script 
 
 ## Kiểm thử
 
-- `khuon-gon.test.ts` (vitest, chạy trên `thu/gia.cjs`): chuyển khuôn, cấp mã, hẹn, dời, sửa tay. Bài `it.fails` là lỗi đã báo Chat, chưa sửa.
+- `khuon-gon.test.ts` (vitest, chạy trên `thu/gia.cjs`): chuyển khuôn, cấp mã, hẹn, dời, sửa tay. Bài «sửa lỗi n» là 8 lỗi phản biện v7 (Chat sửa ở v8); bài `it.fails` là lỗi đã báo Chat, chưa sửa.
 - `thu/thu.cjs`: bộ thử của Chat, giao diện bảng thật trong Chromium (`node scripts/apps-script/lead-mkt/thu/thu.cjs`).
 - `dong-bo-cs4.test.ts`, `chuyen-doi-lead-cu.test.ts`: vitest.
 
