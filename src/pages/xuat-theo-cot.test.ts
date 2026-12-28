@@ -33,7 +33,7 @@ describe('xuất CSV theo cột đang hiện', () => {
       [opp, oppExtra],
     ] as const) {
       expect(config.columns.map((c) => c.key)).toEqual(expect.arrayContaining(keys));
-      expect(defaultColumnKeys<never>(config as never).filter((k) => keys.includes(k))).toEqual([]);
+      expect(defaultColumnKeys<never>(config).filter((k) => keys.includes(k))).toEqual([]);
     }
   });
 
