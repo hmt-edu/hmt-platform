@@ -1,5 +1,5 @@
 // QT-03 Tạo người dùng (ngăn kéo bên phải, canvas ca9b QT03_tao, QT03_tao_trung) và hộp Sửa email (QT03_sua_email, QT03_sua_email_trung).
-// Tên đăng nhập gợi ý từ tên, sửa được, không đổi sau khi tạo; email quy ước `<tên đăng nhập>@<tên miền trong Cài đặt>`. Trùng báo ngay ở ô
+// Tên đăng nhập gợi ý từ tên, sửa được; sau khi tạo chỉ Admin sửa qua hộp Đặt / Sửa tên đăng nhập (mig 1132); email quy ước `<tên đăng nhập>@<tên miền trong Cài đặt>`. Trùng báo ngay ở ô
 // (hàm DB check_account_fields). Tạo xong, mật khẩu tạm hiện một lần ở hộp K4g. Luật và quyền do hàm DB, Edge Function kiểm.
 import { useEffect, useState } from 'react';
 import { checkPassword } from '../../../supabase/functions/_shared/login-rules.ts';
@@ -18,6 +18,7 @@ import {
   createUser,
   setUserEmail,
   setUserPassword,
+  setUsername,
   useAccountFormDefaults,
 } from './useUserData';
 import {
@@ -346,6 +347,110 @@ function EmailForm({ open, onOpenChange, userId, label, currentEmail, onDone }: 
         <p className="text-caption text-fg-muted">
           Tên đăng nhập giữ nguyên. Người này bị đăng xuất khỏi mọi thiết bị và đăng nhập lại bằng
           email mới. Việc đổi email ghi nhật ký (email cũ, email mới).
+        </p>
+      </div>
+    </FormDialog>
+  );
+}
+
+type UsernameProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  userId: string;
+  /** Tên hiển thị của người được sửa, hiện ở tiêu đề. */
+  label: string;
+  /** Tên đăng nhập hiện tại; null khi tài khoản chưa có (hộp thành «Đặt tên đăng nhập»). */
+  currentUsername: string | null;
+  onDone: () => void;
+};
+
+/**
+ * Đặt / Sửa tên đăng nhập của người khác (Admin, mig 1132), cùng khuôn hộp Sửa email (QT03_sua_email): tên mới viết thường không dấu,
+ * không dấu cách, không trùng (báo ngay ở ô). Không đổi mật khẩu, không đăng xuất người đó; ghi nhật ký. Luật do hàm DB kiểm.
+ */
+export function UsernameDialog(props: UsernameProps) {
+  return props.open ? <UsernameForm {...props} /> : null;
+}
+
+function UsernameForm({
+  open,
+  onOpenChange,
+  userId,
+  label,
+  currentUsername,
+  onDone,
+}: UsernameProps) {
+  const supabase = useDb();
+  const [username, setUsernameText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const value = username.trim().toLowerCase();
+  const debounced = useDebounced(value);
+  const [takenUsername, setTakenUsername] = useState<string | null>(null);
+  const format = value === '' ? null : usernameFormatError(value);
+  const same = value !== '' && value === currentUsername;
+  const isSet = currentUsername === null;
+
+  // Báo trùng ngay ở ô (không ghi gì).
+  useEffect(() => {
+    if (debounced === '' || usernameFormatError(debounced) !== null) return;
+    let cancelled = false;
+    checkAccountFields(supabase, debounced, '')
+      .then((result) => {
+        if (!cancelled)
+          setTakenUsername(result.username === 'HMT_TEN_DANG_NHAP_TRUNG' ? debounced : null);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase, debounced]);
+
+  const shown = same
+    ? 'Tên đăng nhập mới trùng tên hiện tại.'
+    : takenUsername !== null && takenUsername === value
+      ? DUPLICATE_USERNAME
+      : format;
+
+  async function submit() {
+    setBusy(true);
+    setError(null);
+    try {
+      await setUsername(supabase, userId, value);
+      onOpenChange(false);
+      onDone();
+    } catch (e) {
+      setError(errorOf(e).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`${isSet ? 'Đặt' : 'Sửa'} tên đăng nhập của ${label}`}
+      confirmLabel="Lưu tên đăng nhập"
+      canSubmit={value !== '' && shown === null}
+      busy={busy}
+      error={error}
+      onSubmit={() => void submit()}
+    >
+      <div className="flex flex-col gap-3">
+        <TextField label="Tên đăng nhập hiện tại" readOnly value={currentUsername ?? 'Chưa có'} />
+        <TextField
+          label="Tên đăng nhập mới"
+          required
+          autoComplete="off"
+          value={username}
+          onChange={(e) => setUsernameText(e.target.value)}
+          error={shown}
+          help="Chữ thường không dấu, số, dấu chấm hoặc gạch; không dấu cách. Mỗi tên chỉ dùng cho một tài khoản."
+        />
+        <p className="text-caption text-fg-muted">
+          Email đăng nhập và mật khẩu giữ nguyên, người này không bị đăng xuất. Việc đổi tên đăng
+          nhập ghi nhật ký (tên cũ, tên mới).
         </p>
       </div>
     </FormDialog>

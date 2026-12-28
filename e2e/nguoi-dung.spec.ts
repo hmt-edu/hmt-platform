@@ -304,9 +304,8 @@ test('Đặt mật khẩu tay (nhân viên không nhận được thư): kiểm 
 test('Tạo người dùng: gợi ý tên đăng nhập (tên + chữ cái đầu họ, đệm) và email, báo trùng ngay ở ô, tạo xong hiện mật khẩu tạm một lần', async ({
   page,
 }) => {
-  await sql(`update app.user_account set username = 'tg.cs5.e2e' where login_name = $1`, [
-    `${TARGET}@${DOMAIN}`,
-  ]);
+  // Qua cờ hmt.username_change (mig 1132): chạy lại sau bài Sửa tên đăng nhập trượt giữa chừng vẫn đặt được.
+  await setUsernameOf(TARGET, 'tg.cs5.e2e');
   const temp = 'Tam7654321wxyz';
   let body: Record<string, unknown> | null = null;
   await page.route('**/functions/v1/admin-users', async (route) => {
@@ -374,9 +373,96 @@ test('Sửa email: hộp có email hiện tại, báo trùng email ngay ở ô, 
   expect(body).toMatchObject({ action: 'set_email', email: 'tg.moi@thu.example' });
 });
 
+// Mig 1132: Đặt / Sửa tên đăng nhập gọi thẳng hàm DB thật (admin_change_username), không qua Edge Function.
+// Sửa tay cột username bị trigger chặn; bài này đặt và trả tên bằng cờ hmt.username_change trong cùng giao dịch.
+async function setUsernameOf(login: string, username: string | null) {
+  const db = new pg.Client({ connectionString: DB_URL });
+  await db.connect();
+  try {
+    await db.query('begin');
+    await db.query(`select set_config('hmt.username_change', 'on', true)`);
+    await db.query(`update app.user_account set username = $1 where login_name = $2`, [
+      username,
+      `${login}@${DOMAIN}`,
+    ]);
+    await db.query('commit');
+  } finally {
+    await db.end();
+  }
+}
+const setTargetUsername = (username: string | null) => setUsernameOf(TARGET, username);
+
+test('Sửa tên đăng nhập: hộp có tên hiện tại, chặn dấu cách, báo trùng không phân biệt hoa thường, lưu không đăng xuất', async ({
+  page,
+}) => {
+  await setTargetUsername('tg.cs5.e2e');
+  // Tài khoản giả ở CI chưa ai có tên đăng nhập: đặt cho Quản trị giả một tên để có ca trùng, xong trả lại.
+  const [admin] = await sql<{ username: string | null }>(
+    `select username from app.user_account where login_name = $1`,
+    [`${ADMIN}@${DOMAIN}`],
+  );
+  await setUsernameOf(ADMIN, 'quantri.cs5.e2e');
+  await openTarget(page);
+  await openMenu(page);
+  await menuItem(page, 'Sửa tên đăng nhập').click();
+  const dialog = page.getByRole('dialog', { name: `Sửa tên đăng nhập của ${TARGET_NAME}` });
+  const save = dialog.getByRole('button', { name: 'Lưu tên đăng nhập' });
+  await expect(dialog.getByLabel('Tên đăng nhập hiện tại')).toHaveValue('tg.cs5.e2e');
+  await expect(save).toBeDisabled();
+  // Dấu cách ở giữa: sai dạng, chưa cho lưu.
+  await dialog.getByLabel('Tên đăng nhập mới').fill('tg cs5');
+  await expect(dialog.getByText(/không dấu, số, dấu chấm hoặc gạch/).first()).toBeVisible();
+  await expect(save).toBeDisabled();
+  // Trùng tên người khác, gõ chữ hoa: vẫn báo trùng.
+  await dialog.getByLabel('Tên đăng nhập mới').fill('QuanTri.CS5.E2E');
+  await expect(dialog.getByText('Tên đăng nhập này đã có người dùng.')).toBeVisible();
+  await expect(save).toBeDisabled();
+  // Trùng tên hiện tại.
+  await dialog.getByLabel('Tên đăng nhập mới').fill('TG.CS5.E2E');
+  await expect(dialog.getByText('Tên đăng nhập mới trùng tên hiện tại.')).toBeVisible();
+  await expect(save).toBeDisabled();
+  const [before] = await sql<{ session_version: number }>(
+    `select session_version from app.user_account where login_name = $1`,
+    [`${TARGET}@${DOMAIN}`],
+  );
+  await dialog.getByLabel('Tên đăng nhập mới').fill('tg.cs5.moi');
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText('Đã lưu tên đăng nhập.').first()).toBeVisible();
+  await expect(page.getByText('tg.cs5.moi', { exact: true })).toBeVisible();
+  const [after] = await sql<{ username: string; session_version: number }>(
+    `select username, session_version from app.user_account where login_name = $1`,
+    [`${TARGET}@${DOMAIN}`],
+  );
+  expect(after).toEqual({ username: 'tg.cs5.moi', session_version: before?.session_version });
+  await setTargetUsername('tg.cs5.e2e');
+  await setUsernameOf(ADMIN, admin?.username ?? null);
+});
+
+test('Đặt tên đăng nhập: tài khoản chưa có tên thì mục và hộp là «Đặt»', async ({ page }) => {
+  await setTargetUsername(null);
+  await openTarget(page);
+  await openMenu(page);
+  await expect(menuItem(page, 'Sửa tên đăng nhập')).toHaveCount(0);
+  await menuItem(page, 'Đặt tên đăng nhập').click();
+  const dialog = page.getByRole('dialog', { name: `Đặt tên đăng nhập của ${TARGET_NAME}` });
+  await expect(dialog.getByLabel('Tên đăng nhập hiện tại')).toHaveValue('Chưa có');
+  await dialog.getByLabel('Tên đăng nhập mới').fill('tg.cs5.e2e');
+  await dialog.getByRole('button', { name: 'Lưu tên đăng nhập' }).click();
+  await expect(dialog).toHaveCount(0);
+  const [row] = await sql<{ username: string }>(
+    `select username from app.user_account where login_name = $1`,
+    [`${TARGET}@${DOMAIN}`],
+  );
+  expect(row?.username).toBe('tg.cs5.e2e');
+});
+
 test('Sửa email: không có mục này cho chính mình', async ({ page }) => {
   await openTarget(page, 'Quản trị CS5 (giả)');
   await openMenu(page);
   await expect(menuItem(page, 'Sửa email')).toHaveCount(0);
+  await expect(menuItem(page, 'Sửa tên đăng nhập')).toHaveCount(0);
+  await expect(menuItem(page, 'Đặt tên đăng nhập')).toHaveCount(0);
   await expect(menuItem(page, 'Sửa vai trò')).toBeVisible();
 });

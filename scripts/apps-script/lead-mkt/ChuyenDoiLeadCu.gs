@@ -529,6 +529,8 @@ function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('HMT')
     .addItem('Chuyển đổi tab cũ sang khuôn 2027', 'chuyenDoiTabCu')
+    .addItem('Lead 2026 đợt cuối: chạy thử (không ghi)', 'themLead2026ChayThu')
+    .addItem('Lead 2026 đợt cuối: thêm và cập nhật', 'themLead2026')
     .addItem('Đổ vào file 2027', 'doVaoFile2027')
     .addToUi();
 }
@@ -831,8 +833,23 @@ function xoaDongCd_(sh, i) {
   });
 }
 
-/** Menu: chuyển đổi lại rồi đổ vào các tab cơ sở của file 2027. */
+/**
+ * ĐÃ KHOÁ (Chat 19:55 28/12/2026): file 2027 chuyển sang khuôn gọn 18 cột (LeadMkt.gs, dữ liệu từ dòng 2), còn đường đổ này viết
+ * cho khuôn 29 cột cũ (dữ liệu từ dòng 3, cột Cảnh báo Z): chạy sẽ ghi lệch cột, đè dữ liệu. Lead cũ đã vào file 2027 bằng
+ * chuyenKhuonGon của LeadMkt.gs. Chỉ báo, không đụng file 2027. Phần dưới giữ lại để đối chiếu (doVaoFile2027Cu_).
+ */
+var DO_2027_KHOA =
+  'Đã khoá «Đổ vào file 2027»: file 2027 nay là khuôn gọn 18 cột, đường đổ này viết cho khuôn 29 cột cũ nên sẽ ghi lệch cột. ' +
+  'Lead cũ đã chuyển bằng «chuyenKhuonGon» trong file 2027. Không ghi gì.';
+
+/** Menu: báo đã khoá, không đổ. Ném lỗi để thanh báo của Sheet hiện rõ (gọi từ trình soạn cũng thấy). */
 function doVaoFile2027() {
+  SpreadsheetApp.getActive().toast(DO_2027_KHOA, 'HMT', 15);
+  throw new Error(DO_2027_KHOA);
+}
+
+/** Đường đổ cũ (khuôn 29 cột): chuyển đổi lại rồi đổ vào các tab cơ sở của file 2027. Không còn menu nào gọi. */
+function doVaoFile2027Cu_() {
   var ss = SpreadsheetApp.getActive();
   var ch = docCauHinhCd_(ss);
   if (!ch.file_2027) {
@@ -880,4 +897,671 @@ function doVaoFile2027() {
     'HMT',
     10,
   );
+}
+
+// ---------- Thêm lead 2026 mới vào file 2027 (đợt cuối 31/12/2026, Chat 21:49 28/12) ----------
+// File 2027 đã lên khuôn gọn 18 cột (LeadMkt.gs v12); khách 2026 ở tab «<cơ sở> 2026». Đợt cuối: lead 2026 mới phát sinh ở file cũ
+// được ghi THÊM vào cuối tab đó; dòng đã có không sửa, không xoá. Đối theo SĐT (trống thì tên PH) + ngày nhận, đếm theo số lần.
+var THEM_2026 = {
+  HAU_TO: ' 2026', // tab khách cũ ở file 2027: «CS1 2026» (HMT.NAM_CU của LeadMkt.gs)
+  NAM_MOI: '2027', // ngày nhận từ năm này ở file cũ: không ghi, chỉ báo (nhập ở tab 2027)
+  DONG_DAU: 2, // khuôn gọn: dòng 1 tiêu đề, dữ liệu từ dòng 2 (HMT.DONG_DAU)
+  SO_COT: 18, // HMT.SO_COT của LeadMkt.gs v12
+  DONG_DAU_CU: 3, // tab «<cơ sở> (khuôn cũ)»: khuôn 29 cột, 2 dòng tiêu đề (HMT.DONG_DAU_TU_DONG)
+  SO_COT_CU: 29, // HMT.SO_COT_CU
+  CU_NOI_CAN_XEM: 28, // cột «Cần xem» của dòng 29 cột
+  TAB_XEM: 'XEM_2026', // tab danh sách trong file chuyển đổi
+  // Cột cập nhật khi lead đã có được sửa ở file cũ (Tháng, Năm theo Ngày nhận; Source theo Channel; không đụng ô tick, Mã lead).
+  COT_SUA: [
+    'NGAY',
+    'CHANNEL',
+    'MEDIUM',
+    'PH',
+    'SDT',
+    'HS',
+    'KHOI',
+    'NHU_CAU',
+    'NGUOI',
+    'GIAI_DOAN',
+    'NHOM_CON',
+    'GHI_CHU',
+    'CHOT',
+  ],
+  // Tiêu đề cột ở file 2027 (HMT.TIEU_DE), để ghi danh sách.
+  TEN_COT: {
+    NGAY: 'Ngày nhận',
+    CHANNEL: 'Channel',
+    MEDIUM: 'Medium',
+    PH: 'Tên phụ huynh',
+    SDT: 'SĐT',
+    HS: 'Tên học sinh',
+    KHOI: 'Khối',
+    NHU_CAU: 'Nhu cầu',
+    NGUOI: 'Phụ trách',
+    GIAI_DOAN: 'Giai đoạn',
+    NHOM_CON: 'Lý do',
+    GHI_CHU: 'Ghi chú',
+    CHOT: 'Ngày chốt',
+  },
+  // Cột khuôn gọn (HMT.COT của LeadMkt.gs v12; v12 thêm Source trước Channel).
+  COT: {
+    NGAY: 2,
+    THANG: 3,
+    NAM: 4,
+    SOURCE: 5,
+    CHANNEL: 6,
+    MEDIUM: 7,
+    PH: 8,
+    SDT: 9,
+    HS: 10,
+    KHOI: 11,
+    NHU_CAU: 12,
+    NGUOI: 13,
+    GIAI_DOAN: 14,
+    NHOM_CON: 15,
+    GHI_CHU: 16,
+    MA: 17,
+    CHOT: 18,
+  },
+  // Cột khuôn 29 cột (KHUON_2027 + Tháng, Cần xem, Nguồn dòng) lấy sang (HMT.CU của LeadMkt.gs).
+  CU_SOURCE: 4, // Source ở khuôn 29 cột; chỉ dùng khi DANH_MUC file 2027 không có Channel đó
+  CU: {
+    MA: 1,
+    NGAY: 2,
+    CHANNEL: 5,
+    MEDIUM: 6,
+    PH: 8,
+    SDT: 9,
+    HS: 10,
+    KHOI: 11,
+    NHU_CAU: 15,
+    NGUOI: 16,
+    GIAI_DOAN: 17,
+    NHOM_CON: 18,
+    CHOT: 24,
+    GHI_CHU: 25,
+  },
+  // Cột bị bỏ khi gọn: nối vào Ghi chú «Tên: giá trị» (HMT.CU_NOI của LeadMkt.gs v12), thêm «Cần xem».
+  CU_NOI: [
+    ['Trường', 13],
+    ['NS', 12],
+    ['Phường', 14],
+    ['Campaign', 7],
+    ['LH 1', 19],
+    ['LH 2', 20],
+    ['LH 3', 21],
+    ['Hẹn test', 22],
+    ['Đã test', 23],
+    ['Cần xem', 28],
+  ],
+};
+
+/**
+ * «yyyy-mm-dd» → [ô ngày 0 giờ theo múi giờ tz của file 2027, tháng (số), năm (số)]; sai dạng → [giữ nguyên, '', ''].
+ * Tháng, Năm là SỐ như thangNam_ của LeadMkt.gs v12.
+ */
+function ngayGon_(v, tz) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(chu_(v));
+  return m ? [Utilities.parseDate(m[0], tz, 'yyyy-MM-dd'), +m[2], +m[1]] : [v, '', ''];
+}
+
+/** Ô ngày (ô ngày thật hay chữ) → «yyyy-mm-dd» theo múi giờ tz; không đọc được thì giữ chữ. */
+function ngayChu_(v, tz) {
+  if (Object.prototype.toString.call(v) === '[object Date]')
+    return Utilities.formatDate(v, tz, 'yyyy-MM-dd');
+  var d = ngay_(v);
+  return d.v && !d.loi ? d.v : chu_(v);
+}
+
+/** Giá trị cột bị bỏ khi nối vào Ghi chú: ngày (ô ngày hay «yyyy-mm-dd») ghi «dd/mm/yyyy» như dongGon_ của LeadMkt.gs. */
+function ngayGhiChu_(v, tz) {
+  if (Object.prototype.toString.call(v) === '[object Date]')
+    return Utilities.formatDate(v, tz, 'dd/MM/yyyy');
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(chu_(v));
+  return m ? m[3] + '/' + m[2] + '/' + m[1] : chu_(v);
+}
+
+/**
+ * Một dòng 29 cột (nhomDongDo_) → 18 cột khuôn gọn, như dongGon_ + ghiThangNam_ + ghiSource_ của LeadMkt.gs v12: thiếu ngày nhận thì
+ * Tháng, Năm lấy theo mã lead chuyển đổi «CU-T12-2026-…».
+ */
+function dongGonCd_(r, tz, src) {
+  var U = THEM_2026.CU;
+  var C = THEM_2026.COT;
+  var o = [];
+  for (var i = 0; i < THEM_2026.SO_COT; i++) o.push('');
+  Object.keys(U).forEach(function (k) {
+    o[C[k] - 1] = r[U[k] - 1] === null || r[U[k] - 1] === undefined ? '' : r[U[k] - 1];
+  });
+  var n = ngayGon_(ngayChu_(o[C.NGAY - 1], tz), tz);
+  var ma = /^CU-T(\d{1,2})-(\d{4})-/.exec(chu_(o[C.MA - 1]));
+  o[C.NGAY - 1] = n[0];
+  o[C.THANG - 1] = n[1] || (ma ? +ma[1] : '');
+  o[C.NAM - 1] = n[2] || (ma ? +ma[2] : '');
+  o[C.CHOT - 1] = ngayGon_(ngayChu_(o[C.CHOT - 1], tz), tz)[0];
+  o[C.SOURCE - 1] = (src || {})[chu_(o[C.CHANNEL - 1])] || chu_(r[THEM_2026.CU_SOURCE - 1]);
+  var sdt = sdt_(o[C.SDT - 1]);
+  if (!sdt.loi) o[C.SDT - 1] = sdt.v;
+  var g = chu_(o[C.GHI_CHU - 1]);
+  THEM_2026.CU_NOI.forEach(function (x) {
+    var v = ngayGhiChu_(r[x[1] - 1], tz);
+    if (!v || (x[0] === 'Trường' && g.toLowerCase().indexOf(v.toLowerCase()) >= 0)) return;
+    g += (g ? ' · ' : '') + x[0] + ': ' + v;
+  });
+  o[C.GHI_CHU - 1] = g;
+  return o;
+}
+
+/**
+ * DANH_MUC của file 2027 (cột A loại, B tên, C cha, E đang dùng «Có»), như docDm_ của LeadMkt.gs v12.
+ * Trả { src: Channel → Source, con: { MEDIUM: { Channel: [Medium] }, NHOM_CON: { Giai đoạn: [Lý do] } } }.
+ */
+function dmDich_(dich) {
+  var dm = dich.getSheetByName('DANH_MUC');
+  var out = { src: {}, con: { MEDIUM: {}, NHOM_CON: {} } };
+  if (!dm || dm.getLastRow() < 2) return out;
+  dm.getRange(2, 1, dm.getLastRow() - 1, 5)
+    .getValues()
+    .forEach(function (r) {
+      var loai = chu_(r[0]);
+      var ten = chu_(r[1]);
+      var cha = chu_(r[2]);
+      if (!ten) return;
+      if (loai === 'CHANNEL') out.src[ten] = cha;
+      if (out.con[loai] && chu_(r[4]) === 'Có')
+        (out.con[loai][cha] = out.con[loai][cha] || []).push(ten);
+    });
+  return out;
+}
+
+/** Khoá đối: SĐT 10 số (trống hoặc sai thì «PH:<tên PH bỏ dấu>») + «|» + ngày nhận yyyy-mm-dd. ngay: chữ yyyy-mm-dd. */
+function khoaThem_(sdt, ph, ngay) {
+  var s = sdt_(sdt);
+  return (s.v && !s.loi ? s.v : 'PH:' + khongDau_(chu_(ph))) + '|' + chu_(ngay);
+}
+
+/**
+ * Chọn dòng cần thêm. moi: dòng 29 cột của một cơ sở (file cũ, theo thứ tự); khoaCo: khoá các dòng đã có ở tab đích.
+ * Đếm theo số lần: khoá có k lần ở đích thì k dòng đầu cùng khoá ở file cũ coi là đã có. Ngày từ năm NAM_MOI: bỏ, đếm riêng.
+ * tz: múi giờ file 2027; src: Channel → Source (dmDich_). Trả { them: [dòng 18 cột], daCo, nam2027 }.
+ */
+function chonDongThem_(moi, khoaCo, tz, src) {
+  var con = {};
+  khoaCo.forEach(function (k) {
+    con[k] = (con[k] || 0) + 1;
+  });
+  var out = { them: [], daCo: 0, nam2027: 0 };
+  moi.forEach(function (r) {
+    var ngay = chu_(r[1]);
+    if (ngay.slice(0, 4) >= THEM_2026.NAM_MOI) {
+      out.nam2027++;
+      return;
+    }
+    var k = khoaThem_(r[8], r[7], ngay);
+    if (con[k] > 0) {
+      con[k]--;
+      out.daCo++;
+      return;
+    }
+    out.them.push(dongGonCd_(r, tz, src));
+  });
+  return out;
+}
+
+/** Tab đích khuôn gọn: các dòng (từ dòng 2) tới dòng cuối có SĐT, tên PH hay Mã lead. */
+function docTabGon_(sh) {
+  var C = THEM_2026.COT;
+  var n = Math.max(sh.getLastRow() - THEM_2026.DONG_DAU + 1, 0);
+  var v = n ? sh.getRange(THEM_2026.DONG_DAU, 1, n, THEM_2026.SO_COT).getValues() : [];
+  var cuoi = 0;
+  v.forEach(function (r, i) {
+    if (chu_(r[C.SDT - 1]) || chu_(r[C.PH - 1]) || chu_(r[C.MA - 1])) cuoi = i + 1;
+  });
+  return { dong: v.slice(0, cuoi), soDong: cuoi };
+}
+
+/** Khoá đối của một dòng khuôn gọn. */
+function khoaGon_(r, tz) {
+  var C = THEM_2026.COT;
+  return khoaThem_(r[C.SDT - 1], r[C.PH - 1], ngayChu_(r[C.NGAY - 1], tz));
+}
+
+/** Khoá đối của một dòng 29 cột (bản lúc chuyển, hay file cũ qua bộ quy đổi). */
+function khoaCu_(r, tz) {
+  var U = THEM_2026.CU;
+  return khoaThem_(r[U.SDT - 1], r[U.PH - 1], ngayChu_(r[U.NGAY - 1], tz));
+}
+
+/**
+ * Bản lúc chuyển của cơ sở: tab ẩn «<cơ sở> (khuôn cũ)» của file 2027 (chuyenKhuonGon của LeadMkt.gs đặt tên).
+ * Có nhiều bản («(khuôn cũ 2)»…) thì lấy số lớn nhất, là lần chuyển sau cùng. Không có thì null.
+ */
+function tabKhuonCu_(dich, coSo) {
+  var tot = null;
+  var so = 0;
+  dich.getSheets().forEach(function (sh) {
+    var t = sh.getName();
+    var m = /^(.*) \(khuôn cũ(?: (\d+))?\)$/.exec(t);
+    if (!m || m[1] !== coSo) return;
+    var n = m[2] ? +m[2] : 1;
+    if (n > so) {
+      tot = sh;
+      so = n;
+    }
+  });
+  return tot;
+}
+
+/** Dòng dữ liệu 29 cột (từ dòng 3) của tab khuôn cũ; dòng trống bỏ, như chuyenKhuonGon. */
+function docKhuonCu_(sh) {
+  var U = THEM_2026.CU;
+  var n = Math.max(sh.getLastRow() - THEM_2026.DONG_DAU_CU + 1, 0);
+  var v = n ? sh.getRange(THEM_2026.DONG_DAU_CU, 1, n, THEM_2026.SO_COT_CU).getValues() : [];
+  return v.filter(function (r) {
+    return [U.MA, U.PH, U.SDT, U.HS, U.GHI_CHU].some(function (c) {
+      return chu_(r[c - 1]) !== '';
+    });
+  });
+}
+
+/**
+ * Ghép bản lúc chuyển (mot) với file cũ bây giờ (hai), cùng một cơ sở, mỗi dòng ghép tối đa một lần. Ba lượt:
+ *  1. cùng Mã lead (tab nguồn + số dòng: CU-Tmm-2026-nnnn) và cùng khoá SĐT + ngày;
+ *  2. cùng khoá, theo thứ tự trùng (số dòng lệch vì có dòng chèn ở trên);
+ *  3. cùng Mã lead, khoá đổi đúng một nửa (SĐT hay ngày nhận đã sửa ở file cũ) và cùng tên PH (bỏ dấu), để số dòng lệch không ghép nhầm người.
+ * Trả { cap: [[i mot, i hai]], motLe: [i mot không ghép được], haiLe: [i hai không ghép được] }.
+ */
+function ghepBaBen_(mot, hai, tz) {
+  var U = THEM_2026.CU;
+  var dung = {};
+  var cap = [];
+  var khoaMot = mot.map(function (r) {
+    return khoaCu_(r, tz);
+  });
+  var khoaHai = hai.map(function (r) {
+    return khoaCu_(r, tz);
+  });
+  var theoMa = {};
+  hai.forEach(function (r, j) {
+    var m = chu_(r[U.MA - 1]);
+    if (m) (theoMa[m] = theoMa[m] || []).push(j);
+  });
+  var lay = function (i, dk) {
+    var j = (theoMa[chu_(mot[i][U.MA - 1])] || []).filter(function (x) {
+      return !dung[x] && dk(x);
+    })[0];
+    if (j === undefined) return false;
+    dung[j] = 1;
+    cap.push([i, j]);
+    return true;
+  };
+  // Lượt 1: cùng mã, cùng khoá.
+  var con = mot
+    .map(function (_r, i) {
+      return i;
+    })
+    .filter(function (i) {
+      return !lay(i, function (j) {
+        return khoaHai[j] === khoaMot[i];
+      });
+    });
+  // Lượt 2: cùng khoá, theo thứ tự.
+  var theoKhoa = {};
+  hai.forEach(function (_r, j) {
+    if (!dung[j]) (theoKhoa[khoaHai[j]] = theoKhoa[khoaHai[j]] || []).push(j);
+  });
+  con = con.filter(function (i) {
+    var ds = theoKhoa[khoaMot[i]];
+    while (ds && ds.length && dung[ds[0]]) ds.shift();
+    if (!ds || !ds.length) return true;
+    var j = ds.shift();
+    dung[j] = 1;
+    cap.push([i, j]);
+    return false;
+  });
+  // Lượt 3: cùng mã, khoá đổi ĐÚNG MỘT nửa (giữ SĐT đổi ngày, hay giữ ngày đổi SĐT) và cùng tên PH (bỏ dấu).
+  // Mã theo vị trí dòng: dòng dời thì cùng mã là người khác, nên đổi cả hai nửa hay khác tên PH thì không ghép (ra soát 23:14).
+  var motLe = con.filter(function (i) {
+    return !lay(i, function (j) {
+      var a = khoaMot[i].split('|');
+      var b = khoaHai[j].split('|');
+      var ph = khongDau_(mot[i][U.PH - 1]);
+      return (a[0] === b[0]) !== (a[1] === b[1]) && ph !== '' && ph === khongDau_(hai[j][U.PH - 1]);
+    });
+  });
+  var haiLe = [];
+  hai.forEach(function (_r, j) {
+    if (!dung[j]) haiLe.push(j);
+  });
+  return { cap: cap, motLe: motLe, haiLe: haiLe };
+}
+
+/** Dòng 29 cột → 18 cột để so (bỏ «Cần xem»: bản lúc chuyển không ghi nó vào tab 2026). */
+function gonSo_(r, tz, src) {
+  var x = r.slice();
+  x[THEM_2026.CU_NOI_CAN_XEM - 1] = '';
+  return dongGonCd_(x, tz, src);
+}
+
+/** Giá trị để so: ngày → yyyy-mm-dd, SĐT → 10 số, còn lại chữ gọn. k: khoá cột trong THEM_2026.COT. */
+function giaTriSo_(k, v, tz) {
+  if (k === 'NGAY' || k === 'CHOT') return ngayChu_(v, tz);
+  if (k === 'SDT') {
+    var s = sdt_(v);
+    return s.v && !s.loi ? s.v : chu_(v);
+  }
+  return chu_(v);
+}
+
+/**
+ * So ba bên một dòng: g1 bản lúc chuyển, g2 file cũ bây giờ (đều 18 cột, gonSo_), r3 dòng tab «<cơ sở> 2026» bây giờ.
+ * Cột g2 khác g1: r3 còn bằng g1 thì sửa theo g2; r3 đã bằng g2 thì thôi; r3 khác cả hai thì vướng (không ghi).
+ * Trả { sua: [[khoá cột, giá trị mới]], vuong: [[khoá cột, g1, g2, r3]] }.
+ */
+function soBaBen_(g1, g2, r3, tz) {
+  var C = THEM_2026.COT;
+  var out = { sua: [], vuong: [] };
+  THEM_2026.COT_SUA.forEach(function (k) {
+    var c = C[k] - 1;
+    var a = giaTriSo_(k, g1[c], tz);
+    var b = giaTriSo_(k, g2[c], tz);
+    var t = giaTriSo_(k, r3[c], tz);
+    if (a === b || t === b) return;
+    if (t === a) out.sua.push([k, g2[c]]);
+    else out.vuong.push([k, a, b, t]);
+  });
+  return out;
+}
+
+/** Luật danh sách chọn như luatDs_ của LeadMkt.gs; danh sách rỗng thì null (không luật). */
+function luatCd_(ds) {
+  return ds && ds.length
+    ? SpreadsheetApp.newDataValidation().requireValueInList(ds, true).setAllowInvalid(false).build()
+    : null;
+}
+
+/** Gắn lại danh sách Medium theo Channel, Lý do theo Giai đoạn cho n dòng từ dòng r (như ganDsVung_ của LeadMkt.gs). */
+function ganDsConCd_(sh, r, n, dm) {
+  var C = THEM_2026.COT;
+  [
+    ['MEDIUM', C.CHANNEL, C.MEDIUM],
+    ['NHOM_CON', C.GIAI_DOAN, C.NHOM_CON],
+  ].forEach(function (x) {
+    sh.getRange(r, x[2], n, 1).setDataValidations(
+      sh
+        .getRange(r, x[1], n, 1)
+        .getValues()
+        .map(function (v) {
+          return [luatCd_(dm.con[x[0]][chu_(v[0])])];
+        }),
+    );
+  });
+}
+
+/** Ghi các ô cần sửa của một dòng tab đích. Ngày nhận kéo theo Tháng, Năm; Channel kéo theo Source; rồi gắn lại danh sách con. */
+function ghiSua_(sh, dong, sua, dm, tz) {
+  var C = THEM_2026.COT;
+  sua.forEach(function (s) {
+    var k = s[0];
+    var o = sh.getRange(dong, C[k]);
+    if (k === 'NGAY' || k === 'CHOT') {
+      var n = ngayGon_(ngayChu_(s[1], tz), tz);
+      o.setNumberFormat(DO_2027.DINH_DANG_NGAY).setValue(n[0]);
+      if (k === 'NGAY' && n[1]) sh.getRange(dong, C.THANG, 1, 2).setValues([[n[1], n[2]]]);
+      return;
+    }
+    if (k === 'SDT') o.setNumberFormat('@');
+    o.setValue(s[1]);
+    if (k === 'CHANNEL') sh.getRange(dong, C.SOURCE).setValue(dm.src[chu_(s[1])] || '');
+  });
+  ganDsConCd_(sh, dong, 1, dm);
+}
+
+/** Ghi dòng mới sau dòng cuối có dữ liệu của tab đích. */
+function ghiThem_(sh, soDong, them, dm) {
+  if (!them.length) return;
+  var C = THEM_2026.COT;
+  var dau = THEM_2026.DONG_DAU + soDong;
+  var can = dau + them.length - 1;
+  if (sh.getMaxRows() < can) sh.insertRowsAfter(sh.getMaxRows(), can - sh.getMaxRows());
+  var f = them.map(function (r) {
+    return r.map(function (_x, i) {
+      if (i + 1 === C.NGAY || i + 1 === C.CHOT) return DO_2027.DINH_DANG_NGAY;
+      return i + 1 === C.THANG || i + 1 === C.NAM ? '0' : '@';
+    });
+  });
+  ghiVungCd_(sh.getRange(dau, 1, them.length, THEM_2026.SO_COT), them, f);
+  ganDsConCd_(sh, dau, them.length, dm);
+}
+
+/**
+ * Mã lead cho dòng thêm. Mã CU-Tmm-2026-nnnn theo SỐ DÒNG của tab tháng ở file cũ, nên chèn hay xoá dòng thì trùng mã người khác
+ * (bộ nạp dùng mã làm legacy_ref). Mã đã có (maCo: mã ở tab 2026, ở bản lúc chuyển, mã vừa cấp) thì thêm hậu tố «-2», «-3»…; ghi vào maCo.
+ */
+function maKhongTrung_(ma, maCo) {
+  var m = ma;
+  var so = 2;
+  while (!m || maCo[m]) m = (ma || 'CU-2026') + '-' + so++;
+  maCo[m] = 1;
+  return m;
+}
+
+/**
+ * Một cơ sở: so ba bên (bản lúc chuyển, file cũ bây giờ, tab 2026 bây giờ), rồi chọn dòng thêm.
+ * Không có tab khuôn cũ thì chỉ thêm dòng (đối theo cả tab đích). Trả { sua: [{dong, sua}], them, daCo, nam2027, xem: [dòng danh sách] }.
+ */
+function soCoSo_(coSo, hai, tab3, sh1, tz, dm) {
+  var C = THEM_2026.COT;
+  var U = THEM_2026.CU;
+  var xem = [];
+  var sua = [];
+  var moi = hai;
+  var maMot = {};
+  var khoa3 = tab3.dong.map(function (r) {
+    return khoaGon_(r, tz);
+  });
+  if (sh1) {
+    var mot = docKhuonCu_(sh1);
+    var gh = ghepBaBen_(mot, hai, tz);
+    var viTri = {};
+    tab3.dong.forEach(function (r, i) {
+      var m = chu_(r[C.MA - 1]);
+      if (m && !(m in viTri)) viTri[m] = i;
+    });
+    mot.forEach(function (r) {
+      maMot[chu_(r[U.MA - 1])] = 1;
+    });
+    // Chỉ bỏ đúng các dòng tab 2026 đã ghép (theo vị trí), không bỏ theo mã: dòng thêm ở lần trước giữ trong khoá đối (ra soát 23:14).
+    var daGhep = {};
+    gh.cap.forEach(function (p) {
+      var k = viTri[chu_(mot[p[0]][U.MA - 1])];
+      if (k !== undefined) daGhep[k] = 1;
+    });
+    khoa3 = tab3.dong
+      .filter(function (_r, i) {
+        return !daGhep[i];
+      })
+      .map(function (r) {
+        return khoaGon_(r, tz);
+      });
+    moi = gh.haiLe.map(function (j) {
+      return hai[j];
+    });
+    gh.motLe.forEach(function (i) {
+      xem.push(['Không còn ở file cũ (không xoá)', coSo, chu_(mot[i][U.MA - 1]), '', '', '', '']);
+    });
+    gh.cap.forEach(function (p) {
+      var ma = chu_(mot[p[0]][U.MA - 1]);
+      var k3 = viTri[ma];
+      if (k3 === undefined) {
+        xem.push(['Không thấy ở tab 2026', coSo, ma, '', '', '', '']);
+        return;
+      }
+      var g1 = gonSo_(mot[p[0]], tz, dm.src);
+      var g2 = gonSo_(hai[p[1]], tz, dm.src);
+      var s = soBaBen_(g1, g2, tab3.dong[k3], tz);
+      s.vuong.forEach(function (v) {
+        xem.push([
+          'Vướng: tab 2026 cũng đã sửa (không ghi)',
+          coSo,
+          ma,
+          THEM_2026.TEN_COT[v[0]],
+          v[1],
+          v[2],
+          v[3],
+        ]);
+      });
+      s.sua.forEach(function (x) {
+        xem.push([
+          'Cập nhật',
+          coSo,
+          ma,
+          THEM_2026.TEN_COT[x[0]],
+          giaTriSo_(x[0], g1[C[x[0]] - 1], tz),
+          giaTriSo_(x[0], x[1], tz),
+          '',
+        ]);
+      });
+      if (s.sua.length) sua.push({ dong: THEM_2026.DONG_DAU + k3, sua: s.sua });
+    });
+  }
+  var chon = chonDongThem_(moi, khoa3, tz, dm.src);
+  var maCo = {};
+  tab3.dong.forEach(function (r) {
+    maCo[chu_(r[C.MA - 1])] = 1;
+  });
+  Object.keys(maMot).forEach(function (m) {
+    maCo[m] = 1;
+  });
+  chon.them.forEach(function (r) {
+    var cu = chu_(r[C.MA - 1]);
+    r[C.MA - 1] = maKhongTrung_(cu, maCo);
+    xem.push([
+      maMot[cu]
+        ? 'Thêm dòng · Cần xem: mã cũ ' + cu + ' (theo vị trí dòng) là người khác ở bản lúc chuyển'
+        : 'Thêm dòng',
+      coSo,
+      r[C.MA - 1],
+      '',
+      '',
+      chu_(r[C.PH - 1]) + ' · ' + chu_(r[C.SDT - 1]),
+      '',
+    ]);
+  });
+  return { sua: sua, them: chon.them, daCo: chon.daCo, nam2027: chon.nam2027, xem: xem };
+}
+
+/**
+ * Đợt cuối 31/12: thêm lead 2026 mới, cập nhật lead đã có (so ba bên) ở tab «<cơ sở> 2026» của file 2027.
+ * chayThu: chỉ đếm và ghi danh sách vào tab XEM_2026 của file chuyển đổi, không ghi gì vào file 2027.
+ * Không xoá dòng, không xoá tab «(khuôn cũ)». Chạy lại: không thêm trùng, ô đã cập nhật không cập nhật lại.
+ */
+function dongBo2026_(chayThu) {
+  var ss = SpreadsheetApp.getActive();
+  var ch = docCauHinhCd_(ss);
+  if (!ch.file_2027) {
+    ss.toast('Chưa điền file_2027 trong CAU_HINH. Chưa chạy.', 'HMT', 8);
+    return;
+  }
+  var dich = SpreadsheetApp.openById(
+    /\/d\/([A-Za-z0-9_-]{20,})/.test(ch.file_2027)
+      ? /\/d\/([A-Za-z0-9_-]{20,})/.exec(ch.file_2027)[1]
+      : ch.file_2027,
+  );
+  var tz = dich.getSpreadsheetTimeZone();
+  var dm = dmDich_(dich);
+  var kq = chayChuyenDoi_(ss).kq;
+  var nhom = nhomDongDo_(kq.ket, kq.can, ch.co_so_tu_dong || DO_2027.TU_DONG_MAC_DINH);
+  var xem = [];
+  var bao = [];
+  var thieuTab = [];
+  var khongCu = [];
+  var tong = { them: 0, daCo: 0, nam2027: 0, dongSua: 0, o: 0, vuong: 0 };
+  Object.keys(nhom.theoTab).forEach(function (coSo) {
+    var ten = coSo + THEM_2026.HAU_TO;
+    var sh = dich.getSheetByName(ten);
+    if (!sh) {
+      thieuTab.push(ten);
+      return;
+    }
+    var tab3 = docTabGon_(sh);
+    var sh1 = tabKhuonCu_(dich, coSo);
+    if (!sh1) khongCu.push(coSo);
+    var r = soCoSo_(coSo, nhom.theoTab[coSo], tab3, sh1, tz, dm);
+    if (!chayThu) {
+      r.sua.forEach(function (x) {
+        ghiSua_(sh, x.dong, x.sua, dm, tz);
+      });
+      ghiThem_(sh, tab3.soDong, r.them, dm);
+    }
+    var o = r.sua.reduce(function (a, x) {
+      return a + x.sua.length;
+    }, 0);
+    var vuong = r.xem.filter(function (x) {
+      return x[0].indexOf('Vướng') === 0;
+    }).length;
+    tong.them += r.them.length;
+    tong.daCo += r.daCo;
+    tong.nam2027 += r.nam2027;
+    tong.dongSua += r.sua.length;
+    tong.o += o;
+    tong.vuong += vuong;
+    xem = xem.concat(r.xem);
+    bao.push(
+      ten +
+        ': thêm ' +
+        r.them.length +
+        ', sửa ' +
+        r.sua.length +
+        ' dòng (' +
+        o +
+        ' ô), vướng ' +
+        vuong,
+    );
+  });
+  ghiTab_(
+    ss,
+    THEM_2026.TAB_XEM,
+    ['Việc', 'Cơ sở', 'Mã lead', 'Cột', 'Bản lúc chuyển', 'File cũ nay', 'Tab 2026 nay'],
+    xem,
+  );
+  console.log((chayThu ? 'CHẠY THỬ ' : '') + 'Lead 2026: ' + bao.join('; '));
+  ss.toast(
+    (chayThu ? 'CHẠY THỬ, chưa ghi gì vào file 2027. Sẽ ' : 'Đã ') +
+      'thêm ' +
+      tong.them +
+      ' dòng (đã có ' +
+      tong.daCo +
+      '), cập nhật ' +
+      tong.dongSua +
+      ' dòng (' +
+      tong.o +
+      ' ô); vướng ' +
+      tong.vuong +
+      ' ô. Danh sách ở tab ' +
+      THEM_2026.TAB_XEM +
+      '.' +
+      (tong.nam2027 ? ' Bỏ ' + tong.nam2027 + ' dòng ngày nhận từ 2027 (nhập ở tab 2027).' : '') +
+      (thieuTab.length ? ' File 2027 chưa có tab ' + thieuTab.join(', ') + '.' : '') +
+      (khongCu.length
+        ? ' Không có tab khuôn cũ của ' + khongCu.join(', ') + ': chỉ thêm dòng.'
+        : '') +
+      ' Bỏ: ' +
+      nhom.dem.tu_dong +
+      ' dòng cơ sở tự động, ' +
+      nhom.dem.thieu_co_so +
+      ' dòng thiếu cơ sở.',
+    'HMT',
+    20,
+  );
+}
+
+/** Menu: chạy thử (không ghi file 2027). */
+function themLead2026ChayThu() {
+  dongBo2026_(true);
+}
+
+/** Menu: thêm và cập nhật lead 2026 ở file 2027. */
+function themLead2026() {
+  dongBo2026_(false);
 }
