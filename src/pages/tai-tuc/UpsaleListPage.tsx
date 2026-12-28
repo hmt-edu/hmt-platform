@@ -176,15 +176,20 @@ export function UpsaleListPage() {
           if (spec) leaves.toggle(key, spec.filters, open);
         }}
         onRefresh={() => refreshData()}
-        pager={{
-          from: total === 0 ? 0 : page * (pageSize ?? 0) + 1,
-          to: page * (pageSize ?? 0) + rows.length,
-          total,
-          ...(page > 0 ? { onPrev: () => setPage(page - 1) } : {}),
-          ...(page * (pageSize ?? 0) + rows.length < total
-            ? { onNext: () => setPage(page + 1) }
-            : {}),
-        }}
+        pager={
+          // Group By: ô đếm «N · k nhóm» của khuôn thay cho «từ–đến / tổng» (Tester 10:16 28/12: «1–0 / 1674»).
+          grouped
+            ? undefined
+            : {
+                from: total === 0 ? 0 : page * (pageSize ?? 0) + 1,
+                to: page * (pageSize ?? 0) + rows.length,
+                total,
+                ...(page > 0 ? { onPrev: () => setPage(page - 1) } : {}),
+                ...(page * (pageSize ?? 0) + rows.length < total
+                  ? { onNext: () => setPage(page + 1) }
+                  : {}),
+              }
+        }
         emptyMessage={{
           title: 'Chưa có phiếu tái tục nào',
           hint: 'Phiếu tái tục tự sinh khi học sinh sắp hết giờ ở một lớp, hoặc tạo tay bằng nút Tạo.',

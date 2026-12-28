@@ -148,13 +148,18 @@ export function MoneyInListPage() {
         }}
         actions={[]}
         onRefresh={() => refresh()}
-        pager={{
-          from: total === 0 ? 0 : page * size + 1,
-          to: page * size + rows.length,
-          total,
-          ...(page > 0 ? { onPrev: () => setPage(page - 1) } : {}),
-          ...(page * size + rows.length < total ? { onNext: () => setPage(page + 1) } : {}),
-        }}
+        pager={
+          // Group By: ô đếm «N · k nhóm» của khuôn thay cho «từ–đến / tổng» (Tester 10:16 28/12: «1–0 / 1674»).
+          grouped
+            ? undefined
+            : {
+                from: total === 0 ? 0 : page * size + 1,
+                to: page * size + rows.length,
+                total,
+                ...(page > 0 ? { onPrev: () => setPage(page - 1) } : {}),
+                ...(page * size + rows.length < total ? { onNext: () => setPage(page + 1) } : {}),
+              }
+        }
         sort={sort}
         onSortChange={setSort}
         emptyMessage={{
@@ -314,13 +319,18 @@ export function ReceivableListPage() {
         }}
         actions={[]}
         onRefresh={() => refresh()}
-        pager={{
-          from: total === 0 ? 0 : page * size + 1,
-          to: page * size + rows.length,
-          total,
-          ...(page > 0 ? { onPrev: () => setPage(page - 1) } : {}),
-          ...(page * size + rows.length < total ? { onNext: () => setPage(page + 1) } : {}),
-        }}
+        pager={
+          // Group By: ô đếm «N · k nhóm» của khuôn thay cho «từ–đến / tổng» (Tester 10:16 28/12: «1–0 / 1674»).
+          grouped
+            ? undefined
+            : {
+                from: total === 0 ? 0 : page * size + 1,
+                to: page * size + rows.length,
+                total,
+                ...(page > 0 ? { onPrev: () => setPage(page - 1) } : {}),
+                ...(page * size + rows.length < total ? { onNext: () => setPage(page + 1) } : {}),
+              }
+        }
         sort={sort}
         onSortChange={(next) => setSort(nextReceivableSort(next))}
         emptyMessage={{
