@@ -623,3 +623,29 @@ describe('Chuyển đổi file cũ thật (Chat 14:34 22/12): ngày chỉ số, 
     expect(daCo.ket[0]?.[28]).toBe('Có');
   });
 });
+
+describe('Đổ vào file 2027 đã khoá (khuôn gọn 18 cột, Chat 19:55 28/12)', () => {
+  it('bấm menu thì báo rõ, ném lỗi, không mở file 2027, không chuyển đổi', () => {
+    const toasts: string[] = [];
+    const goi: string[] = [];
+    const k: Record<string, unknown> = {
+      SpreadsheetApp: {
+        getActive: () => ({
+          toast: (m: string) => toasts.push(m),
+          getSheetByName: () => {
+            goi.push('getSheetByName');
+            return null;
+          },
+        }),
+        openById: () => {
+          goi.push('openById');
+          return null;
+        },
+      },
+    };
+    runInNewContext(SRC, k);
+    expect(() => (k.doVaoFile2027 as () => void)()).toThrow(/Đã khoá «Đổ vào file 2027»/);
+    expect(toasts[0]).toContain('khuôn gọn 18 cột');
+    expect(goi).toEqual([]);
+  });
+});
