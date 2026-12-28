@@ -3,11 +3,13 @@
 -- (QUY-TRINH 2.7 cấm vá tay).
 -- Căn cứ: spec 03 «Không xoá cứng ... Chỉ Admin xoá bản ghi nhập nhầm, vẫn có nhật ký»; cơ chế cờ hmt.hard_delete của app.admin_hard_delete.
 -- «Như chưa nạp» = xoá đúng các dòng lần nạp ghi danh đã sinh (app.import_one_enrollment_one): ghi danh, dòng xếp lớp, dòng sổ giờ đầu kỳ,
--- phiếu dừng do nạp sinh, dòng đối chiếu file cũ, đơn đầu kỳ (đơn, dòng, sự kiện), thông báo và hẹn ẩn trỏ tới ghi danh, đơn.
+-- phiếu dừng do nạp sinh, dòng đối chiếu file cũ, đơn đầu kỳ (đơn, dòng, sự kiện), thông báo và hẹn ẩn trỏ tới ghi danh, đơn; cơ hội L8D
+-- mà lần nạp đã chuyển L8C thì trả về L8D (Ra soát 20:08).
 -- Không thêm tình trạng «Huỷ»: hàng trăm hàm đọc app.enrollment, tình trạng mới sẽ lọt vào đếm và báo cáo.
 -- Mã GD, DH đã cấp để trống số (Chat chốt 19:55); mã đã bỏ ghi ở app.legacy_enrollment_void_log.
 -- Học sinh, phụ huynh, lớp không đụng (nạp ở tab khác). Không sinh dừng học, tiền hoàn, thông báo.
 -- Hàm:
+--   app.legacy_enrollment_void_opps(id)      (nội bộ) cơ hội L8D lần nạp đã chuyển L8C (mig 850), để trả về.
 --   app.legacy_enrollment_void_blockers(id)  (nội bộ) các luật chặn của một ghi danh.
 --   app.legacy_enrollment_void_preview(ids)  Quản trị xem trước, chỉ đọc.
 --   app.legacy_enrollment_void(ids, lý do)    Quản trị làm thật: khoá dòng, kiểm lại luật trong cùng giao dịch, cả lô hoặc không gì.
@@ -50,11 +52,50 @@ grant select on app.legacy_enrollment_void_log to authenticated;
 insert into app.purge_scope (table_name, action, phase) values ('app.legacy_enrollment_void_log'::regclass, 'XOA', 1);
 
 -- ---------------------------------------------------------------------------
+-- 2a. Cơ hội L8D đã bị lần nạp đổi sang L8C (Ra soát 20:08)
+-- ---------------------------------------------------------------------------
+-- app.legacy_enrollment_void_opps: các cơ hội mà trigger mig 850 (opp_l8d_close_by_opening) đã chuyển L8D sang L8C khi chèn dòng đơn đầu kỳ
+-- cho em của ghi danh này. Nhận ra bằng ghi chú hệ thống đúng câu của mig 850, cùng thời điểm (cùng giao dịch) với dòng đơn đầu kỳ của em:
+-- dòng của ghi danh này, hoặc dòng của ghi danh đã huỷ trước (bản chụp ở nhật ký huỷ), vì trigger chỉ chạy ở dòng đầu tiên của em.
+-- revert: em không còn đơn đầu kỳ nào khác chưa huỷ (không tính các ghi danh cùng lô p_batch) thì phải trả về L8D.
+-- movable: cơ hội vẫn L8 · L8C, không dừng chăm sóc, không đổi giai đoạn sau lần nạp đó.
+-- Ai gọi: chỉ các hàm của mig này.
+create or replace function app.legacy_enrollment_void_opps(p_id uuid, p_batch uuid[] default '{}')
+returns table (opportunity_id uuid, note_id uuid, revert boolean, movable boolean)
+language sql
+stable
+security definer
+set search_path to ''
+as $$
+  with e as (select x.id, x.student_id, x.order_line_id from app.enrollment x where x.id = p_id),
+  stamps as (
+    select l.created_at as at from e join app.sales_order_line l on l.id = e.order_line_id
+    union
+    select (v.snapshot -> 'sales_order_line' -> 0 ->> 'created_at')::timestamptz
+      from e join app.legacy_enrollment_void_log v on (v.snapshot -> 'enrollment' ->> 'student_id')::uuid = e.student_id
+     where jsonb_array_length(v.snapshot -> 'sales_order_line') > 0)
+  select o.id, n.id,
+         not exists (select from app.sales_order_line l2 join app.sales_order o2 on o2.id = l2.order_id
+                      where l2.student_id = e.student_id and l2.opening_amount is not null and o2.is_opening and o2.status_code <> 'HUY'
+                        and l2.id is distinct from e.order_line_id
+                        and not exists (select from app.enrollment b where b.id = any (p_batch) and b.order_line_id = l2.id)),
+         o.stage_code = 'L8' and o.substage_code = 'L8C' and o.care_status is distinct from 'lost'
+         and not exists (select from app.opportunity_stage_history h where h.opportunity_id = o.id and h.changed_at > n.created_at)
+    from e
+    join app.prospect_student ps on ps.student_id = e.student_id
+    join app.opportunity o on o.id = ps.opportunity_id
+    join app.note n on n.entity_type = 'OPPORTUNITY' and n.entity_id = o.id and n.is_system
+                   and n.body = 'Hệ thống chuyển L8C: đã nạp đơn đầu kỳ cho em của cơ hội.'
+                   and n.created_at in (select at from stamps);
+$$;
+revoke execute on function app.legacy_enrollment_void_opps(uuid, uuid[]) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
 -- 2. Luật chặn của một ghi danh
 -- ---------------------------------------------------------------------------
 -- app.legacy_enrollment_void_blockers: các lý do không huỷ được, mỗi luật một mục {code, message}; rỗng là huỷ được.
 -- Ai gọi: chỉ hai hàm dưới (không cấp cho người dùng). Đầu vào: id ghi danh. Thông báo không có tên, SĐT (Chat 19:55 ý b).
-create or replace function app.legacy_enrollment_void_blockers(p_id uuid)
+create or replace function app.legacy_enrollment_void_blockers(p_id uuid, p_batch uuid[] default '{}')
 returns jsonb
 language plpgsql
 stable
@@ -125,13 +166,17 @@ begin
               and ((n.entity_type = 'ENROLLMENT' and n.entity_id = e.id) or (n.entity_type = 'SALES_ORDER' and n.entity_id = e.order_id))) then
     v := v || jsonb_build_object('code', 'CO_GHI_CHU', 'message', 'Ghi danh hoặc đơn đầu kỳ đã có ghi chú.');
   end if;
+  -- Cơ hội lần nạp đã chuyển L8C mà sau đó đổi tiếp (hoặc đang dừng chăm sóc): không trả về L8D tự động được, để người làm tay.
+  if exists (select from app.legacy_enrollment_void_opps(e.id, p_batch) x where x.revert and not x.movable) then
+    v := v || jsonb_build_object('code', 'CO_HOI_DA_DOI', 'message', 'Cơ hội của em đã đổi giai đoạn sau khi nạp; xử lý tay trước.');
+  end if;
   if exists (select from app.admin_approval_log t where t.entity_id in (e.id, e.order_id)) then
     v := v || jsonb_build_object('code', 'CO_DUYET', 'message', 'Ghi danh hoặc đơn đầu kỳ đã có nhật ký duyệt.');
   end if;
   return v;
 end;
 $$;
-revoke execute on function app.legacy_enrollment_void_blockers(uuid) from public, anon, authenticated;
+revoke execute on function app.legacy_enrollment_void_blockers(uuid, uuid[]) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 3. Xem trước
@@ -151,7 +196,7 @@ declare
 begin
   -- Luật: chỉ Quản trị.
   if not coalesce(app.has_permission('ADMIN', 'HUY'), false) then
-    perform app.raise_error('HMT_KHONG_CO_QUYEN', 'Chỉ quản trị viên (đã xác thực hai bước) được huỷ ghi danh nạp nhầm.');
+    perform app.raise_error('HMT_KHONG_CO_QUYEN', 'Chỉ quản trị viên được huỷ ghi danh nạp nhầm.');
   end if;
   -- Luật: phải chọn ít nhất một ghi danh.
   if coalesce(cardinality(p_ids), 0) = 0 then
@@ -169,8 +214,8 @@ begin
                'opening_hours', (select coalesce(sum(h.hours), 0) from app.hour_ledger h where h.enrollment_id = e.id and h.entry_type = 'DAU_KY'),
                'order_code', o.code,
                'opening_amount', (select coalesce(sum(l.opening_amount), 0) from app.sales_order_line l where l.order_id = o.id),
-               'blockers', app.legacy_enrollment_void_blockers(i.id),
-               'can_void', jsonb_array_length(app.legacy_enrollment_void_blockers(i.id)) = 0) as r
+               'blockers', app.legacy_enrollment_void_blockers(i.id, p_ids),
+               'can_void', jsonb_array_length(app.legacy_enrollment_void_blockers(i.id, p_ids)) = 0) as r
         from (select distinct unnest(p_ids) as id) i
         left join app.enrollment e on e.id = i.id
         left join app.branch b on b.id = e.branch_id
@@ -188,7 +233,7 @@ grant execute on function app.legacy_enrollment_void_preview(uuid[]) to authenti
 -- ---------------------------------------------------------------------------
 -- app.legacy_enrollment_void_one: chụp các dòng rồi xoá theo thứ tự khoá ngoại, ghi một dòng nhật ký. Ai gọi: chỉ app.legacy_enrollment_void
 -- (đã kiểm quyền, khoá dòng, kiểm luật). Trả số dòng đã xoá theo bảng.
-create or replace function app.legacy_enrollment_void_one(p_id uuid, p_reason text)
+create or replace function app.legacy_enrollment_void_one(p_id uuid, p_reason text, p_batch uuid[])
 returns jsonb
 language plpgsql
 security definer
@@ -212,7 +257,10 @@ begin
     'legacy_enrollment_check', (select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) from app.legacy_enrollment_check x where x.enrollment_id = e.id),
     'sales_order', (select to_jsonb(x) from app.sales_order x where x.id = e.order_id),
     'sales_order_line', (select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) from app.sales_order_line x where x.order_id = e.order_id),
-    'sales_order_event', (select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) from app.sales_order_event x where x.order_id = e.order_id));
+    'sales_order_event', (select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) from app.sales_order_event x where x.order_id = e.order_id),
+    'opportunity', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'stage_code', o.stage_code, 'substage_code', o.substage_code,
+                                                                  'note', to_jsonb(n), 'revert', x.revert)), '[]'::jsonb)
+                      from app.legacy_enrollment_void_opps(e.id, p_batch) x join app.opportunity o on o.id = x.opportunity_id join app.note n on n.id = x.note_id));
 
   -- Cờ xoá của app.admin_hard_delete (kèm lý do vào audit_log). Cờ hmt.migration chỉ bật trong hàm để qua khoá đơn đầu kỳ đã duyệt
   -- (như mig 928), trả lại ngay sau khi xoá.
@@ -220,6 +268,12 @@ begin
   perform set_config('hmt.hard_delete_reason', 'Huỷ ghi danh nạp nhầm: ' || btrim(p_reason), true);
   perform set_config('hmt.migration', 'on', true);
 
+  -- Cơ hội L8D mà lần nạp đã chuyển L8C (mig 850): em không còn đơn đầu kỳ khác thì trả về L8D, bỏ ghi chú hệ thống của lần nạp.
+  -- Chỉ đổi nhóm con trong L8: ngày đổi giai đoạn giữ nguyên. Lịch sử giai đoạn chỉ thêm: thêm dòng L8C → L8D, hai dòng cũ giữ.
+  update app.opportunity o set substage_code = 'L8D'
+    from app.legacy_enrollment_void_opps(e.id, p_batch) x where x.revert and o.id = x.opportunity_id;
+  get diagnostics v_n = row_count; v_counts := v_counts || jsonb_build_object('opportunity_l8d', v_n);
+  delete from app.note n using app.legacy_enrollment_void_opps(e.id, p_batch) x where x.revert and n.id = x.note_id;
   delete from app.notification n where n.entity_id in (e.id, e.order_id);
   delete from app.work_snooze w where w.entity_id in (e.id, e.order_id);
   delete from app.note n where n.is_system and ((n.entity_type = 'ENROLLMENT' and n.entity_id = e.id)
@@ -249,7 +303,7 @@ begin
   return jsonb_build_object('id', e.id, 'code', e.code, 'order_code', v_order_code, 'deleted', v_counts);
 end;
 $$;
-revoke execute on function app.legacy_enrollment_void_one(uuid, text) from public, anon, authenticated;
+revoke execute on function app.legacy_enrollment_void_one(uuid, text, uuid[]) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 5. Làm thật
@@ -271,7 +325,7 @@ declare
 begin
   -- Luật: chỉ Quản trị.
   if not coalesce(app.has_permission('ADMIN', 'HUY'), false) then
-    perform app.raise_error('HMT_KHONG_CO_QUYEN', 'Chỉ quản trị viên (đã xác thực hai bước) được huỷ ghi danh nạp nhầm.');
+    perform app.raise_error('HMT_KHONG_CO_QUYEN', 'Chỉ quản trị viên được huỷ ghi danh nạp nhầm.');
   end if;
   -- Luật: bắt buộc lý do.
   if p_reason is null or btrim(p_reason) = '' then
@@ -286,13 +340,16 @@ begin
   -- Luật: khoá dòng trước khi kiểm, theo thứ tự id để hai lần gọi song song không khoá chéo.
   perform 1 from app.enrollment e where e.id = any (v_ids) order by e.id for update;
   perform 1 from app.sales_order o where o.id in (select e.order_id from app.enrollment e where e.id = any (v_ids)) order by o.id for update;
+  -- Cơ hội L8C do lần nạp đổi (Ra soát 20:08): khoá để không ai đổi giai đoạn giữa lúc kiểm và lúc trả về L8D.
+  perform 1 from app.opportunity o where o.id in (select x.opportunity_id from unnest(v_ids) i cross join lateral app.legacy_enrollment_void_opps(i, v_ids) x)
+   order by o.id for update;
 
   -- Luật: kiểm lại trong giao dịch; vướng thì nêu mã ghi danh (hoặc id) kèm mã luật, không tên, SĐT.
   select jsonb_agg(jsonb_build_object('enrollment', coalesce(e.code, i::text), 'blockers', b.v) order by coalesce(e.code, i::text))
     into v_bad
     from unnest(v_ids) i
     left join app.enrollment e on e.id = i
-    cross join lateral (select app.legacy_enrollment_void_blockers(i) as v) b
+    cross join lateral (select app.legacy_enrollment_void_blockers(i, v_ids) as v) b
    where jsonb_array_length(b.v) > 0;
   if v_bad is not null then
     perform app.raise_error('HMT_HUY_NAP_VUONG',
@@ -302,7 +359,7 @@ begin
   end if;
 
   foreach v_id in array v_ids loop
-    v_done := v_done || app.legacy_enrollment_void_one(v_id, p_reason);
+    v_done := v_done || app.legacy_enrollment_void_one(v_id, p_reason, v_ids);
   end loop;
   return jsonb_build_object('voided', v_done);
 end;

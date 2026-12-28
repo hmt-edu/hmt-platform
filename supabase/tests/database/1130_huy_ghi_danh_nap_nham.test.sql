@@ -99,7 +99,7 @@ select throws_ok($$select app.legacy_enrollment_void(array[(select id from k whe
 select is(pg_temp.n($$select count(*) from app.enrollment where legacy_ref = 'GD1130-HOC'$$), 1::numeric, 'Trưởng cơ sở gọi bị chặn: ghi danh còn nguyên');
 select throws_ok($$select app.legacy_enrollment_void_blockers((select id from k where key = 'GD1130-HOC'))$$, '42501', null,
                  'Chặn: người dùng không gọi thẳng hàm luật chặn nội bộ');
-select throws_ok($$select app.legacy_enrollment_void_one((select id from k where key = 'GD1130-HOC'), 'x')$$, '42501', null,
+select throws_ok($$select app.legacy_enrollment_void_one((select id from k where key = 'GD1130-HOC'), 'x', '{}'::uuid[])$$, '42501', null,
                  'Chặn: người dùng không gọi thẳng hàm xoá nội bộ (bỏ qua kiểm luật)');
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 
