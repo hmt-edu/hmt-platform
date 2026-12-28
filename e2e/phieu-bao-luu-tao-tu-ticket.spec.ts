@@ -18,7 +18,8 @@ test.beforeAll(async ({}, testInfo) => {
   try {
     await db.query('begin');
     await db.query(
-      `insert into app.feature_flag (module_code, branch_id, enabled) select 'AFTERSALE', id, true from app.branch where code = 'CS5'
+      // Nút «Tạo phiếu» Bảo lưu cần cả AFTERSALE lẫn BAO_LUU ở CS5: tự bật cả hai, không dựa vào bài khác chạy trước trong cùng phần CI.
+      `insert into app.feature_flag (module_code, branch_id, enabled) select m, b.id, true from app.branch b, (values ('AFTERSALE'), ('BAO_LUU')) v (m) where b.code = 'CS5'
        on conflict (module_code, branch_id) do update set enabled = true`,
     );
     const branch = "(select id from app.branch where code = 'CS5')";
