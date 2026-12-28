@@ -228,6 +228,7 @@ export function TeacherTicketCreatePage() {
           </div>
           <TextField
             label="Tiêu đề"
+            placeholder="Tóm tắt vấn đề trong một câu"
             required
             value={title}
             error={errors.title}
@@ -235,6 +236,7 @@ export function TeacherTicketCreatePage() {
           />
           <TextAreaField
             label="Mô tả"
+            placeholder="Ví dụ: Bấm «Hoàn tất buổi» báo lỗi…"
             required
             value={description}
             error={errors.description}
@@ -262,7 +264,7 @@ export function TeacherTicketCreatePage() {
                 />
               )}
             </Field>
-            <Field label="Buổi" error={errors.session}>
+            <Field label="Buổi (không bắt buộc)" error={errors.session}>
               {(field) => (
                 <OptionalSelect
                   id={field.id}
