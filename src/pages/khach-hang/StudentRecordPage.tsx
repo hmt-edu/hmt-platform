@@ -39,6 +39,7 @@ import {
 import { useComplaintCount, useOpenTicketCount } from './useCustTickets';
 import { gradeText, parentPath, studentPath } from './custConfig';
 import { useStudentAccount } from './StudentAccount';
+import { usePrefetchStudentRecord } from './studentRecordPrefetch';
 import { useRefreshCustomers, useStudentRecord } from './useCustData';
 import { FromLink } from '../../layout/FromLink';
 import { useFromState } from '../../layout/crumbTrail';
@@ -74,6 +75,7 @@ function toStudentDraft(r: StudentRecord): StudentDraft {
 
 export function StudentRecordPage() {
   const { id } = useParams();
+  usePrefetchStudentRecord(id);
   const query = useStudentRecord(id);
   if (query.isPending) {
     return (

@@ -79,9 +79,16 @@ export function useTestUpcoming(testId: string | null) {
 /** Lịch Chưa làm liên quan hồ sơ phụ huynh, học sinh (khối "Hoạt động sắp tới"), gần nhất trước. */
 export function useCustomerUpcoming(owner: CustomerOwner | null) {
   const supabase = useDb();
-  return useQuery({
+  return useQuery({ ...customerUpcomingQuery(supabase, owner), enabled: owner !== null });
+}
+
+/** Khoá và hàm gọi lịch sắp tới của hồ sơ: dùng chung cho hook và cho màn gọi sớm (Hồ sơ 360). */
+export function customerUpcomingQuery(
+  supabase: ReturnType<typeof useDb>,
+  owner: CustomerOwner | null,
+) {
+  return {
     queryKey: ['record-upcoming', owner?.key ?? null, owner?.id ?? null],
-    enabled: owner !== null,
     queryFn: () =>
       rpc<{ total: number; rows: (UpcomingAppointment & { branch_id: string })[] }>(
         supabase,
@@ -93,7 +100,7 @@ export function useCustomerUpcoming(owner: CustomerOwner | null) {
           p_offset: 0,
         },
       ),
-  });
+  };
 }
 
 export type CustomerOwner = { key: 'parent_id' | 'student_id'; id: string };
