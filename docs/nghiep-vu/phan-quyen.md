@@ -348,6 +348,20 @@ Danh sách cho phép thay cho chặn riêng ADMIN: ô Kế toán · Duyệt ch�
 - Luật độ mạnh khi Admin lưu: theo `password_min_length` và `password_require_letter_digit` (`HMT_MAT_KHAU_YEU`).
 - `temp_password_valid_days` (INT, mặc định 7 ngày). `app.temp_password_expired(user_id)`: tài khoản đang bị bắt đổi mật khẩu lần đầu và mật khẩu tạm (`user_temp_password.created_at`, đặt lúc cấp hoặc Đặt lại, xoá khi đổi mật khẩu) quá hạn. Dùng ở `app.login_precheck` (kết quả `HET_HAN_MAT_KHAU_TAM`) và hook `app.custom_access_token_hook` (từ chối cấp token, cả khi gọi thẳng Supabase Auth hay làm mới phiên): hook mới là chỗ chặn thật.
 
+## Hàng chờ thư cấp tài khoản (migration 880, 15/12/2026; thẻ C-1512-MAT-KHAU-APPS-SCRIPT bước 1)
+
+Nhân viên, giáo viên, trợ giảng nhận **liên kết đặt mật khẩu** qua email (Apps Script riêng của HMT); học sinh, phụ huynh không có email thật nên không vào hàng chờ này. Hàng chờ không lưu liên kết, mật khẩu hay địa chỉ email (liên kết sinh lúc gửi; email đọc từ tài khoản).
+
+| Hàm / bảng | Ai gọi | Việc |
+|---|---|---|
+| `app.email_outbox` | Admin đọc (RLS); không ai ghi trực tiếp | Một dòng mỗi thư: loại `MOI`/`DAT_LAI`, trạng thái `CHO`/`DANG_GUI`/`DA_GUI`/`LOI`, số lần thử, mã lỗi ngắn |
+| `app.queue_account_email(user, loại)` | Admin | Xếp thư; tài khoản học sinh, phụ huynh bị `HMT_EMAIL_KHONG_GUI_DUOC`; công tắc `email_outbox_url` TẮT thì bị `HMT_THU_DANG_TAT` (không xếp, để màn không hứa việc không xảy ra); mỗi người một thư đang chờ |
+| `app.claim_email_outbox()` | Edge `send-account-link` (service_role) | Lấy thư đến hạn (khoá dòng, không gửi trùng), đánh dấu đang gửi |
+| `app.finish_email_outbox(id, ok, lỗi, chờ phút)` | Edge `send-account-link` | Ghi kết quả; lỗi thì thử lại tăng dần, quá `email_outbox_max_attempts` thì dừng chờ Admin Gửi lại |
+| `app.email_outbox_tick()` | pg_cron 10 phút | Gọi Function bằng pg_net khi có thư đến hạn; mặc định TẮT (`email_outbox_url = TAT`); mật khẩu dùng chung ở `app.email_outbox_secret` (đặt bằng `app.email_outbox_set_token`, chỉ chủ CSDL) |
+
+Tham số: `email_outbox_url`, `email_outbox_batch` (20), `email_outbox_max_attempts` (5), `email_outbox_retry_minutes` (30).
+
 ## Sinh bù tên đăng nhập (migration 881, 15/12/2026; thẻ C-1512-TEN-DANG-NHAP)
 
 - Lỗi sửa: `app.suggest_username` chỉ tránh trùng với `login_name` (email), nay tránh cả `username`.
