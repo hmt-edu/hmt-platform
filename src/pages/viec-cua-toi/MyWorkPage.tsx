@@ -4,9 +4,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useAppointmentActions } from '../../features/appointments/useAppointmentActions';
-import { ALL_BRANCHES } from '../../nav/access';
 import { useAccess } from '../../nav/AccessContext';
-import { errorOf, rpc, useDb, useIntSetting } from '../../lib/db';
+import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Pagination, Skeleton, Tag } from '../../ui/Data';
 import { Avatar, StateView } from '../../ui/Feedback';
@@ -16,7 +15,8 @@ import { useLeadCatalogs } from '../lead/useCatalogs';
 import { MyWorkWeek } from './MyWorkWeek';
 import { WorkAppointmentDialog } from './WorkAppointmentDialog';
 import { URGENCY_GROUPS, cardTag, cardTitle, completeLink, dueText, itemLink } from './workLogic';
-import type { WorkCard, WorkPage } from './workTypes';
+import { myWorkQuery, useMyWorkBranch } from './myWorkQuery';
+import type { WorkCard } from './workTypes';
 
 function Card({
   card,
@@ -89,22 +89,15 @@ export function MyWorkPage() {
   const access = useAccess();
   const supabase = useDb();
   const pageSize = useIntSetting('list_page_size_default');
-  const branchId =
-    access.seesAllBranches && access.selectedBranch !== ALL_BRANCHES ? access.selectedBranch : null;
+  const branchId = useMyWorkBranch();
   const [paging, setPaging] = useState({ key: '', page: 1 });
   const pagingKey = branchId ?? '';
   const page = paging.key === pagingKey ? paging.page : 1;
 
   const query = useQuery({
-    queryKey: ['my-work', branchId, page, pageSize],
+    ...myWorkQuery(supabase, branchId, page, pageSize),
     enabled: pageSize !== null,
     placeholderData: keepPreviousData,
-    queryFn: () =>
-      rpc<WorkPage>(supabase, 'list_my_work', {
-        p_filters: branchId ? { branch_id: branchId } : {},
-        p_limit: pageSize,
-        p_offset: (page - 1) * (pageSize ?? 0),
-      }),
   });
   const data = query.data;
   const now = new Date(query.dataUpdatedAt);

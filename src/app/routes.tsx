@@ -5,6 +5,7 @@ import { parseAppEnv } from '../lib/env';
 import { NotFoundView, RouteErrorPage } from '../pages/common/StatePages';
 import { NoPortalPage, RequirePortal, RootRedirect } from './guards';
 import { lazyScreen } from './lazyScreen';
+import { PrefetchMyWork } from '../pages/viec-cua-toi/myWorkQuery';
 
 // Tách gói tải theo cổng và theo màn: vào cổng nào chỉ tải khung của cổng đó, mở màn nào chỉ tải màn đó.
 const CrmShell = lazyScreen(() => import('../layout/CrmShell'), 'CrmShell');
@@ -94,6 +95,7 @@ const ReviewGradingPage = lazyScreen(
 const ExamGradingPage = lazyScreen(() => import('../pages/gv/ExamGradingPage'), 'ExamGradingPage');
 const CrmHome = lazyScreen(() => import('../pages/home/CrmHome'), 'CrmHome');
 const CrmSectionPage = lazyScreen(() => import('../pages/common/PortalPages'), 'CrmSectionPage');
+// Gọi sớm list_my_work song song với tải mã màn (tệp nhỏ, nạp cùng gói chính).
 const MyWorkPage = lazyScreen(() => import('../pages/viec-cua-toi/MyWorkPage'), 'MyWorkPage');
 const ApprovalsPage = lazyScreen(
   () => import('../pages/viec-cho-duyet/ApprovalsPage'),
@@ -782,6 +784,7 @@ export const routes: RouteObject[] = [
             path: 'viec-cua-toi',
             element: (
               <GatedCrmEntry slug="viec-cua-toi">
+                <PrefetchMyWork />
                 <MyWorkPage />
               </GatedCrmEntry>
             ),

@@ -12,13 +12,24 @@ export const recordSummaryKey = (entityType: 'PARENT' | 'STUDENT', entityId: str
   entityId,
 ];
 
-export function useRecordSummary(entityType: 'PARENT' | 'STUDENT', entityId: string) {
-  const supabase = useDb();
-  return useQuery<ParentSummary | StudentSummary>({
+/** Khoá và hàm gọi thẻ tóm tắt: dùng chung cho hook và cho màn gọi sớm (Hồ sơ 360 gọi ngay từ id trên URL). */
+export function recordSummaryQuery(
+  supabase: ReturnType<typeof useDb>,
+  entityType: 'PARENT' | 'STUDENT',
+  entityId: string,
+) {
+  return {
     queryKey: recordSummaryKey(entityType, entityId),
-    queryFn: () =>
+    queryFn: (): Promise<ParentSummary | StudentSummary> =>
       entityType === 'PARENT'
         ? rpc<ParentSummary>(supabase, 'get_parent_summary', { p_parent_id: entityId })
         : rpc<StudentSummary>(supabase, 'get_student_summary', { p_student_id: entityId }),
-  });
+  };
+}
+
+export function useRecordSummary(entityType: 'PARENT' | 'STUDENT', entityId: string) {
+  const supabase = useDb();
+  return useQuery<ParentSummary | StudentSummary>(
+    recordSummaryQuery(supabase, entityType, entityId),
+  );
 }

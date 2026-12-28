@@ -8,13 +8,8 @@ import { Chatter, type ChatterEntry, type ChatterFocus, type Person } from '../.
 import { useToast } from '../../ui/toastContext';
 import { LogContactDialog } from '../contacts/LogContactDialog';
 import { useAfterContactSaved } from './useAfterContactSaved';
-import {
-  buildEntries,
-  type CandidateRow,
-  type FieldFormat,
-  type HistoryRow,
-  type NoteRow,
-} from './entries';
+import { chatterKey, chatterQuery } from './chatterQuery';
+import { buildEntries, type CandidateRow, type FieldFormat } from './entries';
 
 /** Hồ sơ có ghi nhận liên hệ (khớp app.log_contact, R-CRM-43). */
 const CONTACT_ENTITIES = ['PARENT', 'STUDENT'];
@@ -50,7 +45,7 @@ export function RecordChatter({
 }) {
   const supabase = useDb();
   const queryClient = useQueryClient();
-  const queryKey = ['chatter', entityType, entityId];
+  const queryKey = chatterKey(entityType, entityId);
   const toast = useToast();
   const afterContactSaved = useAfterContactSaved(queryKey);
   const contacts = CONTACT_ENTITIES.includes(entityType);
@@ -63,18 +58,7 @@ export function RecordChatter({
     setExtSeq(focus?.seq ?? 0);
     setSavedFocus(undefined);
   }
-  const query = useQuery({
-    queryKey,
-    queryFn: async () => {
-      const args = { p_entity_type: entityType, p_entity_id: entityId };
-      const [notes, history] = await Promise.all([
-        rpc<NoteRow[]>(supabase, 'record_notes', args),
-        rpc<HistoryRow[]>(supabase, 'record_history', args),
-      ]);
-      return { notes, history };
-    },
-    retry: false,
-  });
+  const query = useQuery(chatterQuery(supabase, entityType, entityId));
   const entries = useMemo(
     () =>
       query.data
