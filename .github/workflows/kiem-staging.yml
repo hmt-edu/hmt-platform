@@ -10,6 +10,8 @@
 #   thì nạp nó trong cùng giao dịch, đo lại, so mã băm kết quả; giao dịch hoàn tác).
 #   «buoc» = do-bckd-tt: CHỈ chạy scripts/staging/do-bckd-tt.sql (đo từng hàm con Báo cáo KD Tầng 1 phần Tái tục; có file mig 1072
 #   thì nạp nó trong cùng giao dịch, đo lại, so mã băm kết quả; giao dịch hoàn tác).
+#   «buoc» = do-bckd-1128: CHỈ chạy scripts/staging/do-bckd-1128.sql (đo phần Tái tục Báo cáo KD và màn Tái tục xem trước; có file mig 1128
+#     thì nạp nó trong giao dịch hoàn tác, đo lại và so mã băm kết quả trước, sau).
 #   «buoc» = do-bckd-fill: CHỈ chạy scripts/staging/do-bckd-fill.sql (đo phần Lớp Báo cáo KD Tầng 1; có file mig 1073 thì nạp nó
 #   trong cùng giao dịch, đo lại, so mã băm kết quả; giao dịch hoàn tác).
 #   «buoc» = quet-ham-definer: CHỈ chạy scripts/staging/quet-ham-definer.sql (đọc danh mục hệ thống: hàm security definer trả dòng bảng
@@ -23,7 +25,7 @@ on:
   workflow_dispatch:
     inputs:
       buoc:
-        description: 'kiem: ba bước kiểm như cũ; do-bao-cao-kd: đo tốc độ Báo cáo KD; do-ham-nap: thống kê câu chậm của hàm nạp; do-bckd-lop: đo từng hàm con Tổng quan phần Lớp; do-bckd-ts: đo từng hàm con Tổng quan phần Tuyển sinh, trước và sau mig 1070; do-bckd-tt: đo từng hàm con Tổng quan phần Tái tục, trước và sau mig 1072; do-bckd-fill: phần Lớp trước và sau mig 1073; quet-ham-definer: hàm definer trả dòng bảng ai gọi được'
+        description: 'kiem: ba bước kiểm như cũ; do-bao-cao-kd: đo tốc độ Báo cáo KD; do-ham-nap: thống kê câu chậm của hàm nạp; do-bckd-lop: đo từng hàm con Tổng quan phần Lớp; do-bckd-ts: đo từng hàm con Tổng quan phần Tuyển sinh, trước và sau mig 1070; do-bckd-tt: đo từng hàm con Tổng quan phần Tái tục, trước và sau mig 1072; do-bckd-fill: phần Lớp trước và sau mig 1073; do-bckd-1128: phần Tái tục trước và sau mig 1128; quet-ham-definer: hàm definer trả dòng bảng ai gọi được'
         type: choice
         options:
           [
@@ -34,6 +36,7 @@ on:
             do-bckd-ts,
             do-bckd-tt,
             do-bckd-fill,
+            do-bckd-1128,
             quet-ham-definer,
           ]
         default: kiem
@@ -175,6 +178,19 @@ jobs:
           mig=()
           [ -f supabase/migrations/20261224001073_bckd_lap_day_nguong_mot_lan.sql ] && mig=(-v mig=1)
           psql "$STAGING_DB_URL" -X -v ON_ERROR_STOP=1 "${mig[@]}" -f scripts/staging/do-bckd-fill.sql
+
+      - name: Đo phần Tái tục Báo cáo KD trước và sau mig 1128 (giao dịch hoàn tác)
+        if: inputs.buoc == 'do-bckd-1128'
+        env:
+          STAGING_DB_URL: ${{ secrets.STAGING_DB_URL }}
+        run: |
+          host="$(printf '%s' "$STAGING_DB_URL" | sed -E 's#^[a-z]+://[^@]*@([^:/?]+).*#\1#')"
+          user="$(printf '%s' "$STAGING_DB_URL" | sed -E 's#^[a-z]+://([^:@]*).*#\1#')"
+          [ -z "$host" ] || echo "::add-mask::$host"
+          [ -z "$user" ] || echo "::add-mask::$user"
+          mig=()
+          [ -f supabase/migrations/20261228001128_bckd_thang_toi_mot_lan.sql ] && mig=(-v mig=1)
+          psql "$STAGING_DB_URL" -X -v ON_ERROR_STOP=1 "${mig[@]}" -f scripts/staging/do-bckd-1128.sql
 
       - name: Quét hàm security definer trả dòng bảng (chỉ đọc danh mục)
         if: inputs.buoc == 'quet-ham-definer'
