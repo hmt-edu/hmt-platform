@@ -87,10 +87,11 @@ reset role;
 create temp table c5 (lead_id uuid);
 grant all on c5 to public;
 select pg_temp.sudo($$insert into c5 select id from app.lead where parent_phone = '0900028199'$$);
--- Lead phải ở C4C mới tạo được cơ hội (R-CRM-01); đưa thẳng như bài 020.
-select pg_temp.sudo($$update app.lead set stage_code = 'C4', substage_code = 'C4C' where parent_phone = '0900028199'$$);
+
 set local role authenticated;
 select pg_temp.claims(pg_temp.uid('sale'), 'aal1');
+-- Lead phải ở C4C «Đủ điều kiện tạo cơ hội» mới tạo được cơ hội (R-CRM-01): đổi giai đoạn bằng hàm nghiệp vụ như trên web.
+select lives_ok($q$select app.change_lead_stage((select lead_id from c5), 'C4', 'C4C')$q$, 'C5 nền: lead sang C4C bằng hàm đổi giai đoạn');
 select lives_ok($q$select app.create_opportunity((select lead_id from c5))$q$, 'C5 nền: tạo cơ hội tay từ lead');
 reset role;
 create temp table c5_before as
