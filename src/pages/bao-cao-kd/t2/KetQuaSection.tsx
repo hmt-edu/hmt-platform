@@ -19,6 +19,8 @@ const STAFF_COLS: StaffCol[] = [
 /** Chiều cao bảng nhân viên: dòng tiêu đề cột và mỗi nhân viên một hàng (px, hình học bản mẫu). */
 const STAFF_TOP = 22; // allow-number: hình học (px) chép từ bản mẫu
 const STAFF_ROW = 44; // allow-number: hình học (px)
+/** Mỗi thanh của thẻ «HS mới theo nguồn» cao 28px; thẻ cao theo số thanh (Tester 10:16 28/12). */
+const SRC_ROW_H = 28; // allow-number: hình học (px)
 
 export function KetQuaCards({ kq }: { kq: Section<KetQua> }) {
   const { period, cmp, month, goTo } = useReport();
@@ -149,7 +151,7 @@ export function KetQuaCards({ kq }: { kq: Section<KetQua> }) {
           partial={period.partial}
         />
       </ChartCard>
-      <div className="s4 stack">
+      <div className="s4 stack fit">
         <ChartCard span="" h="hauto" sec="ketqua" eb="Doanh số trên mỗi HS mới">
           <div className="big">
             <span className="v">{m3.value == null ? '—' : fMoney(m3.value)}</span>
@@ -169,25 +171,24 @@ export function KetQuaCards({ kq }: { kq: Section<KetQua> }) {
           {src.length === 0 ? (
             <EmptyNote />
           ) : (
-            <div className="plot" style={{ marginTop: 8, height: Math.max(80, src.length * 28) }}>
-              <HBarsChart
-                noCs
-                lw={96}
-                rows={src.map((r) => ({
-                  name: r.name,
-                  v: r.v,
-                  lab: fN(r.v),
-                  color: 'var(--acc)',
-                  tip: {
-                    title: r.name,
-                    rows: [
-                      { c: 'var(--acc)', n: 'HS mới', v: fN(r.v) },
-                      { n: 'Tỉ trọng', v: fP(srcAll ? r.v / srcAll : 0) },
-                    ],
-                  },
-                }))}
-              />
-            </div>
+            <HBarsChart
+              noCs
+              lw={96}
+              rowH={SRC_ROW_H}
+              rows={src.map((r) => ({
+                name: r.name,
+                v: r.v,
+                lab: fN(r.v),
+                color: 'var(--acc)',
+                tip: {
+                  title: r.name,
+                  rows: [
+                    { c: 'var(--acc)', n: 'HS mới', v: fN(r.v) },
+                    { n: 'Tỉ trọng', v: fP(srcAll ? r.v / srcAll : 0) },
+                  ],
+                },
+              }))}
+            />
           )}
         </ChartCard>
       </div>

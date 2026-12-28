@@ -690,6 +690,13 @@
   min-width: 0;
   height: 360px;
 }
+/* Cột hai thẻ mà thẻ dưới cao theo nội dung (HS mới theo nguồn, Tester 10:16 28/12): thẻ trên giữ phần còn lại của 360px,
+   thẻ dưới cao theo số thanh; nhiều nguồn thì cột cao hơn 360px thay vì dồn thanh. */
+.bc .stack.fit {
+  grid-template-rows: minmax(160px, 1fr) auto;
+  height: auto;
+  min-height: 360px;
+}
 .bc .stack > .card {
   min-height: 0;
   padding-bottom: 14px;
