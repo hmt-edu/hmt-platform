@@ -273,7 +273,7 @@ const sua = (t, r, c, v) => {
     (await p.isHidden('#form')) && (await p.textContent('#lead')).includes('Tick ô'),
   );
   await doc('CS1', 2);
-  await p.screenshot({ path: 'a1.png' });
+  await p.screenshot({ path: require('os').tmpdir() + '/hmt-hen-test-a1.png' });
   await p.click('#hen');
   await cho();
   ok('nhac ngay', (await baoLa()) === 'Chọn ngày test.');
@@ -360,7 +360,7 @@ const sua = (t, r, c, v) => {
   await p.click(kq + 'button:text-is("Nâng cao")');
   await p.fill(kq + 'input >> nth=1', 'Thầy Mẫu');
   await p.fill(kq + 'textarea', 'Chắc Đại, yếu Hình');
-  await p.screenshot({ path: 'a2.png', fullPage: true });
+  await p.screenshot({ path: require('os').tmpdir() + '/hmt-hen-test-a2.png', fullPage: true });
   await p.click('text=Lưu kết quả');
   await cho();
   h = hen(2);
@@ -556,7 +556,7 @@ const sua = (t, r, c, v) => {
   ok('khong loi js', !loiJs.length, loiJs);
   await b.close();
   console.log(dat + ' đạt, ' + hong + ' hỏng');
-  require('fs').writeFileSync(__dirname + '/gop.txt', S['_GOP']._f);
+  require('fs').writeFileSync(require('os').tmpdir() + '/hmt-hen-test-gop.txt', S['_GOP']._f);
 })().catch((e) => {
   console.error(e);
   process.exit(1);
