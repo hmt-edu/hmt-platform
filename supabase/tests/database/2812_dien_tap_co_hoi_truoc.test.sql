@@ -100,6 +100,15 @@ create temp table c5_before as
     from app.opportunity o where o.lead_id = (select lead_id from c5);
 select is((select count(*)::integer from c5_before), 1, 'C5 nền: có đúng một cơ hội tạo tay');
 
+-- Chụp mọi cơ hội ngay sau phần sửa tay: lượt 2 không được nhân đôi, không đổi người phụ trách, giai đoạn, phụ huynh (Chat 10:46).
+create temp table opp_snap as
+  select o.id, o.legacy_ref, o.owner_id, o.stage_code, o.substage_code, o.parent_id, o.updated_at,
+         (select count(*) from app.opportunity_stage_history h where h.opportunity_id = o.id) as hist
+    from app.opportunity o;
+select is((select count(*)::integer from opp_snap where legacy_ref like 'DT2812-%'), 20, 'Nền lượt 2: chụp đủ 20 cơ hội của tệp');
+select is((select count(*)::integer from opp_snap where legacy_ref like 'DT2812-%' and owner_id is distinct from pg_temp.uid('sale')), 0,
+          'Nền lượt 2: 20 cơ hội nạp đúng người phụ trách theo tệp');
+
 -- ================= Lượt 2: ngày số dư đầu kỳ, rồi PHU_HUYNH, HOC_SINH, LOP, GHI_DANH, DOANH_SO, điểm danh cũ =================
 select pg_temp.sudo($$insert into app.setting_branch (setting_key, branch_id, value, is_active)
   select 'opening_balance_date', id, to_char(current_date + 7, 'YYYY-MM-DD'), true from app.branch where code = 'CS5'
@@ -132,6 +141,9 @@ select is(pg_temp.n($$select count(*) from app.note where entity_type = 'OPPORTU
                        and body = 'Ghi chú sửa tay diễn tập $$ || n || $$'$$), 1, 'C2 E0' || n || ': ghi chú sửa tay còn')
   from opp_of where n between 7 and 9;
 
+select is(pg_temp.ph_count('09000281' || lpad(n::text, 2, '0')), 1, 'C2 E0' || n || ': sau khi đổi tên, lượt 2 không tạo phụ huynh trùng SĐT')
+  from generate_series(7, 9) n;
+
 -- C3: E10–E11 (mã cơ hội khác mã phụ huynh, cùng SĐT): kỳ vọng một phụ huynh mỗi SĐT; khác 1 là LỆCH, báo Code sửa hàm.
 select diag('C3 E' || n || ': số phụ huynh có SĐT = ' || pg_temp.ph_count('09000281' || n)) from generate_series(10, 11) n;
 select is(pg_temp.ph_count('09000281' || n), 1, 'C3 E' || n || ': một phụ huynh mỗi SĐT (khác 1 là LỆCH)') from generate_series(10, 11) n;
@@ -143,6 +155,28 @@ select diag('C4 E' || n || ': số phụ huynh có SĐT = ' || pg_temp.ph_count(
   from generate_series(12, 13) n;
 select is(pg_temp.ph_count('09000281' || n), 1, 'C4 E' || n || ': không tạo thêm phụ huynh trùng SĐT (khác 1 là LỆCH)')
   from generate_series(12, 13) n;
+
+-- Cơ hội có trước không bị nhân đôi: vẫn 20 cơ hội DT2812-, không cơ hội mới nào của phụ huynh SĐT 0900028101–15 sau lượt 1.
+select is(pg_temp.n($$select count(*) from app.opportunity where legacy_ref like 'DT2812-%'$$), 20, 'Không nhân đôi: vẫn 20 cơ hội của tệp sau lượt 2');
+select is(pg_temp.n($$select count(*) from app.opportunity o join app.parent p on p.id = o.parent_id
+                       where o.id not in (select id from opp_snap)
+                         and (p.phone between '0900028101' and '0900028115' or p.phone_2 between '0900028101' and '0900028115')$$), 0,
+          'Không nhân đôi: lượt 2 không tạo cơ hội mới cho phụ huynh SĐT 0900028101–15');
+-- Cả 20 cơ hội: người phụ trách, giai đoạn, nhóm con, phụ huynh, lúc sửa và số dòng lịch sử giai đoạn y hệt lúc chụp.
+select diag('Cơ hội bị lượt 2 đổi: ' || b.legacy_ref || ' ' || (b.owner_id, b.stage_code, b.substage_code, b.parent_id, b.updated_at, b.hist)::text
+            || ' → ' || (o.owner_id, o.stage_code, o.substage_code, o.parent_id, o.updated_at,
+                         (select count(*) from app.opportunity_stage_history h where h.opportunity_id = o.id))::text)
+  from opp_snap b join app.opportunity o on o.id = b.id
+ where b.legacy_ref like 'DT2812-%'
+   and (o.owner_id, o.stage_code, o.substage_code, o.parent_id, o.updated_at,
+        (select count(*) from app.opportunity_stage_history h where h.opportunity_id = o.id))
+       is distinct from (b.owner_id, b.stage_code, b.substage_code, b.parent_id, b.updated_at, b.hist);
+select is((select count(*)::integer from opp_snap b join app.opportunity o on o.id = b.id
+            where b.legacy_ref like 'DT2812-%'
+              and (o.owner_id, o.stage_code, o.substage_code, o.parent_id, o.updated_at,
+                   (select count(*) from app.opportunity_stage_history h where h.opportunity_id = o.id))
+                  is not distinct from (b.owner_id, b.stage_code, b.substage_code, b.parent_id, b.updated_at, b.hist)), 20,
+          'Cả 20 cơ hội: không đổi người phụ trách, giai đoạn, nhóm con, phụ huynh, lịch sử giai đoạn sau lượt 2');
 
 -- C5: cơ hội tạo tay không bị lượt 2 đổi, không thêm dòng lịch sử giai đoạn.
 select is((select (o.updated_at, o.stage_code, o.substage_code, o.parent_id)::text from app.opportunity o where o.id = b.id),
