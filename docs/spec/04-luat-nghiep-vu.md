@@ -412,7 +412,7 @@ Anh Trường chốt 04/11/2026: dừng v2, làm tiếp v1 cho Cơ sở 5 chạy
 ### 14.2 Người dùng, vai trò, phạm vi
 | Mã | Luật | |
 |---|---|---|
-| R-V2-08 | **Tên đăng nhập** sinh bằng hàm DB: tên + chữ cái đầu họ và tên đệm, không dấu, chữ thường (Nguyễn Văn An thành `annv`); trùng thì thêm số (`annv1`, `annv2`); không đổi được. | [CHỐT] |
+| R-V2-08 | **Tên đăng nhập** sinh bằng hàm DB: tên + chữ cái đầu họ và tên đệm, không dấu, chữ thường (Nguyễn Văn An thành `annv`); trùng thì thêm số (`annv1`, `annv2`). Người dùng không tự đổi; chỉ Quản trị đặt (khi trống) hoặc sửa ở QT-03, tên mới đúng dạng, không trùng (không phân biệt hoa thường), có nhật ký, không đổi mật khẩu, không đăng xuất (anh Trường chốt 15/12/2026 02:45, mig 1132). | [CHỐT] |
 | R-V2-09 | Vai trò mới **MARKETER** và **MARKETING_MANAGER**: quyền như SALES (tuyển sinh), phạm vi tất cả cơ sở. Vai trò MARKETING cũ giữ nguyên. Nhân viên vận hành là ADMIN. Giáo viên, trợ giảng: phạm vi tất cả cơ sở. Phạm vi cơ sở mỗi người là "Tất cả" hoặc danh sách mã cơ sở (ví dụ CS1, CS5). Mỗi người có ô Quản lý trực tiếp (R-HT-06). **MARKETING** (v1 chưa có) tạo mới cùng hai vai trò kia, quyền giống MARKETER, anh chỉnh sau; **không tạo OPERATIONS**. Đã làm ở migration 064; danh sách cơ sở theo từng người (CS1, CS5…) làm riêng (xem doi-chieu-quyet-dinh-v2.md). | [CHỐT 04/11] |
 | R-V2-10 | **CS3 là cơ sở dạy học thường** (có lớp, phòng, học sinh); khối từ 1 đến 12. CS3 **hiện trong ô chọn cơ sở và có cột trong công tắc tính năng** (thay R-HT-02 và chỗ ghi CS3 là Hội sở không có lớp ở spec 02). Đã làm ở migration 064. | [CHỐT 04/11] |
 

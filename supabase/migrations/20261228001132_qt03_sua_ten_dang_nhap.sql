@@ -48,7 +48,7 @@ $$;
 -- Ai gọi: Quản trị (app.assert_account_admin, như Sửa email). Kết quả: tên đăng nhập cũ (null nếu trước đó trống).
 -- Luật:
 --   a) không tự sửa tên đăng nhập của mình (như Sửa email: nhờ Quản trị khác);
---   b) chỉ tài khoản nhân sự (học sinh, phụ huynh đăng nhập bằng mã, không dùng cột này);
+--   b) chỉ tài khoản nhân sự: chặn học sinh (student_code) và phụ huynh (parent_code), họ đăng nhập bằng mã, không dùng cột này;
 --   c) tên mới viết thường, bỏ khoảng trắng hai đầu; đúng dạng R-V2-08 (chữ thường không dấu, số, chấm, gạch; bắt đầu bằng chữ; 2 đến 40 ký tự),
 --      nên dấu cách ở giữa và ký tự lạ bị chặn;
 --   d) không trùng tài khoản khác, không phân biệt hoa thường;
@@ -70,7 +70,7 @@ begin
     perform app.raise_error('HMT_KHONG_TU_DOI_TEN_DANG_NHAP', 'Quản trị không tự sửa tên đăng nhập của mình ở đây; nhờ Quản trị khác.');
   end if;
   -- Luật b: chỉ tài khoản nhân sự.
-  select * into a from app.user_account where id = p_user_id and student_code is null;
+  select * into a from app.user_account where id = p_user_id and student_code is null and parent_code is null;
   if a.id is null then
     perform app.raise_error('HMT_KHONG_TIM_THAY', 'Không tìm thấy tài khoản nhân sự.');
   end if;

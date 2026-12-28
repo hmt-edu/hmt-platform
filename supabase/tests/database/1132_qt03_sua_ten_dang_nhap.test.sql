@@ -20,18 +20,19 @@ begin
   perform set_config('request.jwt.claims', (v_result -> 'claims')::text, true);
 end $$;
 create temp table u (key text primary key, id uuid not null default gen_random_uuid());
-insert into u (key) values ('admin'), ('sales1'), ('nv1'), ('nv2'), ('trong'), ('hs1');
+insert into u (key) values ('admin'), ('sales1'), ('nv1'), ('nv2'), ('trong'), ('hs1'), ('ph1');
 grant select on u to authenticated;
 create function pg_temp.uid(p_key text) returns uuid language sql stable as $$ select id from u where key = p_key $$;
 grant execute on all functions in schema pg_temp to public;
 insert into auth.users (id, aud, role, email, encrypted_password) select id, 'authenticated', 'authenticated', key || '@u1132.hoamatoan.invalid', 'băm-giả' from u;
-insert into app.user_account (id, display_name, login_name, branch_id, must_change_password, username, student_code)
+insert into app.user_account (id, display_name, login_name, branch_id, must_change_password, username, student_code, parent_code)
 select id, 'Giả ' || key, key || '@u1132.hoamatoan.invalid', (select id from app.branch where code = 'CS1'), false,
        case key when 'admin' then 'qt.u1132' when 'sales1' then 'sale.u1132' when 'nv1' then 'nv.mot.u1132' when 'nv2' then 'nv.hai.u1132' else null end,
-       case key when 'hs1' then 'HS991132' else null end
+       case key when 'hs1' then 'HS991132' else null end,
+       case key when 'ph1' then 'PH991132' else null end
   from u;
 insert into app.user_role (user_id, role_code)
-select u.id, v.role from u join (values ('admin', 'ADMIN'), ('sales1', 'SALES'), ('nv1', 'SALES'), ('nv2', 'TEACHER'), ('trong', 'SALES'), ('hs1', 'STUDENT')) v(k, role) on v.k = u.key;
+select u.id, v.role from u join (values ('admin', 'ADMIN'), ('sales1', 'SALES'), ('nv1', 'SALES'), ('nv2', 'TEACHER'), ('trong', 'SALES'), ('hs1', 'STUDENT'), ('ph1', 'PARENT')) v(k, role) on v.k = u.key;
 update app.user_role set is_active = false where role_code = 'ADMIN' and is_active and user_id not in (select id from u);
 
 -- ============ Quyền: chỉ Quản trị ============
@@ -43,6 +44,7 @@ select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 -- ============ Luật a, b: không tự sửa; chỉ tài khoản nhân sự ============
 select is(pg_temp.err($$select app.admin_change_username(pg_temp.uid('admin'), 'qt.moi.u1132')$$), 'HMT_KHONG_TU_DOI_TEN_DANG_NHAP', 'Chặn: Quản trị tự sửa tên đăng nhập của mình');
 select is(pg_temp.err($$select app.admin_change_username(pg_temp.uid('hs1'), 'hoc.sinh.u1132')$$), 'HMT_KHONG_TIM_THAY', 'Chặn: tài khoản học sinh');
+select is(pg_temp.err($$select app.admin_change_username(pg_temp.uid('ph1'), 'phu.huynh.u1132')$$), 'HMT_KHONG_TIM_THAY', 'Chặn: tài khoản phụ huynh');
 select is(pg_temp.err($$select app.admin_change_username(gen_random_uuid(), 'khong.co.u1132')$$), 'HMT_KHONG_TIM_THAY', 'Chặn: tài khoản không có');
 
 -- ============ Luật c: dạng tên (dấu cách, ký tự lạ, chữ có dấu, độ dài, bắt đầu bằng chữ) ============
