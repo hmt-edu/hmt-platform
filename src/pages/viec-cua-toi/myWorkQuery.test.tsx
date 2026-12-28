@@ -7,7 +7,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PrefetchMyWork, myWorkQuery } from './myWorkQuery';
 
 const rpcMock = vi.hoisted(() => vi.fn<(...args: unknown[]) => Promise<unknown>>());
-const st = vi.hoisted(() => ({ pageSize: 50, selected: 'ALL', all: true }));
+type St = { pageSize: number | null; selected: string; all: boolean };
+const st = vi.hoisted((): St => ({ pageSize: 50, selected: 'ALL', all: true }));
 vi.mock('../../lib/db', () => ({
   useDb: () => ({}),
   rpc: (...args: unknown[]) => rpcMock(...args),
