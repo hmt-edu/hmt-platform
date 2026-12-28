@@ -188,6 +188,7 @@ Anh chốt 08/12 (16:40 câu 6; 16:43 câu 5, 7). Kiểm thử: `815_nap_co_hoi_
   - `opportunity_test_state` đếm «Hoàn thành (dữ liệu cũ)» là Hoàn thành (R-V2-31), dùng cho R-CRM-12, R-CRM-14 khi sang L7, L8.
   - Cột mới không bắt buộc `hinh_thuc_test`, `cap_de` theo danh mục; trống là mục «Không rõ (dữ liệu cũ)» `KHONG_RO` (Ngừng, khoá). Môn trống vẫn là Toán.
   - Cột mới `gv_cham`: ghép giáo viên chấm theo mã nhân viên cũ (`legacy_staff_code`, mig 812), không thấy thì theo tên đăng nhập; không ghép được thì cảnh báo (`app.import_find_staff`).
+  - **Mig 1129 (Chat 19:09 28/12, Q-213):** cột mới không bắt buộc `co_so_test` (mã cơ sở nơi test, không phân biệt hoa thường). Trống: cơ sở test là cơ sở của cơ hội như cũ; mã không có thì `HMT_NAP_CO_SO_TEST_SAI`. Chỉ đổi `test_branch_id`; `branch_id`, `created_branch_id` vẫn theo cơ hội. Vá thân đang chạy (pg_get_functiondef). Kiểm thử: `1129_nap_phieu_test_co_so_test.test.sql`.
 
 ## Nối «em» cơ hội với hồ sơ học sinh khi nạp Cơ hội sau Học sinh (Code C, 09/12/2026, migration 820)
 Chat giao 09/12 01:44 (bản đối chiếu file giả của Code A). Kiểm thử: `820_nap_noi_em_co_hoi_sau_hoc_sinh.test.sql`.
