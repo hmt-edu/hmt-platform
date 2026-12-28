@@ -1,66 +1,29 @@
-# Khuôn file Lead MKT 2027 (Apps Script)
+# Khuôn file Lead MKT 2027 (Apps Script), khuôn gọn 28/12/2026
 
-Việc 15.3 (Q-92, Q-94 anh Trường chốt 21/12/2026). **Q-115 (anh chốt 22/12/2026): file chia TAB THEO CƠ SỞ, không còn tab theo tháng.** Script gắn vào file Google Sheet theo dõi lead marketing: tạo tab cơ sở, gắn danh sách chọn theo tab `DANH_MUC`, danh sách phụ thuộc, tự điền Tháng và mã lead, gộp báo cáo. File trong repo là nguồn chính: sửa ở đây, rồi dán lại vào file.
+Anh Trường 28/12: Sheet chỉ giữ thứ cần để sau này nạp vào hệ thống, thao tác càng ít càng tốt; cột thừa xoá, menu cấu hình chỉ quản trị thấy.
+Nguồn chuẩn là bản v7 của Chat (đã chạy thật trên file thử). Chú thích đầu `LeadMkt.gs` và `HenTest.gs` mô tả tab, cột, luật.
 
-## Tab của file
+## Tab
 
-- `MẪU Lead MKT (chuẩn)`: khuôn 29 cột (dòng 1 nhóm cột, dòng 2 tiêu đề, dữ liệu từ dòng 3): 26 cột cũ + `Tháng` (yyyy-mm) + `Cần xem` + `Nguồn dòng`. Mọi tab cơ sở nhân bản từ tab này.
-- Một tab mỗi cơ sở nhập tay, tên đúng tên cơ sở ở cột M «Cơ sở» của `DANH_MUC` (ví dụ `CS1`, `CS2`, `CS5`, `ONLINE`). Chứa cả lead cũ đã chuyển đổi (`Nguồn dòng` = `chuyển đổi`) và lead nhân sự nhập mới (`Nguồn dòng` trống). Có sẵn bộ lọc theo Tháng.
-- `CS4 (tự động)`: CS4 không nhập tay. Tab bị khoá; `DongBoCs4.gs` ghi đè **toàn bộ** lead CS4 từ hệ thống (mọi tháng, kể cả lead cũ đã nạp), `Nguồn dòng` = `hệ thống`.
-- `Báo cáo`: ô C3 là Tháng (yyyy-mm, trống = mọi tháng), ô C4 là Cơ sở (`Tất cả` hoặc một cơ sở). Tab ẩn `_GOP` gộp mọi tab cơ sở theo hai ô này; thẻ số, bảng, biểu đồ đọc `_GOP`.
-- `_GOP`: script chỉ ghi công thức ô A1 (tràn ra A:AC, 29 cột). Giữ dòng có SĐT (cột I) **hoặc** có mã lead (cột A), nên lead không có SĐT vẫn được đếm; cột AD, AE, AF đếm theo mã **hoặc** SĐT. Cột **AD** (số giai đoạn), **AE** (nguồn), **AF** (người phụ trách) ngay sau đó là công thức của tab Báo cáo: `Cập nhật báo cáo` **không xoá, không chèn, không xoá cột** ở `_GOP`.
-- Cột **Z «Cảnh báo»**: công thức mảng ở ô Z3 của tab mẫu, Sheet tự tính. Không script nào ghi hay xoá cột Z (tạo tab, đổ chuyển đổi, đồng bộ CS4); tạo tab mới giữ nguyên công thức ở dòng 3.
-- `DANH_MUC`: bảng gốc cột A–E (`loai`, `ten`, `cha`, `ma`, `dang_dung`) và cột danh sách H–O (công thức FILTER từ hàng 2): H Source, I Channel, J Medium, K Giai đoạn, L Nhóm con, M Cơ sở, N Người phụ trách, O Khối.
+- Tab cơ sở nhập tay (CS1, CS2, CS5, ONLINE) và tab mẫu: 15 cột (`HMT.TIEU_DE`; 13 cột thấy, Mã lead và Ngày chốt ẩn), dòng 1 tiêu đề, dữ liệu từ dòng 2. Cột A là ô tick «Hẹn test».
+- `CS4 (tự động)`: `DongBoCs4.gs` tự tạo và tự dựng khuôn RIÊNG 29 cột (dòng 1 ghi chú, dòng 2 tiêu đề, dữ liệu từ dòng 3), không nhân bản tab mẫu, không có ô tick. Mỗi lần đồng bộ gỡ danh sách chọn, định dạng có điều kiện còn sót rồi ghi đè cả 29 cột. Công thức `_GOP` đọc `A3:AC` của tab này.
+- `Hẹn test`: `HenTest.gs` ghi, mỗi dòng một lượt hẹn; tên cột nạp được vào Phiếu Test (`HT.NAP`). `Báo cáo` đọc tab ẩn `_GOP` (ghép các tab về 29 cột cũ).
 
-## Cài (chủ file, trên trình duyệt, đúng tài khoản Google sở hữu file)
+## Cài
 
-1. Mở file Sheet → Tiện ích mở rộng → Apps Script. Xoá mã mẫu, dán `LeadMkt.gs`, `DongBoCs4.gs` và `HenTest.gs` (ba file trong cùng dự án), lưu.
-2. (Nên làm) Dịch vụ → thêm **Google Sheets API** (dịch vụ nâng cao) để `Tạo tab cơ sở` tạo filter view «Theo Tháng». Không thêm thì script dùng bộ lọc thường của tab.
-3. Tải lại file Sheet. Menu **HMT** hiện ra (do `onOpen`).
-4. Bấm một mục trong menu HMT lần đầu: Google hỏi cấp quyền cho chính file này, chủ file đồng ý một lần. Danh sách phụ thuộc, tự điền Tháng và mã (`onEdit`) chạy được ngay, không cần cấp quyền.
-5. Thuộc tính tập lệnh cho đồng bộ CS4 (anh Trường dán, không nằm trong mã): `SHEET_EXPORT_URL`, `SHEET_EXPORT_TOKEN`, `SHEET_EXPORT_CO_SO` (trống = CS4), `SHEET_EXPORT_TU_THANG` (tháng lead sớm nhất cần lấy, yyyy-mm, bắt buộc). Rồi chạy `caiLichDongBoCs4` một lần để đặt lịch mỗi giờ.
-6. Không có khoá, mật khẩu hay id file nào trong mã.
+Dán `LeadMkt.gs`, `HenTest.gs`, `DongBoCs4.gs` vào cùng dự án Apps Script của file (sửa ở repo rồi dán lại, không sửa thẳng trên file). Khoá đồng bộ CS4 xem chú thích đầu `DongBoCs4.gs`.
 
-## Menu HMT
+## Menu
 
-- **Tạo tab cơ sở**: tab mẫu còn 26 cột thì tự thêm cột cho đủ 29. Tạo đủ các tab còn thiếu (mỗi cơ sở nhập tay một tab + `CS4 (tự động)`) từ tab mẫu, cột Tháng dạng chữ, bộ lọc theo Tháng. Tab đã có thì không tạo lại, không ghi đè. Xong thì gắn lại báo cáo.
-- **Cập nhật danh mục**: gắn lại danh sách chọn cho mọi tab nhập tay theo các cột danh sách của `DANH_MUC`. Chạy sau khi sửa bảng gốc.
-- **Cập nhật báo cáo**: gắn lại `_GOP` theo các tab cơ sở hiện có và danh sách chọn ô Cơ sở. Chạy sau khi thêm cơ sở.
-- **Đồng bộ tab CS4**: chạy `dongBoCs4` ngay (không chờ lịch).
-- **Hẹn test**: mở bảng «Hẹn test» bên phải Sheet (`HenTest.gs`, xem mục dưới).
-- **Thu gọn cột** / **Hiện đủ cột**: ẨN (không xoá) các cột ít dùng ở tab mẫu, tab cơ sở, tab tự động (Mã lead, Cơ sở, Source, Năm sinh, Trường, Phường/xã, Liên hệ 1–3, ngày hẹn test, ngày test, ngày chốt, Tháng, Cần xem, Nguồn dòng); script, báo cáo, đồng bộ vẫn đọc theo số cột. Hiện đủ cột chỉ ở tab đang mở.
-- **Cập nhật danh mục** cũng gắn danh sách Medium, Nhóm con theo mục cha của TỪNG dòng cho cả tab, và gắn ô tick cột G.
-
-## Luật trong mã
-
-- **Danh sách phụ thuộc:** chọn Source thì xoá Channel, Medium và gắn danh sách Channel theo Source. Chọn Channel thì gắn Medium và tự điền Source (cột ẩn) theo Channel (mỗi Channel thuộc một Source). Chọn Giai đoạn thì gắn Nhóm con. Mục cha không có tầng dưới (ví dụ Hotline) thì bỏ danh sách chọn. Chỉ lấy mục có `dang_dung = Có`.
-- **Ngày tự điền:** nhập SĐT ở dòng chưa có `Ngày giờ nhận` thì ghi hôm nay; chọn giai đoạn L8 mà `Ngày chốt` (cột ẩn) trống thì ghi hôm nay. «Hôm nay» theo múi giờ của file.
-- **Cột G «Hẹn test»** (chỗ cột Campaign cũ, không còn dùng): ô tick để mở bảng Hẹn test cho nhiều em. Chỉ gắn luật ô tick, không ghi FALSE. Ô tick trống vẫn đọc ra FALSE, nên `Đổ vào file 2027` (ChuyenDoiLeadCu.gs) và `Đồng bộ tab CS4` (DongBoCs4.gs) bỏ cột G khi dò dòng cuối, khi ghi và khi xoá, như cột Z.
-- **Tháng:** sửa `Ngày giờ nhận` thì điền `Tháng` (yyyy-mm, dạng chữ). Đọc được ô ngày của Sheet, `dd/mm/yyyy[ hh:mm]` và `yyyy-mm-dd`.
-- **Mã lead:** nhập số điện thoại ở dòng chưa có mã thì điền `MKT<yymm>-<4 chữ số>` theo **tháng của dòng** (`Ngày giờ nhận`; trống thì tháng hiện tại), không theo tab. Số lấy bằng số lớn nhất của tháng đó **trên toàn file** cộng 1, không lấp lỗ hổng. Dòng đã có mã thì không ghi đè. Cột `Cơ sở` trống thì điền tên tab.
-- **Bỏ qua:** tab tự động, tab không phải tab cơ sở, dòng tiêu đề, và sửa nhiều ô cùng lúc (dán khối).
-- **Đồng bộ CS4:** hệ thống trả mỗi lần một tháng, nên script gọi từng tháng từ `SHEET_EXPORT_TU_THANG` đến tháng hiện tại (giờ Việt Nam), gộp rồi ghi đè. Một tháng lỗi thì không ghi gì, giữ dữ liệu cũ.
-- Chỉ báo bằng toast, không dùng hộp thoại `alert`, `confirm`, `prompt`. Danh mục không viết cứng trong mã: đọc từ tab `DANH_MUC`.
-- Script chưa chuẩn hoá số điện thoại ở tab cơ sở: giữ nguyên chữ người nhập (bảng Hẹn test chuẩn hoá khi ghi sang tab `Hẹn test`, xem dưới).
-- **Cấp mã trong khoá tài liệu:** `onEdit` cấp mã lead trong `LockService.getDocumentLock()`, cùng khoá bảng Hẹn test dùng khi cấp mã cho lead chưa có mã; hai người cùng lúc không nhận trùng mã. Không lấy được khoá sau 10 giây thì vẫn cấp như cũ.
-- **Kiểm dữ liệu chặn** (SĐT 10 số, ngày, danh sách chọn) chỉ chặn người nhập tay. Khi script ghi (đổ chuyển đổi, đồng bộ CS4) thì cất luật kiểm của vùng, gỡ, ghi, rồi gắn lại đúng luật cũ: dòng có giá trị sai vẫn ghi được, ô sai hiện dấu đỏ của Sheet, lý do ở cột `Cần xem`. Không cần thêm quyền Google nào.
-
-## Bảng «Hẹn test» (`HenTest.gs`, Q-213 anh chốt 28/12/2026)
-
-Menu **HMT → Hẹn test** mở bảng bên phải. Tick ô «Hẹn test» (cột G) ở dòng khách của tab cơ sở (tick nhiều em thì bảng làm lần lượt, tối đa 30), chọn ngày giờ, hình thức, bấm «Hẹn test»; hẹn xong ô tự bỏ tick. Bảng có danh sách lịch test (lọc theo người phụ trách) để ghi kết quả: Đã test (kèm điểm hoặc chưa có điểm), Không đến, Hủy (kèm lý do), Dời lịch, Sửa lại. Tab `CS4 (tự động)` không dùng bảng này (CS4 hẹn test trên hệ thống).
-
-- **Tab `Hẹn test`**: mỗi dòng là MỘT lượt hẹn (mã `HT<yymm>-<4 số>` theo tháng của ngày test). Dời lịch: dòng cũ thành «Dời lịch», thêm dòng mới, cột `Dời từ` giữ mã cũ. Tab do bảng ghi (khoá cảnh báo), không gõ tay. Tên cột khớp bộ nạp Phiếu Test của hệ thống (`PHIEU_TEST`, mig 151, 815; xem `HT.NAP`): Hình thức → `hinh_thuc_test` (Offline, Online đúng tên danh mục), Cấp độ đề → `cap_de` (Cơ bản, Nâng cao), GV chấm → `gv_cham`, Cơ sở test → `co_so_test` (bộ nạp hiện chưa đọc cột này). Dòng «Dời lịch» không nạp.
-- **Tìm lead theo MÃ** ngay trước khi ghi (người khác có thể vừa sắp xếp, chèn dòng); lead chưa có mã thì phải đúng dòng và đúng SĐT lúc bấm, bảng cấp mã luôn. Dòng mới của tab `Hẹn test` nằm sau dòng cuối có chữ.
-- **Hai người cùng lúc**: mọi lần ghi chạy trong khoá tài liệu (chờ tối đa 15 giây, không được thì báo bấm lại). Em đang có lịch thì không hẹn thêm, phải «Dời lịch»; lượt vừa được người khác cập nhật thì báo.
-- Một lead chỉ một lịch «Đã hẹn» cùng lúc, kể cả khác môn (Chat chốt 28/12); «Không đến» giữ lead ở L5A để còn theo tiếp.
-- **Giai đoạn lead chỉ đi tới**: hẹn → `L5A` (chỉ khi lead còn ≤ L5); Đã test → `L6A` (chưa điểm) hoặc `L6B` (có điểm); Hủy → nhóm con của lý do (chỉ khi ≤ L5); Sửa lại → `L5A`. Lead đã L7, L8 không bị đổi. Lead còn lượt khác **đã test** (ví dụ môn khác) thì Sửa lại hay «chưa có điểm» ở lượt này không đưa giai đoạn, ngày test của lead lùi về.
-- **Ngày giờ**: theo múi giờ của file Sheet. Ngày test ghi ô ngày thật (dd/mm/yyyy); giờ dạng chữ `HH:MM`; năm học bắt đầu tháng 7 (gợi ý năm sinh theo khối).
-- **SĐT**: bỏ dấu cách, chấm, gạch; `+84`/`84` đầu thành `0`; 9 số (Sheet làm rơi số 0) thêm `0`. Không đủ 10 số đầu 0 thì chặn lúc hẹn, sửa ở dòng lead trước (bộ nạp Phiếu Test đòi đúng dạng này).
-- Danh mục giờ test, môn đọc từ `DANH_MUC` (loại `GIO_TEST`, `MON`), chưa có thì dùng mặc định trong mã; lý do huỷ là nhóm con `L5C`…`L5Z`. Không dùng hộp thoại `alert`, `confirm`, `prompt`.
+- **Hẹn test › Mở bảng hẹn test**: mọi người.
+- **Quản trị** (chỉ người sửa được tab DANH_MUC đang khoá; gọi thẳng hàm cũng bị chặn): cập nhật danh mục, cập nhật báo cáo, tạo tab cơ sở, đồng bộ tab CS4, hiện/ẩn tab cấu hình.
+- `chuyenKhuonGon` (chuyển tab 29 cột cũ sang 15 cột) chạy MỘT lần từ trình soạn script, sau khi sao lưu file.
 
 ## Kiểm thử
 
-`npx vitest run scripts/apps-script/lead-mkt` dùng SpreadsheetApp, UrlFetchApp giả, dữ liệu giả: tab cơ sở, cột Tháng, mã lead toàn file (cấp trong khoá), danh sách phụ thuộc, công thức `_GOP`, đồng bộ CS4 nhiều tháng, đổ vào file 2027. `hen-test.test.ts` kiểm bảng Hẹn test không cần trình duyệt: hàm thuần (năm sinh, mã hẹn, điểm, ngày giờ, trạng thái phiếu, SĐT) và các hàm bảng gọi (tạo hẹn, cấp mã, tìm lead theo mã khi dòng bị đổi chỗ, dời lịch, chặn hẹn trùng, hủy, không đến, sửa lại, chờ chấm, không kéo lùi giai đoạn, online, CS4). Phần bấm trong bảng (giao diện) thử bằng Playwright ngoài repo.
+- `khuon-gon.test.ts` (vitest, chạy trên `thu/gia.cjs`): chuyển khuôn, cấp mã, hẹn, dời, sửa tay. Bài `it.fails` là lỗi đã báo Chat, chưa sửa.
+- `thu/thu.cjs`: bộ thử của Chat, giao diện bảng thật trong Chromium (`node scripts/apps-script/lead-mkt/thu/thu.cjs`).
+- `dong-bo-cs4.test.ts`, `chuyen-doi-lead-cu.test.ts`: vitest.
 
 # Chuyển đổi Lead MKT cũ (`ChuyenDoiLeadCu.gs`)
 
@@ -89,7 +52,9 @@ Mỗi lần chạy ghi đè ba tab của file chuyển đổi: `KET_QUA_CHUYEN_D
 - L8 thiếu ngày chốt ghi `Lưu ý` (file cũ không có cột này); từ L5 nhắc tên và năm sinh học sinh.
 - Chỉ báo bằng toast. Danh mục và quy đổi đọc từ tab, không viết cứng.
 
-## Đổ vào file 2027 (Q-115)
+## Đổ vào file 2027 (Q-115): ĐÃ KHOÁ 28/12
+
+File 2027 nay là khuôn gọn 15 cột; đường đổ dưới đây viết cho khuôn 29 cột cũ nên menu chỉ báo khoá, không ghi gì (`doVaoFile2027`). Phần dưới giữ để đối chiếu.
 
 Menu **HMT → Đổ vào file 2027** chạy lại chuyển đổi rồi ghi dòng đã chuyển vào file «HMT · Lead MKT 2027»:
 

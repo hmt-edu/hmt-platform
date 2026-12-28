@@ -4,7 +4,9 @@
  *
  * Cách chạy: mỗi giờ (caiLichDongBoCs4() tạo lịch một lần) gọi Function sheet-export của hệ thống cho TỪNG tháng, từ tháng bắt đầu
  * đến tháng hiện tại (hệ thống trả mỗi lần một tháng, đúng 26 cột của khuôn), gộp lại, thêm 3 cột Tháng · Cần xem · Nguồn dòng,
- * xoá phần dữ liệu cũ của tab (giữ dòng tiêu đề, định dạng) rồi ghi đè. Một tháng lỗi thì không ghi gì, giữ dữ liệu cũ.
+ * xoá phần dữ liệu cũ của tab rồi ghi đè. Một tháng lỗi thì không ghi gì, giữ dữ liệu cũ.
+ * Tab «CS4 (tự động)» có khuôn RIÊNG 29 cột (dungTabCs4_), dữ liệu từ dòng 3; chưa có tab thì tự tạo. Không nhân bản tab mẫu (15 cột),
+ * không có ô tick, không có công thức Cảnh báo: công thức _GOP của LeadMkt.gs đọc thẳng A3:AC của tab này.
  * Khoá: Script Properties của file thật (Tiện ích mở rộng › Apps Script › Cài đặt dự án › Thuộc tính tập lệnh), do anh Trường dán:
  *   SHEET_EXPORT_URL      địa chỉ Function sheet-export của môi trường
  *   SHEET_EXPORT_TOKEN    khoá riêng, trùng secret SHEET_EXPORT_TOKEN của Function (không nằm trong mã, không gửi qua thư)
@@ -15,45 +17,65 @@
 
 var DONG_BO = {
   HEADER: 'x-sheet-export-token',
-  SO_COT: 26, // hệ thống trả 26 cột của khuôn
-  DONG_DAU: 3, // dòng dữ liệu đầu (dòng 1 nhóm cột, dòng 2 tiêu đề), trùng HMT.DONG_DAU
+  SO_COT: 26, // hệ thống trả 26 cột của khuôn (mig 920, app.sheet_lead_row)
+  DONG_DAU: 3, // dòng dữ liệu đầu (dòng 1 ghi chú, dòng 2 tiêu đề), trùng HMT.DONG_DAU_TU_DONG của LeadMkt.gs
   HAU_TO: ' (tự động)',
   NGUON_DONG: 'hệ thống',
   MUI_GIO: 'Asia/Ho_Chi_Minh',
-  SO_COT_TAB: 29, // 26 cột hệ thống + Tháng + Cần xem + Nguồn dòng
-  // Cột «Cảnh báo» (Z): hệ thống trả trống (Sheet tự tính), tab có công thức mảng ở Z3. Không ghi, không xoá cột này.
-  COT_CANH_BAO: 26,
-  // Cột G «Hẹn test» (ô tick của LeadMkt.gs, chỗ cột Campaign cũ; tab tự động nhân bản từ tab mẫu nên có luật ô tick): không ghi,
-  // không xoá, để chữ Campaign của hệ thống không thành ô tick sai. CS4 hẹn test trên hệ thống, không dùng ô tick này.
-  COT_TICK: 7,
+  SO_COT_TAB: 29, // 26 cột hệ thống + Tháng + Cần xem + Nguồn dòng; công thức _GOP của LeadMkt.gs đọc A3:AC
+  // Tiêu đề 29 cột, đúng thứ tự cột của app.sheet_lead_row (mig 920) và ba cột thêm.
+  TIEU_DE: [
+    'Mã lead',
+    'Ngày giờ nhận',
+    'Cơ sở',
+    'Source',
+    'Channel',
+    'Medium',
+    'Campaign',
+    'Họ tên PH',
+    'SĐT PH',
+    'Họ tên HS',
+    'Khối',
+    'Năm sinh HS',
+    'Trường',
+    'Phường/xã',
+    'Nhu cầu',
+    'Người phụ trách',
+    'Giai đoạn',
+    'Nhóm con / Lý do',
+    'Liên hệ lần 1',
+    'Liên hệ lần 2',
+    'Liên hệ lần 3',
+    'Ngày hẹn test',
+    'Ngày test',
+    'Ngày chốt',
+    'Ghi chú',
+    'Cảnh báo',
+    'Tháng',
+    'Cần xem',
+    'Nguồn dòng',
+  ],
+  GHI_CHU_TAB:
+    'Tab tự động: hệ thống ghi đè mỗi giờ (menu Quản trị › Đồng bộ tab CS4). Không nhập tay ở tab này.',
 };
 
 /**
- * Các đoạn cột liên tiếp [cột đầu, số cột] của 1..soCot, bỏ cột boQua (một số hoặc mảng số).
- * Ví dụ (29, 26) → [[1, 25], [27, 3]]; (29, [7, 26]) → [[1, 6], [8, 18], [27, 3]].
+ * Dựng khuôn RIÊNG của tab tự động (khuôn gọn 28/12: tab mẫu chỉ còn 15 cột, không nhân bản mẫu nữa): đúng 29 cột, dòng 1 ghi chú,
+ * dòng 2 tiêu đề, cố định 2 dòng đầu. Gỡ mọi danh sách chọn, ô tick, định dạng có điều kiện còn sót của tab nhân bản từ mẫu cũ,
+ * nên ghi giá trị của hệ thống không bị kiểm dữ liệu chặn. Chạy mỗi lần đồng bộ, không đổi dữ liệu.
  */
-function doanCotDb_(soCot, boQua) {
-  var bo = [].concat(boQua);
-  var out = [];
-  var dau = 1;
-  for (var c = 1; c <= soCot + 1; c++) {
-    if (bo.indexOf(c) >= 0 || c === soCot + 1) {
-      if (c > dau) out.push([dau, c - dau]);
-      dau = c + 1;
-    }
-  }
-  return out;
-}
-
-/**
- * Ghi một khối ô không bị kiểm dữ liệu chặn (tab nhân bản từ tab mẫu có kiểm dữ liệu CHẶN: ghi giá trị sai sẽ ném lỗi, dừng giữa chừng):
- * cất luật kiểm, gỡ, ghi, gắn lại đúng luật cũ.
- */
-function ghiVungDb_(o, v) {
-  var kiem = o.getDataValidations();
-  o.clearDataValidations();
-  o.setValues(v);
-  o.setDataValidations(kiem);
+function dungTabCs4_(sh) {
+  var n = DONG_BO.SO_COT_TAB;
+  var co = sh.getMaxColumns();
+  if (co < n) sh.insertColumnsAfter(co, n - co);
+  if (co > n) sh.deleteColumns(n + 1, co - n);
+  var tat = sh.getRange(1, 1, sh.getMaxRows(), n);
+  tat.clearDataValidations();
+  sh.setConditionalFormatRules([]);
+  sh.getRange(1, 1, 1, n).breakApart().clearContent();
+  sh.getRange(1, 1).setValue(DONG_BO.GHI_CHU_TAB);
+  sh.getRange(2, 1, 1, n).setValues([DONG_BO.TIEU_DE]).setFontWeight('bold');
+  sh.setFrozenRows(2);
 }
 
 /** Tháng hiện tại giờ Việt Nam: 'yyyy-MM'. */
@@ -134,11 +156,6 @@ function dongBoCs4() {
     return;
   }
   var tab = coSo + DONG_BO.HAU_TO;
-  var sh = ss.getSheetByName(tab);
-  if (!sh) {
-    ss.toast('Chưa có tab «' + tab + '». Chạy HMT › Tạo tab cơ sở trước.', 'HMT', 8);
-    return;
-  }
   var res = UrlFetchApp.fetchAll(
     thang.map(function (t) {
       return {
@@ -162,27 +179,15 @@ function dongBoCs4() {
       dong.push(r.concat([thang[i], '', DONG_BO.NGUON_DONG]));
     });
   }
-  // Tab thiếu cột (nhân bản từ tab mẫu cũ 26 cột) thì thêm cột cho đủ.
-  var co = sh.getMaxColumns();
-  if (co < DONG_BO.SO_COT_TAB) sh.insertColumnsAfter(co, DONG_BO.SO_COT_TAB - co);
-  var doan = doanCotDb_(DONG_BO.SO_COT_TAB, [DONG_BO.COT_TICK, DONG_BO.COT_CANH_BAO]);
-  // Ghi đè: xoá chữ phần dữ liệu cũ (giữ định dạng, giữ cột Cảnh báo), rồi ghi dòng mới từ dòng đầu. Cột Tháng giữ dạng chữ.
+  // Chỉ sau khi mọi tháng trả đủ mới đụng tab: chưa có thì tạo (cuối file), có rồi thì dựng lại khuôn riêng.
+  var sh = ss.getSheetByName(tab) || ss.insertSheet(tab, ss.getNumSheets());
+  dungTabCs4_(sh);
+  // Ghi đè: xoá chữ phần dữ liệu cũ, rồi ghi cả 29 cột từ dòng đầu một lần. Cột Tháng giữ dạng chữ (yyyy-mm).
   var cu = Math.max(sh.getLastRow() - DONG_BO.DONG_DAU + 1, 0);
-  if (cu > 0) {
-    doan.forEach(function (d) {
-      sh.getRange(DONG_BO.DONG_DAU, d[0], cu, d[1]).clearContent();
-    });
-  }
+  if (cu > 0) sh.getRange(DONG_BO.DONG_DAU, 1, cu, DONG_BO.SO_COT_TAB).clearContent();
   if (dong.length > 0) {
     sh.getRange(DONG_BO.DONG_DAU, DONG_BO.SO_COT + 1, dong.length, 1).setNumberFormat('@');
-    doan.forEach(function (d) {
-      ghiVungDb_(
-        sh.getRange(DONG_BO.DONG_DAU, d[0], dong.length, d[1]),
-        dong.map(function (r) {
-          return r.slice(d[0] - 1, d[0] - 1 + d[1]);
-        }),
-      );
-    });
+    sh.getRange(DONG_BO.DONG_DAU, 1, dong.length, DONG_BO.SO_COT_TAB).setValues(dong);
   }
   ss.toast(
     'Đã đồng bộ ' +
