@@ -117,12 +117,14 @@ const sua = (t, r, c, v) => {
       lay('CS2', 2, 'GHI_CHU') === 'gọi rồi · Trường: THCS Mẫu' &&
         lay('CS2', 3, 'GHI_CHU') === 'học trường yên hòa',
     );
-    ok('con 15 cot', s.getMaxColumns() === 15);
+    ok('con 17 cot', s.getMaxColumns() === 17);
     ok(
       'medium theo dong',
-      s._v['2:4'].ds.length === 2 && s._v['3:4'] === null && s._v['4:4'] === null,
+      s._v['2:' + C.MEDIUM].ds.length === 2 &&
+        s._v['3:' + C.MEDIUM] === null &&
+        s._v['4:' + C.MEDIUM] === null,
     );
-    ok('nguoi co so minh dung truoc', s._v['2:10'].ds[0] === 'Tư vấn Hai');
+    ok('nguoi co so minh dung truoc', s._v['2:' + C.NGUOI].ds[0] === 'Tư vấn Hai');
     const t = lay('CS2', 2, 'GHI_CHU');
     ctx.chuyenKhuonGon();
     ok('chay lai khong doi', lay('CS2', 2, 'GHI_CHU') === t);
@@ -134,11 +136,229 @@ const sua = (t, r, c, v) => {
     );
     ok('cong thuc gop', /VSTACK/.test(S['_GOP']._f) && /CS4 \(tự động\)/.test(S['_GOP']._f));
   }
+  ok('thang nam khi chuyen', lay('CS2', 2, 'THANG') === 12 && lay('CS2', 2, 'NAM') === 2026);
+  // tách khách cũ 2026 ra tab riêng, chạy trên khuôn 15 cột đang có ở file thật
+  {
+    const G15 = [
+      'Hẹn test',
+      'Ngày nhận',
+      'Channel',
+      'Medium',
+      'Tên phụ huynh',
+      'SĐT',
+      'Tên học sinh',
+      'Khối',
+      'Nhu cầu',
+      'Phụ trách',
+      'Giai đoạn',
+      'Lý do',
+      'Ghi chú',
+      'Mã lead',
+      'Ngày chốt',
+    ];
+    const cat = {};
+    const giuS = { ...S };
+    ['CS1', 'CS2', 'CS5', 'ONLINE', 'MẪU Lead MKT (chuẩn)'].forEach((n) => {
+      S[n] = G.mk(n, 80, 15);
+      S[n].getRange(1, 1, 1, 15).setValues([G15]);
+    });
+    ctx.NHO_ = {};
+    delete S['Hẹn test CS2'];
+    ['CS1', 'CS2', 'CS5', 'ONLINE'].forEach((c) => {
+      S['Hẹn test ' + c] = G.mk('Hẹn test ' + c, 80, 29);
+    });
+    const d = new Date('2026-06-12T00:00:00+07:00');
+    S['CS1'].getRange(2, 1, 3, 15).setValues([
+      [
+        '',
+        d,
+        'Facebook Ads',
+        'Inbox',
+        'PH 1',
+        '0911111111',
+        'HS 1',
+        '1',
+        'Toán',
+        'Người Đã Nghỉ',
+        L[8],
+        'L8D · Đã chốt – đơn trên Sheet',
+        'ghi chú',
+        'CU-T6-2026-0001',
+        d,
+      ],
+      [
+        '',
+        '',
+        'Zalo',
+        '',
+        'PH 2',
+        '0922222222',
+        '',
+        '8',
+        '',
+        'Tư vấn Một',
+        L[4],
+        '',
+        '',
+        'CU-T3-2026-0002',
+        '',
+      ],
+      [
+        '',
+        d,
+        'Zalo',
+        '',
+        'PH 3',
+        '0933333333',
+        '',
+        '9',
+        '',
+        'Tư vấn Một',
+        L[5],
+        '',
+        '',
+        'CU-T6-2026-0003',
+        '',
+      ],
+    ]);
+    const co = JSON.stringify(S['CS1'].getRange(2, 1, 3, 15).getValues());
+    ctx.tachNamCu();
+    const m = S['CS1 2026'],
+      v = m.getRange(2, 1, 3, 17).getValues();
+    ok('du lieu nam yen', JSON.stringify(v.map((r) => [...r.slice(0, 2), ...r.slice(4)])) === co);
+    ok('thang nam', v[0][2] === 6 && v[0][3] === 2026 && v[2][2] === 6);
+    ok('thieu ngay lay theo ma', v[1][2] === 3 && v[1][3] === 2026, v[1]);
+    ok(
+      'nguoi nghi, khoi la nam trong danh sach tab cu',
+      m._v['2:' + C.NGUOI].ds.includes('Người Đã Nghỉ') && m._v['2:' + C.KHOI].ds.includes('1'),
+    );
+    ok(
+      'tab moi chi nguoi dang lam',
+      !S['CS1']._v['2:' + C.NGUOI].ds.includes('Người Đã Nghỉ') &&
+        !S['CS1']._v['2:' + C.KHOI].ds.includes('1'),
+    );
+    ok(
+      '16 tab',
+      ['CS1', 'CS2', 'CS5', 'ONLINE'].every(
+        (c) => S[c] && S[c + ' 2026'] && S['Hẹn test ' + c] && S['Hẹn test ' + c + ' 2026'],
+      ) && S['CS1'].getLastRow() === 1,
+    );
+    ok(
+      'mau 17 cot',
+      S['MẪU Lead MKT (chuẩn)'].getRange(1, 3).getValue() === 'Tháng' &&
+        S['MẪU Lead MKT (chuẩn)'].getMaxColumns() === 17,
+    );
+    const f = S['_GOP']._f;
+    ok(
+      'bao cao gop ca hai nam, dung co so',
+      f.includes("'CS1 2026'!B2:Q") &&
+        f.includes("'CS1'!B2:Q") &&
+        (f.match(/IF\(e="","CS1",""\)/g) || []).length === 2 &&
+        !f.includes('"CS1 2026"'),
+      f && f.slice(0, 400),
+    );
+    require('fs').writeFileSync(require('os').tmpdir() + '/hmt-hen-test-gop.txt', f);
+    const truoc = JSON.stringify(Object.keys(S).sort()) + JSON.stringify(m._c);
+    ctx.NHO_ = {};
+    ctx.tachNamCu();
+    ok(
+      'chay lai khong doi',
+      truoc === JSON.stringify(Object.keys(S).sort()) + JSON.stringify(m._c),
+    );
+    // hẹn khách cũ: vào tab hẹn 2026, cột Cơ sở vẫn CS1, sửa tay cập nhật đúng dòng lead
+    G.thuTu.length = 0;
+    ctx.NHO_ = {};
+    const k = ctx.htHen({
+      tab: 'CS1 2026',
+      dong: 4,
+      ma: 'CU-T6-2026-0003',
+      hs: 'HS 3',
+      namSinh: '2013',
+      ngay: '2027-01-10',
+      gio: '09:00',
+      nguoi: 'Tư vấn Một',
+      hinhThuc: 'Offline',
+    });
+    ok(
+      'hen khach cu vao tab 2026',
+      G.thuTu.length === 1 &&
+        G.thuTu[0][0] === 'Hẹn test CS1 2026' &&
+        hen(2)['Cơ sở'] === 'CS1' &&
+        hen(2)['Cơ sở test'] === 'CS1',
+      [G.thuTu, hen(2)],
+    );
+    ctx.NHO_ = {};
+    const x = ctx.htDs().ds[0];
+    ok('bang biet tab', x.cs === 'CS1' && x.tab === 'CS1 2026', x);
+    ctx.htKetQua(k.ma, 'TEST', { diem: '8' }, x.tab);
+    ok('lead cu len L6B', m.getRange(4, C.NHOM_CON).getValue().startsWith('L6B'));
+    {
+      const y = S['Hẹn test CS1 2026'].getRange(2, ctx.HT.COT.indexOf('Điểm') + 1);
+      y.setValue('');
+      ctx.onEdit({ range: y });
+      ok('sua tay tab cu', m.getRange(4, C.NHOM_CON).getValue().startsWith('L6A'));
+    }
+    ss._act = 'CS1 2026';
+    m.getRange(4, 1).setValue(true);
+    const tk = ctx.htTick();
+    ok(
+      'tick tab cu',
+      tk.cs === 'CS1' &&
+        tk.leads.length === 1 &&
+        tk.leads[0].tab === 'CS1 2026' &&
+        tk.leads[0].coSo === 'CS1',
+      tk,
+    );
+    ss._act = 'Hẹn test CS1 2026';
+    ok('nhac dung tab', /«CS1 2026»/.test(ctx.htTick().loi));
+    ss._act = 'CS1';
+    // Tháng, Năm theo ngày; ngày 2026 ở tab mới thì nhắc
+    const s = S['CS1'];
+    sua('CS1', 2, 'NGAY', new Date('2027-02-03T00:00:00+07:00'));
+    ok('doi ngay → thang nam', lay('CS1', 2, 'THANG') === 2 && lay('CS1', 2, 'NAM') === 2027);
+    sua('CS1', 2, 'THANG', 9);
+    ok('go tay thang bi tra lai', lay('CS1', 2, 'THANG') === 2);
+    ss._t = '';
+    sua('CS1', 2, 'NGAY', new Date('2026-12-30T00:00:00+07:00'));
+    ok('ngay 2026 thi nhac', /CS1 2026/.test(ss._t), ss._t);
+    sua('CS1', 2, 'NGAY', '');
+    ok('xoa ngay', lay('CS1', 2, 'THANG') === '');
+    sua('CS1', 3, 'SDT', '0900000123');
+    ok(
+      'sdt → ngay, thang, nam',
+      lay('CS1', 3, 'THANG') ===
+        new Date(lay('CS1', 3, 'NGAY').getTime() + 7 * 36e5).getUTCMonth() + 1 &&
+        lay('CS1', 3, 'NAM') >= 2026,
+    );
+    // dán nhiều dòng: gắn lại danh sách, tính tháng năm
+    s.getRange(5, 2, 2, 5).setValues([
+      [new Date('2027-03-01T00:00:00+07:00'), '', '', 'Facebook Ads', 'Inbox'],
+      [new Date('2027-04-01T00:00:00+07:00'), '', '', 'Zalo', ''],
+    ]);
+    s._v['5:' + C.MEDIUM] = null;
+    ctx.onEdit({ range: s.getRange(5, 2, 2, 5) });
+    ok(
+      'dan: thang nam, medium',
+      lay('CS1', 5, 'THANG') === 3 &&
+        lay('CS1', 6, 'THANG') === 4 &&
+        s._v['5:' + C.MEDIUM].ds.length === 2 &&
+        s._v['6:' + C.MEDIUM] === null,
+    );
+    for (const n in S) delete S[n];
+    Object.assign(S, giuS);
+    G.thuTu.length = 0;
+    for (const q in G.kho) delete G.kho[q];
+    ctx.NHO_ = {};
+    ['CS1', 'CS5', 'ONLINE'].forEach((n) => {
+      if (S['Hẹn test ' + n]) delete S['Hẹn test ' + n];
+    });
+    ss._act = 'CS1';
+  }
   // onEdit
   sua('CS5', 9, 'CHANNEL', 'Cold Call');
-  ok('medium phu thuoc', S['CS5']._v['9:4'].ds.join() === 'Buy');
+  ok('medium phu thuoc', S['CS5']._v['9:' + C.MEDIUM].ds.join() === 'Buy');
   sua('CS5', 9, 'CHANNEL', 'Zalo');
-  ok('zalo khong medium', S['CS5']._v['9:4'] === null);
+  ok('zalo khong medium', S['CS5']._v['9:' + C.MEDIUM] === null);
   sua('CS5', 9, 'SDT', '0900000099');
   ok(
     'ngay, ma tu dien',
@@ -147,7 +367,7 @@ const sua = (t, r, c, v) => {
   sua('CS5', 9, 'GIAI_DOAN', L[8]);
   ok(
     'ngay chot, ly do',
-    lay('CS5', 9, 'CHOT') !== '' && S['CS5']._v['9:12'].ds[0].startsWith('L8D'),
+    lay('CS5', 9, 'CHOT') !== '' && S['CS5']._v['9:' + C.NHOM_CON].ds[0].startsWith('L8D'),
   );
   for (const k in S['CS5']._c) delete S['CS5']._c[k];
   // hàm thuần
@@ -222,7 +442,7 @@ const sua = (t, r, c, v) => {
     KHOI: '9',
   });
   ok('nho ma lead', !!G.kho.MA);
-  ctx.onEdit({ range: S['CS1'].getRange(2, 1, 5, 15) });
+  ctx.onEdit({ range: S['CS1'].getRange(2, 1, 5, 17) });
   ok('dan nhieu o thi bo nho ma', !G.kho.MA);
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 300, height: 900 } });
@@ -380,7 +600,7 @@ const sua = (t, r, c, v) => {
   // chèn, đổi chỗ dòng lead rồi ghi kết quả
   {
     const c = S['CS1']._c;
-    for (let k = 1; k <= 15; k++) {
+    for (let k = 1; k <= 17; k++) {
       const x = c['2:' + k],
         y = c['5:' + k];
       c['2:' + k] = y === undefined ? '' : y;

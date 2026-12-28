@@ -18,7 +18,7 @@ const chuoi = () =>
       set: (t, k, v) => ((t[k] = v), true),
     },
   );
-function mk(name, rows = 80, cols = 15) {
+function mk(name, rows = 80, cols = 17) {
   const c = {};
   let fm = {};
   const sh0 = {
@@ -32,6 +32,11 @@ function mk(name, rows = 80, cols = 15) {
     getMaxRows: () => rows,
     getMaxColumns: () => cols,
     insertColumnsAfter(a, n) {
+      for (const K of [c, sh0._v]) {
+        const x = Object.entries(K).map(([k, v]) => [k.split(':').map(Number), v]);
+        for (const k in K) delete K[k];
+        x.forEach(([[r, k], v]) => (K[r + ':' + (k > a ? k + n : k)] = v));
+      }
       cols += n;
     },
     deleteColumns(a, n) {
@@ -170,6 +175,7 @@ const ss = {
   getSheets: () => Object.values(S),
   getNumSheets: () => 9,
   insertSheet(n) {
+    if (S[n]) throw new Error('trung ten tab');
     S[n] = mk(n, 80, 26);
     ss._act = n;
     return S[n];

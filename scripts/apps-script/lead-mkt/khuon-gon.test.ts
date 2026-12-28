@@ -1,4 +1,4 @@
-// Khuôn gọn 15 cột (LeadMkt.gs) + bảng Hẹn test (HenTest.gs) trên SpreadsheetApp giả của Chat (thu/gia.cjs). Dữ liệu giả.
+// Khuôn gọn 17 cột (LeadMkt.gs, v11) + bảng Hẹn test (HenTest.gs) trên SpreadsheetApp giả của Chat (thu/gia.cjs). Dữ liệu giả.
 // Giao diện bảng thử riêng bằng thu/thu.cjs (Chromium). Bài «sửa lỗi n» là 8 lỗi Code E tìm khi phản biện v7, Chat sửa ở v8.
 // Bài «sửa lỗi v8» là lỗi phản biện v8, Chat sửa ở v9.
 import { readFileSync } from 'node:fs';
@@ -55,8 +55,8 @@ const tabCu = (ten: string, dong: Record<number, Record<number, unknown>>) => {
   return s;
 };
 
-describe('Khuôn gọn: chuyển khuôn 29 → 15 cột', () => {
-  it('đủ dòng, đúng cột, Trường nối vào Ghi chú, còn 15 cột', () => {
+describe('Khuôn gọn: chuyển khuôn 29 → 17 cột', () => {
+  it('đủ dòng, đúng cột, Trường nối vào Ghi chú, còn 17 cột', () => {
     const d = new Date('2026-12-01T00:00:00+07:00');
     const s = tabCu('CS2', {
       3: {
@@ -79,7 +79,7 @@ describe('Khuôn gọn: chuyển khuôn 29 → 15 cột', () => {
     ]);
     expect(lay('CS2', 2, 'NGAY')).toBe(d);
     expect(lay('CS2', 2, 'GHI_CHU')).toBe('gọi rồi · Trường: THCS Mẫu');
-    expect(s.getMaxColumns()).toBe(15);
+    expect(s.getMaxColumns()).toBe(17);
   });
 
   it('sửa lỗi 1 (phản biện v7): đứt giữa chừng (sau khi ghi, trước khi dựng khuôn) rồi chạy lại vẫn đủ lead, đúng cột', () => {

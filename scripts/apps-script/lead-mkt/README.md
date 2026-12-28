@@ -1,11 +1,11 @@
 # Khuôn file Lead MKT 2027 (Apps Script), khuôn gọn 28/12/2026
 
 Anh Trường 28/12: Sheet chỉ giữ thứ cần để sau này nạp vào hệ thống, thao tác càng ít càng tốt; cột thừa xoá, menu cấu hình chỉ quản trị thấy.
-Nguồn chuẩn là bản v9 của Chat (thêm ở v9: chỉ hẹn test khi lead từ L5; mỗi cơ sở một tab «Hẹn test CS1»…, mã hẹn không trùng giữa các tab, CS4 không có tab; danh sách chọn cho mọi cột chuẩn hoá ở tab hẹn test; bỏ hàng đợi lưu ngầm). Từ v8 (đã chạy thật trên file thử): đọc hết rồi mới ghi, nhớ DANH_MUC và số mã lead cuối (CacheService; `xoaNho_()` bỏ nhớ), bảng đổi màn hình ngay rồi lưu ngầm, Ghi chú tự thêm ngày giờ (`ghiChuGio_`). Chú thích đầu `LeadMkt.gs` và `HenTest.gs` mô tả tab, cột, luật.
+Nguồn chuẩn là bản v11 của Chat (chạy trên file thật, đối 3.048 lead không lệch); từ v9 (thêm ở v9: chỉ hẹn test khi lead từ L5; mỗi cơ sở một tab «Hẹn test CS1»…, mã hẹn không trùng giữa các tab, CS4 không có tab; danh sách chọn cho mọi cột chuẩn hoá ở tab hẹn test; bỏ hàng đợi lưu ngầm). Từ v8 (đã chạy thật trên file thử): đọc hết rồi mới ghi, nhớ DANH_MUC và số mã lead cuối (CacheService; `xoaNho_()` bỏ nhớ), bảng đổi màn hình ngay rồi lưu ngầm, Ghi chú tự thêm ngày giờ (`ghiChuGio_`). Chú thích đầu `LeadMkt.gs` và `HenTest.gs` mô tả tab, cột, luật.
 
 ## Tab
 
-- Tab cơ sở nhập tay (CS1, CS2, CS5, ONLINE) và tab mẫu: 15 cột (`HMT.TIEU_DE`; 13 cột thấy, Mã lead và Ngày chốt ẩn), dòng 1 tiêu đề, dữ liệu từ dòng 2. Cột A là ô tick «Hẹn test».
+- Tab cơ sở nhập tay và tab mẫu: 17 cột (`HMT.TIEU_DE`; Tháng, Năm sau Ngày nhận tự điền; Mã lead và Ngày chốt ẩn), dòng 1 tiêu đề, dữ liệu từ dòng 2. Cột A là ô tick «Hẹn test». Từ v11 (anh 21:32) mỗi cơ sở 4 tab: «CS1», «Hẹn test CS1» (khách 2027) và «CS1 2026», «Hẹn test CS1 2026» (khách cũ); lượt hẹn ghi vào tab cùng năm với dòng lead, cột Cơ sở vẫn CS1. Danh sách chọn nhận thêm giá trị cũ đang có trong cột; file để vùng en_GB (gõ 5/1/2027 ra 05/01).
 - `CS4 (tự động)`: `DongBoCs4.gs` tự tạo và tự dựng khuôn RIÊNG 29 cột (dòng 1 ghi chú, dòng 2 tiêu đề, dữ liệu từ dòng 3), không nhân bản tab mẫu, không có ô tick. Mỗi lần đồng bộ gỡ danh sách chọn, định dạng có điều kiện còn sót rồi ghi đè cả 29 cột; ghi xong gọi `xoaNho_()` để lần cấp mã lead sau đọc lại cả file. Công thức `_GOP` đọc `A3:AC` của tab này.
 - `Hẹn test <cơ sở>`: `HenTest.gs` ghi, mỗi dòng một lượt hẹn; tên cột nạp được vào Phiếu Test (`HT.NAP`). `Báo cáo` đọc tab ẩn `_GOP` (ghép các tab về 29 cột cũ).
 
@@ -17,7 +17,7 @@ Dán `LeadMkt.gs`, `HenTest.gs`, `DongBoCs4.gs` vào cùng dự án Apps Script 
 
 - **Hẹn test › Mở bảng hẹn test**: mọi người.
 - **Quản trị** (chỉ người sửa được tab DANH_MUC đang khoá; gọi thẳng hàm cũng bị chặn): cập nhật danh mục, cập nhật báo cáo, tạo tab cơ sở, đồng bộ tab CS4, hiện/ẩn tab cấu hình.
-- `chuyenKhuonGon` (chuyển tab 29 cột cũ sang 15 cột) chạy MỘT lần từ trình soạn script, sau khi sao lưu file.
+- `chuyenKhuonGon` (chuyển tab 29 cột cũ sang khuôn gọn) chạy MỘT lần từ trình soạn script, sau khi sao lưu file.
 
 ## Kiểm thử
 
@@ -54,7 +54,7 @@ Mỗi lần chạy ghi đè ba tab của file chuyển đổi: `KET_QUA_CHUYEN_D
 
 ## Đổ vào file 2027 (Q-115): ĐÃ KHOÁ 28/12
 
-File 2027 nay là khuôn gọn 15 cột; đường đổ dưới đây viết cho khuôn 29 cột cũ nên menu chỉ báo khoá, không ghi gì (`doVaoFile2027`). Phần dưới giữ để đối chiếu.
+File 2027 nay là khuôn gọn 17 cột; đường đổ dưới đây viết cho khuôn 29 cột cũ nên menu chỉ báo khoá, không ghi gì (`doVaoFile2027`). Phần dưới giữ để đối chiếu.
 
 Menu **HMT → Đổ vào file 2027** chạy lại chuyển đổi rồi ghi dòng đã chuyển vào file «HMT · Lead MKT 2027»:
 
