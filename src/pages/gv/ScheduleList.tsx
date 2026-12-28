@@ -14,7 +14,7 @@ import { Alert } from '../../ui/Feedback';
 import { Icon } from '../../ui/icons';
 import { SessionList } from './ScheduleViews';
 import { CHON_NHOM } from './chonNhom';
-import { scheduleListConfig, scheduleSearchText } from './scheduleListFilters';
+import { scheduleListConfig } from './scheduleListFilters';
 import {
   ALL_TIME_PRESET,
   DEFAULT_FAVORITES,
@@ -46,6 +46,7 @@ import {
   type SessionField,
 } from './todayLogic';
 import { useScopeSessions } from './useScopeSessions';
+import { useStudentSearch } from './useStudentSearch';
 
 /** Số thẻ hiện trước khi bấm «Xem thêm» (khung GV2-03_dt_danh_sach_trang_thai). */
 const PHONE_FIRST = 5; // allow-number: số thẻ theo khung thiết kế
@@ -313,6 +314,8 @@ export function ScheduleList({
   // Đang nhóm (vd. theo Ngày): xếp theo thời gian để nhóm và dòng trong nhóm tăng dần; không nhóm: việc gấp lên đầu.
   const loaded = (state.group.length > 0 ? timeOrder : listOrder)(data?.rows ?? []);
   const baseConfig = scheduleListConfig(COLUMNS, loaded, state);
+  // Ô tìm: môn, mã lớp và tên học sinh (máy chủ dò tên trong các buổi đã tải, mig 1133).
+  const scheduleSearchText = useStudentSearch(loaded, state.search);
   // Ô «Ngày học»: kiểu Lịch và góc nhìn theo ngày không có «Tất cả thời gian» (anh Trường 08/12); góc nhìn Việc còn nợ, Chưa xuất
   // báo cáo lớp do máy chủ tải theo góc nhìn nên có thêm «Tất cả thời gian». Điện thoại giữ ô chung như trước.
   const config = frame

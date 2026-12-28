@@ -49,7 +49,7 @@ import { monthTitle } from './hoursLogic';
 import { ScheduleList } from './ScheduleList';
 import { readRemembered, writeRemembered } from './scheduleViewMemory';
 import { nextSessionOf } from './homeLogic';
-import { scheduleSearchText } from './scheduleListFilters';
+import { useStudentSearch } from './useStudentSearch';
 import { clearFilters } from '../../list/state';
 import {
   effectivePreset,
@@ -685,7 +685,8 @@ function PhoneWeek({
   onToday: () => void;
 }) {
   const days = weekDays(monday);
-  const shownRows = data.rows.filter((s) => matchesSearch(scheduleSearchText(s), search));
+  const searchText = useStudentSearch(data.rows, search);
+  const shownRows = data.rows.filter((s) => matchesSearch(searchText(s), search));
   const byDay = groupByDay(shownRows, days);
   const selected = picked && days.includes(picked) ? picked : defaultDay(days, todayKey);
   const next = nextSessionOf(data.rows, new Date());
@@ -693,7 +694,7 @@ function PhoneWeek({
     d === todayKey ? `${formatDayHeading(d)} · Hôm nay` : formatDayHeading(d);
   return (
     <>
-      {/* Khung GV2-03_dt_lich_tuan: ô tìm «Tìm lớp, mã lớp…» trên Ngày và Tuần (Danh sách có ô tìm của khuôn K03), cùng chữ tìm. */}
+      {/* Khung GV2-03_dt_lich_tuan: ô tìm trên Ngày và Tuần (Danh sách có ô tìm của khuôn K03), cùng chữ tìm; tìm cả tên học sinh (mig 1133). */}
       <div className="relative">
         <Icon
           name="search"
@@ -702,8 +703,8 @@ function PhoneWeek({
         />
         <input
           type="search"
-          aria-label="Tìm lớp, mã lớp…"
-          placeholder="Tìm lớp, mã lớp…"
+          aria-label="Tìm lớp, mã lớp, học sinh…"
+          placeholder="Tìm lớp, mã lớp, học sinh…"
           value={search}
           onChange={(e) => onSearch(e.target.value)}
           className="focus-ring h-control-lg min-h-target w-full rounded-control border border-border-strong bg-surface pr-3 pl-9 text-body placeholder:text-fg-muted focus-visible:border-focus"
