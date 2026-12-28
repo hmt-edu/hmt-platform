@@ -52,6 +52,47 @@ Mỗi lần chạy ghi đè ba tab của file chuyển đổi: `KET_QUA_CHUYEN_D
 - L8 thiếu ngày chốt ghi `Lưu ý` (file cũ không có cột này); từ L5 nhắc tên và năm sinh học sinh.
 - Chỉ báo bằng toast. Danh mục và quy đổi đọc từ tab, không viết cứng.
 
+## Lead 2026 đợt cuối: thêm và cập nhật (31/12/2026)
+
+Hai menu của file chuyển đổi: **Lead 2026 đợt cuối: chạy thử (không ghi)** (`themLead2026ChayThu`) và **Lead 2026 đợt cuối: thêm và cập nhật** (`themLead2026`). Dùng cùng CAU_HINH như trên: `file_nguon`, `tab_nguon`, `file_2027`, `co_so_tu_dong`.
+
+Mỗi cơ sở được so ba bên (Chat 22:51 28/12):
+
+1. **Bản lúc chuyển:** tab ẩn «<cơ sở> (khuôn cũ)» của file 2027, 29 cột, dữ liệu từ dòng 3. Có nhiều bản thì lấy số lớn nhất.
+2. **File cũ bây giờ:** chạy lại bộ quy đổi (chỉ đọc), nhóm theo cột Cơ sở. Bỏ cơ sở tự động (CS4) và dòng thiếu cơ sở.
+3. **Tab «<cơ sở> 2026» bây giờ:** khuôn gọn 18 cột, LeadMkt.gs v12. Tab nào không có thì báo, không tạo.
+
+Ghép dòng:
+
+- (1) với (3) ghép bằng Mã lead.
+- (1) với (2) ghép qua ba lượt:
+  1. Cùng mã `CU-Tmm-2026-nnnn` (mã này cho biết tab nguồn và số dòng) và cùng khoá. Khoá gồm SĐT 10 số (trống thì tên PH) và ngày nhận.
+  2. Cùng khoá, theo thứ tự trùng. Lượt này dành cho dòng bị lệch số do có dòng chèn ở trên.
+  3. Cùng mã, khoá đổi đúng một nửa (giữ SĐT đổi ngày, hay giữ ngày đổi SĐT) và cùng tên PH. Đây là lead đã sửa SĐT hay ngày nhận ở file cũ: được ghép, không thành dòng mới. Mã theo số dòng của tab tháng nên chèn hay xoá dòng thì cùng mã là người khác; đổi cả hai nửa hay khác tên PH thì không ghép.
+
+Cập nhật, cho mỗi cột mà (2) khác (1):
+
+- (3) còn bằng (1): sửa theo (2).
+- (3) đã bằng (2): không làm gì.
+- (3) khác cả hai: **không ghi**, chỉ liệt kê.
+
+Ngày nhận kéo theo Tháng, Năm. Channel kéo theo Source. Danh sách Medium và Lý do được gắn lại theo Channel và Giai đoạn mới. Ô tick và Mã lead không đụng tới.
+
+Các trường hợp khác:
+
+- Dòng có ở (1) mà không còn ở (2): chỉ liệt kê, không xoá.
+- Dòng ở (2) không ghép được: đối theo khoá với các dòng của (3) chưa được ghép (kể cả dòng đã thêm ở lần chạy trước), đếm theo số lần. Dòng chưa có thì ghi thêm sau dòng cuối. Mã lead của dòng thêm không trùng mã nào ở (3) hay (1): trùng thì thêm hậu tố «-2», «-3»…; mã cũ trùng vị trí một người ở (1) thì ghi «Cần xem» trong danh sách.
+- Ngày nhận từ 01/01/2027: không ghi, chỉ báo.
+- Cơ sở không có tab «(khuôn cũ)»: chỉ thêm dòng, đối với cả tab (3).
+
+Kết quả:
+
+- Toast báo các số đếm.
+- Tab `XEM_2026` của file chuyển đổi (ghi đè mỗi lần chạy, kể cả chạy thử) có các cột: Việc, Cơ sở, Mã lead, Cột, Bản lúc chuyển, File cũ nay, Tab 2026 nay.
+- Chạy thử không ghi gì vào file 2027.
+- Chạy lại không thêm trùng và không sửa lại các ô đã sửa.
+- Không xoá dòng, không xoá tab «(khuôn cũ)».
+
 ## Đổ vào file 2027 (Q-115): ĐÃ KHOÁ 28/12
 
 File 2027 nay là khuôn gọn 18 cột; đường đổ dưới đây viết cho khuôn 29 cột cũ nên menu chỉ báo khoá, không ghi gì (`doVaoFile2027`). Phần dưới giữ để đối chiếu.
