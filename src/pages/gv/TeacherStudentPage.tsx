@@ -239,8 +239,9 @@ export function TeacherStudentPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Điện thoại (ảnh GV2-05_dt_ho_so): một thẻ đầu trang, nút rộng hết thẻ nằm trong thẻ. */}
-      <div className="flex flex-wrap items-start justify-between gap-3 max-md:rounded-control max-md:border max-md:border-border max-md:bg-surface max-md:p-3">
+      {/* Điện thoại (ảnh GV2-05_dt_ho_so): một thẻ đầu trang, nút rộng hết thẻ nằm trong thẻ. Laptop (artifact GV13):
+          thẻ trắng bo 14px, viền nhạt, bóng nhẹ như PANEL. */}
+      <div className="flex flex-wrap items-start justify-between gap-3 bg-surface max-md:rounded-control max-md:border max-md:border-border max-md:p-3 md:rounded-panel md:border md:border-[var(--gv-cool-100)] md:px-4 md:py-3.5 md:shadow-panel">
         <div className="flex items-start gap-3">
           <GvAvatar name={p.student.full_name} size="lg" />
           <div className="flex flex-col gap-1">
@@ -269,7 +270,14 @@ export function TeacherStudentPage() {
               )}
             </p>
             <p className="text-caption text-fg-muted max-md:text-[14px] max-md:leading-5">
-              {[p.class.code, p.student.code, p.branch_name].filter(Boolean).join(' · ')}
+              {/* Artifact GV13: lớp, cơ sở, và mã có nhãn «Mã học sinh». */}
+              {[
+                p.class.code,
+                p.branch_name,
+                p.student.code ? `Mã học sinh ${p.student.code}` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </p>
           </div>
         </div>

@@ -85,7 +85,8 @@ export function GvStatCard({
         {iconSide === 'left' && bubble}
         <div className="min-w-0">
           <p className="text-caption text-fg-muted">{label}</p>
-          <p className={cn('tabular text-h2 font-bold', look.value)}>{value}</p>
+          {/* Artifact GV13, GV10, GV11, S01: số to 24–26px (token h1), đậm. */}
+          <p className={cn('tabular text-h1 font-bold', look.value)}>{value}</p>
         </div>
         {iconSide === 'right' && bubble}
       </div>
