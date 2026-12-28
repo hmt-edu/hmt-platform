@@ -285,7 +285,7 @@ function foldText(value: string): string {
   return value.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
 }
 
-/** Ô tìm ở Ngày/Tuần trên điện thoại: khớp khi chữ nằm trong môn, mã lớp (không phân biệt hoa thường và dấu); ô trống thì khớp hết. */
+/** Ô tìm ở Ngày/Tuần trên điện thoại: khớp khi chữ nằm trong môn, mã lớp, hoặc buổi có em trùng tên (useStudentSearch; không phân biệt hoa thường và dấu); ô trống thì khớp hết. */
 export function matchesSearch(text: string, query: string): boolean {
   const q = foldText(query.trim());
   return q === '' || foldText(text).includes(q);
