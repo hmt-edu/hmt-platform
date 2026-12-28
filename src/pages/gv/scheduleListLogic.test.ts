@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   deadlineCountdown,
+  listPager,
   splitLabels,
   DEFAULT_FAVORITES,
   SCHEDULE_DATE_PRESETS,
@@ -308,5 +309,17 @@ describe('S02b: kiểu Danh sách mặc định Tháng này, nhóm Ngày (artifa
     expect(stateForListView(other)).toBe(other);
     const monthByClass = { ...start, datePreset: 'month', group: ['class'] };
     expect(stateForCalendarView(monthByClass)).toBe(monthByClass);
+  });
+});
+
+describe('listPager: số đầu bảng Lịch dạy bằng số buổi khớp sau mọi bộ lọc (Tester 00:49 29/12)', () => {
+  it('tìm theo tên ra 2 buổi: «1–2 / 2», không lấy tổng máy chủ', () => {
+    expect(listPager(2)).toEqual({ from: 1, to: 2, total: 2 });
+  });
+  it('tìm không ra buổi nào: «0–0 / 0»', () => {
+    expect(listPager(0)).toEqual({ from: 0, to: 0, total: 0 });
+  });
+  it('chưa tìm, bộ lọc ẩn 3 trong 16 buổi đã tải: «1–13 / 13»', () => {
+    expect(listPager(13)).toEqual({ from: 1, to: 13, total: 13 });
   });
 });
