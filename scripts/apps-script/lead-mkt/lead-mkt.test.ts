@@ -55,7 +55,7 @@ function fakeSheet(name: string, rows = 20) {
     const each = (f: (x: Cell) => void) => {
       for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) f(cell(r + i, c + j));
     };
-    return {
+    const o = {
       getSheet: () => sheet,
       getRow: () => r,
       getColumn: () => c,
@@ -68,12 +68,14 @@ function fakeSheet(name: string, rows = 20) {
         ),
       setValue: (v: unknown) => {
         cell(r, c).value = v;
+        return o;
       },
-      setNumberFormat: (f: string) => each((x) => (x.format = f)),
-      clearContent: () => each((x) => (x.value = '')),
-      clearDataValidations: () => each((x) => (x.list = null)),
-      setDataValidation: (rule: { list: string[] }) => each((x) => (x.list = rule.list)),
+      setNumberFormat: (f: string) => (each((x) => (x.format = f)), o),
+      clearContent: () => (each((x) => (x.value = '')), o),
+      clearDataValidations: () => (each((x) => (x.list = null)), o),
+      setDataValidation: (rule: { list: string[] }) => (each((x) => (x.list = rule.list)), o),
     };
+    return o;
   }
   return { sheet, cell };
 }
@@ -101,9 +103,15 @@ function load(): Ctx {
       getActive: () => ({
         getSheetByName: (n: string) => (n === 'DANH_MUC' ? dm : (TABS.get(n) ?? null)),
         toast: () => undefined,
+        getSpreadsheetTimeZone: () => 'Asia/Ho_Chi_Minh',
       }),
       newDataValidation: builder,
       flush: () => undefined,
+    },
+    // Ngày giờ giả cho «Ngày nhận trống thì lấy hôm nay» (homNay_): chỉ cần ra một ô ngày.
+    Utilities: {
+      formatDate: (d: Date) => d.toISOString().slice(0, 10),
+      parseDate: (t: string) => new Date(t + 'T00:00:00+07:00'),
     },
     // Khoá tài liệu giả: ghi lại số lần lấy, nhả để bài kiểm onEdit cấp mã trong khoá.
     LockService: {

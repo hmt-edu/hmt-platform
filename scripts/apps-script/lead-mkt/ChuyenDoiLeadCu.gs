@@ -680,6 +680,9 @@ var DO_2027 = {
   // Cột «Cảnh báo» (Z) của tab đích là công thức mảng ở Z3 (Sheet tự tính): không ghi, không xoá. Nội dung cảnh báo của dòng
   // chuyển đổi đã có ở cột «Cần xem».
   COT_CANH_BAO: 26,
+  // Cột G «Hẹn test» (ô tick của LeadMkt.gs, chỗ cột Campaign cũ): ô tick trống vẫn mang giá trị FALSE, nên không tính là có chữ
+  // khi dò dòng cuối, và không ghi, không xoá (giữ tick người dùng đang đánh).
+  COT_TICK: 7,
   // Cột ngày (Ngày giờ nhận, Ngày hẹn test, Ngày test, Ngày chốt): ghi ô ngày thật để lọc, sắp xếp được.
   COT_NGAY: [2, 22, 23, 24],
   DINH_DANG_NGAY: 'dd/mm/yyyy',
@@ -687,12 +690,16 @@ var DO_2027 = {
   TU_DONG_MAC_DINH: 'CS4',
 };
 
-/** Các đoạn cột liên tiếp [cột đầu, số cột] của 1..soCot, bỏ cột boQua. Ví dụ (29, 26) → [[1, 25], [27, 3]]. */
+/**
+ * Các đoạn cột liên tiếp [cột đầu, số cột] của 1..soCot, bỏ cột boQua (một số hoặc mảng số).
+ * Ví dụ (29, 26) → [[1, 25], [27, 3]]; (29, [7, 26]) → [[1, 6], [8, 18], [27, 3]].
+ */
 function doanCotCd_(soCot, boQua) {
+  var bo = [].concat(boQua);
   var out = [];
   var dau = 1;
   for (var c = 1; c <= soCot + 1; c++) {
-    if (c === boQua || c === soCot + 1) {
+    if (bo.indexOf(c) >= 0 || c === soCot + 1) {
       if (c > dau) out.push([dau, c - dau]);
       dau = c + 1;
     }
@@ -723,13 +730,14 @@ function giaTriGhiCd_(dong) {
 }
 
 /**
- * Số dòng dữ liệu thật của tab đích (từ dòng đầu): dòng cuối có chữ ở một cột khác cột Cảnh báo. Không dùng getLastRow thẳng:
- * công thức mảng Cảnh báo ở Z3 có thể làm getLastRow tính quá dòng cuối thật, dòng mới sẽ bị nối xa phía dưới.
+ * Số dòng dữ liệu thật của tab đích (từ dòng đầu): dòng cuối có chữ ở một cột khác cột Cảnh báo và cột ô tick. Không dùng getLastRow
+ * thẳng: công thức mảng Cảnh báo ở Z3 và ô tick trống (FALSE) có thể làm getLastRow tính quá dòng cuối thật, dòng mới sẽ bị nối xa.
  */
 function soDongDuLieuCd_(bang) {
   for (var i = bang.length - 1; i >= 0; i--) {
     for (var j = 0; j < bang[i].length; j++) {
-      if (j !== DO_2027.COT_CANH_BAO - 1 && chu_(bang[i][j]) !== '') return i + 1;
+      if (j !== DO_2027.COT_CANH_BAO - 1 && j !== DO_2027.COT_TICK - 1 && chu_(bang[i][j]) !== '')
+        return i + 1;
     }
   }
   return 0;
@@ -804,9 +812,9 @@ function xepChoDo_(nguon, soMoi) {
   return { ghi: ghi, xoa: cu.slice(soMoi) };
 }
 
-/** Ghi dòng vào các chỗ đã xếp: mỗi khoảng dòng liên tiếp, mỗi đoạn cột (bỏ cột Cảnh báo) một lần ghi. */
+/** Ghi dòng vào các chỗ đã xếp: mỗi khoảng dòng liên tiếp, mỗi đoạn cột (bỏ cột Cảnh báo, cột ô tick) một lần ghi. */
 function ghiTheoCho_(sh, cho, dong) {
-  var doan = doanCotCd_(DO_2027.SO_COT, DO_2027.COT_CANH_BAO);
+  var doan = doanCotCd_(DO_2027.SO_COT, [DO_2027.COT_TICK, DO_2027.COT_CANH_BAO]);
   var i = 0;
   while (i < cho.length) {
     var j = i;
@@ -824,9 +832,9 @@ function ghiTheoCho_(sh, cho, dong) {
   }
 }
 
-/** Xoá chữ một dòng dữ liệu (chỉ số từ dòng đầu), giữ cột Cảnh báo. */
+/** Xoá chữ một dòng dữ liệu (chỉ số từ dòng đầu), giữ cột Cảnh báo và cột ô tick. */
 function xoaDongCd_(sh, i) {
-  doanCotCd_(DO_2027.SO_COT, DO_2027.COT_CANH_BAO).forEach(function (d) {
+  doanCotCd_(DO_2027.SO_COT, [DO_2027.COT_TICK, DO_2027.COT_CANH_BAO]).forEach(function (d) {
     sh.getRange(DO_2027.DONG_DAU + i, d[0], 1, d[1]).clearContent();
   });
 }

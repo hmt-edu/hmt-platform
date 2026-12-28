@@ -146,21 +146,25 @@ describe('dongBoCs4: một tab CS4 cho mọi tháng (Q-115)', () => {
       { co_so: 'CS4', thang: '2027-01' },
     ]);
     expect(r.calls[0]?.headers['x-sheet-export-token']).toBe('khoa-gia');
-    // Bỏ cột Cảnh báo (Z = 26) cả khi xoá lẫn khi ghi; gỡ kiểm dữ liệu rồi gắn lại luật cũ.
+    // Bỏ cột ô tick «Hẹn test» (G = 7) và Cảnh báo (Z = 26) cả khi xoá lẫn khi ghi; gỡ kiểm dữ liệu rồi gắn lại luật cũ.
     expect(r.ops).toEqual([
-      `clear 3,1,8,25`,
+      `clear 3,1,8,6`,
+      `clear 3,8,8,18`,
       `clear 3,27,8,3`,
       `format 3,27,3,1 @`,
-      `set 3,1,3,25`,
+      `set 3,1,3,6`,
       `validations 3,1 luat-cu`,
+      `set 3,8,3,18`,
+      `validations 3,8 luat-cu`,
       `set 3,27,3,3`,
       `validations 3,27 luat-cu`,
     ]);
     const rows = r.written[0] ?? [];
     expect(rows.map((x) => x[0])).toEqual(['CO-1', 'CO-2', 'CO-3']);
-    expect(rows[0]).toHaveLength(25);
+    expect(rows[0]).toHaveLength(6);
     expect(rows[0]?.[1]).toBe('');
-    expect(r.written[1]).toEqual([
+    expect(r.written[1]?.[0]).toHaveLength(18);
+    expect(r.written[2]).toEqual([
       ['2026-11', '', 'hệ thống'],
       ['2027-01', '', 'hệ thống'],
       ['2027-01', '', 'hệ thống'],

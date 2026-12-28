@@ -23,14 +23,21 @@ var DONG_BO = {
   SO_COT_TAB: 29, // 26 cột hệ thống + Tháng + Cần xem + Nguồn dòng
   // Cột «Cảnh báo» (Z): hệ thống trả trống (Sheet tự tính), tab có công thức mảng ở Z3. Không ghi, không xoá cột này.
   COT_CANH_BAO: 26,
+  // Cột G «Hẹn test» (ô tick của LeadMkt.gs, chỗ cột Campaign cũ; tab tự động nhân bản từ tab mẫu nên có luật ô tick): không ghi,
+  // không xoá, để chữ Campaign của hệ thống không thành ô tick sai. CS4 hẹn test trên hệ thống, không dùng ô tick này.
+  COT_TICK: 7,
 };
 
-/** Các đoạn cột liên tiếp [cột đầu, số cột] của 1..soCot, bỏ cột boQua. Ví dụ (29, 26) → [[1, 25], [27, 3]]. */
+/**
+ * Các đoạn cột liên tiếp [cột đầu, số cột] của 1..soCot, bỏ cột boQua (một số hoặc mảng số).
+ * Ví dụ (29, 26) → [[1, 25], [27, 3]]; (29, [7, 26]) → [[1, 6], [8, 18], [27, 3]].
+ */
 function doanCotDb_(soCot, boQua) {
+  var bo = [].concat(boQua);
   var out = [];
   var dau = 1;
   for (var c = 1; c <= soCot + 1; c++) {
-    if (c === boQua || c === soCot + 1) {
+    if (bo.indexOf(c) >= 0 || c === soCot + 1) {
       if (c > dau) out.push([dau, c - dau]);
       dau = c + 1;
     }
@@ -158,7 +165,7 @@ function dongBoCs4() {
   // Tab thiếu cột (nhân bản từ tab mẫu cũ 26 cột) thì thêm cột cho đủ.
   var co = sh.getMaxColumns();
   if (co < DONG_BO.SO_COT_TAB) sh.insertColumnsAfter(co, DONG_BO.SO_COT_TAB - co);
-  var doan = doanCotDb_(DONG_BO.SO_COT_TAB, DONG_BO.COT_CANH_BAO);
+  var doan = doanCotDb_(DONG_BO.SO_COT_TAB, [DONG_BO.COT_TICK, DONG_BO.COT_CANH_BAO]);
   // Ghi đè: xoá chữ phần dữ liệu cũ (giữ định dạng, giữ cột Cảnh báo), rồi ghi dòng mới từ dòng đầu. Cột Tháng giữ dạng chữ.
   var cu = Math.max(sh.getLastRow() - DONG_BO.DONG_DAU + 1, 0);
   if (cu > 0) {

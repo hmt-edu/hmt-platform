@@ -10,7 +10,7 @@ type Row = Record<string, unknown>;
 type Tai = { lead: Row | null; loi: string; ds: Row[]; homNay: string };
 type HenInput = Record<string, string | number>;
 type Ctx = {
-  HT: { COT: string[] };
+  HT: { COT: string[]; NAP: Record<string, string> };
   htNamSinh_: (khoi: unknown, ngay: string) => number | '';
   htMaTiep_: (thang: string, daCo: unknown[]) => string;
   htDiem_: (v: unknown) => number | '';
@@ -89,6 +89,7 @@ class FakeSheet {
       },
       setNumberFormat: () => o,
       setVerticalAlignment: () => o,
+      setHorizontalAlignment: () => o,
       copyTo: () => o,
       setDataValidation: () => o,
       clearDataValidations: () => o,
@@ -440,6 +441,20 @@ describe('Hẹn test · ghi Sheet', () => {
     ctx.htHen(base({ dong: 4, ma: 'MKT2612-0002', sdt: '0900000002', hs: 'Học sinh B' }));
     expect(hen(4)['Ghi chú']).toBe('ghi chú gõ tay');
     expect(hen(5)['Mã lead']).toBe('MKT2612-0002');
+  });
+  it('hẹn xong thì ô tick «Hẹn test» (cột G) của dòng lead tự bỏ', () => {
+    lead('CS1', 3, { 7: true });
+    ctx.htHen(base());
+    expect(o('CS1', 3, 7)).toBe('');
+  });
+  it('tên cột nạp Phiếu Test: hình thức, cấp độ đề, cơ sở test, GV chấm đúng khoá bộ nạp; Offline/Online đúng tên danh mục', () => {
+    expect(ctx.HT.NAP['Hình thức']).toBe('hinh_thuc_test');
+    expect(ctx.HT.NAP['Cấp độ đề']).toBe('cap_de');
+    expect(ctx.HT.NAP['Cơ sở test']).toBe('co_so_test');
+    expect(ctx.HT.NAP['GV chấm']).toBe('gv_cham');
+    ctx.htHen(base());
+    expect(hen(3)['Hình thức']).toBe('Offline');
+    expect(hen(3)['Cấp độ đề']).toBe('Cơ bản');
   });
   it('CS4 tự động: bảng báo hẹn trên hệ thống', () => {
     ss.act = 'CS4 (tự động)';

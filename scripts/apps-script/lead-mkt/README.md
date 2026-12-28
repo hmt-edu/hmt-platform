@@ -28,10 +28,14 @@ Việc 15.3 (Q-92, Q-94 anh Trường chốt 21/12/2026). **Q-115 (anh chốt 22
 - **Cập nhật báo cáo**: gắn lại `_GOP` theo các tab cơ sở hiện có và danh sách chọn ô Cơ sở. Chạy sau khi thêm cơ sở.
 - **Đồng bộ tab CS4**: chạy `dongBoCs4` ngay (không chờ lịch).
 - **Hẹn test**: mở bảng «Hẹn test» bên phải Sheet (`HenTest.gs`, xem mục dưới).
+- **Thu gọn cột** / **Hiện đủ cột**: ẨN (không xoá) các cột ít dùng ở tab mẫu, tab cơ sở, tab tự động (Mã lead, Cơ sở, Source, Năm sinh, Trường, Phường/xã, Liên hệ 1–3, ngày hẹn test, ngày test, ngày chốt, Tháng, Cần xem, Nguồn dòng); script, báo cáo, đồng bộ vẫn đọc theo số cột. Hiện đủ cột chỉ ở tab đang mở.
+- **Cập nhật danh mục** cũng gắn danh sách Medium, Nhóm con theo mục cha của TỪNG dòng cho cả tab, và gắn ô tick cột G.
 
 ## Luật trong mã
 
-- **Danh sách phụ thuộc:** chọn Source thì xoá Channel, Medium và gắn danh sách Channel theo Source. Chọn Channel thì gắn Medium. Chọn Giai đoạn thì gắn Nhóm con. Mục cha không có tầng dưới (ví dụ Hotline) thì bỏ danh sách chọn. Chỉ lấy mục có `dang_dung = Có`.
+- **Danh sách phụ thuộc:** chọn Source thì xoá Channel, Medium và gắn danh sách Channel theo Source. Chọn Channel thì gắn Medium và tự điền Source (cột ẩn) theo Channel (mỗi Channel thuộc một Source). Chọn Giai đoạn thì gắn Nhóm con. Mục cha không có tầng dưới (ví dụ Hotline) thì bỏ danh sách chọn. Chỉ lấy mục có `dang_dung = Có`.
+- **Ngày tự điền:** nhập SĐT ở dòng chưa có `Ngày giờ nhận` thì ghi hôm nay; chọn giai đoạn L8 mà `Ngày chốt` (cột ẩn) trống thì ghi hôm nay. «Hôm nay» theo múi giờ của file.
+- **Cột G «Hẹn test»** (chỗ cột Campaign cũ, không còn dùng): ô tick để mở bảng Hẹn test cho nhiều em. Chỉ gắn luật ô tick, không ghi FALSE. Ô tick trống vẫn đọc ra FALSE, nên `Đổ vào file 2027` (ChuyenDoiLeadCu.gs) và `Đồng bộ tab CS4` (DongBoCs4.gs) bỏ cột G khi dò dòng cuối, khi ghi và khi xoá, như cột Z.
 - **Tháng:** sửa `Ngày giờ nhận` thì điền `Tháng` (yyyy-mm, dạng chữ). Đọc được ô ngày của Sheet, `dd/mm/yyyy[ hh:mm]` và `yyyy-mm-dd`.
 - **Mã lead:** nhập số điện thoại ở dòng chưa có mã thì điền `MKT<yymm>-<4 chữ số>` theo **tháng của dòng** (`Ngày giờ nhận`; trống thì tháng hiện tại), không theo tab. Số lấy bằng số lớn nhất của tháng đó **trên toàn file** cộng 1, không lấp lỗ hổng. Dòng đã có mã thì không ghi đè. Cột `Cơ sở` trống thì điền tên tab.
 - **Bỏ qua:** tab tự động, tab không phải tab cơ sở, dòng tiêu đề, và sửa nhiều ô cùng lúc (dán khối).
@@ -43,11 +47,12 @@ Việc 15.3 (Q-92, Q-94 anh Trường chốt 21/12/2026). **Q-115 (anh chốt 22
 
 ## Bảng «Hẹn test» (`HenTest.gs`, Q-213 anh chốt 28/12/2026)
 
-Menu **HMT → Hẹn test** mở bảng bên phải. Bấm vào dòng lead ở tab cơ sở, chọn ngày giờ, hình thức, bấm «Hẹn test». Bảng có danh sách lịch test (lọc theo người phụ trách) để ghi kết quả: Đã test (kèm điểm hoặc chưa có điểm), Không đến, Hủy (kèm lý do), Dời lịch, Sửa lại. Tab `CS4 (tự động)` không dùng bảng này (CS4 hẹn test trên hệ thống).
+Menu **HMT → Hẹn test** mở bảng bên phải. Tick ô «Hẹn test» (cột G) ở dòng khách của tab cơ sở (tick nhiều em thì bảng làm lần lượt, tối đa 30), chọn ngày giờ, hình thức, bấm «Hẹn test»; hẹn xong ô tự bỏ tick. Bảng có danh sách lịch test (lọc theo người phụ trách) để ghi kết quả: Đã test (kèm điểm hoặc chưa có điểm), Không đến, Hủy (kèm lý do), Dời lịch, Sửa lại. Tab `CS4 (tự động)` không dùng bảng này (CS4 hẹn test trên hệ thống).
 
-- **Tab `Hẹn test`**: mỗi dòng là MỘT lượt hẹn (mã `HT<yymm>-<4 số>` theo tháng của ngày test). Dời lịch: dòng cũ thành «Dời lịch», thêm dòng mới, cột `Dời từ` giữ mã cũ. Tab do bảng ghi (khoá cảnh báo), không gõ tay. Tên cột khớp bộ nạp Phiếu Test của hệ thống (`PHIEU_TEST`, mig 151); dòng «Dời lịch» không nạp.
+- **Tab `Hẹn test`**: mỗi dòng là MỘT lượt hẹn (mã `HT<yymm>-<4 số>` theo tháng của ngày test). Dời lịch: dòng cũ thành «Dời lịch», thêm dòng mới, cột `Dời từ` giữ mã cũ. Tab do bảng ghi (khoá cảnh báo), không gõ tay. Tên cột khớp bộ nạp Phiếu Test của hệ thống (`PHIEU_TEST`, mig 151, 815; xem `HT.NAP`): Hình thức → `hinh_thuc_test` (Offline, Online đúng tên danh mục), Cấp độ đề → `cap_de` (Cơ bản, Nâng cao), GV chấm → `gv_cham`, Cơ sở test → `co_so_test` (bộ nạp hiện chưa đọc cột này). Dòng «Dời lịch» không nạp.
 - **Tìm lead theo MÃ** ngay trước khi ghi (người khác có thể vừa sắp xếp, chèn dòng); lead chưa có mã thì phải đúng dòng và đúng SĐT lúc bấm, bảng cấp mã luôn. Dòng mới của tab `Hẹn test` nằm sau dòng cuối có chữ.
 - **Hai người cùng lúc**: mọi lần ghi chạy trong khoá tài liệu (chờ tối đa 15 giây, không được thì báo bấm lại). Em đang có lịch thì không hẹn thêm, phải «Dời lịch»; lượt vừa được người khác cập nhật thì báo.
+- Một lead chỉ một lịch «Đã hẹn» cùng lúc, kể cả khác môn (Chat chốt 28/12); «Không đến» giữ lead ở L5A để còn theo tiếp.
 - **Giai đoạn lead chỉ đi tới**: hẹn → `L5A` (chỉ khi lead còn ≤ L5); Đã test → `L6A` (chưa điểm) hoặc `L6B` (có điểm); Hủy → nhóm con của lý do (chỉ khi ≤ L5); Sửa lại → `L5A`. Lead đã L7, L8 không bị đổi. Lead còn lượt khác **đã test** (ví dụ môn khác) thì Sửa lại hay «chưa có điểm» ở lượt này không đưa giai đoạn, ngày test của lead lùi về.
 - **Ngày giờ**: theo múi giờ của file Sheet. Ngày test ghi ô ngày thật (dd/mm/yyyy); giờ dạng chữ `HH:MM`; năm học bắt đầu tháng 7 (gợi ý năm sinh theo khối).
 - **SĐT**: bỏ dấu cách, chấm, gạch; `+84`/`84` đầu thành `0`; 9 số (Sheet làm rơi số 0) thêm `0`. Không đủ 10 số đầu 0 thì chặn lúc hẹn, sửa ở dòng lead trước (bộ nạp Phiếu Test đòi đúng dạng này).

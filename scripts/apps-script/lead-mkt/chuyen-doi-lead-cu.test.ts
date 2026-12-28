@@ -381,6 +381,13 @@ describe('Đổ vào file 2027: không vỡ công thức Cảnh báo, không b�
     ]);
     expect(ghiCtx.doanCotCd_(29, 1)).toEqual([[2, 28]]);
   });
+  it('đoạn cột bỏ cả cột ô tick «Hẹn test» (G = 7) và Cảnh báo', () => {
+    expect(ghiCtx.doanCotCd_(29, [7, 26] as unknown as number)).toEqual([
+      [1, 6],
+      [8, 18],
+      [27, 3],
+    ]);
+  });
 
   it('ghi bỏ cột Z, gỡ kiểm dữ liệu rồi gắn lại; giá trị sai (SĐT 9 số) vẫn ghi được', () => {
     const t = tabDich();
@@ -396,17 +403,21 @@ describe('Đổ vào file 2027: không vỡ công thức Cảnh báo, không b�
         [...r, '2026-01', '', 'chuyển đổi'],
       ],
     );
+    // Bỏ cột G (ô tick «Hẹn test», không ghi đè tick) và cột Z (Cảnh báo).
     expect(t.ops).toEqual([
-      'set 3,1,2,25',
+      'set 3,1,2,6',
       'validations 3,1 luat-cu',
+      'set 3,8,2,18',
+      'validations 3,8 luat-cu',
       'set 3,27,2,3',
       'validations 3,27 luat-cu',
     ]);
-    const dau = t.ghi[0]!;
-    expect(dau.v[0]).toHaveLength(25);
-    expect(dau.v[0]).not.toContain('cảnh báo cũ');
-    expect(dau.v[0]?.[8]).toBe('090000001');
-    expect(t.ghi[1]?.v[0]).toEqual(['2026-01', 'Sửa: sdt_ph · SĐT không đúng 10 số', 'chuyển đổi']);
+    expect(t.ghi[0]?.v[0]).toHaveLength(6);
+    const giua = t.ghi[1]!;
+    expect(giua.v[0]).toHaveLength(18);
+    expect(giua.v[0]).not.toContain('cảnh báo cũ');
+    expect(giua.v[0]?.[1]).toBe('090000001');
+    expect(t.ghi[2]?.v[0]).toEqual(['2026-01', 'Sửa: sdt_ph · SĐT không đúng 10 số', 'chuyển đổi']);
   });
 
   it('cột ngày ghi ô ngày thật (lọc, sắp xếp được); cột khác dạng chữ', () => {
@@ -418,17 +429,19 @@ describe('Đổ vào file 2027: không vỡ công thức Cảnh báo, không b�
     const ngay = v[0]?.[1] as Date;
     expect(Object.prototype.toString.call(ngay)).toBe('[object Date]');
     expect([ngay.getFullYear(), ngay.getMonth() + 1, ngay.getDate()]).toEqual([2026, 1, 5]);
-    expect((v[0]?.[23] as Date).getDate()).toBe(20);
-    expect(v[0]?.[21]).toBe('');
     expect(f[0]?.[1]).toBe('dd/mm/yyyy');
-    expect(f[0]?.[8]).toBe('@');
-    expect(t.ghi[1]?.f[0]).toEqual(['@', '@', '@']);
+    // Đoạn thứ hai bắt đầu ở cột H (8): cột X (24) là chỉ số 16, cột V (22) là 14, cột I (9) là 1.
+    const g = t.ghi[1]!;
+    expect((g.v[0]?.[16] as Date).getDate()).toBe(20);
+    expect(g.v[0]?.[14]).toBe('');
+    expect(g.f[0]?.[1]).toBe('@');
+    expect(t.ghi[2]?.f[0]).toEqual(['@', '@', '@']);
   });
 
   it('xoá chữ dòng thừa nhưng giữ cột Cảnh báo', () => {
     const t = tabDich();
     ghiCtx.xoaDongCd_(t.sh, 4);
-    expect(t.ops).toEqual(['clear 7,1,1,25', 'clear 7,27,1,3']);
+    expect(t.ops).toEqual(['clear 7,1,1,6', 'clear 7,8,1,18', 'clear 7,27,1,3']);
   });
 
   it('tab đích 26 cột: tự thêm 3 cột; đủ cột thì không thêm', () => {
@@ -451,6 +464,10 @@ describe('Đổ vào file 2027: không vỡ công thức Cảnh báo, không b�
       ghiCtx.soDongDuLieuCd_([dong('A', 'x'), dong('B', ''), dong('', 'x'), dong('', 'y')]),
     ).toBe(2);
     expect(ghiCtx.soDongDuLieuCd_([dong('', 'x')])).toBe(0);
+    // Ô tick «Hẹn test» trống mang giá trị FALSE: không tính là có dữ liệu.
+    const tick = dong('', '');
+    tick[6] = false;
+    expect(ghiCtx.soDongDuLieuCd_([dong('A', ''), tick, tick])).toBe(1);
   });
 });
 
