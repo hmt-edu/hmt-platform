@@ -68,7 +68,7 @@ Ghép dòng:
 - (1) với (2) ghép qua ba lượt:
   1. Cùng mã `CU-Tmm-2026-nnnn` (mã này cho biết tab nguồn và số dòng) và cùng khoá. Khoá gồm SĐT 10 số (trống thì tên PH) và ngày nhận.
   2. Cùng khoá, theo thứ tự trùng. Lượt này dành cho dòng bị lệch số do có dòng chèn ở trên.
-  3. Cùng mã nhưng khoá khác, và cùng tên PH hay tên HS. Đây là lead đã sửa SĐT hay ngày nhận ở file cũ: được ghép, không thành dòng mới.
+  3. Cùng mã, khoá đổi đúng một nửa (giữ SĐT đổi ngày, hay giữ ngày đổi SĐT) và cùng tên PH. Đây là lead đã sửa SĐT hay ngày nhận ở file cũ: được ghép, không thành dòng mới. Mã theo số dòng của tab tháng nên chèn hay xoá dòng thì cùng mã là người khác; đổi cả hai nửa hay khác tên PH thì không ghép.
 
 Cập nhật, cho mỗi cột mà (2) khác (1):
 
@@ -81,7 +81,7 @@ Ngày nhận kéo theo Tháng, Năm. Channel kéo theo Source. Danh sách Medium
 Các trường hợp khác:
 
 - Dòng có ở (1) mà không còn ở (2): chỉ liệt kê, không xoá.
-- Dòng ở (2) không ghép được: đối theo khoá với các dòng của (3) không sinh từ (1), đếm theo số lần. Dòng chưa có thì ghi thêm sau dòng cuối, như phần thêm dòng ở trên.
+- Dòng ở (2) không ghép được: đối theo khoá với các dòng của (3) chưa được ghép (kể cả dòng đã thêm ở lần chạy trước), đếm theo số lần. Dòng chưa có thì ghi thêm sau dòng cuối. Mã lead của dòng thêm không trùng mã nào ở (3) hay (1): trùng thì thêm hậu tố «-2», «-3»…; mã cũ trùng vị trí một người ở (1) thì ghi «Cần xem» trong danh sách.
 - Ngày nhận từ 01/01/2027: không ghi, chỉ báo.
 - Cơ sở không có tab «(khuôn cũ)»: chỉ thêm dòng, đối với cả tab (3).
 

@@ -1033,4 +1033,85 @@ describe('Thêm lead 2026 mới vào tab «<cơ sở> 2026» khuôn gọn 18 c�
     expect(toasts[0]).toContain('Không có tab khuôn cũ của CS1: chỉ thêm dòng.');
     expect(toasts[0]).toContain('thêm 1 dòng (đã có 1), cập nhật 0 dòng');
   });
+
+  it('lượt 3 chỉ ghép khi đổi đúng một nửa khoá và cùng tên PH (ra soát 23:14)', () => {
+    const mot = [
+      dong29({ 1: 'CU-T12-2026-0005', 2: '2026-12-01', 8: 'Mẹ', 9: '0911111111', 10: 'An' }),
+      dong29({
+        1: 'CU-T12-2026-0006',
+        2: '2026-12-02',
+        8: 'Chị Hương',
+        9: '0922222222',
+        10: 'Bình',
+      }),
+    ];
+    const hai = [
+      // cùng mã, cùng tên PH nhưng đổi cả SĐT lẫn ngày: người khác ở cùng vị trí
+      dong29({ 1: 'CU-T12-2026-0005', 2: '2026-12-09', 8: 'Mẹ', 9: '0988888888', 10: 'Cường' }),
+      // cùng mã, đổi SĐT, cùng tên HS nhưng khác tên PH
+      dong29({
+        1: 'CU-T12-2026-0006',
+        2: '2026-12-02',
+        8: 'Anh Tuấn',
+        9: '0977777777',
+        10: 'Bình',
+      }),
+    ];
+    const g = k.ghepBaBen_(mot, hai, TZ);
+    expect(g.cap).toEqual([]);
+    expect(g.motLe).toEqual([0, 1]);
+    expect(g.haiLe).toEqual([0, 1]);
+  });
+
+  it('xoá một dòng giữa tab tháng rồi thêm khách ở cuối: chạy hai lần chỉ thêm 1 dòng, mã không trùng (ra soát 23:14)', () => {
+    const ghi: string[] = [];
+    const A = { 1: 'CU-T12-2026-0005', 2: '2026-12-01', 3: 'CS1', 8: 'PH A', 9: '0911111111' };
+    const B = { 1: 'CU-T12-2026-0006', 2: '2026-12-02', 3: 'CS1', 8: 'PH B', 9: '0922222222' };
+    const Cc = { 1: 'CU-T12-2026-0007', 2: '2026-12-03', 3: 'CS1', 8: 'PH C', 9: '0933333333' };
+    const o1 = new Map<string, unknown>();
+    [A, B, Cc].forEach((x, i) => datDong(o1, 3 + i, x));
+    const o3 = new Map<string, unknown>();
+    [A, B, Cc].forEach((x, i) =>
+      datDong(o3, 2 + i, { 2: new Date(`${x[2]}T00:00:00+07:00`), 8: x[8], 9: x[9], 17: x[1] }),
+    );
+    const sh1 = tabGia('CS1 (khuôn cũ)', o1, ghi);
+    const sh3 = tabGia('CS1 2026', o3, ghi);
+    const oXem = new Map<string, unknown>();
+    const xem = tabGia('XEM_2026', oXem, []);
+    // B bị xoá: C dời lên 0006; khách mới E ở cuối mang mã 0007 (trùng mã C ở tab 2026)
+    const ket = [
+      A,
+      { ...Cc, 1: 'CU-T12-2026-0006' },
+      { 1: 'CU-T12-2026-0007', 2: '2026-12-30', 3: 'CS1', 8: 'PH E', 9: '0955555555' },
+    ].map((x) => [...dong29(x).slice(0, 26), 'T12', 1, '']);
+    const toasts: string[] = [];
+    const t = themCtx({
+      SpreadsheetApp: {
+        getActive: () => ({ toast: (m: string) => toasts.push(m), getSheetByName: () => xem }),
+        openById: () => ({
+          getSpreadsheetTimeZone: () => TZ,
+          getSheets: () => [sh3, sh1],
+          getSheetByName: (n: string) => (n === 'CS1 2026' ? sh3 : null),
+        }),
+        newDataValidation: () => ({
+          requireValueInList: () => ({ setAllowInvalid: () => ({ build: () => 'luat' }) }),
+        }),
+      },
+    });
+    t.docCauHinhCd_ = () => ({ file_2027: 'file-gia' });
+    t.chayChuyenDoi_ = () => ({ kq: { ket, can: [] } });
+    t.themLead2026();
+    expect([...oXem.values()]).toContain('Không còn ở file cũ (không xoá)');
+    expect(
+      [...oXem.values()].some((v) => String(v).includes('Cần xem: mã cũ CU-T12-2026-0007')),
+    ).toBe(true);
+    t.themLead2026();
+    expect(o3.get('5:8')).toBe('PH E');
+    expect(o3.get('5:17')).toBe('CU-T12-2026-0007-2');
+    expect(o3.get('6:8') ?? '').toBe('');
+    const ma = [2, 3, 4, 5].map((r) => o3.get(`${r}:17`));
+    expect(new Set(ma).size).toBe(4);
+    expect(toasts[0]).toContain('thêm 1 dòng');
+    expect(toasts[1]).toContain('thêm 0 dòng');
+  });
 });

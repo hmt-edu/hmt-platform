@@ -1168,7 +1168,7 @@ function docKhuonCu_(sh) {
  * Ghép bản lúc chuyển (mot) với file cũ bây giờ (hai), cùng một cơ sở, mỗi dòng ghép tối đa một lần. Ba lượt:
  *  1. cùng Mã lead (tab nguồn + số dòng: CU-Tmm-2026-nnnn) và cùng khoá SĐT + ngày;
  *  2. cùng khoá, theo thứ tự trùng (số dòng lệch vì có dòng chèn ở trên);
- *  3. cùng Mã lead, khoá khác (SĐT hay ngày nhận đã sửa ở file cũ) và cùng tên PH hay tên HS (bỏ dấu), để số dòng lệch không ghép nhầm người.
+ *  3. cùng Mã lead, khoá đổi đúng một nửa (SĐT hay ngày nhận đã sửa ở file cũ) và cùng tên PH (bỏ dấu), để số dòng lệch không ghép nhầm người.
  * Trả { cap: [[i mot, i hai]], motLe: [i mot không ghép được], haiLe: [i hai không ghép được] }.
  */
 function ghepBaBen_(mot, hai, tz) {
@@ -1219,15 +1219,14 @@ function ghepBaBen_(mot, hai, tz) {
     cap.push([i, j]);
     return false;
   });
-  // Lượt 3: cùng mã, khoá đã đổi, cùng tên PH hay tên HS.
-  var ten = function (r, c) {
-    return khongDau_(r[c - 1]);
-  };
+  // Lượt 3: cùng mã, khoá đổi ĐÚNG MỘT nửa (giữ SĐT đổi ngày, hay giữ ngày đổi SĐT) và cùng tên PH (bỏ dấu).
+  // Mã theo vị trí dòng: dòng dời thì cùng mã là người khác, nên đổi cả hai nửa hay khác tên PH thì không ghép (ra soát 23:14).
   var motLe = con.filter(function (i) {
     return !lay(i, function (j) {
-      return [U.PH, U.HS].some(function (c) {
-        return ten(mot[i], c) !== '' && ten(mot[i], c) === ten(hai[j], c);
-      });
+      var a = khoaMot[i].split('|');
+      var b = khoaHai[j].split('|');
+      var ph = khongDau_(mot[i][U.PH - 1]);
+      return (a[0] === b[0]) !== (a[1] === b[1]) && ph !== '' && ph === khongDau_(hai[j][U.PH - 1]);
     });
   });
   var haiLe = [];
@@ -1336,6 +1335,18 @@ function ghiThem_(sh, soDong, them, dm) {
 }
 
 /**
+ * Mã lead cho dòng thêm. Mã CU-Tmm-2026-nnnn theo SỐ DÒNG của tab tháng ở file cũ, nên chèn hay xoá dòng thì trùng mã người khác
+ * (bộ nạp dùng mã làm legacy_ref). Mã đã có (maCo: mã ở tab 2026, ở bản lúc chuyển, mã vừa cấp) thì thêm hậu tố «-2», «-3»…; ghi vào maCo.
+ */
+function maKhongTrung_(ma, maCo) {
+  var m = ma;
+  var so = 2;
+  while (!m || maCo[m]) m = (ma || 'CU-2026') + '-' + so++;
+  maCo[m] = 1;
+  return m;
+}
+
+/**
  * Một cơ sở: so ba bên (bản lúc chuyển, file cũ bây giờ, tab 2026 bây giờ), rồi chọn dòng thêm.
  * Không có tab khuôn cũ thì chỉ thêm dòng (đối theo cả tab đích). Trả { sua: [{dong, sua}], them, daCo, nam2027, xem: [dòng danh sách] }.
  */
@@ -1345,6 +1356,7 @@ function soCoSo_(coSo, hai, tab3, sh1, tz, dm) {
   var xem = [];
   var sua = [];
   var moi = hai;
+  var maMot = {};
   var khoa3 = tab3.dong.map(function (r) {
     return khoaGon_(r, tz);
   });
@@ -1356,14 +1368,18 @@ function soCoSo_(coSo, hai, tab3, sh1, tz, dm) {
       var m = chu_(r[C.MA - 1]);
       if (m && !(m in viTri)) viTri[m] = i;
     });
-    var maMot = {};
     mot.forEach(function (r) {
       maMot[chu_(r[U.MA - 1])] = 1;
     });
-    // Dòng tab 2026 sinh từ bản lúc chuyển đã được ghép ở trên, không dùng để đối dòng thêm.
+    // Chỉ bỏ đúng các dòng tab 2026 đã ghép (theo vị trí), không bỏ theo mã: dòng thêm ở lần trước giữ trong khoá đối (ra soát 23:14).
+    var daGhep = {};
+    gh.cap.forEach(function (p) {
+      var k = viTri[chu_(mot[p[0]][U.MA - 1])];
+      if (k !== undefined) daGhep[k] = 1;
+    });
     khoa3 = tab3.dong
-      .filter(function (r) {
-        return !maMot[chu_(r[C.MA - 1])];
+      .filter(function (_r, i) {
+        return !daGhep[i];
       })
       .map(function (r) {
         return khoaGon_(r, tz);
@@ -1410,8 +1426,27 @@ function soCoSo_(coSo, hai, tab3, sh1, tz, dm) {
     });
   }
   var chon = chonDongThem_(moi, khoa3, tz, dm.src);
+  var maCo = {};
+  tab3.dong.forEach(function (r) {
+    maCo[chu_(r[C.MA - 1])] = 1;
+  });
+  Object.keys(maMot).forEach(function (m) {
+    maCo[m] = 1;
+  });
   chon.them.forEach(function (r) {
-    xem.push(['Thêm dòng', coSo, '', '', '', chu_(r[C.PH - 1]) + ' · ' + chu_(r[C.SDT - 1]), '']);
+    var cu = chu_(r[C.MA - 1]);
+    r[C.MA - 1] = maKhongTrung_(cu, maCo);
+    xem.push([
+      maMot[cu]
+        ? 'Thêm dòng · Cần xem: mã cũ ' + cu + ' (theo vị trí dòng) là người khác ở bản lúc chuyển'
+        : 'Thêm dòng',
+      coSo,
+      r[C.MA - 1],
+      '',
+      '',
+      chu_(r[C.PH - 1]) + ' · ' + chu_(r[C.SDT - 1]),
+      '',
+    ]);
   });
   return { sua: sua, them: chon.them, daCo: chon.daCo, nam2027: chon.nam2027, xem: xem };
 }
