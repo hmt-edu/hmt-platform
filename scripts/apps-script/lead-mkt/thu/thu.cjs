@@ -23,7 +23,10 @@ const nem = (t, f, re) => {
 };
 const hen = (r) => {
   const o = {};
-  ctx.HT.COT.forEach((c, i) => (o[c] = S['Hẹn test'].getRange(r, i + 1).getValue()));
+  ctx.HT.COT.forEach((c, i) => {
+    const w = G.thuTu[r - 2];
+    o[c] = w ? S[w[0]].getRange(w[1], i + 1).getValue() : '';
+  });
   return o;
 };
 const lay = (t, r, c) => S[t].getRange(r, C[c]).getValue();
@@ -172,8 +175,8 @@ const sua = (t, r, c, v) => {
     HS: 'Học sinh A',
     KHOI: '8',
     NGUOI: 'Tư vấn Một',
-    GIAI_DOAN: L[4],
-    NHOM_CON: 'L4A · x',
+    GIAI_DOAN: L[5],
+    NHOM_CON: 'L5A · x',
   });
   dat1('CS1', 3, {
     MA: 'MKT2612-0002',
@@ -181,12 +184,13 @@ const sua = (t, r, c, v) => {
     SDT: '0900000002',
     KHOI: '6',
     NGUOI: 'Tư vấn Hai',
-    GIAI_DOAN: L[4],
+    GIAI_DOAN: L[5],
   });
   dat1('CS1', 4, {
     PH: 'Phụ huynh C <b>x</b>',
     SDT: '0900000003',
     HS: 'Học sinh C',
+    GIAI_DOAN: L[5],
     NGAY: new Date('2026-12-20T03:00:00Z'),
   });
   dat1('CS1', 5, {
@@ -204,6 +208,7 @@ const sua = (t, r, c, v) => {
     PH: 'Phụ huynh E',
     SDT: '0900000005',
     HS: 'Học sinh E',
+    GIAI_DOAN: L[5],
     NGUOI: 'Tư vấn Một',
     KHOI: '9',
   });
@@ -212,6 +217,7 @@ const sua = (t, r, c, v) => {
     PH: 'Phụ huynh X',
     SDT: '12345',
     HS: 'Học sinh X',
+    GIAI_DOAN: L[5],
     NGUOI: 'Tư vấn Một',
     KHOI: '9',
   });
@@ -539,6 +545,7 @@ const sua = (t, r, c, v) => {
       PH: 'Phụ huynh ' + x,
       SDT: '090000010' + i,
       HS: 'Học sinh ' + x,
+      GIAI_DOAN: L[5],
       NGUOI: 'Tư vấn Hai',
       KHOI: '8',
     }),
@@ -563,7 +570,10 @@ const sua = (t, r, c, v) => {
   // sửa tay trong tab Hẹn test → lead đổi theo
   {
     const suaH = (r, c, v) => {
-      const x = S['Hẹn test'].getRange(r, ctx.HT.COT.indexOf(c) + 1);
+      const x = S[(G.thuTu[r - 2] || [])[0]].getRange(
+        (G.thuTu[r - 2] || [])[1],
+        ctx.HT.COT.indexOf(c) + 1,
+      );
       x.setValue(v);
       ctx.onEdit({ range: x });
     };
@@ -614,7 +624,7 @@ const sua = (t, r, c, v) => {
   }
   // mượt: bấm là đổi ngay dù máy chủ chậm; lỗi thì trả lại; đang gõ không mất chỗ
   {
-    dat1('CS5', 2, { GIAI_DOAN: L[4] });
+    dat1('CS5', 2, { GIAI_DOAN: L[5] });
     await doc('CS5', 2, 4);
     tre = 500;
     await ng(5);
@@ -692,7 +702,14 @@ const sua = (t, r, c, v) => {
       });
     const giuG = ss.getSheetByName;
     ss.getSheetByName = (n) => boc(S[n]);
-    dat1('CS5', 5, { MA: '', PH: 'Phụ huynh Q', SDT: '0900000777', HS: 'Học sinh Q', KHOI: '8' });
+    dat1('CS5', 5, {
+      MA: '',
+      PH: 'Phụ huynh Q',
+      SDT: '0900000777',
+      HS: 'Học sinh Q',
+      GIAI_DOAN: L[5],
+      KHOI: '8',
+    });
     ctx.NHO_ = {};
     const k = ctx.htHen({
       tab: 'CS5',
@@ -723,7 +740,7 @@ const sua = (t, r, c, v) => {
   {
     const cot = (c) => ctx.HT.COT.indexOf(c) + 1,
       s2 = (r, c, v, truoc) => {
-        const x = S['Hẹn test'].getRange(r, cot(c));
+        const x = S[(G.thuTu[r - 2] || [])[0]].getRange((G.thuTu[r - 2] || [])[1], cot(c));
         x.setValue(v);
         ctx.onEdit({ range: x, oldValue: truoc });
       };
@@ -783,6 +800,142 @@ const sua = (t, r, c, v) => {
       ctx.htTick().leads.some((l) => l.dong === 4),
     );
     g.getRange(1, 34).setValue('');
+  }
+  // chỉ hẹn từ L5; mỗi cơ sở một tab; danh sách chọn
+  {
+    dat1('CS1', 9, {
+      MA: 'MKT2612-0900',
+      PH: 'Phụ huynh T',
+      SDT: '0900000900',
+      HS: 'Học sinh T',
+      KHOI: '8',
+      NGUOI: 'Tư vấn Một',
+      GIAI_DOAN: L[4],
+    });
+    await doc('CS1', 9);
+    ok(
+      'L4 khong hien form',
+      (await p.isHidden('#form')) && (await p.textContent('#lead')).includes('từ L5'),
+    );
+    nem(
+      'may chu cung chan L4',
+      () =>
+        ctx.htHen({
+          tab: 'CS1',
+          dong: 9,
+          ma: 'MKT2612-0900',
+          namSinh: '2013',
+          ngay: '2026-12-30',
+          gio: '09:00',
+          nguoi: 'Tư vấn Một',
+          hinhThuc: 'Online',
+        }),
+      /L5/,
+    );
+    ss._t = '';
+    const o = S['CS1'].getRange(9, 1);
+    ctx.onEdit({ range: o });
+    ok('tick L4 thi nhac', /L5/.test(ss._t));
+    dat1('CS1', 9, { GIAI_DOAN: L[5] });
+    await p.evaluate(() => taiTick());
+    await cho();
+    ok('len L5 form tu mo', await p.isVisible('#form'));
+    ok(
+      'tab rieng tung co so',
+      !S['Hẹn test'] &&
+        !!S['Hẹn test CS1'] &&
+        !!S['Hẹn test CS5'] &&
+        !!S['Hẹn test ONLINE'] &&
+        G.thuTu.every(
+          ([t, r]) => S[t].getRange(r, ctx.HT.COT.indexOf('Cơ sở') + 1).getValue() === t.slice(9),
+        ),
+    );
+    const ma = G.thuTu.map(([t, r]) => S[t].getRange(r, 1).getValue());
+    ok('ma hen khong trung giua cac tab', new Set(ma).size === ma.length, ma);
+    const v = (c) => S['Hẹn test CS1']._v['2:' + (ctx.HT.COT.indexOf(c) + 1)];
+    ok(
+      'du danh sach chon',
+      [
+        'Tình trạng',
+        'Giờ',
+        'Khối',
+        'Môn',
+        'Cơ sở test',
+        'Hình thức',
+        'Cấp độ đề',
+        'Người phụ trách',
+        'Trình độ đề xuất',
+        'Phân loại đề xuất',
+        'Lý do huỷ',
+      ].every((c) => v(c) && v(c).ds.length > 1),
+      ['Giờ', 'Môn', 'Cơ sở test', 'Lý do huỷ'].map((c) => v(c) && v(c).ds),
+    );
+    ok('nguoi CS1 dung truoc', v('Người phụ trách').ds[0] === 'Tư vấn Một');
+    ok(
+      'chi hien lich co so dang mo',
+      (await p.textContent('#tenLich')) === 'Lịch test CS1' &&
+        (await p.textContent('#ds')).includes('Học sinh C') &&
+        !(await p.textContent('#ds')).includes('Học sinh N'),
+    );
+    ss._act = 'CS2';
+    await p.evaluate(() => taiTick());
+    await cho();
+    ok('CS2 thay khach ONLINE den test', (await p.textContent('#ds')).includes('khách ONLINE'));
+    ss._act = 'Hẹn test CS1';
+    await p.evaluate(() => taiTick());
+    await cho();
+    ok('o tab hen test van hien lich', (await p.textContent('#tenLich')) === 'Lịch test CS1');
+    ss._act = 'CS5';
+  }
+  nem(
+    'nguoi da nghi thi bao',
+    () =>
+      ctx.htHen({
+        tab: 'CS1',
+        dong: 9,
+        ma: 'MKT2612-0900',
+        namSinh: '2013',
+        ngay: '2026-12-30',
+        gio: '09:00',
+        nguoi: 'Người Đã Nghỉ',
+        hinhThuc: 'Online',
+      }),
+    /không còn trong danh sách/,
+  );
+  {
+    G.kho.MA = '{}';
+    ctx.onEdit({ range: S['CS1'].getRange(12, C.MA) });
+    ok('go tay ma thi bo nho ma', !G.kho.MA);
+  }
+  {
+    dat1('CS1', 10, {
+      MA: 'MKT2612-0901',
+      PH: 'Phụ huynh U',
+      SDT: '0900000901',
+      HS: 'Học sinh U',
+      KHOI: '8',
+      NGUOI: 'Tư vấn Một',
+      GIAI_DOAN: L[4],
+    });
+    dat1('CS1', 11, {
+      MA: 'MKT2612-0902',
+      PH: 'Phụ huynh V',
+      SDT: '0900000902',
+      HS: 'Học sinh V',
+      KHOI: '8',
+      NGUOI: 'Tư vấn Một',
+      GIAI_DOAN: L[5],
+    });
+    await doc('CS1');
+    await doc('CS1', 10, 11);
+    ok(
+      'dung san o em hen duoc',
+      (await p.isVisible('#form')) && (await p.textContent('#lead')).includes('Học sinh V'),
+    );
+    await p.click('#tick button:has-text("Học sinh U")');
+    await p.evaluate(() => taiTick());
+    await cho();
+    ok('tu chon thi giu', (await p.textContent('#lead')).includes('Học sinh U'));
   }
   // sửa DANH_MUC là xoá nhớ
   {

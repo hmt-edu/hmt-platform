@@ -123,6 +123,7 @@ function mk(name, rows = 80, cols = 15) {
         setValues(a) {
           if (a.length !== nr || a[0].length !== nk) throw new Error('lech kich thuoc');
           a.forEach((x, i) => x.forEach((v, j) => (c[r + i + ':' + (k + j)] = v)));
+          if (sh0._n.startsWith('Hẹn test ') && r > 1 && nk === 29) thuTu.push([sh0._n, r]);
           return P;
         },
         clearContent() {
@@ -161,6 +162,7 @@ function mk(name, rows = 80, cols = 15) {
   const sh = new Proxy(sh0, { get: (t, m) => (m in t ? t[m] : () => undefined) });
   return sh;
 }
+const thuTu = [];
 const S = {};
 const ss = {
   _act: null,
@@ -303,6 +305,7 @@ S['Báo cáo'] = mk('Báo cáo');
 S['_GOP'] = mk('_GOP', 80, 32);
 ss._act = 'CS1';
 module.exports = {
+  thuTu,
   ctx,
   S,
   ss,

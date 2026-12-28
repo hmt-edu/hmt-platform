@@ -1,7 +1,10 @@
 // Khuôn gọn 15 cột (LeadMkt.gs) + bảng Hẹn test (HenTest.gs) trên SpreadsheetApp giả của Chat (thu/gia.cjs). Dữ liệu giả.
 // Giao diện bảng thử riêng bằng thu/thu.cjs (Chromium). Bài «sửa lỗi n» là 8 lỗi Code E tìm khi phản biện v7, Chat sửa ở v8.
-// Bài it.fails là lỗi phản biện v8 CHƯA sửa: sửa xong bài đó sẽ đỏ, đổi it.fails thành it.
+// Bài «sửa lỗi v8» là lỗi phản biện v8, Chat sửa ở v9.
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { runInContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
 type Range = {
@@ -24,6 +27,7 @@ const G = createRequire(import.meta.url)('./thu/gia.cjs') as {
   ss: { _act: string };
   mk: (ten: string, dong: number, cot: number) => Sheet;
   L: string[];
+  kho: Record<string, string>;
 };
 const { ctx, S, ss, L } = G;
 const C = ctx.HMT.COT;
@@ -33,11 +37,11 @@ const dat = (t: string, r: number, o: Record<string, unknown>) =>
   Object.keys(o).forEach((k) => S[t]!.getRange(r, C[k]!).setValue(o[k]));
 const hen = (r: number) => {
   const o: Record<string, unknown> = {};
-  ctx.HT.COT.forEach((c, i) => (o[c] = S['Hẹn test']!.getRange(r, i + 1).getValue()));
+  ctx.HT.COT.forEach((c, i) => (o[c] = S['Hẹn test CS1']!.getRange(r, i + 1).getValue()));
   return o;
 };
 const suaHen = (r: number, cot: string, v: unknown) => {
-  const x = S['Hẹn test']!.getRange(r, ctx.HT.COT.indexOf(cot) + 1);
+  const x = S['Hẹn test CS1']!.getRange(r, ctx.HT.COT.indexOf(cot) + 1);
   x.setValue(v);
   goi('onEdit', { range: x });
 };
@@ -126,7 +130,7 @@ describe('Bảng Hẹn test: cấp mã, hẹn, dời, sửa tay', () => {
       HS: 'HS A',
       KHOI: '6',
       NGUOI: 'Tư vấn Một',
-      GIAI_DOAN: L[4],
+      GIAI_DOAN: L[5],
       TICK: true,
     });
     goi('onEdit', { range: S.CS1!.getRange(2, C.SDT!) });
@@ -171,8 +175,8 @@ describe('Bảng Hẹn test: cấp mã, hẹn, dời, sửa tay', () => {
     const nhap = [2, 3].filter(
       (r) => hen(r)['Tình trạng'] === 'Đã hẹn' && hen(r)['Trạng thái phiếu'] === 'Nháp',
     );
-    S['Hẹn test']!.getRange(2, 2).setValue('Dời lịch');
-    S['Hẹn test']!.getRange(2, ctx.HT.COT.indexOf('Trạng thái phiếu') + 1).setValue('');
+    S['Hẹn test CS1']!.getRange(2, 2).setValue('Dời lịch');
+    S['Hẹn test CS1']!.getRange(2, ctx.HT.COT.indexOf('Trạng thái phiếu') + 1).setValue('');
     expect(nhap).toHaveLength(1);
   });
 
@@ -184,11 +188,11 @@ describe('Bảng Hẹn test: cấp mã, hẹn, dời, sửa tay', () => {
   });
 
   it('sửa lỗi 7 (phản biện v7): dán điểm nhiều ô cùng lúc vẫn cập nhật Trạng thái phiếu', () => {
-    const x = S['Hẹn test']!.getRange(3, ctx.HT.COT.indexOf('Điểm') + 1, 2, 1);
+    const x = S['Hẹn test CS1']!.getRange(3, ctx.HT.COT.indexOf('Điểm') + 1, 2, 1);
     x.setValues([[8], ['']]);
     goi('onEdit', { range: x });
     const tt = hen(3)['Trạng thái phiếu'];
-    S['Hẹn test']!.getRange(3, ctx.HT.COT.indexOf('Điểm') + 1).setValue('');
+    S['Hẹn test CS1']!.getRange(3, ctx.HT.COT.indexOf('Điểm') + 1).setValue('');
     expect(tt).toBe('Hoàn thành');
   });
 
@@ -216,21 +220,82 @@ describe('Ghi chú tự thêm ngày giờ (ghiChuGio_), nhớ số mã lead', ()
     goi('onEdit', { range: x, oldValue: 'Trường: THCS Mẫu' });
     expect((goi('htLead_', S.CS1, 6) as { truong: string }).truong).toBe('THCS Mẫu');
   });
-  it.fails(
-    'LỖI v8: gõ tay một mã vào cột Mã lead (một ô) rồi cấp tiếp: không trùng mã (số mã đang nhớ không bị bỏ)',
-    () => {
-      const cap = (r: number, sdt: string) => {
-        const x = S.CS1!.getRange(r, C.SDT!);
-        x.setValue(sdt);
-        goi('onEdit', { range: x });
-        return String(lay('CS1', r, 'MA'));
-      };
-      const m1 = cap(7, '0911000001');
-      const tay = m1.replace(/\d{4}$/, (x) => String(+x + 1).padStart(4, '0'));
-      const o = S.CS1!.getRange(8, C.MA!);
-      o.setValue(tay);
-      goi('onEdit', { range: o });
-      expect(cap(9, '0911000002')).not.toBe(tay);
-    },
-  );
+  it('sửa lỗi v8: gõ tay một mã vào cột Mã lead (một ô) rồi cấp tiếp: không trùng mã (số mã đang nhớ không bị bỏ)', () => {
+    const cap = (r: number, sdt: string) => {
+      const x = S.CS1!.getRange(r, C.SDT!);
+      x.setValue(sdt);
+      goi('onEdit', { range: x });
+      return String(lay('CS1', r, 'MA'));
+    };
+    const m1 = cap(7, '0911000001');
+    const tay = m1.replace(/\d{4}$/, (x) => String(+x + 1).padStart(4, '0'));
+    const o = S.CS1!.getRange(8, C.MA!);
+    o.setValue(tay);
+    goi('onEdit', { range: o });
+    expect(cap(9, '0911000002')).not.toBe(tay);
+  });
+});
+
+describe('Chỉ hẹn test khi lead từ L5 (anh Trường 20:37)', () => {
+  it('lead L4 thì chặn ở htHen', () => {
+    ss._act = 'CS1';
+    dat('CS1', 10, {
+      SDT: '0944444444',
+      PH: 'PH B',
+      HS: 'HS B',
+      KHOI: '7',
+      NGUOI: 'Tư vấn Một',
+      GIAI_DOAN: L[4],
+    });
+    goi('onEdit', { range: S.CS1!.getRange(10, C.SDT!) });
+    const ma = String(lay('CS1', 10, 'MA'));
+    expect(() =>
+      goi('htHen', {
+        ma,
+        tab: 'CS1',
+        namSinh: '2014',
+        ngay: '2027-01-10',
+        gio: '09:00',
+        hinhThuc: 'Offline',
+        coSoTest: 'CS1',
+      }),
+    ).toThrow();
+  });
+});
+
+describe('DongBoCs4 chạy cùng LeadMkt.gs v9 (cùng dự án)', () => {
+  it('dựng tab CS4 (tự động) 29 cột, dữ liệu từ dòng 3, bỏ số mã nhớ; mã lead cấp sau vẫn đúng', () => {
+    const { ctx: k } = G as unknown as { ctx: object };
+    const dong = Array.from({ length: 26 }, () => '');
+    dong[0] = 'CH-9001';
+    dong[8] = '0955555555';
+    Object.assign(k, {
+      PropertiesService: {
+        getScriptProperties: () => ({
+          getProperty: (x: string) =>
+            ({
+              SHEET_EXPORT_URL: 'https://vi-du.invalid/sheet-export',
+              SHEET_EXPORT_TOKEN: 'khoa-gia',
+              SHEET_EXPORT_TU_THANG: '2026-11',
+            })[x] ?? null,
+        }),
+      },
+      UrlFetchApp: {
+        fetchAll: (q: unknown[]) =>
+          q.map(() => ({
+            getResponseCode: () => 200,
+            getContentText: () => JSON.stringify({ rows: [dong] }),
+          })),
+      },
+    });
+    runInContext(readFileSync(join(__dirname, 'DongBoCs4.gs'), 'utf8'), k);
+    G.kho.MA = JSON.stringify({ '2026-12': 'MKT2612-0099' });
+    goi('dongBoCs4');
+    const t = S['CS4 (tự động)']!;
+    expect(t.getMaxColumns()).toBe(29);
+    expect(t.getRange(2, 1).getValue()).toBe('Mã lead');
+    expect(t.getRange(3, 1).getValue()).toBe('CH-9001');
+    expect(t.getRange(3, 29).getValue()).toBe('hệ thống');
+    expect(G.kho.MA).toBeUndefined();
+  });
 });

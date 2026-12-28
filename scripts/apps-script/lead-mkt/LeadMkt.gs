@@ -203,7 +203,11 @@ function docDm_() {
       }),
     );
   }
-  if (b && k.coSo.length) b.put('DM', JSON.stringify(k), 600);
+  try {
+    if (b && k.coSo.length) b.put('DM', JSON.stringify(k), 600);
+  } catch (e) {
+    NHO_.dm = k;
+  } // danh mục quá lớn thì thôi, không nhớ chung
   return (NHO_.dm = k);
 }
 function dsCoSo_() {
@@ -439,6 +443,13 @@ function capNhatDanhMuc() {
     dungKhuon_(ss, sh);
     dem++;
   });
+  dsTabTay_(dsCoSo_()).forEach(function (cs) {
+    var h = ss.getSheetByName(htTenTab_(cs));
+    if (h) {
+      htDungTab_(h, cs);
+      dem++;
+    }
+  });
   ss.toast('Đã cập nhật ' + dem + ' tab.', 'HMT', 6);
 }
 function taoTabCoSo() {
@@ -450,6 +461,12 @@ function taoTabCoSo() {
     if (ss.getSheetByName(t)) return;
     dungKhuon_(ss, ss.insertSheet(t, ss.getNumSheets()), true);
     moi.push(t);
+  });
+  dsTabTay_(dsCoSo_()).forEach(function (cs) {
+    if (!ss.getSheetByName(htTenTab_(cs))) {
+      htTab_(ss, cs);
+      moi.push(htTenTab_(cs));
+    }
   });
   capNhatBaoCao();
   ss.toast(
@@ -580,6 +597,9 @@ function chuyenKhuonGon() {
       cu.setName(t + ' (khuôn cũ)');
       kq.push(t + ' ' + moi.length);
     });
+  dsTabTay_(dsCoSo_()).forEach(function (cs) {
+    if (ss.getSheetByName(cs)) htTab_(ss, cs);
+  });
   capNhatBaoCao();
   console.log('Chuyển khuôn: ' + kq.join(', '));
   ss.toast('Đã chuyển: ' + kq.join(', '), 'HMT', 10);
@@ -782,7 +802,7 @@ function onEdit(e) {
     ten = sh.getName(),
     C = HMT.COT;
   if (ten === HMT.DM) return xoaNho_();
-  if (ten === HT.TAB) return htSuaTay_(sh, o, e.oldValue);
+  if (htCoSoCuaTab_(ten)) return htSuaTay_(sh, o, e.oldValue);
   if (o.getNumRows() > 1 || o.getNumColumns() > 1) {
     // dán nhiều ô: có thể kèm mã lead, bỏ số mã đang nhớ để lần cấp sau đọc lại cả file
     var b = c + o.getNumColumns() > C.MA && boNho_();
@@ -790,12 +810,27 @@ function onEdit(e) {
     return;
   }
   if (r < HMT.DONG_DAU) return;
-  if ([C.CHANNEL, C.GIAI_DOAN, C.SDT, C.GHI_CHU].indexOf(c) < 0 || !laTabTay_(ten, dsCoSo_()))
+  if (c === C.MA) {
+    var k = boNho_();
+    if (k) k.remove('MA');
+    return;
+  } // gõ tay mã lead: bỏ số mã đang nhớ
+  if (
+    [C.TICK, C.CHANNEL, C.GIAI_DOAN, C.SDT, C.GHI_CHU].indexOf(c) < 0 ||
+    !laTabTay_(ten, dsCoSo_())
+  )
     return;
   var ss = SpreadsheetApp.getActive(),
     d = sh.getRange(r, 1, 1, HMT.SO_COT).getValues()[0],
     v = d[c - 1]; // đọc cả dòng một lần, rồi mới ghi
-  if (c === C.GHI_CHU) {
+  if (c === C.TICK) {
+    if (v === true && htBac_(d[C.GIAI_DOAN - 1]) < HT.BAC_TOI_THIEU)
+      ss.toast(
+        'Khách này chưa tới L5. Chuyển Giai đoạn sang L5 rồi mới hẹn test được.',
+        'Hẹn test',
+        6,
+      );
+  } else if (c === C.GHI_CHU) {
     var g = ghiChuGio_(
       e.oldValue,
       v,
