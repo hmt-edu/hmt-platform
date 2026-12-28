@@ -359,3 +359,22 @@ describe('Đường Chuyên cần (tỉ lệ)', () => {
     ).toBe(true);
   });
 });
+
+describe('Thanh ngang trong thẻ cao tự động (Tester 10:16 28/12)', () => {
+  const rows = ['Facebook Ads', 'Giới thiệu', 'Walk-in', 'Hotline', 'Upsale'].map((name, i) => ({
+    name,
+    v: i + 1,
+    lab: String(i + 1),
+  }));
+  it('có rowH thì ô vẽ cao theo số thanh, không giãn theo thẻ', () => {
+    const { container } = inBc(<HBarsChart noCs rows={rows} rowH={28} />);
+    const plot = container.querySelector<HTMLDivElement>('.plot');
+    // 5 thanh × 28px + lề trên 4 + lề dưới 4 (không có vạch tham chiếu).
+    expect(plot?.style.height).toBe('148px');
+    expect(plot?.style.flex).toBe('0 0 auto');
+  });
+  it('không có rowH thì giữ cách cũ (giãn theo thẻ cố định chiều cao)', () => {
+    const { container } = inBc(<HBarsChart noCs rows={rows} />);
+    expect(container.querySelector<HTMLDivElement>('.plot')?.style.height).toBe('');
+  });
+});

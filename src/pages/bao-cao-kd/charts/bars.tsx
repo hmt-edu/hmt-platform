@@ -156,6 +156,7 @@ export function HBarsChart({
   rw = 56,
   bh: bhMax = 20,
   noCs = false,
+  rowH,
 }: {
   rows: HBarRow[];
   refs?: RefLine[];
@@ -167,14 +168,19 @@ export function HBarsChart({
   bh?: number;
   /** Không gắn data-cs (biểu đồ không tham gia làm nổi theo cơ sở). */
   noCs?: boolean;
+  /**
+   * Chiều cao mỗi hàng (px). Có thì ô vẽ tự cao theo số thanh, không giãn theo thẻ: dùng cho thẻ cao tự động (`hauto`),
+   * nơi `flex: 1` không có chỗ để giãn nên các thanh dồn vào vài chục px, nhãn đè nhau (Tester 10:16 28/12).
+   */
+  rowH?: number;
 }) {
   const tipProps = useTipProps();
+  const n = rows.length || 1;
+  const top = refs.some((r) => !r.bottom) ? 24 : 4;
+  const bot = refs.some((r) => r.bottom) ? 22 : 4;
   return (
-    <Plot>
+    <Plot style={rowH == null ? undefined : { flex: 'none', height: n * rowH + top + bot }}>
       {({ W, H }) => {
-        const n = rows.length || 1;
-        const top = refs.some((r) => !r.bottom) ? 24 : 4;
-        const bot = refs.some((r) => r.bottom) ? 22 : 4;
         const mx = max ?? Math.max(...rows.map((r) => r.v), ...refs.map((r) => r.v)) * 1.08;
         const span = mx - min || 1;
         const x0 = lw;
