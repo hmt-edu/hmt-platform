@@ -8,6 +8,7 @@ import { useNavigateFrom } from '../../layout/crumbTrail';
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { errorOf } from '../../lib/db';
 import { formatDate, formatNumber } from '../../lib/format';
+import { hourText } from './hourMinutes';
 import { useAccess } from '../../nav/AccessContext';
 import { DetailField, RecordDetail } from '../../record/Detail';
 import { RecordChatter } from '../../features/chatter/RecordChatter';
@@ -266,15 +267,15 @@ export function EnrollmentRecordPage() {
               Quỹ giờ
             </h3>
             <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-              <HourTile label="Giờ cấp" value={`${formatNumber(hours.granted)} giờ`} />
-              <HourTile label="Giờ tặng" value={`${formatNumber(hours.gifted)} giờ`} />
-              <HourTile label="Đã học" value={`${formatNumber(hours.used)} giờ`} />
+              <HourTile label="Giờ cấp" value={hourText(hours.granted)} />
+              <HourTile label="Giờ tặng" value={hourText(hours.gifted)} />
+              <HourTile label="Đã học" value={hourText(hours.used)} />
               {/* Mig 980 (Soi UX GD-02 dòng 29): Cấp + Tặng − Học ± Điều chỉnh = Còn lại. Mỗi ô ghi đơn vị «giờ» như ô Còn lại (dòng 34). */}
               <HourTile
                 label="Điều chỉnh"
                 value={`${(hours.adjusted ?? 0) > 0 ? '+' : ''}${formatNumber(hours.adjusted ?? 0)} giờ`}
               />
-              <HourTile label="Còn lại" value={`${formatNumber(hours.remaining)} giờ`} highlight />
+              <HourTile label="Còn lại" value={hourText(hours.remaining)} highlight />
             </dl>
             {legacyNote && <p className="text-caption text-fg-muted">{legacyNote}</p>}
             {closedFileLine && <p className="text-caption text-fg-muted">{closedFileLine}</p>}

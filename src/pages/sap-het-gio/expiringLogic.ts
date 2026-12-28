@@ -1,4 +1,6 @@
 // GD-07 Sắp hết giờ: logic hiển thị thuần của danh sách dự báo (R-GD-07: hạn gói chỉ để dự báo, không chặn; ĐỀ XUẤT docs/spec/de-xuat-luat-a.md).
+import { formatNumber } from '../../lib/format';
+
 export type ExpiringStatus = 'HET_GIO' | 'SAP_HET_GIO' | 'SAP_HET_HAN_GOI' | 'QUA_HAN_CON_GIO';
 
 export type ExpiringRow = {
@@ -44,9 +46,9 @@ export function dateText(iso: string | null): string {
   return `${d ?? ''}/${m ?? ''}/${y ?? ''}`;
 }
 
-/** Giờ còn một chữ số thập phân kiểu Việt ("2,5"); số nguyên không có phần lẻ. */
+/** Giờ còn kiểu Việt, cùng số lẻ với hồ sơ ghi danh («9,09», «2,5», «3»; Tester 12:05 28/12: không làm tròn một chữ số). */
 export function hoursText(hours: number): string {
-  return Number.isInteger(hours) ? String(hours) : hours.toFixed(1).replace('.', ',');
+  return formatNumber(hours);
 }
 
 /** Ô «Phiếu tái tục» khi chưa có phiếu: Hết giờ thì nói rõ phiếu sẽ do đợt quét đêm sinh (canvas GD07), còn lại gạch ngang. */
