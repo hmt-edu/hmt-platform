@@ -30,6 +30,7 @@ import {
   sessionNumbers,
   type ListScope,
   type ProgressChip,
+  listPager,
 } from './scheduleListLogic';
 import {
   columnHeadParts,
@@ -348,11 +349,7 @@ export function ScheduleList({
         mergedFilterMenu={Boolean(frame)}
         // Artifact S02b: «1–44 / 44 ‹ ›» cùng hàng với ô tìm; danh sách tải một lượt đủ buổi nên hai mũi tên khoá.
         pagerInToolbar
-        pager={
-          view === 'list' && !narrow && data
-            ? { from: rows.length === 0 ? 0 : 1, to: rows.length, total: data.total }
-            : undefined
-        }
+        pager={view === 'list' && !narrow && data ? listPager(rows.length) : undefined}
         noFilterButtons={view !== 'list'}
         applyLabel={(draft) => {
           // Khung GV2-03_dt_loc: «Áp dụng (n buổi)», đếm trên các buổi đã tải theo bản lọc đang chọn.

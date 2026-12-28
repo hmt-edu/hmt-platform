@@ -332,3 +332,11 @@ export function splitLabels<T extends { code: string }>(
     .map((x) => x.l);
   return { shown: sorted.slice(0, max), rest: sorted.slice(max) };
 }
+
+/**
+ * Số đếm đầu bảng Lịch dạy «1–n / n»: tổng là số buổi khớp SAU mọi bộ lọc (Ngày học, góc nhìn, Filters, ô tìm kể cả tên học sinh),
+ * bằng số chân bảng. Không dùng tổng máy chủ: máy chủ tải cả buổi Huỷ cho Kanban và chưa biết từ khoá, nên lệch (Tester 00:49 29/12).
+ */
+export function listPager(shown: number): { from: number; to: number; total: number } {
+  return { from: shown === 0 ? 0 : 1, to: shown, total: shown };
+}
