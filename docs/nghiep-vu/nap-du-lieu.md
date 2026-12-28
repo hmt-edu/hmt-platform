@@ -504,3 +504,12 @@ Chỉ giao diện, không migration (dùng `app.import_export_check` mig 870, `a
 - Ghi danh không có lớp (Dừng ở lớp không nạp, Chờ xếp lớp không lớp): cơ sở ghi danh theo cột mới `co_so` của tab `04_GHIDANH`; trống thì theo cơ sở học sinh như cũ; sai mã `HMT_NAP_CO_SO_SAI`. Có lớp vẫn theo cơ sở lớp (mig 947).
 - Điểm danh cũ: không có em ở cơ sở của dòng mà có đúng một hồ sơ cùng mã cũ ở cơ sở khác **và** em có ghi danh ở cơ sở của dòng thì ghép vào hồ sơ đó (dòng vẫn theo cơ sở của dòng). Không có ghi danh ở cơ sở dòng: `HMT_NAP_KHAC_CO_SO` như cũ.
 - Kiểm thử: `supabase/tests/database/1109_hoc_hai_co_so.test.sql`.
+
+## Huỷ ghi danh nạp nhầm (migration 1130, 28/12/2026)
+Đường lui khi nạp nhầm ghi danh, thay cho Dừng học, Hoàn phí (hai đường đó làm sai số dừng, tiền hoàn). Căn cứ spec 03 «Chỉ Admin xoá bản ghi nhập nhầm, vẫn có nhật ký». Chưa có màn hình.
+- `app.legacy_enrollment_void_preview(ids uuid[])`: Quản trị (ADMIN · Huỷ) xem trước, không ghi. Mỗi em: mã, mã cũ, cơ sở, lớp, giờ đầu kỳ, mã và tiền đơn đầu kỳ, `can_void`, `blockers` (mã luật + câu). Cả lô: `can_void_all`.
+- `app.legacy_enrollment_void(ids uuid[], lý do)`: Quản trị làm thật. Khoá dòng ghi danh, đơn (`for update`), kiểm lại luật trong cùng giao dịch; một em vướng thì cả lô dừng (`HMT_HUY_NAP_VUONG`, chỉ nêu mã ghi danh và lý do, không tên, SĐT). Thiếu lý do `HMT_THIEU_LY_DO`; rỗng `HMT_HUY_NAP_TRONG`.
+- Luật chặn (`app.legacy_enrollment_void_blockers`, nội bộ): không có mã cũ; đã điểm danh; sổ giờ có dòng khác `DAU_KY`; đơn không phải đơn đầu kỳ riêng của em; đơn có phiếu thu, tiền vào, học trước trả sau, lịch đóng tiền, chiết khấu; có ticket, chuyển lớp, bảo lưu, hoàn phí, số dư khách hàng; phiếu dừng lập sau nạp; ghi chú người dùng; nhật ký duyệt.
+- Xoá (cờ `hmt.hard_delete`, lý do vào `audit_log`): dòng xếp lớp, sổ giờ đầu kỳ, phiếu dừng do nạp sinh, dòng đối chiếu `legacy_enrollment_check`, ghi danh, đơn đầu kỳ (đơn, dòng, sự kiện), thông báo, hẹn ẩn, ghi chú hệ thống trỏ tới ghi danh, đơn. Học sinh, phụ huynh, lớp giữ nguyên. Không sinh dừng học, tiền hoàn, thông báo. Nạp lại cùng mã cũ tạo ghi danh mới.
+- Mã GD, DH đã cấp để trống số (Chat chốt 28/12); ghi ở `app.legacy_enrollment_void_log` (mã, đơn, mã cũ, lý do, người, lúc, bản chụp jsonb). Chỉ Quản trị đọc; chỉ thêm; công cụ dọn staging xoá theo cơ sở (pha 1).
+- Kiểm thử: `supabase/tests/database/1130_huy_ghi_danh_nap_nham.test.sql`.
