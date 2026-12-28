@@ -1,5 +1,5 @@
 // BH-05 Đơn hàng (bản ghi), phần XEM (UI-O2a): khuôn K06 nối get_order. Xem đơn ở mọi tình trạng: đầu bản ghi, thanh tình trạng, các nút
-// theo khung, tab Dòng đơn (lưới K06c chỉ đọc), Thanh toán (lịch đóng tiền), Ghi danh (làm ở phân hệ sau), Ghi chú và hoạt động.
+// theo khung, tab Dòng đơn (lưới K06c chỉ đọc), Thanh toán (lịch đóng tiền), Ghi danh (bảng ghi danh đã sinh, khung BH05_thu), Ghi chú và hoạt động.
 // UI-O2b: nút Trình duyệt (Nháp) và mục Huỷ đơn (R-TIEN-38, hộp K08 có lý do từ danh mục); Duyệt, Từ chối (UI-O2c) và sửa Nháp (UI-O3) có ở
 // các PR sau. Giao diện KHÔNG tính tiền (R-TIEN-13): mọi con số do get_order trả. Đọc không bị chặn khi tắt Bán hàng (Đ181); Trình, Huỷ cần
 // Bán hàng đang bật (Đ173), máy chủ kiểm lại. Điện thoại: sửa và trình Nháp được (B-27-09), ẩn Huỷ (Đ248).
@@ -80,6 +80,7 @@ import {
 } from './orderEdit';
 import { ApproveOrderDialog, RejectOrderDialog } from './OrderApproveDialogs';
 import { DepositFields } from './DepositFields';
+import { OrderEnrollmentsTab } from './OrderEnrollmentsTab';
 import {
   NO_PICK,
   currentDeposit,
@@ -1217,16 +1218,12 @@ function OrderView({ record }: { record: OrderRecord }) {
                 value: 'enrol',
                 label: 'Ghi danh',
                 content: (
-                  <p className="text-fg-muted">
-                    Ghi danh sinh khi tiền đã vào đủ cọc tối thiểu
-                    {depositMin !== null ? ` ${formatMoney(depositMin)}` : ''} (mỗi dòng đơn một ghi
-                    danh). Xem ở màn{' '}
-                    {/* duong-dan-menu: màn Ghi danh chung, không phải trang con */}
-                    <Link to="/crm/ghi-danh" className="text-link hover:underline">
-                      Ghi danh
-                    </Link>
-                    .
-                  </p>
+                  <OrderEnrollmentsTab
+                    orderId={record.id}
+                    canView={access.can('ENROLLMENT', 'XEM')}
+                    depositMin={depositMin}
+                    open={openFrom}
+                  />
                 ),
               },
             ]}

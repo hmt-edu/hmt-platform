@@ -222,15 +222,20 @@ export function QuotationListPage() {
           : []
       }
       onRefresh={() => refreshData()}
-      pager={{
-        from: total === 0 ? 0 : page * (pageSize ?? 0) + 1,
-        to: page * (pageSize ?? 0) + rows.length,
-        total,
-        ...(page > 0 ? { onPrev: () => setPage(page - 1) } : {}),
-        ...(page * (pageSize ?? 0) + rows.length < total
-          ? { onNext: () => setPage(page + 1) }
-          : {}),
-      }}
+      pager={
+        // Group By: ô đếm «N · k nhóm» của khuôn thay cho «từ–đến / tổng» (Tester 10:16 28/12: «1–0 / 1674»).
+        grouped
+          ? undefined
+          : {
+              from: total === 0 ? 0 : page * (pageSize ?? 0) + 1,
+              to: page * (pageSize ?? 0) + rows.length,
+              total,
+              ...(page > 0 ? { onPrev: () => setPage(page - 1) } : {}),
+              ...(page * (pageSize ?? 0) + rows.length < total
+                ? { onNext: () => setPage(page + 1) }
+                : {}),
+            }
+      }
       sort={shownSort}
       onSortChange={(next) => setSort(nextQuoteSort(next, shownSort))}
       onRowClick={(r) => openFrom(`/crm/bao-gia/${r.id}`)}
