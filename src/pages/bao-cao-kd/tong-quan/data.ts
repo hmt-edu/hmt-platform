@@ -6,6 +6,7 @@ import { rpc, useDb } from '../../../lib/db';
 import { statusOf, type Status } from '../charts/format';
 import type { ReportBranch } from '../reportContext';
 import { useReport } from '../reportContext';
+import { t1SectionQuery } from '../reportPrefetch';
 import { REPORT_QUERY_OPTIONS } from '../reportQuery';
 import { monthShort, shiftMonth, type Compare, type MonthKey } from '../reportNav';
 
@@ -116,18 +117,9 @@ export function useT1Sections() {
   const supabase = useDb();
   const { period, cmp, refreshKey, setBusy } = useReport();
   const results = useQueries({
-    queries: API_SECTIONS.map((s) => ({
-      queryKey: ['bckd', 'T1', s, period.from, period.to, cmp, refreshKey],
-      ...REPORT_QUERY_OPTIONS,
-      queryFn: () =>
-        rpc<SectionResult>(supabase, 'report_business', {
-          p_tier: 'T1',
-          p_section: s,
-          p_from: period.from,
-          p_to: period.to,
-          p_cmp: cmp,
-        }),
-    })),
+    queries: API_SECTIONS.map((s) =>
+      t1SectionQuery<SectionResult>(supabase, { period, cmp, refreshKey }, s),
+    ),
   });
   const loading = results.some((r) => r.isPending);
   useEffect(() => setBusy(loading), [loading, setBusy]);

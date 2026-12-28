@@ -36,6 +36,7 @@ import {
   IcTheme,
 } from './icons';
 import { excludedNote, useExcludedBranches, withoutExcluded } from './excludedBranches';
+import { usePrefetchReport } from './reportPrefetch';
 import { branchLabel, type ReportBranch, type ReportContext } from './reportContext';
 import {
   COMPARE_LABEL,
@@ -418,6 +419,16 @@ export function ReportShell() {
     setMenu(null);
   };
 
+  // Gọi sớm số của màn chính (Chat 11:46 28/12), song song với tải mã màn; chỉ khi được xem màn đó.
+  const period = periodOf(filters.month, today);
+  usePrefetchReport({
+    tier,
+    screen,
+    allowed: tier === 't1' ? canT1 : canT2,
+    base: { period, cmp: filters.cmp, refreshKey },
+    branchId: branch?.id,
+  });
+
   // Không vào đúng loại báo cáo (/crm/bao-cao-kd) thì mở loại đầu tiên được xem.
   if (!tier) {
     if (canT1) return <Navigate to={TIER_PATH.t1} replace />;
@@ -425,7 +436,6 @@ export function ReportShell() {
     return <Navigate to="/crm" replace />;
   }
 
-  const period = periodOf(filters.month, today);
   const ctx: ReportContext = {
     tier,
     screen,
