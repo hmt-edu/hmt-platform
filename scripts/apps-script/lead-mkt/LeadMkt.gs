@@ -23,32 +23,34 @@ var HMT = {
   DONG_DAU: 2, // tab nhập tay: dòng dữ liệu đầu
   DONG_DAU_TU_DONG: 3, // tab tự động: khuôn cũ 2 dòng tiêu đề
   SO_COT_CU: 29,
-  SO_COT: 17,
+  SO_COT: 18,
   NAM_CU: '2026', // khách cũ nằm ở tab riêng «CS1 2026», «Hẹn test CS1 2026»; tab «CS1» chỉ khách từ 01/01/2027 (anh Trường 28/12/2026)
   COT: {
     TICK: 1,
     NGAY: 2,
     THANG: 3,
     NAM: 4,
-    CHANNEL: 5,
-    MEDIUM: 6,
-    PH: 7,
-    SDT: 8,
-    HS: 9,
-    KHOI: 10,
-    NHU_CAU: 11,
-    NGUOI: 12,
-    GIAI_DOAN: 13,
-    NHOM_CON: 14,
-    GHI_CHU: 15,
-    MA: 16,
-    CHOT: 17,
+    SOURCE: 5,
+    CHANNEL: 6,
+    MEDIUM: 7,
+    PH: 8,
+    SDT: 9,
+    HS: 10,
+    KHOI: 11,
+    NHU_CAU: 12,
+    NGUOI: 13,
+    GIAI_DOAN: 14,
+    NHOM_CON: 15,
+    GHI_CHU: 16,
+    MA: 17,
+    CHOT: 18,
   },
   TIEU_DE: [
     'Hẹn test',
     'Ngày nhận',
     'Tháng',
     'Năm',
+    'Source',
     'Channel',
     'Medium',
     'Tên phụ huynh',
@@ -63,8 +65,8 @@ var HMT = {
     'Mã lead',
     'Ngày chốt',
   ],
-  RONG: [84, 104, 74, 68, 116, 92, 135, 96, 135, 72, 150, 135, 160, 175, 260, 115, 84],
-  COT_AN: [16, 17],
+  RONG: [84, 104, 74, 68, 104, 116, 92, 135, 96, 135, 72, 150, 135, 160, 175, 260, 115, 84],
+  COT_AN: [17, 18],
   SO_DONG: 3000,
   COT_TICK_GOP: 34, // _GOP!AH:AI, xem capNhatBaoCao
   // Cột của khuôn 29 cột cũ (dùng khi chuyển khuôn và ở _GOP).
@@ -412,6 +414,43 @@ function ghiThangNam_(sh, r, n) {
       }),
   );
 }
+/** Source của Channel (mỗi Channel thuộc đúng một Source trong DANH_MUC). */
+function sourceCua_(channel) {
+  var x =
+    channel &&
+    docDanhMuc_().filter(function (r) {
+      return r[0] === 'CHANNEL' && r[1] === String(channel);
+    })[0];
+  return x ? x[2] : '';
+}
+/** Tính lại Source theo Channel cho n dòng từ dòng r. */
+function ghiSource_(sh, r, n) {
+  if (n < 1) return;
+  var nho = {};
+  sh.getRange(r, HMT.COT.SOURCE, n, 1).setValues(
+    sh
+      .getRange(r, HMT.COT.CHANNEL, n, 1)
+      .getValues()
+      .map(function (v) {
+        var c = String(v[0]);
+        if (!(c in nho)) nho[c] = sourceCua_(c);
+        return [nho[c]];
+      }),
+  );
+}
+/** Tab đang ở khuôn 15 hoặc 17 cột: chèn thêm cột Tháng, Năm, Source (dữ liệu các cột khác nằm yên). */
+function themCotMoi_(sh) {
+  if (!sh) return;
+  var C = HMT.COT,
+    la = function (c) {
+      return String(sh.getRange(1, c).getValue()) === 'Channel';
+    };
+  if (!la(C.THANG) && !la(C.SOURCE)) return;
+  if (sh.getFilter()) sh.getFilter().remove();
+  sh.showColumns(1, sh.getMaxColumns());
+  if (la(C.THANG)) sh.insertColumnsAfter(C.NGAY, 2);
+  if (la(C.SOURCE)) sh.insertColumnsAfter(C.NAM, 1);
+}
 /** Tiêu đề, độ rộng, định dạng, danh sách chọn cho MỌI dòng của một tab nhập tay. Medium theo Channel, Lý do theo Giai đoạn của chính dòng đó. */
 function dungKhuon_(ss, sh, xoaCotThua) {
   var C = HMT.COT,
@@ -452,7 +491,7 @@ function dungKhuon_(ss, sh, xoaCotThua) {
     .setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP)
     .clearDataValidations();
   // Định dạng chữ CHỈ cho cột chữ: setNumberFormat('@') lên ô ngày đang có dữ liệu sẽ biến ngày thành chữ, hỏng cột Tháng của báo cáo.
-  sh.getRange(d, C.CHANNEL, n, C.MA - C.CHANNEL + 1).setNumberFormat('@');
+  sh.getRange(d, C.SOURCE, n, C.MA - C.SOURCE + 1).setNumberFormat('@');
   cot(C.TICK)
     .setNumberFormat('General')
     .setHorizontalAlignment('center')
@@ -469,6 +508,7 @@ function dungKhuon_(ss, sh, xoaCotThua) {
       );
   });
   ganDsVung_(sh, d, n, goc, true);
+  cot(C.SOURCE).setFontColor('#6b7280'); // máy tự điền theo Channel
   sh.getRange(d, C.THANG, n, 2)
     .setNumberFormat('0')
     .setHorizontalAlignment('center')
@@ -518,8 +558,10 @@ function capNhatDanhMuc() {
     if (!sh) return;
     if (laKhuonCu_(sh))
       throw new Error('Tab «' + t + '» còn khuôn 29 cột. Chạy chuyenKhuonGon trước.');
+    themCotMoi_(sh);
     dungKhuon_(ss, sh);
     dem++;
+    ghiSource_(sh, HMT.DONG_DAU, sh.getLastRow() - HMT.DONG_DAU + 1);
   });
   dsTabTay_(dsCoSo_()).forEach(function (cs) {
     var h = ss.getSheetByName(htTenTab_(cs));
@@ -528,6 +570,8 @@ function capNhatDanhMuc() {
       dem++;
     }
   });
+  capNhatBaoCao();
+  console.log('Đã cập nhật ' + dem + ' tab');
   ss.toast('Đã cập nhật ' + dem + ' tab.', 'HMT', 6);
 }
 function taoTabCoSo() {
@@ -605,6 +649,7 @@ function dongGon_(r) {
   var tn = thangNam_(o[C.NGAY - 1]);
   o[C.THANG - 1] = tn[0];
   o[C.NAM - 1] = tn[1];
+  o[C.SOURCE - 1] = sourceCua_(o[C.CHANNEL - 1]);
   o[C.CHOT - 1] = ngayO_(o[C.CHOT - 1]);
   o[C.SDT - 1] = /^0\d{9}$/.test(sdt)
     ? sdt
@@ -699,13 +744,6 @@ function tachNamCu() {
   var ss = SpreadsheetApp.getActive(),
     kq = [],
     ds = dsTabMoi_(dsCoSo_());
-  var themCot = function (sh) {
-    if (sh && String(sh.getRange(1, HMT.COT.THANG).getValue()) === 'Channel') {
-      if (sh.getFilter()) sh.getFilter().remove();
-      sh.showColumns(1, sh.getMaxColumns());
-      sh.insertColumnsAfter(HMT.COT.NGAY, 2);
-    }
-  };
   ds.forEach(function (c) {
     var cu = c + ' ' + HMT.NAM_CU,
       sh = ss.getSheetByName(c),
@@ -718,15 +756,16 @@ function tachNamCu() {
     if (!sh) return;
     if (laKhuonCu_(sh))
       throw new Error('Tab «' + cu + '» còn khuôn 29 cột. Chạy chuyenKhuonGon trước.');
-    themCot(sh);
+    themCotMoi_(sh);
     dungKhuon_(ss, sh);
     ghiThangNam_(sh, HMT.DONG_DAU, sh.getLastRow() - HMT.DONG_DAU + 1);
+    ghiSource_(sh, HMT.DONG_DAU, sh.getLastRow() - HMT.DONG_DAU + 1);
     htTab_(ss, cu);
     kq.push(cu);
   });
   var mau = ss.getSheetByName(HMT.MAU);
   if (mau) {
-    themCot(mau);
+    themCotMoi_(mau);
     dungKhuon_(ss, mau);
   }
   ds.forEach(function (c) {
@@ -968,6 +1007,7 @@ function onEdit(e) {
       c2 = c + o.getNumColumns() - 1;
     if (n < 1 || n > 500 || !laTabTay_(ten, dsCoSo_())) return;
     if (c <= C.NAM && c2 >= C.NGAY) ghiThangNam_(sh, r1, n);
+    if (c <= C.CHANNEL && c2 >= C.SOURCE) ghiSource_(sh, r1, n);
     if (c <= C.NHOM_CON && c2 >= C.CHANNEL) ganDsVung_(sh, r1, n, docDanhMuc_(), false);
     return;
   }
@@ -978,7 +1018,9 @@ function onEdit(e) {
     return;
   } // gõ tay mã lead: bỏ số mã đang nhớ
   if (
-    [C.TICK, C.NGAY, C.THANG, C.NAM, C.CHANNEL, C.GIAI_DOAN, C.SDT, C.GHI_CHU].indexOf(c) < 0 ||
+    [C.TICK, C.NGAY, C.THANG, C.NAM, C.SOURCE, C.CHANNEL, C.GIAI_DOAN, C.SDT, C.GHI_CHU].indexOf(
+      c,
+    ) < 0 ||
     !laTabTay_(ten, dsCoSo_())
   )
     return;
@@ -1010,7 +1052,15 @@ function onEdit(e) {
       Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'dd/MM/yy HH:mm'),
     );
     if (g !== String(v)) o.setValue(g);
+  } else if (c === C.SOURCE) {
+    // Source luôn theo Channel
+    var sr = sourceCua_(d[C.CHANNEL - 1]);
+    if (String(v) !== sr) {
+      o.setValue(sr);
+      if (v !== '' && !sr) ss.toast('Chọn Channel, Source sẽ tự điền.', 'HMT', 6);
+    }
   } else if (c === C.CHANNEL) {
+    sh.getRange(r, C.SOURCE).setValue(sourceCua_(v));
     sh.getRange(r, C.MEDIUM).clearContent();
     ganDsCon_(sh.getRange(r, C.MEDIUM), 'MEDIUM', v);
   } else if (c === C.GIAI_DOAN) {

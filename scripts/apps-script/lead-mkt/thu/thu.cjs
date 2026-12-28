@@ -117,7 +117,10 @@ const sua = (t, r, c, v) => {
       lay('CS2', 2, 'GHI_CHU') === 'gọi rồi · Trường: THCS Mẫu' &&
         lay('CS2', 3, 'GHI_CHU') === 'học trường yên hòa',
     );
-    ok('con 17 cot', s.getMaxColumns() === 17);
+    ok(
+      'con 18 cot, co source',
+      s.getMaxColumns() === 18 && lay('CS2', 2, 'SOURCE') === 'Marketing',
+    );
     ok(
       'medium theo dong',
       s._v['2:' + C.MEDIUM].ds.length === 2 &&
@@ -224,9 +227,10 @@ const sua = (t, r, c, v) => {
     const co = JSON.stringify(S['CS1'].getRange(2, 1, 3, 15).getValues());
     ctx.tachNamCu();
     const m = S['CS1 2026'],
-      v = m.getRange(2, 1, 3, 17).getValues();
-    ok('du lieu nam yen', JSON.stringify(v.map((r) => [...r.slice(0, 2), ...r.slice(4)])) === co);
+      v = m.getRange(2, 1, 3, 18).getValues();
+    ok('du lieu nam yen', JSON.stringify(v.map((r) => [...r.slice(0, 2), ...r.slice(5)])) === co);
     ok('thang nam', v[0][2] === 6 && v[0][3] === 2026 && v[2][2] === 6);
+    ok('source theo channel', v[0][4] === 'Marketing' && v[1][4] === 'Marketing');
     ok('thieu ngay lay theo ma', v[1][2] === 3 && v[1][3] === 2026, v[1]);
     ok(
       'nguoi nghi, khoi la nam trong danh sach tab cu',
@@ -246,13 +250,13 @@ const sua = (t, r, c, v) => {
     ok(
       'mau 17 cot',
       S['MẪU Lead MKT (chuẩn)'].getRange(1, 3).getValue() === 'Tháng' &&
-        S['MẪU Lead MKT (chuẩn)'].getMaxColumns() === 17,
+        S['MẪU Lead MKT (chuẩn)'].getMaxColumns() === 18,
     );
     const f = S['_GOP']._f;
     ok(
       'bao cao gop ca hai nam, dung co so',
-      f.includes("'CS1 2026'!B2:Q") &&
-        f.includes("'CS1'!B2:Q") &&
+      f.includes("'CS1 2026'!B2:R") &&
+        f.includes("'CS1'!B2:R") &&
         (f.match(/IF\(e="","CS1",""\)/g) || []).length === 2 &&
         !f.includes('"CS1 2026"'),
       f && f.slice(0, 400),
@@ -331,19 +335,115 @@ const sua = (t, r, c, v) => {
         lay('CS1', 3, 'NAM') >= 2026,
     );
     // dán nhiều dòng: gắn lại danh sách, tính tháng năm
-    s.getRange(5, 2, 2, 5).setValues([
-      [new Date('2027-03-01T00:00:00+07:00'), '', '', 'Facebook Ads', 'Inbox'],
-      [new Date('2027-04-01T00:00:00+07:00'), '', '', 'Zalo', ''],
+    s.getRange(5, 2, 2, 6).setValues([
+      [new Date('2027-03-01T00:00:00+07:00'), '', '', '', 'Facebook Ads', 'Inbox'],
+      [new Date('2027-04-01T00:00:00+07:00'), '', '', '', 'Cold Call', ''],
     ]);
     s._v['5:' + C.MEDIUM] = null;
-    ctx.onEdit({ range: s.getRange(5, 2, 2, 5) });
+    ctx.onEdit({ range: s.getRange(5, 2, 2, 6) });
     ok(
       'dan: thang nam, medium',
       lay('CS1', 5, 'THANG') === 3 &&
         lay('CS1', 6, 'THANG') === 4 &&
         s._v['5:' + C.MEDIUM].ds.length === 2 &&
-        s._v['6:' + C.MEDIUM] === null,
+        s._v['6:' + C.MEDIUM].ds.length === 1 &&
+        lay('CS1', 5, 'SOURCE') === 'Marketing' &&
+        lay('CS1', 6, 'SOURCE') === 'Telemarketing',
     );
+    sua('CS1', 7, 'CHANNEL', 'Cold Call');
+    ok('chon channel → source', lay('CS1', 7, 'SOURCE') === 'Telemarketing');
+    sua('CS1', 7, 'SOURCE', 'Event');
+    ok('go tay source tra lai', lay('CS1', 7, 'SOURCE') === 'Telemarketing');
+    sua('CS1', 7, 'CHANNEL', '');
+    ok('xoa channel', lay('CS1', 7, 'SOURCE') === '');
+    // nâng 17 cột đang có ở file thật lên 18 bằng «Cập nhật danh mục»
+    {
+      const x = S['CS2 2026'];
+      for (const k in x._c) delete x._c[k];
+      x.deleteColumns(18, 1);
+      x.getRange(1, 1, 1, 17).setValues([
+        [
+          'Hẹn test',
+          'Ngày nhận',
+          'Tháng',
+          'Năm',
+          'Channel',
+          'Medium',
+          'Tên phụ huynh',
+          'SĐT',
+          'Tên học sinh',
+          'Khối',
+          'Nhu cầu',
+          'Phụ trách',
+          'Giai đoạn',
+          'Lý do',
+          'Ghi chú',
+          'Mã lead',
+          'Ngày chốt',
+        ],
+      ]);
+      const g = [
+        [
+          '',
+          d,
+          6,
+          2026,
+          'Facebook Ads',
+          'Inbox',
+          'PH 9',
+          '0999999999',
+          'HS 9',
+          '8',
+          'Toán',
+          'Tư vấn Hai',
+          L[5],
+          'L5A · Đồng ý tham gia test',
+          'g',
+          'CU-9',
+          d,
+        ],
+        [
+          '',
+          d,
+          6,
+          2026,
+          'Cold Call',
+          'Buy',
+          'PH 8',
+          '0999999998',
+          '',
+          '9',
+          '',
+          'Tư vấn Hai',
+          L[4],
+          '',
+          '',
+          'CU-8',
+          '',
+        ],
+      ];
+      x.getRange(2, 1, 2, 17).setValues(g);
+      ctx.NHO_ = {};
+      ctx.capNhatDanhMuc();
+      const w = x.getRange(2, 1, 2, 18).getValues();
+      ok(
+        'nang 17 → 18',
+        x.getMaxColumns() === 18 &&
+          JSON.stringify(w.map((r) => [...r.slice(0, 4), ...r.slice(5)])) === JSON.stringify(g) &&
+          w[0][4] === 'Marketing' &&
+          w[1][4] === 'Telemarketing',
+        w,
+      );
+      ok(
+        'dropdown dung cot',
+        x._v['2:' + C.MEDIUM].ds.includes('Inbox') &&
+          x._v['2:' + C.NGUOI].ds.includes('Tư vấn Hai'),
+      );
+      const t1 = JSON.stringify(x._c);
+      ctx.NHO_ = {};
+      ctx.capNhatDanhMuc();
+      ok('nang lai khong doi', JSON.stringify(x._c) === t1);
+    }
     for (const n in S) delete S[n];
     Object.assign(S, giuS);
     G.thuTu.length = 0;
@@ -442,7 +542,7 @@ const sua = (t, r, c, v) => {
     KHOI: '9',
   });
   ok('nho ma lead', !!G.kho.MA);
-  ctx.onEdit({ range: S['CS1'].getRange(2, 1, 5, 17) });
+  ctx.onEdit({ range: S['CS1'].getRange(2, 1, 5, 18) });
   ok('dan nhieu o thi bo nho ma', !G.kho.MA);
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 300, height: 900 } });
@@ -600,7 +700,7 @@ const sua = (t, r, c, v) => {
   // chèn, đổi chỗ dòng lead rồi ghi kết quả
   {
     const c = S['CS1']._c;
-    for (let k = 1; k <= 17; k++) {
+    for (let k = 1; k <= 18; k++) {
       const x = c['2:' + k],
         y = c['5:' + k];
       c['2:' + k] = y === undefined ? '' : y;

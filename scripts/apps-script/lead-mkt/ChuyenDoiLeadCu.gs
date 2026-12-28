@@ -832,12 +832,12 @@ function xoaDongCd_(sh, i) {
 }
 
 /**
- * ĐÃ KHOÁ (Chat 19:55 28/12/2026): file 2027 chuyển sang khuôn gọn 17 cột (LeadMkt.gs, dữ liệu từ dòng 2), còn đường đổ này viết
+ * ĐÃ KHOÁ (Chat 19:55 28/12/2026): file 2027 chuyển sang khuôn gọn 18 cột (LeadMkt.gs, dữ liệu từ dòng 2), còn đường đổ này viết
  * cho khuôn 29 cột cũ (dữ liệu từ dòng 3, cột Cảnh báo Z): chạy sẽ ghi lệch cột, đè dữ liệu. Lead cũ đã vào file 2027 bằng
  * chuyenKhuonGon của LeadMkt.gs. Chỉ báo, không đụng file 2027. Phần dưới giữ lại để đối chiếu (doVaoFile2027Cu_).
  */
 var DO_2027_KHOA =
-  'Đã khoá «Đổ vào file 2027»: file 2027 nay là khuôn gọn 17 cột, đường đổ này viết cho khuôn 29 cột cũ nên sẽ ghi lệch cột. ' +
+  'Đã khoá «Đổ vào file 2027»: file 2027 nay là khuôn gọn 18 cột, đường đổ này viết cho khuôn 29 cột cũ nên sẽ ghi lệch cột. ' +
   'Lead cũ đã chuyển bằng «chuyenKhuonGon» trong file 2027. Không ghi gì.';
 
 /** Menu: báo đã khoá, không đổ. Ném lỗi để thanh báo của Sheet hiện rõ (gọi từ trình soạn cũng thấy). */

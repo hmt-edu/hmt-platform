@@ -18,7 +18,7 @@ const chuoi = () =>
       set: (t, k, v) => ((t[k] = v), true),
     },
   );
-function mk(name, rows = 80, cols = 17) {
+function mk(name, rows = 80, cols = 18) {
   const c = {};
   let fm = {};
   const sh0 = {
