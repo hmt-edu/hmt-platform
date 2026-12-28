@@ -305,9 +305,10 @@ tự kiểm quyền người gọi.
 
 ## Tên đăng nhập và Sửa email (migration 074, anh chốt 06/11: Q-M1, Q-M4)
 
-- Cột `app.user_account.username`: viết thường không dấu, duy nhất không phân biệt hoa thường, **không đổi sau khi đã có**; tài khoản đã nạp lấy từ `legacy_ref`. Đăng nhập vẫn bằng email; đăng nhập bằng tên đăng nhập làm sau, chạy song song.
+- Cột `app.user_account.username`: viết thường không dấu, duy nhất không phân biệt hoa thường; sửa tay bằng UPDATE bị chặn, chỉ đổi qua `app.admin_change_username` (mig 1132); tài khoản đã nạp lấy từ `legacy_ref`. Đăng nhập vẫn bằng email; đăng nhập bằng tên đăng nhập làm sau, chạy song song.
 - `app.check_account_fields(tên đăng nhập, email)` (Admin): báo trùng ngay ở ô khi tạo người dùng, sửa email; không ghi gì.
 - `app.admin_set_username(user, tên)` (Admin): đặt MỘT lần cho tài khoản chưa có (ví dụ Admin tạo bằng Bootstrap admin). Edge Function `admin-users`, thao tác `set_username`.
+- `app.admin_change_username(user, tên mới)` (Admin, mig 1132, QT-03 menu Hành động «Đặt tên đăng nhập» / «Sửa tên đăng nhập»): đặt khi trống hoặc sửa tên đăng nhập của **người khác** (không tự sửa), tài khoản nhân sự; tên mới viết thường, bỏ khoảng trắng hai đầu, đúng dạng R-V2-08 (không dấu cách, không ký tự lạ), không trùng không phân biệt hoa thường, khác tên hiện tại; không đổi mật khẩu, không thu hồi phiên; nhật ký (audit_log) ghi tên cũ, tên mới. Trả tên cũ (null nếu trước đó trống). Giao diện gọi thẳng rpc (không qua Edge Function vì Supabase Auth không giữ tên đăng nhập).
 - `app.admin_change_email_check` rồi `app.admin_change_email_apply` (Admin): Sửa email của **người khác** (không tự đổi), tài khoản nhân sự (không áp dụng cho học sinh), email mới đúng dạng và không trùng; đổi xong thu hồi mọi phiên, nhật ký ghi email cũ và mới; tên đăng nhập giữ nguyên. Edge Function `admin-users`, thao tác `set_email`: kiểm, đổi ở Supabase Auth, áp dụng ở DB, nếu DB trượt thì trả email cũ cho Auth. Luật chính thức (mã R-HT-12) ghi vào spec ở PR tài liệu.
 - `app.get_account_form_defaults()` (Admin): tên miền email quy ước từ tham số `import_user_email_domain` (không viết cứng ở giao diện).
 - Tạo người dùng (QT-03): Edge Function `create` không nhận mật khẩu thì sinh mật khẩu tạm (cùng độ dài, chính sách như nạp), trả một lần cho hộp K4g, không lưu, không ghi nhật ký.
@@ -352,7 +353,7 @@ Danh sách cho phép thay cho chặn riêng ADMIN: ô Kế toán · Duyệt ch�
 
 - Lỗi sửa: `app.suggest_username` chỉ tránh trùng với `login_name` (email), nay tránh cả `username`.
 - `app.backfill_missing_usernames()` (chỉ migration, chạy một lần lúc áp dụng): sinh bù `username` cho tài khoản nhân sự (không phải học sinh, phụ huynh) còn trống, theo R-V2-08. Mỗi tài khoản một lệnh sửa nên hai người trùng họ tên ra `annv1`, `annv2`. Họ tên không có chữ, hoặc tên sinh ra không đúng dạng (a-z đầu, 2 đến 40 ký tự) thì bỏ qua.
-- `app.list_accounts_missing_username()` (Admin): danh sách tài khoản nhân sự còn trống để đặt tay bằng `app.admin_set_username` (chỉ đặt được khi đang trống). Chưa có nút «Đặt tên đăng nhập» ở menu Hành động của QT-03 (việc giao diện).
+- `app.list_accounts_missing_username()` (Admin): danh sách tài khoản nhân sự còn trống để đặt tay bằng `app.admin_set_username` (chỉ đặt được khi đang trống). Từ mig 1132 đặt ở menu Hành động của QT-03 («Đặt tên đăng nhập», hàm `app.admin_change_username`).
 
 ## Tên đăng nhập học sinh, phụ huynh theo số điện thoại (migration 883, 15/12/2026; anh Trường chốt 02:42 và 09:20)
 

@@ -221,3 +221,18 @@ export async function setUserEmail(
 ): Promise<void> {
   await callFunction(supabase, 'admin-users', { action: 'set_email', userId, email });
 }
+
+/**
+ * Đặt hoặc sửa tên đăng nhập của người khác (Admin, mig 1132): máy chủ kiểm dạng, trùng (không phân biệt hoa thường), ghi nhật ký.
+ * Không đổi mật khẩu, không đăng xuất người đó.
+ */
+export async function setUsername(
+  supabase: SupabaseClient,
+  userId: string,
+  username: string,
+): Promise<void> {
+  await rpc<string | null>(supabase, 'admin_change_username', {
+    p_user_id: userId,
+    p_new_username: username,
+  });
+}

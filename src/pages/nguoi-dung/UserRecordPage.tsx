@@ -1,7 +1,7 @@
 // QT-02 Người dùng (bản ghi, khuôn K06): thông tin tài khoản, vai trò, cơ sở, quản lý trực tiếp, trạng thái, thiết bị hai bước, lịch sử
 // đăng nhập. Chỉ Admin đã xác thực hai bước. Thao tác trong menu Hành động: Sửa vai trò, Đổi cơ sở, Quản lý trực tiếp, Khoá, Mở khoá,
 // Thu hồi phiên, Đặt lại hai bước (hai việc cuối không dùng cho chính mình, Đ50). Đặt lại mật khẩu cần hộp mật khẩu tạm K4g, K4e4
-// (chờ #69): chưa có mục này. Sửa email (không dùng cho chính mình): hộp QT03_sua_email.
+// (chờ #69): chưa có mục này. Sửa email, Đặt / Sửa tên đăng nhập (không dùng cho chính mình): hộp QT03_sua_email và hộp cùng khuôn (mig 1132).
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useCrumbTail } from '../../layout/CrumbTail';
@@ -24,7 +24,7 @@ import {
   RolesDialog,
   TempPasswordDialog,
 } from './UserDialogs';
-import { EmailDialog, SetPasswordDialog } from './UserCreate';
+import { EmailDialog, SetPasswordDialog, UsernameDialog } from './UserCreate';
 import { roleNames, staffKind } from './userLogic';
 import { LOGIN_RESULT_LABEL, type UserRecord } from './userTypes';
 import {
@@ -48,6 +48,7 @@ type Dialog =
   | 'members'
   | 'manager'
   | 'email'
+  | 'username'
   | 'lock'
   | 'unlock'
   | 'revoke'
@@ -142,6 +143,15 @@ function UserView({ record }: { record: UserRecord }) {
                 label: 'Sửa email',
                 onSelect: () => setDialog('email'),
               },
+              ...(isStaff
+                ? [
+                    {
+                      kind: 'action' as const,
+                      label: record.username ? 'Sửa tên đăng nhập' : 'Đặt tên đăng nhập',
+                      onSelect: () => setDialog('username'),
+                    },
+                  ]
+                : []),
               {
                 kind: 'action' as const,
                 label: 'Thu hồi phiên',
@@ -342,6 +352,14 @@ function UserView({ record }: { record: UserRecord }) {
         label={record.username ?? record.display_name}
         currentEmail={record.login_name}
         onDone={done('Đã lưu email mới.')}
+      />
+      <UsernameDialog
+        open={dialog === 'username'}
+        onOpenChange={close}
+        userId={record.id}
+        label={record.display_name}
+        currentUsername={record.username ?? null}
+        onDone={done('Đã lưu tên đăng nhập.')}
       />
       <SetPasswordDialog
         open={dialog === 'setPassword'}
