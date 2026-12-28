@@ -59,6 +59,8 @@ var HMT = {
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('HMT')
+    .addItem('Hẹn test', 'moHenTest')
+    .addSeparator()
     .addItem('Tạo tab cơ sở', 'taoTabCoSo')
     .addItem('Cập nhật danh mục', 'capNhatDanhMuc')
     .addItem('Cập nhật báo cáo', 'capNhatBaoCao')
@@ -469,13 +471,23 @@ function onEdit(e) {
   } else if (c === HMT.COT.NGAY) {
     ghiThang_(sh.getRange(r, HMT.COT.THANG), thangCuaNgay_(v));
   } else if (c === HMT.COT.SDT && v !== '' && sh.getRange(r, HMT.COT.MA).getValue() === '') {
-    var thang = thangCuaNgay_(sh.getRange(r, HMT.COT.NGAY).getValue()) || thangHienTai_(new Date());
-    ghiThang_(sh.getRange(r, HMT.COT.THANG), thang);
-    if (sh.getName() !== HMT.MAU && sh.getRange(r, HMT.COT.CO_SO).getValue() === '') {
-      sh.getRange(r, HMT.COT.CO_SO).setValue(sh.getName());
+    // Cấp mã trong khoá tài liệu, cùng khoá với bảng Hẹn test (HenTest.gs cấp mã cho lead chưa có mã): hai người cùng lúc
+    // không nhận trùng mã. Không lấy được khoá sau 10 giây thì vẫn cấp như cũ (simple trigger không được báo lỗi).
+    var khoa = LockService.getDocumentLock();
+    var coKhoa = khoa.tryLock(10000); // allow-number: chờ khoá tối đa 10 giây
+    try {
+      var thang =
+        thangCuaNgay_(sh.getRange(r, HMT.COT.NGAY).getValue()) || thangHienTai_(new Date());
+      ghiThang_(sh.getRange(r, HMT.COT.THANG), thang);
+      if (sh.getName() !== HMT.MAU && sh.getRange(r, HMT.COT.CO_SO).getValue() === '') {
+        sh.getRange(r, HMT.COT.CO_SO).setValue(sh.getName());
+      }
+      sh.getRange(r, HMT.COT.MA).setValue(
+        maTiepTheo_(thang, maToanFile_(SpreadsheetApp.getActive(), coSo)),
+      );
+      SpreadsheetApp.flush();
+    } finally {
+      if (coKhoa) khoa.releaseLock();
     }
-    sh.getRange(r, HMT.COT.MA).setValue(
-      maTiepTheo_(thang, maToanFile_(SpreadsheetApp.getActive(), coSo)),
-    );
   }
 }

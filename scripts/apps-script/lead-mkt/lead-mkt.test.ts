@@ -18,6 +18,7 @@ type Ctx = Record<string, unknown> & {
 };
 
 const SRC = readFileSync(join(__dirname, 'LeadMkt.gs'), 'utf8');
+const LOCKS = { taken: 0, released: 0 };
 
 // Bảng gốc DANH_MUC giả: [loai, ten, cha, ma, dang_dung].
 const DANH_MUC: unknown[][] = [
@@ -102,6 +103,14 @@ function load(): Ctx {
         toast: () => undefined,
       }),
       newDataValidation: builder,
+      flush: () => undefined,
+    },
+    // Khoá tài liệu giả: ghi lại số lần lấy, nhả để bài kiểm onEdit cấp mã trong khoá.
+    LockService: {
+      getDocumentLock: () => ({
+        tryLock: () => ((LOCKS.taken += 1), true),
+        releaseLock: () => (LOCKS.released += 1),
+      }),
     },
   };
   runInNewContext(SRC, ctx);
@@ -187,6 +196,14 @@ describe('Lead MKT: mã lead theo tháng của dòng, trên toàn file', () => {
     ctx.onEdit(edit(cs1.sheet, 3, COT.SDT, '0900000001'));
     expect(cs1.cell(3, COT.MA).value).toBe('MKT2701-0005');
     expect(cs1.cell(3, COT.THANG).value).toBe('2027-01');
+  });
+  it('nhập SĐT: cấp mã trong khoá tài liệu (cùng khoá với bảng Hẹn test), xong thì nhả khoá', () => {
+    TABS.clear();
+    const t = tab('CS1');
+    const truoc = { ...LOCKS };
+    ctx.onEdit(edit(t.sheet, 3, COT.SDT, '0900000001'));
+    expect(LOCKS.taken - truoc.taken).toBe(1);
+    expect(LOCKS.released - truoc.released).toBe(1);
   });
   it('nhập SĐT: cột Cơ sở trống thì điền tên tab, đã có thì giữ', () => {
     TABS.clear();
