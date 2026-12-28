@@ -55,10 +55,9 @@ insert into app.purge_scope (table_name, action, phase) values ('app.legacy_enro
 -- 2a. Cơ hội L8D đã bị lần nạp đổi sang L8C (Ra soát 20:08)
 -- ---------------------------------------------------------------------------
 -- app.legacy_enrollment_void_opps: các cơ hội mà trigger mig 850 (opp_l8d_close_by_opening) đã chuyển L8D sang L8C khi chèn dòng đơn đầu kỳ
--- cho em của ghi danh này. Nhận ra bằng ghi chú hệ thống đúng câu của mig 850, cùng thời điểm (cùng giao dịch) với dòng đơn đầu kỳ của em:
--- dòng của ghi danh này, hoặc dòng của ghi danh đã huỷ trước (bản chụp ở nhật ký huỷ), vì trigger chỉ chạy ở dòng đầu tiên của em.
--- revert: em không còn đơn đầu kỳ nào khác chưa huỷ (không tính các ghi danh cùng lô p_batch) thì phải trả về L8D.
--- movable: cơ hội vẫn L8 · L8C, không dừng chăm sóc, không đổi giai đoạn sau lần nạp đó.
+-- cho em của ghi danh này. Nhận ra bằng ghi chú hệ thống đúng câu của mig 850, cùng thời điểm (cùng giao dịch) với dòng đơn đầu kỳ.
+-- revert: không em nào của cơ hội còn đơn đầu kỳ chưa huỷ (không tính các ghi danh cùng lô p_batch) thì phải trả về L8D.
+-- movable: người dùng chưa sửa cơ hội sau lần nạp đó (vẫn L8 · L8C, không dừng chăm sóc, không có lịch sử, dòng sửa mới).
 -- Ai gọi: chỉ các hàm của mig này.
 create or replace function app.legacy_enrollment_void_opps(p_id uuid, p_batch uuid[] default '{}')
 returns table (opportunity_id uuid, note_id uuid, revert boolean, movable boolean)
@@ -67,26 +66,35 @@ stable
 security definer
 set search_path to ''
 as $$
-  with e as (select x.id, x.student_id, x.order_line_id from app.enrollment x where x.id = p_id),
-  stamps as (
-    select l.created_at as at from e join app.sales_order_line l on l.id = e.order_line_id
-    union
-    select (v.snapshot -> 'sales_order_line' -> 0 ->> 'created_at')::timestamptz
-      from e join app.legacy_enrollment_void_log v on (v.snapshot -> 'enrollment' ->> 'student_id')::uuid = e.student_id
-     where jsonb_array_length(v.snapshot -> 'sales_order_line') > 0)
+  with e as (select x.id, x.student_id, x.order_line_id from app.enrollment x where x.id = p_id)
   select o.id, n.id,
-         not exists (select from app.sales_order_line l2 join app.sales_order o2 on o2.id = l2.order_id
-                      where l2.student_id = e.student_id and l2.opening_amount is not null and o2.is_opening and o2.status_code <> 'HUY'
+         -- Ra soát 20:43: xét đơn đầu kỳ còn lại của MỌI em trong cơ hội (anh chị em), không chỉ em của ghi danh này.
+         not exists (select from app.prospect_student ps2
+                       join app.sales_order_line l2 on l2.student_id = ps2.student_id
+                       join app.sales_order o2 on o2.id = l2.order_id
+                      where ps2.opportunity_id = o.id and l2.opening_amount is not null and o2.is_opening and o2.status_code <> 'HUY'
                         and l2.id is distinct from e.order_line_id
                         and not exists (select from app.enrollment b where b.id = any (p_batch) and b.order_line_id = l2.id)),
+         -- Người dùng chưa sửa cơ hội sau lần nạp (Chat 20:25): vẫn L8 · L8C, không dừng chăm sóc, không có lịch sử giai đoạn
+         -- hay dòng sửa trong audit_log sau thời điểm của ghi chú mig 850.
          o.stage_code = 'L8' and o.substage_code = 'L8C' and o.care_status is distinct from 'lost'
          and not exists (select from app.opportunity_stage_history h where h.opportunity_id = o.id and h.changed_at > n.created_at)
+         and not exists (select from app.audit_log a join app.audited_table t on t.id = a.table_id
+                          where t.table_name = 'app.opportunity' and a.record_id = o.id and a.action = 'U' and a.at > n.created_at)
     from e
     join app.prospect_student ps on ps.student_id = e.student_id
     join app.opportunity o on o.id = ps.opportunity_id
     join app.note n on n.entity_type = 'OPPORTUNITY' and n.entity_id = o.id and n.is_system
                    and n.body = 'Hệ thống chuyển L8C: đã nạp đơn đầu kỳ cho em của cơ hội.'
-                   and n.created_at in (select at from stamps);
+                   -- Thời điểm dòng đơn đầu kỳ: của ghi danh này, hoặc của ghi danh đã huỷ trước của bất kỳ em nào trong cơ hội (bản chụp
+                   -- nhật ký huỷ): trigger mig 850 chỉ chạy ở dòng đầu tiên trong các em của cơ hội.
+                   and n.created_at in (
+                     select l.created_at from app.sales_order_line l where l.id = e.order_line_id
+                     union
+                     select (v.snapshot -> 'sales_order_line' -> 0 ->> 'created_at')::timestamptz
+                       from app.prospect_student ps3
+                       join app.legacy_enrollment_void_log v on (v.snapshot -> 'enrollment' ->> 'student_id')::uuid = ps3.student_id
+                      where ps3.opportunity_id = o.id and jsonb_array_length(v.snapshot -> 'sales_order_line') > 0);
 $$;
 revoke execute on function app.legacy_enrollment_void_opps(uuid, uuid[]) from public, anon, authenticated;
 
@@ -156,9 +164,11 @@ begin
   if exists (select from app.customer_balance_entry t where t.enrollment_id = e.id) then
     v := v || jsonb_build_object('code', 'CO_SO_DU', 'message', 'Ghi danh đã có dòng số dư khách hàng.');
   end if;
-  -- Phiếu dừng do nạp sinh (app.import_enrollment_stop_create): ghi chú «Nạp dữ liệu cũ», không ai duyệt tay. Phiếu dừng lập sau nạp thì chặn.
+  -- Phiếu dừng do nạp sinh (app.import_enrollment_stop_create): cùng giao dịch nạp với ghi danh (created_at, created_by trùng ghi danh,
+  -- Chat 20:25, Ra soát 20:43), ghi chú «Nạp dữ liệu cũ», không ai duyệt tay. Phiếu khác thì chặn.
   if exists (select from app.enrollment_stop t where t.enrollment_id = e.id
-              and not (t.note is not distinct from 'Nạp dữ liệu cũ' and t.manager_by is null and t.accountant_by is null)) then
+              and not (t.created_at = e.created_at and t.created_by is not distinct from e.created_by
+                       and t.note is not distinct from 'Nạp dữ liệu cũ' and t.manager_by is null and t.accountant_by is null)) then
     v := v || jsonb_build_object('code', 'CO_DUNG_HOC', 'message', 'Ghi danh đã có phiếu dừng học lập sau khi nạp.');
   end if;
   -- Ghi chú người dùng viết vào ghi danh hoặc đơn đầu kỳ.
@@ -168,7 +178,7 @@ begin
   end if;
   -- Cơ hội lần nạp đã chuyển L8C mà sau đó đổi tiếp (hoặc đang dừng chăm sóc): không trả về L8D tự động được, để người làm tay.
   if exists (select from app.legacy_enrollment_void_opps(e.id, p_batch) x where x.revert and not x.movable) then
-    v := v || jsonb_build_object('code', 'CO_HOI_DA_DOI', 'message', 'Cơ hội của em đã đổi giai đoạn sau khi nạp; xử lý tay trước.');
+    v := v || jsonb_build_object('code', 'CO_CO_HOI_DA_SUA', 'message', 'Cơ hội của em đã được sửa sau khi nạp; xử lý tay trước.');
   end if;
   if exists (select from app.admin_approval_log t where t.entity_id in (e.id, e.order_id)) then
     v := v || jsonb_build_object('code', 'CO_DUYET', 'message', 'Ghi danh hoặc đơn đầu kỳ đã có nhật ký duyệt.');

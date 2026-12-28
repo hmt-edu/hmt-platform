@@ -50,8 +50,9 @@ select is((select app.import_records('HOC_SINH', '[
  {"row":2,"ma_cu":"HS1130-1","ho_ten":"Em Giả Một","ngay_sinh":"2011-01-01","sdt_ph":"0901130001","khoi":"9","co_so":"CS5"},
  {"row":3,"ma_cu":"HS1130-2","ho_ten":"Em Giả Hai","ngay_sinh":"2011-01-01","sdt_ph":"0901130001","khoi":"9","co_so":"CS5"},
  {"row":4,"ma_cu":"HS1130-3","ho_ten":"Em Giả Ba","ngay_sinh":"2011-01-01","sdt_ph":"0901130001","khoi":"9","co_so":"CS5"},
- {"row":5,"ma_cu":"HS1130-4","ho_ten":"Em Giả Bốn","ngay_sinh":"2011-01-01","sdt_ph":"0901130001","khoi":"9","co_so":"CS5"}]'::jsonb, true, 'hs.csv')
-          ->> 'imported'), '4', 'Bốn học sinh nền nạp được');
+ {"row":5,"ma_cu":"HS1130-4","ho_ten":"Em Giả Bốn","ngay_sinh":"2011-01-01","sdt_ph":"0901130001","khoi":"9","co_so":"CS5"},
+ {"row":6,"ma_cu":"HS1130-5","ho_ten":"Em Giả Năm","ngay_sinh":"2011-01-01","sdt_ph":"0901130001","khoi":"9","co_so":"CS5"}]'::jsonb, true, 'hs.csv')
+          ->> 'imported'), '5', 'Năm học sinh nền nạp được');
 select is((select app.import_training_records('LOP', jsonb_build_array(jsonb_build_object('row', 2, 'ma_lop_cu', '9Z30-A', 'loai_lop', 'Lớp riêng',
           'mon', 'Toán', 'khoi', '9', 'lich_hoc', 'Thứ 2 (18h00-19h30)', 'ngay_khai_giang', '2026-03-02', 'tinh_trang', 'Đang chạy', 'co_so', 'CS5',
           'so_buoi', '40', 'so_buoi_da_hoc', '20', 'nam_hoc', '2627')), true, 'lop.csv') ->> 'imported'), '1', 'Lớp Toán nền nạp được');
@@ -72,9 +73,11 @@ insert into rows1130 select jsonb_build_array(
   jsonb_build_object('row', 4, 'ma_ghi_danh_cu', 'GD1130-SOGIO', 'hoc_sinh_ma_cu', 'HS1130-3', 'ma_lop_cu', '9Z30-A', 'tinh_trang_moi', 'Đang học',
     'ngay_vao_lop', '2026-03-02', 'thoi_luong_buoi', '1.5', 'gio_du_kien', '30', 'gio_da_hoc', '10', 'gio_con_lai', '20', 'hoc_phi_con_du_dong', '0'),
   jsonb_build_object('row', 5, 'ma_ghi_danh_cu', 'GD1130-GHICHU', 'hoc_sinh_ma_cu', 'HS1130-4', 'ma_lop_cu', '9Z30-A', 'tinh_trang_moi', 'Đang học',
+    'ngay_vao_lop', '2026-03-02', 'thoi_luong_buoi', '1.5', 'gio_du_kien', '30', 'gio_da_hoc', '10', 'gio_con_lai', '20', 'hoc_phi_con_du_dong', '0'),
+  jsonb_build_object('row', 6, 'ma_ghi_danh_cu', 'GD1130-DUNGTAY', 'hoc_sinh_ma_cu', 'HS1130-5', 'ma_lop_cu', '9Z30-A', 'tinh_trang_moi', 'Đang học',
     'ngay_vao_lop', '2026-03-02', 'thoi_luong_buoi', '1.5', 'gio_du_kien', '30', 'gio_da_hoc', '10', 'gio_con_lai', '20', 'hoc_phi_con_du_dong', '0'));
 insert into gr select app.import_training_records('GHI_DANH', (select j from rows1130), true, 'gd.csv');
-select is((select (j ->> 'imported')::int from gr), 4, 'Bốn ghi danh nền nạp được');
+select is((select (j ->> 'imported')::int from gr), 5, 'Năm ghi danh nền nạp được');
 
 create temp table k (key text primary key, id uuid, order_id uuid, code text);
 grant all on k to public;
@@ -83,12 +86,20 @@ select pg_temp.sudo($$insert into k select legacy_ref, id, order_id, code from a
 select isnt((select order_id from k where key = 'GD1130-HOC'), null, 'Nền: ghi danh Đang học còn tiền có đơn đầu kỳ');
 select is(pg_temp.n($$select count(*) from app.enrollment_stop where enrollment_id = (select id from k where key = 'GD1130-DUNG')$$), 1::numeric,
           'Nền: ghi danh Dừng nạp có phiếu dừng do nạp sinh');
-select is(pg_temp.class_size(), 3::numeric, 'Nền: sĩ số lớp 3 em đang học (em Dừng đã ra lớp)');
+select is(pg_temp.class_size(), 4::numeric, 'Nền: sĩ số lớp 4 em đang học (em Dừng đã ra lớp)');
 
 -- Làm cho hai em vướng luật: dòng sổ giờ phát sinh, ghi chú người dùng.
 select pg_temp.sudo($$insert into app.hour_ledger (enrollment_id, branch_id, entry_type, hours, reason_code, note)
   select id, branch_id, 'DIEU_CHINH', 1, 'KHAC', 'thử' from app.enrollment where legacy_ref = 'GD1130-SOGIO'$$);
 select pg_temp.sudo($$insert into app.note (entity_type, entity_id, body) select 'ENROLLMENT', id, 'ghi chú thử' from app.enrollment where legacy_ref = 'GD1130-GHICHU'$$);
+
+-- Phiếu dừng lập tay cùng câu «Nạp dữ liệu cũ» (người khác lập, không cùng giao dịch nạp): không coi là phiếu của lần nạp.
+select pg_temp.claims(pg_temp.uid('tcs'), 'aal2');
+select pg_temp.sudo($$insert into app.enrollment_stop (enrollment_id, student_id, parent_id, branch_id, reason_code, note,
+    hours_left, hours_paid_left, hours_cancelled, unit_price_net, balance_amount, status_code)
+  select e.id, e.student_id, e.parent_id, e.branch_id, (select s.reason_code from app.enrollment_stop s where s.enrollment_id = (select id from k where key = 'GD1130-DUNG')),
+         'Nạp dữ liệu cũ', 0, 0, 0, 0, 0, 'CHO_QL' from app.enrollment e where e.legacy_ref = 'GD1130-DUNGTAY'$$);
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 
 -- Quyền.
 select pg_temp.claims(pg_temp.uid('tcs'), 'aal2');
@@ -112,8 +123,10 @@ select is(pg_temp.pr('GD1130-HOC') ->> 'order_code', (select code from app.sales
           'Xem trước: hiện mã đơn đầu kỳ sẽ xoá cùng');
 select is((pg_temp.pr('GD1130-SOGIO') -> 'blockers' -> 0 ->> 'code'), 'SO_GIO_PHAT_SINH', 'Chặn (xem trước): sổ giờ có dòng phát sinh sau nạp');
 select is((pg_temp.pr('GD1130-GHICHU') -> 'blockers' -> 0 ->> 'code'), 'CO_GHI_CHU', 'Chặn (xem trước): đã có ghi chú người dùng');
+select is((pg_temp.pr('GD1130-DUNGTAY') -> 'blockers' -> 0 ->> 'code'), 'CO_DUNG_HOC',
+          'Chặn (xem trước): phiếu dừng lập tay cùng câu «Nạp dữ liệu cũ» không phải phiếu của lần nạp');
 select is((select (j ->> 'can_void_all')::boolean from pv), false, 'Xem trước: lô có em vướng thì can_void_all = false');
-select is(pg_temp.n($$select count(*) from app.enrollment where legacy_ref like 'GD1130-%'$$), 4::numeric, 'Xem trước không ghi gì');
+select is(pg_temp.n($$select count(*) from app.enrollment where legacy_ref like 'GD1130-%'$$), 5::numeric, 'Xem trước không ghi gì');
 
 -- Lý do, danh sách rỗng.
 select throws_ok($$select app.legacy_enrollment_void(array[(select id from k where key = 'GD1130-HOC')], '  ')$$, null, null,
@@ -150,7 +163,7 @@ select is(pg_temp.n($$select count(*) from app.enrollment_stop where enrollment_
 select is(pg_temp.n($$select count(*) from app.legacy_enrollment_check where enrollment_id in (select id from k where key in ('GD1130-HOC', 'GD1130-DUNG'))$$),
           0::numeric, 'Đúng: dòng đối chiếu file cũ không còn');
 select is(pg_temp.n($$select count(*) from app.refund_request where enrollment_id in (select id from k)$$), 0::numeric, 'Không sinh tiền hoàn');
-select is(pg_temp.class_size(), 2::numeric, 'Đúng: sĩ số lớp về như chưa nạp em Đang học (3 → 2)');
+select is(pg_temp.class_size(), 3::numeric, 'Đúng: sĩ số lớp về như chưa nạp em Đang học (4 → 3)');
 select is(pg_temp.n($$select count(*) from app.student where legacy_ref in ('HS1130-1', 'HS1130-2')$$), 2::numeric, 'Học sinh giữ nguyên');
 
 -- Nhật ký.
@@ -172,7 +185,7 @@ delete from gr;
 insert into gr select app.import_training_records('GHI_DANH', jsonb_build_array((select j -> 0 from rows1130)), true, 'gd.csv');
 select is((select (j ->> 'imported')::int from gr), 1, 'Nạp lại cùng mã cũ sau khi huỷ: nạp được');
 select isnt(pg_temp.eid('GD1130-HOC'), (select id from k where key = 'GD1130-HOC'), 'Nạp lại: ghi danh mới, không dùng lại dòng đã xoá');
-select is(pg_temp.class_size(), 3::numeric, 'Nạp lại: sĩ số lớp về 3');
+select is(pg_temp.class_size(), 4::numeric, 'Nạp lại: sĩ số lớp về 4');
 
 select * from finish();
 rollback;

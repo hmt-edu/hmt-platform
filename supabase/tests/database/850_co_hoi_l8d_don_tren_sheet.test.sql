@@ -260,12 +260,27 @@ select is(pg_temp.sub('0900850004'), 'L8C', 'Nạp lại hai ghi danh: L8C');
 select app.legacy_enrollment_void(array[pg_temp.gd('GD850-2'), pg_temp.gd('GD850-1')], 'Nạp nhầm thử');
 select is(pg_temp.sub('0900850004'), 'L8D', 'Huỷ cả lô hai ghi danh của em: về L8D');
 
+-- Hai em một cơ hội (Ra soát 20:43): đơn đầu kỳ của em A sinh L8C; huỷ A mà em B còn đơn đầu kỳ thì vẫn L8C; huỷ nốt B thì về L8D.
+select is((select app.import_records('HOC_SINH', '[{"row":2,"ma_cu":"HS850-2","ho_ten":"Em Giả Đầu Kỳ Hai","ngay_sinh":"2014-02-02","sdt_ph":"0900850777","khoi":"6","co_so":"CS1"}]'::jsonb, true, 'hs.csv') ->> 'imported'), '1', 'Em thứ hai nạp được');
+select pg_temp.sudo($$insert into app.prospect_student (opportunity_id, branch_id, position, student_id)
+  select o.id, o.branch_id, 2, (select id from app.student where legacy_ref = 'HS850-2') from app.opportunity o where o.id = pg_temp.oid('0900850004')$$);
+select is((select app.import_training_records('GHI_DANH', '[{"row":2,"hoc_sinh_ma_cu":"HS850-1","ma_lop_cu":"L850-A","ma_ghi_danh_cu":"GD850-1","tinh_trang_moi":"Đang học","ngay_vao_lop":"2026-08-01","thoi_luong_buoi":"1.5","gio_du_kien":"30","gio_da_hoc":"12","gio_con_lai":"18","hoc_phi_con_du_dong":"1800000"}]'::jsonb, true, 'gd.csv') ->> 'imported'),
+          '1', 'Nạp ghi danh em A');
+select is(pg_temp.sub('0900850004'), 'L8C', 'Em A: L8C');
+select is((select app.import_training_records('GHI_DANH', '[{"row":2,"hoc_sinh_ma_cu":"HS850-2","ma_lop_cu":"L850-B","ma_ghi_danh_cu":"GD850-3","tinh_trang_moi":"Đang học","ngay_vao_lop":"2026-08-01","thoi_luong_buoi":"1.5","gio_du_kien":"30","gio_da_hoc":"12","gio_con_lai":"18","hoc_phi_con_du_dong":"1800000"}]'::jsonb, true, 'gd.csv') ->> 'imported'),
+          '1', 'Nạp ghi danh em B (đơn đầu kỳ thứ hai của cơ hội)');
+select app.legacy_enrollment_void(array[pg_temp.gd('GD850-1')], 'Nạp nhầm thử');
+select is(pg_temp.sub('0900850004'), 'L8C', 'Huỷ em A mà em B còn đơn đầu kỳ: vẫn L8C');
+select app.legacy_enrollment_void(array[pg_temp.gd('GD850-3')], 'Nạp nhầm thử');
+select is(pg_temp.sub('0900850004'), 'L8D', 'Huỷ nốt em B: về L8D');
+select is(pg_temp.notes('0900850004', 'Hệ thống chuyển L8C%đơn đầu kỳ%'), 0, 'Huỷ nốt em B: bỏ ghi chú «chuyển L8C» (gắn với đơn của em A)');
+
 -- Cơ hội đổi tiếp sau lần nạp: chặn, để người làm tay.
 select is((select app.import_training_records('GHI_DANH', '[{"row":2,"hoc_sinh_ma_cu":"HS850-1","ma_lop_cu":"L850-A","ma_ghi_danh_cu":"GD850-1","tinh_trang_moi":"Đang học","ngay_vao_lop":"2026-08-01","thoi_luong_buoi":"1.5","gio_du_kien":"30","gio_da_hoc":"12","gio_con_lai":"18","hoc_phi_con_du_dong":"1800000"}]'::jsonb, true, 'gd.csv') ->> 'imported'),
           '1', 'Nạp lại lần nữa');
 select pg_temp.sudo($$update app.opportunity set substage_code = 'L8B' where id = pg_temp.oid('0900850004')$$);
 select is(pg_temp.err($$select app.legacy_enrollment_void(array[pg_temp.gd('GD850-1')], 'Nạp nhầm thử')$$), 'HMT_HUY_NAP_VUONG',
-          'Chặn: cơ hội lần nạp đổi sang L8C đã đổi tiếp, không tự trả về được');
+          'Chặn: cơ hội lần nạp đổi sang L8C đã bị sửa (sang L8B), không tự trả về được');
 
 select * from finish();
 rollback;
