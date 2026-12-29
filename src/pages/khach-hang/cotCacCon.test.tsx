@@ -23,8 +23,8 @@ const kids = () => {
 };
 
 describe('cột «Các con» ở danh sách Phụ huynh', () => {
-  it('hiện sẵn, ghi tên các con, rê chuột thấy đủ', () => {
-    expect(kids().defaultVisible).not.toBe(false);
+  it('ẩn sẵn (bố cục bản chính, bật ở «Cột»), ghi tên các con, rê chuột thấy đủ', () => {
+    expect(kids().defaultVisible).toBe(false);
     render(<>{kids().render(row)}</>);
     const cell = screen.getByText('Em Toán 8, Em Toán 9');
     expect(cell.getAttribute('title')).toBe('Em Toán 8, Em Toán 9');

@@ -85,9 +85,11 @@ export function buildParentConfig(branches: Option[], canMoney = false): ListCon
         ),
       },
       // Soi UX Khách hàng vòng hai (dữ liệu thật CS2): 19 dòng «Ms Hương» giống hệt trên một trang; tên con phân biệt được (mig 1024).
+      // Bố cục như bản chính 22/12 (anh chốt 09:45 29/12): cột ẩn sẵn, bật ở «Cột»; tìm theo tên con vẫn chạy.
       {
         key: 'kids',
         label: 'Các con',
+        defaultVisible: false,
         render: (r) => {
           const names = r.children_names ?? [];
           return names.length > 0 ? (
