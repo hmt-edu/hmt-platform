@@ -55,6 +55,10 @@ describe('bảng danh sách vừa màn', () => {
     const frame = screen.getByRole('region', { name: 'Bảng Lead' });
     expect(frame.className).toContain('overflow-auto');
     expect(frame.querySelector('thead')?.className).toContain('sticky');
+    // Chat 09:37 29/12: khung cuộn là khung chứa của <caption sr-only> (relative) và tách lớp (isolate) để tiêu đề dính
+    // z-10 không đè thanh trên.
+    expect(frame.className).toContain('relative');
+    expect(frame.className).toContain('isolate');
   });
 
   it('dao-tao 131 (khuôn K03): ít dòng thì hộp trắng vẫn cao tới đáy màn, phân trang nằm trong đáy hộp', () => {

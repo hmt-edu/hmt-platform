@@ -618,6 +618,9 @@ export function Table<Row>({
     <div
       ref={fitViewport ? setBoxNode : boxRef}
       className={cn(
+        // relative: <caption sr-only> (absolute) nằm trong khung cuộn, không tràn ra kéo dài trang. isolate: tiêu đề bảng
+        // dính (z-10) chỉ xếp lớp trong hộp bảng, không bao giờ đè thanh trên (cũng z-10) (Chat 09:37 29/12).
+        'relative isolate',
         fitViewport
           ? 'min-h-0 flex-auto overflow-auto'
           : 'overflow-x-auto rounded-box border border-border bg-surface',
@@ -857,7 +860,7 @@ export function Table<Row>({
     <div
       ref={boxRef}
       className={cn(
-        'flex flex-col overflow-hidden rounded-box border border-border bg-surface',
+        'relative isolate flex flex-col overflow-hidden rounded-box border border-border bg-surface',
         fitHeightPx === undefined && 'max-h-[calc(100dvh-14rem)]',
       )}
       style={fitHeightPx !== undefined ? { height: fitHeightPx } : undefined}

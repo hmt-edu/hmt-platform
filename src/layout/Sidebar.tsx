@@ -41,7 +41,12 @@ export function Sidebar({
           onClick={onToggle}
         />
       </div>
-      <nav aria-label={menuLabel} className="min-h-0 flex-1 overflow-y-auto px-2.5 pt-2.5 pb-3.5">
+      {/* relative: chữ ẩn sr-only (absolute, «(lối tắt)» của CrmMenuGroup) phải lấy vùng cuộn này làm khung, không thì nó nằm
+          ngoài đáy menu và kéo cả trang dài ra (hai thanh cuộn, Chat 09:37 29/12). */}
+      <nav
+        aria-label={menuLabel}
+        className="relative min-h-0 flex-1 overflow-y-auto px-2.5 pt-2.5 pb-3.5"
+      >
         {children}
       </nav>
     </aside>
