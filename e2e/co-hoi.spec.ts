@@ -645,16 +645,16 @@ test('Thanh giai đoạn L1–L8: đủ mã + tên, trượt ngang trong thanh, 
   const steps = bar.getByRole('button');
   await expect(steps).toHaveCount(8);
   // Không bước nào cắt chữ (không «…»): bề rộng chữ không vượt bề rộng nút.
-  const cut = await steps.evaluateAll((els) =>
-    els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent),
+  const cut = await page.evaluate<string[]>(
+    `[...document.querySelectorAll('nav[aria-label="Giai đoạn"] button')]
+      .filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent)`,
   );
   expect(cut).toEqual([]);
   // Bước hiện tại không rộng gấp đôi bước bên cạnh.
   const current = bar.locator('[aria-current="step"]');
   const cw = (await current.boundingBox())?.width ?? 0;
-  const widths = await steps.evaluateAll((els) =>
-    els.map((el) => el.getBoundingClientRect().width),
-  );
+  const widths: number[] = [];
+  for (const b of await steps.all()) widths.push((await b.boundingBox())?.width ?? 0);
   expect(cw).toBeLessThan(Math.max(...widths.filter((w) => w !== cw), 1) * 1.8);
   // Bước hiện tại nằm trọn trong khung thanh.
   const cb = await current.boundingBox();
