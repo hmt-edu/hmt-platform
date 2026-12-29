@@ -152,7 +152,9 @@ const CONFIG: ListConfig<ExpiringRow> = {
             {r.upsale_code}
           </FromLink>
         ) : (
-          <span className="text-fg-muted">{noUpsaleText(r.status_code)}</span>
+          <span className="text-fg-muted">
+            {noUpsaleText(r.status_code, r.upsale_auto !== false)}
+          </span>
         ),
     },
   ],

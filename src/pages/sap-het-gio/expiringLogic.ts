@@ -18,6 +18,8 @@ export type ExpiringRow = {
   /** Phiếu tái tục đang mở của (học sinh, lớp), nếu có (canvas GD07, thẻ F51). */
   upsale_id: string | null;
   upsale_code: string | null;
+  /** Mig 1134 (Chat 09:37 29/12): cơ sở của lớp bật tự sinh phiếu tái tục (upsale_auto_generate_enabled). Bản cũ chưa có thì coi như bật. */
+  upsale_auto?: boolean;
 };
 
 export type ExpiringPage = { total: number; rows: ExpiringRow[] };
@@ -51,9 +53,13 @@ export function hoursText(hours: number): string {
   return formatNumber(hours);
 }
 
-/** Ô «Phiếu tái tục» khi chưa có phiếu: Hết giờ thì nói rõ phiếu sẽ do đợt quét đêm sinh (canvas GD07), còn lại gạch ngang. */
-export function noUpsaleText(status: ExpiringStatus): string {
-  return status === 'HET_GIO' ? 'Chưa có phiếu · chờ đợt quét đêm' : '—';
+/**
+ * Ô «Phiếu tái tục» khi chưa có phiếu: Hết giờ thì nói rõ phiếu sẽ do đợt quét đêm sinh (canvas GD07), còn lại gạch ngang.
+ * Cơ sở của lớp tắt tự sinh phiếu (mig 1134) thì đợt quét đêm không sinh phiếu: chỉ ghi «Chưa có phiếu» (Chat 09:37 29/12).
+ */
+export function noUpsaleText(status: ExpiringStatus, autoGenerate = true): string {
+  if (status !== 'HET_GIO') return '—';
+  return autoGenerate ? 'Chưa có phiếu · chờ đợt quét đêm' : 'Chưa có phiếu';
 }
 
 /** Ngưỡng giờ nhắc tái tục theo loại lớp và khối (mig 1086, Q-183): lớp riêng, lớp chung, lớp chung khối cao. */

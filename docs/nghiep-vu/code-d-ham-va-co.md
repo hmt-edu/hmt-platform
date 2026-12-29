@@ -90,3 +90,8 @@ Mọi PR dưới đây là PR của Code D; cột «PR» ghi số PR. Cờ mặc
 - `app.list_expiring_enrollments`, `app.expiring_group_counts` (vá thân bản đang chạy): nhận thêm khoá `subject_code` (môn của lớp) và `cskh_id` (CSKH phụ trách lớp). Số đếm Group By khớp danh sách.
 - Giao diện: Lọc nâng cao thêm Môn (luôn có) và CSKH phụ trách (khi đã biết cơ sở), như Giáo viên ở LOP-01.
 - Kiểm thử: `1059_sap_het_gio_loc_mon_cskh`, `expiringLogic.test.ts`.
+
+## GD-07 Sắp hết giờ: ô Phiếu tái tục theo công tắc tự sinh phiếu (migration 1134, Code D 29/12/2026)
+- `app.list_expiring_enrollments` (vá thân bản đang chạy): mỗi dòng trả thêm `upsale_auto` = `app.get_setting_bool('upsale_auto_generate_enabled', cơ sở của lớp)`, đúng điều kiện đợt quét đêm `app.generate_upsale_tickets` dùng (R-GD-13). Chỉ tính cho dòng của trang.
+- Giao diện: Hết giờ, chưa có phiếu: cơ sở bật tự sinh phiếu thì «Chưa có phiếu · chờ đợt quét đêm», tắt thì «Chưa có phiếu».
+- Kiểm thử: `1134_sap_het_gio_co_tu_sinh_phieu` (cơ sở bật, cơ sở tắt, trưởng cơ sở, giáo viên bị chặn), `expiringLogic.test.ts`.
