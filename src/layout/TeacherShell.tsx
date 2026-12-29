@@ -73,7 +73,7 @@ function SideBar({ tabs }: { tabs: ShellTab[] }) {
           <span className="block truncate text-caption text-fg-muted">{TITLE}</span>
         </span>
       </div>
-      <nav aria-label={`Menu ${TITLE}`} className="min-h-0 flex-1 overflow-y-auto px-3.5">
+      <nav aria-label={`Menu ${TITLE}`} className="relative min-h-0 flex-1 overflow-y-auto px-3.5">
         <SideMenu tabs={tabs} />
       </nav>
     </aside>

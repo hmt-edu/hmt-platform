@@ -30,6 +30,16 @@
   }
 }
 
+/* Chữ ẩn sr-only (absolute): neo về góc trên-trái khung chứa. Để mặc định thì nó nằm đúng chỗ của nó trong dòng chữ; trong
+   vùng cuộn không có position (menu trái, bảng, hộp thoại) chỗ đó có thể ở ngoài đáy vùng cuộn, kéo cả trang dài ra và hiện
+   hai thanh cuộn (Chat 09:37 29/12, lối tắt menu #1676). focus:not-sr-only trả về static nên ô nhảy nhanh vẫn hiện đúng chỗ. */
+@layer utilities {
+  .sr-only {
+    inset-block-start: 0;
+    inset-inline-start: 0;
+  }
+}
+
 /* Mảng nhận diện của trang đăng nhập (khuôn K11): nền cam hành động, kẻ ô mờ. */
 @utility auth-grid {
   background-color: var(--action-primary-bg);
