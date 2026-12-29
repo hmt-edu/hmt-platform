@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { LEAD_STAGE_BAR, blocksBackToFirst, canRestore, selectableSubstages } from './leadStage';
 
-describe('thanh giai đoạn lead (Soi UX Tuyển sinh dòng 71)', () => {
-  it('co vừa khung (fit), không cuộn ngang ở 1280; vẫn đổi qua lại được', () => {
-    expect(LEAD_STAGE_BAR.fit).toBe(true);
+describe('thanh giai đoạn lead (anh Trường 09:27 29/12)', () => {
+  it('không co vừa khung (trượt ngang khi thiếu chỗ); vẫn đổi qua lại được', () => {
+    expect('fit' in LEAD_STAGE_BAR).toBe(false);
     expect(LEAD_STAGE_BAR.forwardOnly).toBe(false);
   });
 });
