@@ -41,6 +41,12 @@ describe('GD-07 câu theo canvas', () => {
     expect(noUpsaleText('HET_GIO')).toBe('Chưa có phiếu · chờ đợt quét đêm');
     expect(noUpsaleText('SAP_HET_GIO')).toBe('—');
   });
+
+  it('Chat 09:37 29/12 (mig 1134): cơ sở tắt tự sinh phiếu thì không hứa đợt quét đêm', () => {
+    expect(noUpsaleText('HET_GIO', false)).toBe('Chưa có phiếu');
+    expect(noUpsaleText('HET_GIO', true)).toBe('Chưa có phiếu · chờ đợt quét đêm');
+    expect(noUpsaleText('SAP_HET_GIO', false)).toBe('—');
+  });
   it('câu giới thiệu lấy ngưỡng từ tham số, không viết cứng', () => {
     const t = expiringIntro({ privateClass: 7, group: 13, groupHigh: 19 }, 21, '20/11/2026');
     expect(t).toContain('lớp riêng 7 giờ');
