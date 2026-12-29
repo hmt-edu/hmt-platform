@@ -458,8 +458,6 @@ function OpportunityView({ record }: { record: OppRecord }) {
                 steps: stageSteps,
                 current: record.stage_code,
                 forwardOnly: true,
-                // Soi UX 22/12 (TS-L6 dòng 33): tám bước L1–L8 co vừa khung, không phải cuộn ngang.
-                fit: true,
                 onSelect: (step) => {
                   if (merged) return;
                   if (lost) {

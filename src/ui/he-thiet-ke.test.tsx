@@ -42,12 +42,31 @@ describe('StageBar', () => {
     expect(onSelect).toHaveBeenCalledWith(STEPS[0]);
   });
 
-  it('chế độ fit: thanh không cuộn ngang, bước có chú giải đủ chữ', () => {
-    render(<StageBar steps={STEPS} current="L2" fit />);
+  it('thanh trượt ngang trong khung, mỗi bước đủ mã + tên, đủ chỗ thì chia đều', () => {
+    render(<StageBar steps={STEPS} current="L2" />);
     const nav = screen.getByRole('navigation', { name: 'Giai đoạn' });
-    expect(nav.className).toContain('overflow-hidden');
-    expect(nav.className).not.toContain('overflow-x-auto');
-    expect(screen.getByRole('button', { name: /^L3/ }).getAttribute('title')).toBe('Quan tâm');
+    expect(nav.className).toContain('overflow-x-auto');
+    const step = screen.getByRole('button', { name: /^L3/ });
+    expect(step.textContent).toContain('Quan tâm');
+    expect(step.closest('li')?.className).toContain('min-w-max');
+    expect(step.closest('li')?.className).toContain('flex-1');
+  });
+
+  it('kéo thanh bằng chuột không tính là bấm đổi giai đoạn; bấm thường vẫn đổi', () => {
+    const onSelect = vi.fn();
+    render(<StageBar steps={STEPS} current="L1" forwardOnly={false} onSelect={onSelect} />);
+    const nav = screen.getByRole('navigation', { name: 'Giai đoạn' });
+    Object.defineProperty(nav, 'scrollWidth', { configurable: true, value: 1200 });
+    Object.defineProperty(nav, 'clientWidth', { configurable: true, value: 600 });
+    const target = screen.getByRole('button', { name: /^L3/ });
+    fireEvent.pointerDown(target, { pointerType: 'mouse', button: 0, clientX: 300 });
+    fireEvent.pointerMove(target, { pointerType: 'mouse', clientX: 200 });
+    fireEvent.pointerUp(target, { pointerType: 'mouse', clientX: 200 });
+    fireEvent.click(target);
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(nav.scrollLeft).toBe(100);
+    fireEvent.click(target);
+    expect(onSelect).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -16,11 +16,10 @@ export function blocksBackToFirst(from: string, to: string, hasOpportunity: bool
 }
 
 /**
- * Cách vẽ thanh giai đoạn C1–C4 ở hồ sơ lead. Đổi qua lại tự do (R-CRM-02 không áp cho lead), nên không chỉ đi tới.
- * Soi UX Tuyển sinh dòng 71 (staging 24/12): ở 1280 bốn bước tên dài phải cuộn ngang, bước đang ở bị cắt chữ; co vừa
- * khung như thanh L1–L8 của cơ hội (TS-04 dòng 33): nhãn dài cắt «…», rê chuột thấy đủ tên.
+ * Thanh giai đoạn lead: đổi qua lại được. Không co vừa khung (anh Trường 09:27 29/12, Chat 09:29): mỗi bước đủ «mã + tên»,
+ * thiếu chỗ thì trượt ngang trong thanh, đủ chỗ thì chia đều (StageBar).
  */
-export const LEAD_STAGE_BAR = { forwardOnly: false, fit: true } as const;
+export const LEAD_STAGE_BAR = { forwardOnly: false } as const;
 
 type Children = Pick<LeadCatalogs, 'childrenOf'>;
 
