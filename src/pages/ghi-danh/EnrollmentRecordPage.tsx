@@ -133,9 +133,9 @@ export function EnrollmentRecordPage() {
   return (
     <>
       <RecordDetail
-        // Khung SOI2_GD02_chi_tiet (Soi UX Đào tạo dòng 35): thanh đầu ghi «mã · tên em», nút nghiệp vụ cạnh tiêu đề, (i) có nhãn.
-        kind={`${e.code} · ${e.student_name}`}
-        title="Thông tin ghi danh"
+        // Bố cục như bản chính 22/12 (anh Trường chốt 09:45 29/12): đầu trang «Ghi danh» + mã, nút nghiệp vụ dưới thanh tình trạng.
+        kind="Ghi danh"
+        title={e.code}
         mode="view"
         readOnly
         showEdit={false}
@@ -149,20 +149,21 @@ export function EnrollmentRecordPage() {
           forwardOnly: true,
           onSelect: () => undefined,
         }}
-        stageNote="Tình trạng chỉ đọc, đổi bằng nút trên thanh đầu."
-        stageNoteLabel="Giải thích tình trạng"
-        headerActions={
-          <>
-            {canAssign && (
-              <Button variant="primary" onClick={() => setAssigning(true)}>
-                Xếp lớp
-              </Button>
-            )}
-            {canAdjust && <Button onClick={() => setAdjusting(true)}>Điều chỉnh giờ</Button>}
-            {canEditOpening && (
-              <Button onClick={() => setEditingOpening(true)}>Sửa tiền đầu kỳ</Button>
-            )}
-          </>
+        stageNote="Tình trạng chỉ đọc, đổi bằng nút bên dưới."
+        // Mig 1099 (Q-192): «Sửa tiền đầu kỳ» là việc mới, bố cục cũ không có chỗ nên đặt trong menu Hành động.
+        menu={
+          canEditOpening
+            ? {
+                label: 'Hành động',
+                items: [
+                  {
+                    kind: 'action',
+                    label: 'Sửa tiền đầu kỳ',
+                    onSelect: () => setEditingOpening(true),
+                  },
+                ],
+              }
+            : undefined
         }
         aside={
           <RecordChatter
@@ -174,14 +175,18 @@ export function EnrollmentRecordPage() {
           />
         }
         businessActions={
-          (waitingAssign || !inStages) && (
-            <span className="flex flex-wrap items-center gap-2">
-              {waitingAssign && (
-                <span className="text-caption text-fg-label">Chờ vận hành/CSKH xếp lớp</span>
-              )}
-              {!inStages && <Tag tone={statusTone(e.status_code)}>{e.status_name}</Tag>}
-            </span>
-          )
+          <span className="flex flex-wrap items-center gap-2">
+            {waitingAssign && (
+              <span className="text-caption text-fg-label">Chờ vận hành/CSKH xếp lớp</span>
+            )}
+            {canAssign && (
+              <Button variant="primary" onClick={() => setAssigning(true)}>
+                Xếp lớp
+              </Button>
+            )}
+            {canAdjust && <Button onClick={() => setAdjusting(true)}>Điều chỉnh giờ</Button>}
+            {!inStages && <Tag tone={statusTone(e.status_code)}>{e.status_name}</Tag>}
+          </span>
         }
         smart={[
           {

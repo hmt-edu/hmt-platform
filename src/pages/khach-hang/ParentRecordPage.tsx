@@ -1,4 +1,5 @@
-// KH-02 Phụ huynh (bản ghi, khuôn K06): thông tin, các con, tài chính (đơn hàng, phiếu thu gộp một tab, khung SOI2_KH02_tai_chinh); nút liên kết có số đếm; ghi chú và hoạt động (Chatter).
+// KH-02 Phụ huynh (bản ghi, khuôn K06): thông tin, các con, đơn hàng, phiếu thu; nút liên kết có số đếm; ghi chú và hoạt động (Chatter).
+// Bố cục như bản chính 22/12 (anh Trường chốt 09:45 29/12): tab Đơn hàng, Phiếu thu riêng; nút liên kết Con, Phiếu thu.
 // Không có Tạo tay (R-CRM-27). Sửa (KH-03) gọi update_parent; cơ sở tiếp nhận chỉ xem (R-CRM-28, Admin đổi qua ticket Chuyển cơ sở).
 // Mọi tab bấm được và luôn hiện đủ cột (khung KH02_*): cột chưa có dữ liệu để gạch; tab Tài chính mới có đầu cột.
 import { useState } from 'react';
@@ -27,13 +28,12 @@ import { CustTickets } from './CustTickets';
 import { AppointmentTab, UpsaleTab } from './FollowUpTabs';
 import { ParentAccountTab } from './ParentAccountTab';
 import { useOpportunityAppointments } from '../../features/appointments/useRecordAppointments';
-import { ParentFinanceTab } from './ParentTabs';
+import { ParentFinanceTab, ParentOrdersTab, ParentReceiptsTab } from './ParentTabs';
 import { useOpenTicketCount } from './useCustTickets';
 import { ChildCards } from './ChildCards';
 import { parentPath } from './custConfig';
 import type { ParentRecord } from './custTypes';
 import { OverviewBlock, OverviewGrid } from './OverviewBlocks';
-import { useParentNeed } from './parentNeed';
 import { useParentRecord, useRefreshCustomers } from './useCustData';
 import { FromLink } from '../../layout/FromLink';
 
@@ -326,8 +326,14 @@ function ParentView({ record }: { record: ParentRecord }) {
             onChatter={(target) => setFocus((f) => ({ target, seq: (f?.seq ?? 0) + 1 }))}
           />
         }
-        // Khung SOI2_KH02_tong_quan: 4 nút liên kết; bỏ «Con» (trùng tab Các con), «Phiếu thu» (đã ở tab Tài chính).
         smart={[
+          {
+            key: 'con',
+            label: 'Con',
+            icon: 'training',
+            count: record.counts.children,
+            onOpen: () => setTab('children'),
+          },
           {
             key: 'co-hoi',
             label: 'Cơ hội',
@@ -361,6 +367,14 @@ function ParentView({ record }: { record: ParentRecord }) {
             count: openTickets ?? 0,
             hidden: openTickets === undefined,
             onOpen: () => setTab('tickets'),
+          },
+          {
+            key: 'phieu-thu',
+            label: 'Phiếu thu',
+            icon: 'results',
+            count: record.counts.receipts,
+            hidden: !access.can('RECEIPT', 'XEM'),
+            onOpen: () => setTab('receipts'),
           },
         ]}
         aside={
@@ -400,8 +414,10 @@ function ParentView({ record }: { record: ParentRecord }) {
           tabs={[
             { key: 'overview', label: 'Tổng quan' },
             { key: 'children', label: 'Các con' },
-            { key: 'finance', label: 'Tài chính' },
+            { key: 'orders', label: 'Đơn hàng' },
+            { key: 'receipts', label: 'Phiếu thu' },
             { key: 'tickets', label: 'Ticket' },
+            { key: 'finance', label: 'Tài chính' },
             { key: 'upsale', label: 'Tái tục' },
             { key: 'appointments', label: 'Lịch hẹn' },
             { key: 'account', label: 'Tài khoản' },
@@ -462,7 +478,6 @@ function ParentView({ record }: { record: ParentRecord }) {
             right={
               <>
                 <OverviewBlock title="Tại HMT" mode={mode} order="order-2">
-                  <NeedField parentId={record.id} />
                   <DetailField
                     mode="view"
                     label="Cơ sở tiếp nhận"
@@ -484,6 +499,8 @@ function ParentView({ record }: { record: ParentRecord }) {
           />
         )}
         {tab === 'children' && <ChildCards rows={record.children} />}
+        {tab === 'orders' && <ParentOrdersTab record={record} />}
+        {tab === 'receipts' && <ParentReceiptsTab record={record} />}
         {tab === 'tickets' && <CustTickets owner={{ key: 'parent_id', id: record.id }} />}
         {tab === 'finance' && <ParentFinanceTab record={record} />}
         {tab === 'upsale' && <UpsaleTab owner={{ key: 'parent_id', id: record.id }} />}
@@ -510,13 +527,5 @@ function ParentView({ record }: { record: ParentRecord }) {
         />
       )}
     </>
-  );
-}
-
-/** «Nhu cầu» chỉ đọc (canvas a8d7 KH02_360): ô nhu cầu của cơ hội mới nhất; tách thành phần riêng để gọi hook đúng chỗ. */
-function NeedField({ parentId }: { parentId: string }) {
-  const need = useParentNeed(parentId);
-  return (
-    <DetailField mode="view" label="Nhu cầu" hint="chỉ xem, lấy từ cơ hội mới nhất" value={need} />
   );
 }

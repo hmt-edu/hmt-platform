@@ -73,8 +73,6 @@ test('KH-01 → KH-02: tìm phụ huynh theo SĐT, mở bản ghi, thấy hai co
     .click();
   await expect(page.getByText('Chưa có con đang học').first()).toBeVisible();
   await expect(page.getByRole('group', { name: 'Làm nhanh' })).toBeVisible();
-  // Canvas a8d7 KH02_360: dòng «Nhu cầu» chỉ đọc, lấy từ cơ hội mới nhất (phụ huynh giả có thể chưa có cơ hội: «—»).
-  await expect(page.getByText('Nhu cầu', { exact: true }).first()).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('tab', { name: 'Các con' }).click();
   await expect(page.getByText(`Em E2EKH ${suffix(testInfo.project.name)} 1`)).toBeVisible();
@@ -160,7 +158,7 @@ test('KH-03, KH-06: nhân viên Sale sửa phụ huynh và học sinh; số đi�
 
 // Quyền đọc từng vai: tab của hồ sơ phụ huynh mở được, đủ cột, không báo lỗi tải.
 for (const account of ['sale.cs5', 'cskh.cs5']) {
-  test(`KH-02: ${account} mở tab Tài chính (gộp Đơn hàng, Phiếu thu)`, async ({
+  test(`KH-02: ${account} mở các tab Đơn hàng, Phiếu thu, Tài chính`, async ({
     page,
   }, testInfo) => {
     const sfx = suffix(testInfo.project.name);
@@ -173,14 +171,14 @@ for (const account of ['sale.cs5', 'cskh.cs5']) {
       .getByRole('link', { name: `Phụ huynh E2EKH ${sfx}` })
       .first()
       .click();
-    // Khung SOI2_KH02_tai_chinh: không còn tab Đơn hàng, Phiếu thu riêng; tab Tài chính có cả hai bảng.
-    await expect(page.getByRole('tab', { name: 'Đơn hàng' })).toHaveCount(0);
-    await expect(page.getByRole('tab', { name: 'Phiếu thu' })).toHaveCount(0);
-    await page.getByRole('tab', { name: 'Tài chính' }).click();
+    // Bố cục như bản chính 22/12 (anh chốt 09:45 29/12): tab Đơn hàng, Phiếu thu riêng, cạnh tab Tài chính.
+    await page.getByRole('tab', { name: 'Đơn hàng' }).click();
     await expect(page.getByText('Chưa có đơn hàng.')).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'Đã thu (đ)' })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Đã đóng (đ)' })).toBeVisible();
+    await page.getByRole('tab', { name: 'Phiếu thu' }).click();
     await expect(page.getByText('Chưa có phiếu thu.')).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'Hình thức' })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Người nhận tiền' })).toBeVisible();
+    await page.getByRole('tab', { name: 'Tài chính' }).click();
     await expect(page.getByText('Chưa có ghi danh.')).toBeVisible();
     await expect(page.getByText(/Không tải được/)).toHaveCount(0);
     await expectAccessible(page);
